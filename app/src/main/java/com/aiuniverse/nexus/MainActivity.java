@@ -314,7 +314,7 @@ public final class MainActivity extends Activity {
             }
             case "mind": VoiceChat.mind(this, m.optString("to")); break;
             case "bridge_pair_paste": bridge.paste(); break;
-            case "bridge_status": bridge.status(); break;
+            case "bridge_status": bridge.status(m.optBoolean("procurar")); break;
             case "bridge_forget": bridge.forget(); break;
             case "bridge_ask": bridge.ask(m); break;
             case "bridge_dashboard": bridge.dashboard(); break;

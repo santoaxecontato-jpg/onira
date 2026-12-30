@@ -57,7 +57,7 @@ final class Http {
     /** Public web pages only: each hop is checked so a page cannot reach devices on the home network. */
     static Response page(String url, int limit) throws Exception {
         for (int hop = 0; hop < 6; hop++) {
-            publicHost(new URL(url).getHost());
+            URL at = new URL(url); if (at.getPort() != -1 && at.getPort() != 443) throw new SecurityException("Porta não permitida"); publicHost(at.getHost());
             HttpURLConnection c = open(url);
             try {
                 c.setConnectTimeout(8000); c.setReadTimeout(15000);
@@ -83,10 +83,7 @@ final class Http {
         return c;
     }
     private static void publicHost(String host) throws Exception {
-        for (InetAddress a : InetAddress.getAllByName(host))
-            if (a.isSiteLocalAddress() || a.isLoopbackAddress() || a.isLinkLocalAddress() || a.isAnyLocalAddress() || a.isMulticastAddress()
-                    || (a.getAddress().length == 16 && (a.getAddress()[0] & 0xfe) == 0xfc))
-                throw new SecurityException("Endereço de rede interna não permitido");
+        for (InetAddress a : InetAddress.getAllByName(host)) if (!com.aiuniverse.nexus.core.Rede.open(a.getAddress())) throw new SecurityException("Endereço de rede interna não permitido");
     }
     private static byte[] head(InputStream in, int limit) throws java.io.IOException {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(); byte[] b = new byte[8192]; int n;

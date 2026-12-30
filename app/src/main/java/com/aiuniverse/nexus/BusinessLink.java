@@ -16,8 +16,12 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
 import android.provider.OpenableColumns;
 import android.text.InputType;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -62,6 +66,8 @@ final class BusinessLink {
         String id = m.optString("empresa"); if (!id.matches("[a-z0-9]{0,40}")) return; Company c = z.books.get(id);
         switch (action) {
             case "biz_open": show(id, m.optJSONObject("filtro")); break;
+            case "biz_deck": { JSONObject f = m.optJSONObject("filtro"); tell("biz_deck", new JSONObject(z.deck(id, m.optString("modelo"), m.optString("publico"), f == null ? null : Json.object(f.toString())))); break; }
+            case "biz_pdf": { String html = m.optString("html"), name = m.optString("nome").replaceAll("[^\\p{L}\\p{N} ._-]", " ").trim(); if (c != null && !html.isEmpty()) a.runOnUiThread(() -> print(a, name.isEmpty() ? c.name() : name, html)); break; }
             case "biz_new": { Company n = z.books.add(m.optString("nome").trim()); if (n == null) tell("notice", "Escreva o nome da empresa."); else show(n.id, null); break; }
             case "biz_campaign": { if (c == null) break; com.aiuniverse.nexus.core.Act x = new com.aiuniverse.nexus.core.Act("campanha_dona", "campanha", m.optString("campanha"), "empresa", id); tell("notice", z.run(x)); show(id, null); break; }
             case "biz_file": a.runOnUiThread(() -> { Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("*/*"); try { a.startActivityForResult(i, FILE); } catch (android.content.ActivityNotFoundException e) { tell("notice", "Este tablet não tem um seletor de arquivos."); } }); break;
@@ -77,6 +83,17 @@ final class BusinessLink {
             case "biz_sync": if (c != null) sync(id, m.optString("sistema")); break;
             default: tell("notice", "Comando não permitido.");
         }
+    }
+    /** Kept while Android prints: without a reference the page could be collected before the PDF is ready. */
+    private WebView paper;
+    /** Hands the presentation to Android's own print window, where the person picks "Salvar como PDF" and the folder. This page has no script, no network and no file access, and nothing is sent by the app. */
+    private void print(Activity a, String name, String html) {
+        if (a.isFinishing() || a.isDestroyed()) return; PrintManager pm = (PrintManager) a.getSystemService(Context.PRINT_SERVICE); if (pm == null) { tell("notice", "Este tablet não tem o serviço de impressão do Android."); return; }
+        try {
+            WebView w = new WebView(a); w.getSettings().setJavaScriptEnabled(false); w.getSettings().setBlockNetworkLoads(true); w.getSettings().setAllowFileAccess(false); w.getSettings().setAllowContentAccess(false); paper = w;
+            w.setWebViewClient(new WebViewClient() { private boolean done; @Override public void onPageFinished(WebView v, String url) { if (done || a.isFinishing() || a.isDestroyed()) return; done = true; try { pm.print(name, v.createPrintDocumentAdapter(name), new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4.asLandscape()).build()); } catch (RuntimeException e) { ErrLog.add("pdf", e); tell("notice", "Não consegui abrir a janela de impressão."); } } });
+            w.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+        } catch (RuntimeException e) { ErrLog.add("pdf", e); tell("notice", "Não consegui montar o PDF."); }
     }
     private void showSafe(String id) { try { show(id, null); } catch (Exception e) { ErrLog.add("empresas", e); } }
     private void show(String id, JSONObject f) throws Exception {
@@ -171,7 +188,7 @@ final class BusinessLink {
         for (Map<String,Object> m : l) { Intent i = new Intent(app, MainActivity.class).putExtra("biz", String.valueOf(m.get("empresa"))); PendingIntent open = PendingIntent.getActivity(app, JOB + n, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT); String t = String.valueOf(m.get("texto")); Notification hidden = new Notification.Builder(app, "empresas").setSmallIcon(R.drawable.ic_nexus).setContentTitle("Aviso de empresa").build(); nm.notify("empresas", n++, new Notification.Builder(app, "empresas").setSmallIcon(R.drawable.ic_nexus).setContentTitle(String.valueOf(m.get("titulo"))).setContentText(t).setStyle(new Notification.BigTextStyle().bigText(t)).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(hidden).setContentIntent(open).setAutoCancel(true).build()); } }
 
     public static final class Job extends JobService {
-        @Override public boolean onStartJob(JobParameters p) { Context c = getApplicationContext(); new Thread(() -> { BusinessLink b = get(c); b.net.execute(() -> { try { b.tick(); } catch (Exception e) { ErrLog.add("empresas", e); } finally { jobFinished(p, false); } }); }).start(); return true; }
+        @Override public boolean onStartJob(JobParameters p) { Context c = getApplicationContext(); new Thread(() -> { try { BusinessLink b = get(c); b.net.execute(() -> { try { b.tick(); } catch (Throwable e) { ErrLog.add("empresas", e); } finally { jobFinished(p, false); } }); } catch (Throwable e) { ErrLog.add("empresas", e); jobFinished(p, false); } }).start(); return true; }
         @Override public boolean onStopJob(JobParameters p) { return false; }
     }
 }

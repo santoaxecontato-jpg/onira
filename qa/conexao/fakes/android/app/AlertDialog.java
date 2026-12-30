@@ -1,0 +1,2 @@
+package android.app;
+public class AlertDialog { public interface L { void onClick(Object d, int w); } public static class Builder { public Builder(android.content.Context c) {} public Builder setTitle(String s) { return this; } public Builder setMessage(String s) { return this; } public Builder setView(Object v) { return this; } public Builder setPositiveButton(String s, L l) { return this; } public Builder setNegativeButton(String s, L l) { return this; } public AlertDialog show() { return null; } } }

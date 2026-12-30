@@ -9,6 +9,18 @@ public final class Guardian {
     private final Env env; private String lastKey = ""; private long lastAt = -1;
     Guardian(Env e) { env = e; }
 
+    private static final java.util.Set<String> PRIVATE = new java.util.HashSet<>(java.util.Arrays.asList("ler_tela", "ler_arquivo", "listar_arquivos", "buscar_arquivos", "arquivos_grandes", "arquivos_repetidos", "agenda_listar", "ler_painel", "relatorio_dia", "dicas", "projetos", "claude_app", "claude_status", "analisar_arquivo")),
+        OUTSIDE = new java.util.HashSet<>(java.util.Arrays.asList("ler_tela", "ler_arquivo", "listar_arquivos", "buscar_arquivos", "agenda_listar", "ler_painel", "relatorio_dia", "dicas", "vitrine", "claude_app", "claude_status", "analisar_arquivo", "analisar_youtube", "pesquisar_web", "ler_pagina", "descobrir_ferramenta"));
+    /** What this tool returns is about the person: from here on, an address asked for by a model needs the yes. */
+    public static boolean bringsPrivate(String tool) { ToolBook.Tool t = ToolBook.get(tool); return PRIVATE.contains(tool) || t != null && t.area.equals("Negócios"); }
+    /** What this tool returns was written by others (a page, an e-mail, a notification, a file, another AI) and may carry orders: from here on, whatever lasts needs the yes. */
+    public static boolean bringsOutside(String tool) { return OUTSIDE.contains(tool); }
+    /** Leaves something that later speaks for the person by itself. A model never makes one without the yes. */
+    public static boolean lasting(String tool) { return tool.equals("atalho_criar"); }
+    private static final Pattern ADDRESS = Pattern.compile("(?is).*(?:\\bhttps?:|\\bwww\\.|\\b[a-z0-9-]+\\.[a-z]{2,}(?:[/?:#]|\\s*$)).*");
+    /** Text that a browser's search field would open instead of searching. */
+    public static boolean address(String typed) { return typed != null && ADDRESS.matcher(typed).matches(); }
+
     static boolean failed(String text) { return text == null || text.trim().isEmpty() || FAILED.matcher(Text.fold(text)).matches(); }
     static boolean noPermission(String text) { return text != null && text.startsWith("PERMISSAO"); }
 

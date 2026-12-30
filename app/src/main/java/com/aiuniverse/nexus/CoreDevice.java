@@ -41,7 +41,7 @@ final class CoreDevice implements Env {
     private volatile long appsAt; private volatile List<String> labels = Collections.emptyList(), packages = Collections.emptyList();
 
     static synchronized CoreDevice get(Context c, AgentTools t, AgentTools.Host h) { if (shared == null) shared = new CoreDevice(c.getApplicationContext(), t, h); return shared; }
-    private CoreDevice(Context c, AgentTools t, AgentTools.Host h) { app = c; tools = t; host = h; Files own = new Files(new File(c.getFilesDir(), "nexus_core")); core = new Core(this, own); system = new com.aiuniverse.nexus.core.Sistema(this, new SystemLink(app, t), own); core.learnField(system); core.learnField(new com.aiuniverse.nexus.core.Guia(this, new GuiaLink(app))); Lat.init(app); core.learnField(new com.aiuniverse.nexus.core.Velocidade(Lat::history, Lat.version())); }
+    private CoreDevice(Context c, AgentTools t, AgentTools.Host h) { app = c; tools = t; host = h; Files own = new Files(new File(c.getFilesDir(), "nexus_core")); core = new Core(this, own); system = new com.aiuniverse.nexus.core.Sistema(this, new SystemLink(app, t), own); core.learnField(system); core.learnField(new com.aiuniverse.nexus.core.Agendadas(this, Sched.book(app, () -> host.ui("sched_changed", "")), ZoneId.systemDefault())); core.learnField(new com.aiuniverse.nexus.core.Guia(this, new GuiaLink(app))); Lat.init(app); core.learnField(new com.aiuniverse.nexus.core.Velocidade(Lat::history, Lat.version())); }
 
     /** @return null when the whole request must go to a model, as before. */
     Core.Answer handle(String text, boolean canAsk, JSONObject heard) throws InterruptedException {
@@ -52,9 +52,9 @@ final class CoreDevice implements Env {
     }
 
     /** Tools that exist only here, as the models see them. */
-    static final String GUIDE = "\nbrilho{nivel:0-100|+|-|auto} brilho da tela\nbateria{}\nrede{} se há internet\narmazenamento{} espaço livre\ndispositivo{} dados do tablet\nabrir_config{tela:wifi|bluetooth|tela|som|bateria|armazenamento|aplicativos|geral}\ncompromisso{titulo,data,hora,lembrete?:minutos antes} cria na agenda com lembrete; prefira a agenda_criar quando houver lembrete\nprojetos{ver:ativos|pendencias|prioridades}\ncomparar_velocidade{} você ficou mais rápida que na versão anterior" + com.aiuniverse.nexus.core.Guia.GUIDE;
+    static final String GUIDE = "\nbrilho{nivel:0-100|+|-|auto} brilho da tela\nbateria{}\nrede{} se há internet\narmazenamento{} espaço livre\ndispositivo{} dados do tablet\nabrir_config{tela:wifi|bluetooth|tela|som|bateria|armazenamento|aplicativos|geral}\ncompromisso{titulo,data,hora,lembrete?:minutos antes} cria na agenda com lembrete; prefira a agenda_criar quando houver lembrete\nprojetos{ver:ativos|pendencias|prioridades}\ncomparar_velocidade{} você ficou mais rápida que na versão anterior" + com.aiuniverse.nexus.core.Agendadas.GUIDE + com.aiuniverse.nexus.core.Guia.GUIDE;
     static boolean owns(String tool) { return (GUIDE + com.aiuniverse.nexus.core.Sistema.GUIDE).contains("\n" + tool + "{"); }
-    String fromModel(String tool, JSONObject args) throws InterruptedException { Act a = new Act(tool); for (java.util.Iterator<String> k = args.keys(); k.hasNext(); ) { String x = k.next(); a.args.put(x, args.optString(x)); } if (a.args.containsKey("nivel")) a.args.put("nivel", a.arg("nivel").replace("%", "").trim()); return core.fromModel(a); }
+    String fromModel(String tool, JSONObject args) throws InterruptedException { tools.mark(tool); Act a = new Act(tool); for (java.util.Iterator<String> k = args.keys(); k.hasNext(); ) { String x = k.next(); a.args.put(x, args.optString(x)); } if (a.args.containsKey("nivel")) a.args.put("nivel", a.arg("nivel").replace("%", "").trim()); return core.fromModel(a); }
 
     /** Buttons of the settings blocks. Runs outside the screen thread. */
     void ui(String action, JSONObject m, boolean busy, java.util.function.BiConsumer<String,Object> send) {
@@ -96,7 +96,7 @@ final class CoreDevice implements Env {
             default: return true;
         }
     }
-    private static final List<String> OWN = java.util.Arrays.asList("brilho","bateria","rede","armazenamento","dispositivo","abrir_config","compromisso","projetos","capacidades","hora","comparar_velocidade");
+    private static final List<String> OWN = java.util.Arrays.asList("brilho","bateria","rede","armazenamento","dispositivo","abrir_config","compromisso","projetos","capacidades","hora","conta","comparar_velocidade");
     public String probe(String w) {
         try {
             if (w.startsWith("tem:")) { String t = w.substring(4); if (OWN.contains(t) || GUIDE.contains("\n" + t + "{") || com.aiuniverse.nexus.core.Sistema.GUIDE.contains("\n" + t + "{") || AgentTools.GUIDE.contains(t + "{")) return "1"; for (Media.Cap c : Media.ALL) if (c.tool.startsWith(t + "{")) return "1"; return "0"; }

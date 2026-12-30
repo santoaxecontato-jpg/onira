@@ -32,7 +32,7 @@ final class Running {
             for (UsageStats u : stats) {
                 String p = u.getPackageName();
                 if (a.length() >= 9 || u.getLastTimeUsed() < now - 3 * 3600_000L) break;
-                if (p.equals(c.getPackageName()) || !seen.add(p) || pm.getLaunchIntentForPackage(p) == null || AgentLogic.blockedPackage(p)) continue;
+                if (p.equals(c.getPackageName()) || !seen.add(p) || pm.getLaunchIntentForPackage(p) == null || Protegido.is(c, p)) continue;
                 if (p.contains("launcher") || p.equals("com.android.systemui")) continue;
                 ApplicationInfo ai = pm.getApplicationInfo(p, 0);
                 a.put(new JSONObject().put("package", p).put("label", ai.loadLabel(pm).toString()).put("category", category(ai.category))

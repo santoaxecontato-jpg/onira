@@ -64,4 +64,14 @@
   - Cerebras virou teste pago: fica desligada sem autorização de serviço pago. Entram Mistral e Cloudflare.
   - NEXUS Evolution cria correções sozinho em ramo próprio, com teste antes e depois; juntar e publicar continuam com o Lucca.
 - 30/12/2026 Comando WhatsApp: resposta pela notificação do WhatsApp no tablet, base sem IA, dúvida ao Claude no PC. A IA paga da Nuvemshop foi pausada a pedido do Lucca.
+- 30/12/2026 (pedido do Lucca): Ajustes com menu de categorias, busca e estados escritos; controle nunca aparece duas vezes, só atalho. Detalhes em docs/noite/CONFIGURACOES.md.
+- 30/12/2026 (pedido do Lucca): a Agenda sai do lado da ONI e fica no Painel e em Produtividade. Dados, alarmes, ações agendadas e voz não mudam.
+- 30/12/2026 (Operação Overnight, ramo `nexus-overnight`; relatórios em `docs/noite/`):
+  - PC reconhecido pela chave pública, não pelo endereço nem pelo certificado. Token trocado a cada 7 dias e vencido com 90 dias sem uso (docs/CONEXAO.md).
+  - Não há fila de tarefas para o PC: pedido que ficou sem resposta não começa sozinho horas depois.
+  - Ação agendada perdida vira aviso com "Fazer agora"; nunca roda atrasada sozinha.
+  - Repetição não entendida vira pergunta, nunca "todo dia".
+  - Nome de ferramenta é único entre todas as especialidades; `TogetherTest` reprova repetição.
+  - Apresentação para cliente nunca mostra custo, margem, lucro nem caixa.
+  - Voltar para versão anterior a esta: pausar antes as ações semanais e mensais, que as antigas leem como diárias.
 - 30/12/2026 (pedido do Lucca, franquia do GitHub esgotada em 3 dias): CI econômico. Documento sozinho não roda testes; envio novo no mesmo ramo cancela a rodada anterior; o Android emulado (metade do tempo) roda sempre na `main`, à mão, ou com `[android]` na mensagem. Detalhes em docs/ENTREGA.md.

@@ -37,6 +37,7 @@ public final class Core {
         if (k.matches("(?:desfaz|desfaca|desfazer)(?: isso| tudo| o que fez)?|volt(?:a|e|ar) (?:como|ao que) (?:estava|era)(?: antes)?")) return undo(o);
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(apag|exclu|remov|delet|desativ|ativ|reativ)\\w* (?:a |minha )?rotina (.{3,40})$").matcher(k);
         if (m.find()) { boolean kill = m.group(1).matches("apag|exclu|remov|delet"), ok; if (!kill && !m.group(1).equals("desativ") && routines.find(m.group(2)) != null) ok = false; else { if (kill && !env.confirm("Excluir a rotina \"" + m.group(2) + "\"?")) { o.handled = true; o.text = "Mantive a rotina."; return o; } ok = kill ? routines.remove(m.group(2)) : routines.enable(m.group(2), !m.group(1).equals("desativ")); if (!ok) { o.handled = true; o.text = "Não achei a rotina \"" + m.group(2) + "\"."; return o; } } if (ok) { o.handled = true; o.text = "Rotina " + (kill ? "excluída" : m.group(1).equals("desativ") ? "desativada" : "ativada") + ": " + m.group(2) + "."; return o; } }
+        String tell = explain(k); if (tell != null) { o.handled = true; o.text = tell; return o; }
         Reading r = interpreter.read(said); o.reading = r; o.readMicros = r.micros; health.time(r.micros);
         if (!r.question.isEmpty()) { o.handled = true; o.text = r.question; return o; }
         if (!r.teach.isEmpty()) { o.handled = true; Reading body = interpreter.read(r.teachBody); String err = routines.save(r.teach, r.teachBody, body, interpreter.read(r.teach), env.now().withNano(0).toString()); if (!err.isEmpty()) { o.text = err; return o; } StringBuilder b = new StringBuilder(); for (Act a : Planner.plan(body.acts)) b.append(b.length() == 0 ? "" : ", ").append(a.said); o.text = "Rotina \"" + r.teach + "\" salva: " + b + ". É só dizer o nome."; health.count("rotinas_criadas", 1); return o; }
@@ -48,10 +49,19 @@ public final class Core {
         last = x.receipts; List<Act> did = new ArrayList<>(); for (Receipt c : x.receipts) { if (c.state.done()) did.add(c.act); else if (c.state == Receipt.State.FALHOU || c.state == Receipt.State.SEM_PERMISSAO) evolution.failed(c); } if (!did.isEmpty()) interpreter.remember(did);
         if (!x.cancelled) { health.count("nativas", 1); if (x.ok()) health.count("nativas_certas", 1); if (x.forAi.isEmpty()) health.count("consultas_evitadas", 1); } if (!r.skill.isEmpty()) evolution.used(r.skill, true, x.ok()); health.save(true); return o;
     }
+    private static final String ROUTINE = "(?:(?:a |o |minha |meu |da |do |de )*(?:rotina )?(?:chamada |de nome )?)(.{3,40}?)";
+    private static final java.util.regex.Pattern TELLS = java.util.regex.Pattern.compile("^(?:me )?(?:(?:diga |conte |fale |mostre )?o que (?:e que )?(?:faz|tem n|acontece n|contem) ?" + ROUTINE + "|(?:diga |conte )?o que " + ROUTINE + " faz|(?:explique|explica|descreva|descreve|detalhe|como funciona|como e) " + ROUTINE + "|(?:quais (?:sao )?|mostre |diga |leia )?(?:os )?passos d" + ROUTINE + ")$"),
+        TRIES = java.util.regex.Pattern.compile("^(?:me )?(?:(?:ensai(?:e|a|ar)|simul(?:e|a|ar)|fac?a (?:um |o )?ensaio d) ?" + ROUTINE + "|(?:test(?:e|a|ar)|rod(?:e|a|ar)|pass(?:e|a|ar)) " + ROUTINE + " (?:sem (?:executar|fazer|rodar|mudar|mexer)(?: (?:nada|em nada))?|so para (?:ver|testar)))$");
+    /** "O que faz a rotina X" and "ensaie a rotina X". Only reads: no tool runs and the count of uses stays the same. Null when it is not about a routine. */
+    private String explain(String k) {
+        boolean dry = false; java.util.regex.Matcher m = TELLS.matcher(k); if (!m.matches()) { m = TRIES.matcher(k); dry = true; if (!m.matches()) return null; }
+        String n = ""; for (int i = 1; i <= m.groupCount(); i++) if (m.group(i) != null) n = m.group(i); String text = routines.describe(n, env, dry);
+        return text != null || !k.matches(".*\\brotina\\b.*") ? text : "Não achei a rotina \"" + n + "\"." + (routines.names().isEmpty() ? " Você ainda não criou rotinas." : " Suas rotinas: " + String.join("; ", routines.names()) + ".");
+    }
     /** One tool a model asked for, among those only the core has. Same contract and review; anything above risk 1 needs the person's yes. */
     public String fromModel(Act a) throws InterruptedException {
         String bad = ToolBook.check(a); if (!bad.isEmpty()) return "Bloqueado: " + bad; ToolBook.Tool t = ToolBook.get(a.tool); a.direct = false; a.said = t.about;
-        if (t.risk > 1 && !env.confirm(t.about + ": " + String.join(", ", a.args.values()) + "?")) return "A pessoa não autorizou. Não tente de novo; siga sem isso ou encerre.";
+        if ((t.risk > 1 || Guardian.lasting(a.tool)) && !(a.tool.equals("agendada_mudar") && a.arg("op").equals("cancelar")) /* asks by itself, naming the action */ && !env.confirm(t.about + ": " + String.join(", ", a.args.values()) + "?")) return "A pessoa não autorizou. Não tente de novo; siga sem isso ou encerre.";
         runner.doubts.clear(); Runner.Result r = runner.run(java.util.Collections.singletonList(a)); last = r.receipts; return r.text + (r.ok() ? "" : " (não foi feito)");
     }
     /** The engine tells when a request that asks for action had to go to a model, so the autonomy number stays honest. */

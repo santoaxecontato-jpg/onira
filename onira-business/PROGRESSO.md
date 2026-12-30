@@ -1,6 +1,6 @@
 # ONIRA Business: registro de progresso
 
-Atualizado em 29/12/2026. Ramo `onira-business`, criado de `ce9c7b2` (versão 12.0.170). Não está ligado ao aplicativo e não dispara compilação.
+Atualizado em 30/12/2026. Ligado ao aplicativo desde 29/12/2026 (`d8aa5ee`), mas **não iniciava na 12.0.215** (ver "Defeito corrigido"). Trabalho atual no ramo local `noite/business`.
 
 ## O que é
 Uma área de conhecimento encaixada no Core que já existe, pela porta `core/Specialty.java`. Usa o mesmo interpretador, planejador, memória, fila de aprendizagem, limite de consultas e confirmações.
@@ -18,7 +18,7 @@ Uma área de conhecimento encaixada no Core que já existe, pela porta `core/Spe
 | Autonomia, 5 níveis | `Autonomy.java` | regra pronta; nenhuma ação externa está ligada a ela |
 | Leitura de vendas e produtos e do painel dos agentes | `Intake.java` | pronto |
 | Relatórios, frases da seção 21, decisões, aprendizagem de indicadores | `Business.java`, `Desk.java` | pronto |
-| Painel | `app/src/main/assets/onira-business.js` | tela pronta, desligada |
+| Painel | `app/src/main/assets/onira-business.js` | ligado; refeito na terceira etapa |
 
 ## Segunda etapa (29/12/2026, pedido do Lucca)
 | Pedido | Como ficou | Onde |
@@ -29,6 +29,36 @@ Uma área de conhecimento encaixada no Core que já existe, pela porta `core/Spe
 | Bling | pedidos, itens, produtos, custo, estoque e contas; só leitura | `link/Bling.java`, `link/Login.java`, `Sync.java` |
 | Nuvemshop | direto pelo tablet ou pelo robô no GitHub | `link/Nuvemshop.java`, `robo/` |
 | Banco | extrato .ofx, .csv ou .xlsx, separado em 24 categorias de entrada e saída; aprende com a pessoa; meses completos viram custo fixo estimado | `Cash.java` |
+
+## Terceira etapa (30/12/2026, noite): painel executivo e apresentação
+### Defeito corrigido, o mais importante
+`Sistema` e `Business` registravam uma ferramenta com o mesmo nome, `diagnostico`. `ToolBook.add` recusa nome repetido, então o construtor de `BusinessLink` caía e a área de empresas não existia no aplicativo: nem voz, nem tela (ficava em "Abrindo…"), nem alertas, nem leitura de Bling e Nuvemshop. Os testes passavam porque cada especialidade era testada sozinha. Agora é `diagnostico_empresa`; rotina salva com o nome antigo é reconhecida pelos argumentos; a tarefa periódica sempre avisa o Android que terminou. `TogetherTest` registra todas juntas, na ordem lida de `CoreDevice.java`.
+
+| Pedido | Como ficou | Onde |
+|---|---|---|
+| Estado, período e comparação em cada indicador | confirmado, estimado, desatualizado ou indisponível; ROAS e CPA nunca são confirmados | `Board.java`, `View.java`, `Calc.java` |
+| Gráficos | evolução, comparação, funil, metas, custos, canais; o título é a pergunta; tabela em todos | `Board.java`, `onira-apresenta.js` |
+| Cartão expandido | origem, cálculo, período, tendência, comparação, causas, recomendação, plano | `Board.card`, `onira-business.js` |
+| Diagnóstico em seis partes | hipótese por padrão; confirmada só quando é a própria conta; até três ações | `Board.diagnosis`, sobre `Doctor.java` |
+| Apresentação | 8 modelos, 3 públicos, encolhe sem dado, narração com destaque | `Deck.java`, `onira-apresenta.js` |
+| PDF | janela de impressão do Android, "Salvar como PDF"; **não testado no Android** | `BusinessLink.print`, ação `biz_pdf` |
+| Uma empresa por vez | botões da empresa ativa; painel ou apresentação de outra é descartado | `onira-business.js`, `Business.deck` |
+
+Regras novas:
+16. Fonte parada há mais de 3 dias deixa o número "desatualizado". Se o período começa depois do último dado, é "indisponível", nunca zero.
+17. Período coberto só em parte é "estimado", e duas fontes que divergem também.
+18. Empresa desconhecida nunca vira a primeira da lista.
+19. Campanha com o mesmo nome em duas empresas não entra em nenhuma até a pessoa dizer de quem é.
+20. Versão para cliente: sem custo, margem, lucro, caixa e meta interna. Para gestor: sem extrato e sem saldo.
+21. A receita que a plataforma atribui aparece por campanha, sem linha de total, sempre com aviso.
+
+Provas (JVM e Chromium, empresas inventadas): `bash qa/business/run.sh`, `node qa/business/apresenta.mjs [pasta]`, `python3 qa/business/painel.py`, `python3 qa/business/tela.py`. `BoardTest` compara todos os painéis, apresentações e narrações de quatro empresas com os mesmos identificadores.
+
+Limites conhecidos:
+- `speak_done` não diz qual frase terminou; a tela só aceita o fim depois do começo da frase que pediu. Sem voz, avança pelo tempo de leitura.
+- "Faça um diagnóstico da <empresa>" ainda cai no diagnóstico do tablet: a regra `SLOW` de `Sistema.java` pega a frase antes. "Por que as vendas da <empresa> caíram" funciona.
+- Não há comando de voz para abrir a apresentação; é pelo botão Apresentar.
+- `telas-ficticias.json` sai de `ScreenSample`.
 
 ## Provas (nesta máquina, não no tablet)
 - `bash qa/business/run.sh`: 2.974 verificações, empresas fictícias e servidores simulados.

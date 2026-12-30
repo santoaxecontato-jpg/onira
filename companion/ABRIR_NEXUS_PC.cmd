@@ -18,7 +18,7 @@ if not defined PY (
 %PY% -c "import cryptography" >nul 2>nul
 if errorlevel 1 (
   echo Instalando um componente gratuito de seguranca...
-  %PY% -m pip install --quiet cryptography
+  %PY% -m pip install --quiet "cryptography>=48.0.1"
 )
 %PY% nexus_pc.py %*
 :fim

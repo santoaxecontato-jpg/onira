@@ -18,7 +18,8 @@ adb shell am instrument -w $PKG.test/$PKG.AgentDeviceTest | tee qa-results/devic
 wait
 adb shell am start -W -n $PKG/.MainActivity; sleep 9; adb exec-out screencap -p > qa-results/android-home.png
 echo "SCREEN_BEGIN"; base64 -w0 qa-results/android-home.png; echo; echo "SCREEN_END"
-adb shell input tap 440 678; sleep 5; adb exec-out screencap -p > qa-results/android-agenda.png; echo "AGENDA_BEGIN"; base64 -w0 qa-results/android-agenda.png; echo
+# The Agenda button left the main navigation; this touch is on "Painel", where it can be opened now.
+adb shell input tap 303 678; sleep 5; adb exec-out screencap -p > qa-results/android-painel.png; echo "PAINEL_BEGIN"; base64 -w0 qa-results/android-painel.png; echo
 # Unattended update: same key, higher version, NEXUS out of sight.
 version() { adb shell dumpsys package $PKG | grep -m1 -oE 'versionCode=[0-9]+' | cut -d= -f2; }
 BEFORE=$(version)

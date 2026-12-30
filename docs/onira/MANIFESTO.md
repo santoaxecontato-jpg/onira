@@ -46,4 +46,4 @@ O anel de estrelas já era só decorativo desde a versão 14; virou a poeira e o
 5. Cluster de memória: o aplicativo ainda não informa memórias como pontos; nada foi simulado.
 
 ## Voltar atrás
-Ajustes › Desempenho › Usar NEXUS. O planeta (`nexus-gl.js`) não foi alterado. No repositório: ramo `backup-12.0.147`.
+Ajustes › Aparência e interface › Usar NEXUS. O planeta (`nexus-gl.js`) não foi alterado. No repositório: ramo `backup-12.0.147`.

@@ -50,7 +50,7 @@ public final class ScreenService extends AccessibilityService {
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return "A tela ainda não pôde ser lida. Espere um instante e tente de novo.";
         nodesPackage = String.valueOf(root.getPackageName());
-        if (AgentLogic.blockedPackage(nodesPackage)) return "Tela protegida (" + nodesPackage + "): o NEXUS não lê nem opera telas de banco ou de senhas.";
+        if (Protegido.is(this, nodesPackage)) return "Tela protegida (" + nodesPackage + "): o NEXUS não lê nem opera telas de banco ou de senhas.";
         StringBuilder out = new StringBuilder("App: ").append(nodesPackage).append('\n');
         walk(root, out, 0, false);
         if (nodes.isEmpty()) out.append("(nenhum elemento legível)");

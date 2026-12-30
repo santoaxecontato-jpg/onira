@@ -1,0 +1,1 @@
+package android.widget; public class EditText { public EditText(android.content.Context c) {} public void setHint(String s) {} public void setMinLines(int n) {} public void setMaxLines(int n) {} public Object getText() { return ""; } }

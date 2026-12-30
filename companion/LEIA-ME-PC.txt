@@ -2,7 +2,7 @@ NEXUS NO PC - Claude com a sua assinatura, comandado pelo tablet
 ================================================================
 1. Se voce usa o Free Claude Code neste PC, rode USAR_CONTA_MAX.cmd e entre na sua conta Claude no Claude Code.
 2. Abra ABRIR_NEXUS_PC.cmd. Na primeira vez ele pergunta quais pastas de projeto o tablet pode usar.
-3. Rode PAREAR_TABLET.cmd (so na primeira vez, ou se o endereco do PC mudar).
+3. Rode PAREAR_TABLET.cmd (so na primeira vez). Se o endereco do PC mudar, o tablet reencontra sozinho.
 4. Deixe a janela do NEXUS minimizada enquanto quiser usar o Claude pelo tablet. O PC nao pode dormir.
 
 O QUE O CLAUDE PODE FAZER
@@ -18,4 +18,14 @@ CUSTO
 SEGURANCA
 - So funciona na sua rede de casa. Nao abra portas no modem.
 - NEXUS_PAREAMENTO.json e a chave do seu PC: nao mande para ninguem.
-- O certificado vale 30 dias; depois disso o programa cria outro e pede novo pareamento.
+- O certificado vale 30 dias e se renova sozinho, sem parear de novo.
+- A chave e o token ficam protegidos pela sua conta do Windows, quando o Windows permite.
+- Perdeu o tablet ou o arquivo de pareamento? Feche a janela e rode RENOVAR_PAREAMENTO.cmd: o acesso antigo deixa de valer.
+
+OPCIONAL: ABRIR JUNTO COM O WINDOWS
+- INICIAR_COM_WINDOWS.cmd cria um atalho na pasta Inicializar do seu usuario (sem administrador). A janela abre minimizada.
+- NAO_INICIAR_COM_WINDOWS.cmd desfaz.
+- Isso nao impede o PC de dormir. Dormindo, ele nao responde; ao acordar, o tablet volta sozinho.
+
+AO ATUALIZAR ESTA PASTA
+- Copie todos os arquivos, inclusive onira_cofre.py. Guia completo e volta atras: docs/CONEXAO.md no projeto.

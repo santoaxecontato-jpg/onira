@@ -358,7 +358,7 @@ body[data-screen="chat"] .cmd-caption:not(.soft){display:none}
 .meter{height:12px;border-radius:6px;background:#17263c;overflow:hidden;margin:8px 0}.meter i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,#2bbce9,#35d99b 60%,#ff9d67);transition:transform .14s linear}
 .wordlist{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}.wordlist button{min-height:38px;padding:0 12px;border-radius:19px;border:1px solid #8093aa45;background:#13233a;color:#dbe7f3;font-size:13.5px}.wordlist button.mine{border-color:#ff9d6788}
 .use-bar{height:8px;border-radius:4px;background:#17263c;overflow:hidden;margin-top:6px}.use-bar i{display:block;height:100%;background:#2bbce9}.use-bar i.hot{background:#ff9d67}
-.set select.field{width:auto;min-width:190px;min-height:46px;font-size:15px}
+.dash-go{display:flex;gap:8px;flex-wrap:wrap}.dash-go .btn,#agendaBack{min-height:44px}.set select.field{width:auto;min-width:190px;min-height:46px;font-size:15px}
 .cmd-btn.wake{box-shadow:0 0 0 2px #2bbce988}</style>
 </head>
 <body data-screen="universe"><aside id="briefPopup" class="brief-popup" hidden><div class="direct-top"><b>✧ ATUALIZAÇÕES DO NEXUS</b><button id="briefClose" class="btn small">×</button></div><p id="briefText"></p><div id="briefNotifications"></div><button id="briefOpen" class="btn primary">Abrir painel</button></aside><div id="starField" aria-hidden="true"></div>
@@ -395,7 +395,7 @@ body[data-screen="chat"] .cmd-caption:not(.soft){display:none}
   <div class="hint">Toque no planeta para alternar o brilho. Ative a voz para experimentar o reconhecimento de fala. Diga “CLAUDIANE” ou “CLAUDE” para trocar a persona visual. Para conversar ou executar comandos, abra o Chat.</div>
  </section>
  <section class="dashboard-view" id="dashboardView">
-<div class="dash-title"><div><h1>Painel executivo</h1><p id="execUpdated">Aguardando exportação do Santo-MasterBrain</p></div><button class="btn" id="execRefresh">↻ Atualizar</button></div>
+<div class="dash-title"><div><h1>Painel executivo</h1><p id="execUpdated">Aguardando exportação do Santo-MasterBrain</p></div><div class="dash-go panel-top"><button class="btn" id="openAgenda" data-open="calendar">Agenda</button><button class="btn" id="execRefresh">↻ Atualizar</button></div></div>
 <div id="execMetrics" class="exec-metrics"></div><div class="exec-cards">
 <div class="dash-card"><h2>Vendas · evolução</h2><div id="execSales"></div></div>
 <div class="dash-card"><h2>Campanhas de tráfego</h2><div id="execCampaign"></div></div>
@@ -469,7 +469,7 @@ body[data-screen="chat"] .cmd-caption:not(.soft){display:none}
 <div class="mission-actions"><button class="btn" id="contextPrompt">Copiar pedido de extração</button><button class="btn" id="contextExtract">Interpretar com NVIDIA</button><button class="btn primary" id="contextReview">Revisar JSON</button></div>
 <div id="contextPreview" class="mission-section" hidden></div></div><div class="memory-tools"><div class="formrow"><input class="field" id="memoryTitle" placeholder="Título da memória"><select class="field" id="memoryProject"></select></div><div class="formrow"><select class="field" id="memoryKind"><option value="Decisão">Decisão</option><option value="Preferência">Preferência</option><option value="Projeto">Contexto de projeto</option><option value="Ideia">Ideia</option><option value="Pendente">Pendente</option></select><input class="field" id="memoryTags" placeholder="Etiquetas (separadas por vírgula)"></div><textarea class="field" id="memoryText" placeholder="Decisão, contexto ou informação que deseja preservar..."></textarea><button class="btn primary" id="saveMemory" style="margin-top:8px">＋ Guardar na memória central</button></div><div class="card" style="margin-top:10px"><div class="memory-head"><h3>Memória do Universo</h3><input class="field" id="memorySearch" placeholder="Buscar em todas as memórias..."></div><div class="memory-actions"><button class="btn small" id="exportMemory">Exportar memória</button><label class="btn small" for="memoryImport">Importar backup</label><input id="memoryImport" type="file" accept=".json" hidden></div><div id="memoryStats" class="smallnote"></div><div id="memoryList"></div></div>
  </details></section>
- <section class="workspace" id="calendarView"><div class="direct-top"><div><h2 style="font-size:26px">Agenda</h2><div id="calSync" class="sub">Aguardando Google Agenda</div></div><a class="btn" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Abrir Google Agenda ↗</a></div>
+ <section class="workspace" id="calendarView"><div class="direct-top"><button class="btn" id="agendaBack" data-open="dashboard" aria-label="Voltar ao Painel">‹ Painel</button><div style="flex:1"><h2 style="font-size:26px">Agenda</h2><div id="calSync" class="sub">Aguardando Google Agenda</div></div><a class="btn" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Abrir Google Agenda ↗</a></div>
 <div class="calendar-month"><div class="direct-top"><button class="btn" id="monthPrev">‹</button><h3 id="monthLabel"></h3><button class="btn" id="monthNext">›</button><button class="btn small" id="monthToday">Hoje</button></div><div id="monthGrid" class="month-grid"></div></div><div id="monthEvents" class="dash-card"></div><details class="advanced-memory"><summary>Novo compromisso e importação .ics</summary><div class="calendar-layout">
   <div class="card"><h3>Novo compromisso</h3><label for="eventTitle">Compromisso</label><input class="field" id="eventTitle" maxlength="120" placeholder="Ex.: reunião Santo Axé"><label for="eventDate">Data</label><input class="field" type="date" id="eventDate"><label for="eventTime">Horário (opcional)</label><input type="time" class="field" id="eventTime"><label for="eventProject">Projeto</label><select class="field" id="eventProject"></select><button class="btn primary" id="saveEvent" style="margin-top:12px;width:100%">Adicionar evento</button><div class="mission-section"><h3>Google Agenda</h3><p class="calendar-note">Abra a agenda da sua conta em outra aba ou importe um arquivo .ics exportado do calendário. A importação é manual, não sincroniza alterações e não expande recorrências.</p><div class="mission-actions"><a class="btn" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Abrir Google Agenda</a><label for="icsImport" class="btn" style="margin:0">Importar .ics</label><input type="file" id="icsImport" accept=".ics,text/calendar" hidden></div></div></div>
   <div class="card"><h3>Compromissos</h3><select class="field" id="nexusCalendarFilter" aria-label="Filtrar agenda"><option value="upcoming">Próximos</option><option value="all">Todos</option></select><div id="calendarEvents"></div></div>
@@ -500,6 +500,7 @@ body[data-screen="chat"] .cmd-caption:not(.soft){display:none}
 <div class="set"><h3>Inteligências</h3><p>O NEXUS escolhe a melhor disponível para cada pedido e passa para a próxima se uma falhar. As chaves ficam criptografadas no tablet.</p><div id="aiList"></div></div>
 <div class="set"><h3>Atualização</h3><div class="set-row"><div><b id="verName">NEXUS</b><small id="updText">Novas versões chegam sozinhas pelo seu GitHub.</small></div><button class="btn primary" id="updInstall" hidden>Instalar</button><button class="btn" id="updCheck">Verificar</button><button class="btn" id="updKey">Chave</button></div></div>
 <div class="set"><h3>Voz</h3><div class="set-row"><div><b>Ler respostas digitadas</b><small>Quando você fala, a resposta já é em voz alta.</small></div><span id="readSlot"></span></div><div class="set-row"><div><b>Modo de voz</b><small>Um comando por toque, conversa contínua ou chamar pelo nome “ONI”.</small></div><button class="btn" id="wakeBtn"></button></div><div id="voiceList"></div></div>
+<div class="set" id="pcSet"><h3>Computador</h3><p>A ligação com o seu PC, na mesma rede Wi-Fi. É por ela que o Claude trabalha nos seus projetos.</p><div id="conexaoPc"><div id="oniraConexao"></div></div></div>
 <div class="set"><h3>Mais</h3><div class="mission-actions" id="moreSlot"><button class="btn" data-open="council">Conexão com o PC</button><button class="btn" data-open="memory">Memória e backup</button><button class="btn" data-open="chats">Notas</button><button class="btn" data-open="reports">Relatórios</button></div></div></section>
 <section class="workspace" id="integrationsView"><h2>Conexões e integrações</h2><div class="card" style="margin:10px 0"><h3>NVIDIA e OpenRouter</h3><button class="btn primary" data-open="council">Configurar ponte privada do Conselho</button></div><div class="sub">Preparação das conexões. Nenhuma conta é acessada sem autenticação e autorização explícitas.</div>
   <div class="cards">
@@ -530,7 +531,7 @@ body[data-screen="chat"] .cmd-caption:not(.soft){display:none}
 <div class="cmd" id="cmd"><div class="ask" id="ask" role="alertdialog" aria-live="assertive" hidden><p id="askText"></p><button class="btn" id="askNo">Não</button><button class="btn primary" id="askYes">Autorizar</button></div>
 <button class="cmd-caption soft" id="caption" aria-live="polite"></button>
 <div class="cmd-row"><button class="cmd-btn" id="cmdMic" aria-label="Conversar por voz"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><textarea id="cmdInput" rows="1" maxlength="3600" placeholder="Fale ou escreva o que você quer fazer" aria-label="Pedido ao NEXUS"></textarea><button class="cmd-btn" id="cmdSend" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
-<div class="cmd-chips"><button type="button" id="talkEnd" hidden>✕ Encerrar conversa</button><button data-panel="universe">Nexus</button><button data-panel="calendar">Agenda</button><button data-panel="dashboard">Painel</button><button data-panel="missions">Missões</button><button data-panel="apps">Aplicativos</button><button data-panel="files">Arquivos</button><button type="button" id="dictBtn">✎ Ditar</button></div></div>
+<div class="cmd-chips"><button type="button" id="talkEnd" hidden>✕ Encerrar conversa</button><button data-panel="universe">Nexus</button><button data-panel="dashboard">Painel</button><button data-panel="missions">Missões</button><button data-panel="apps">Aplicativos</button><button data-panel="files">Arquivos</button><button type="button" id="dictBtn">✎ Ditar</button></div></div>
 <div class="toast" id="toast"></div>
 <div class="modalback" id="modalBack"><div class="modal"><button class="iconbtn close" id="closeModal">✕</button><div id="modalContent"></div></div></div>
 <script>/* the Mars texture is only read by the previous look */if(!document.documentElement.classList.contains('onira'))document.write('<script src="mars-material.js"><\/script>')</script><script src="onira-talk.js"></script><script src="onira-brand.js"></script><script src="onira-ui.js"></script><script src="nexus-gl.js"></script><script src="onira-scene.js"></script>
@@ -962,9 +963,9 @@ function providerState(p){if(!autoProvider(p))return 'Importação manual · sem
 function receiptLabel(r){return r.provenance==='bridge'?'Via FCC · '+(r.model||r.source)+' · '+(r.usage?.total_tokens!=null?r.usage.total_tokens+' tokens informados':'uso não informado'):r.provenance==='backup-declarado'?'Importado de backup · '+(r.model||r.source):'Manual · origem declarada: '+r.source}
 function bridgeBudget(b){if(b&&Number.isInteger(b.used)&&Number.isInteger(b.limit))$('bridgeBudget').textContent='Hoje: '+b.used+'/'+b.limit+' tentativas · OpenRouter '+b.openrouter_used+'/'+b.openrouter_limit}
 function refreshBridgeUI(){
- const label=bridgeState.ok?'Ponte conectada · '+Object.keys(bridgeTested).filter(k=>bridgeTested[k]).length+' IAs testadas':bridgeState.paired?'Ponte indisponível':'Ponte desconectada';
+ const linked=!bridgeState.ok&&bridgeState.link==='conectado',label=linked?'PC conectado':bridgeState.ok?'Ponte conectada · '+Object.keys(bridgeTested).filter(k=>bridgeTested[k]).length+' IAs testadas':bridgeState.paired?'Ponte indisponível':'Ponte desconectada';
  $('homeBridgeState').textContent=label;$('dashBridgeState').textContent=label;$('councilBridgeState').textContent=label;
- $('bridgeStateText').textContent=bridgeState.ok?'Roteador local acessível. NVIDIA: '+(bridgeState.models?.NVIDIA||'não informado')+' · OpenRouter Free. Teste uma resposta antes de confiar.':bridgeState.error||'Abra o NEXUS Bridge no PC, na mesma rede Wi-Fi, e importe o pareamento.';
+ $('bridgeStateText').textContent=bridgeState.ok?'Roteador local acessível. NVIDIA: '+(bridgeState.models?.NVIDIA||'não informado')+' · OpenRouter Free. Teste uma resposta antes de confiar.':linked?'O PC está conectado e o Claude pode trabalhar por ele. O Free Claude Code está fechado; só é preciso para usar NVIDIA e OpenRouter pelo PC.':bridgeState.error||'Abra o NEXUS Bridge no PC, na mesma rede Wi-Fi, e importe o pareamento.';
  document.querySelectorAll('[data-test-provider],#contextExtract').forEach(b=>b.disabled=!!bridgePending||!bridgeState.ok);
  ['bridgePairFile','bridgePairPaste','bridgeForget','bridgeCheck'].forEach(id=>$(id).disabled=!!bridgePending);
  renderCouncil();renderAgentDashboard();
@@ -1174,7 +1175,7 @@ function agentEvent(type,v){
  if(type==='files'){renderFiles(v);return true}
  if(type==='calendar'){tabletCalendar=v.ok?{ok:true,items:v.items}:{ok:false,items:[],error:v.error};renderMonth();return true}
  if(type==='calendar_changed'){loadCalendar();return true}
- if(type==='update'){$('updText').textContent=v.text;$('updInstall').hidden=v.state!=='ready';if(v.state==='ready'&&!agentPending)caption('Nova versão do NEXUS pronta em Ajustes.',true);return true}
+ if(type==='update'){$('updText').textContent=v.text;$('updInstall').hidden=v.state!=='ready';if(v.state==='ready'&&!agentPending)caption('Nova versão pronta em Ajustes, Sobre.',true);return true}
  return false;
 }
 function loadCalendar(){const y=calMonth.getFullYear(),m=calMonth.getMonth(),from=new Date(y,m,1),to=new Date(y,m+1,0,23,59,59);nativeSend('calendar',{from:+from,to:+to})}
@@ -1271,8 +1272,11 @@ window.NX={askLocal,processVoice,voiceMode,setVoiceMode,setTarget,targetLabel,ro
 <script src="nexus-voice.js"></script>
 <script src="nexus-usage.js"></script>
 <script src="nexus-core.js"></script>
+<script src="onira-apresenta.js"></script>
 <script src="onira-business.js"></script>
 <script src="onira-vitrine.js"></script>
 <script src="onira-sistema.js"></script>
 <script src="onira-tablet.js"></script>
+<script src="onira-conexao.js"></script>
+<script src="onira-ajustes.js"></script>
 </body></html>

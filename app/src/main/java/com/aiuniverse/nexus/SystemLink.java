@@ -76,7 +76,7 @@ final class SystemLink implements Sistema.Port {
     /* ---- One installed application, as the package manager describes it ---- */
     @Override public Map<String,Object> appInfo(String name) {
         Map<String,String> all = installed(); List<String> pkgs = new ArrayList<>(all.keySet()), names = new ArrayList<>(); for (String p : pkgs) names.add(all.get(p));
-        int i = AgentLogic.matchApp(name, names); if (i < 0) return null; String pkg = pkgs.get(i); Map<String,Object> m = new LinkedHashMap<>(); if (AgentLogic.blockedPackage(pkg)) { m.put("bloqueado", true); return m; }
+        int i = AgentLogic.matchApp(name, names); if (i < 0) return null; String pkg = pkgs.get(i); Map<String,Object> m = new LinkedHashMap<>(); if (Protegido.is(app, pkg)) { m.put("bloqueado", true); return m; }
         PackageManager pm = app.getPackageManager(); m.put("nome", names.get(i)); m.put("pacote", pkg); java.text.SimpleDateFormat day = new java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.forLanguageTag("pt-BR"));
         try {
             android.content.pm.PackageInfo p = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS); ApplicationInfo a = p.applicationInfo;

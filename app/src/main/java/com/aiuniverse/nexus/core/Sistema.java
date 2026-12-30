@@ -14,8 +14,10 @@ public final class Sistema implements Specialty {
         /** Measured now. Keys used here: ram_livre, ram_total (MB), ram_baixa (0/1), eu_mb, disco_livre, disco_total (MB), temperatura (°C), calor (0 to 6), economia (0/1), rede (0/1), primeira_ms, erros. A key that is missing is unknown. */
         Map<String,Double> facts();
         /** Signals worth a look, each one already with its evidence. */ List<String> risks();
-        /** Own settings as the screen described them: id, nome, outros (names split by |), opcoes ({valor: nome}), valor. */ List<Map<String,Object>> settings();
+        /** Own settings as the screen described them: id, nome, outros (names split by |), opcoes ({valor: nome}), valor, explica, categoria, onde.
+         *  With tipo "lugar" it is only a place of the settings page: id, nome, outros, explica, categoria, onde. */ List<Map<String,Object>> settings();
         /** Changes one setting with the same function its button uses and reads it again. Null when the screen did not answer. */ String change(String id, String value) throws Exception;
+        /** Shows a setting or a place on the settings page, without changing anything. Uses the same line of the change, so the tablet needs nothing new. */ default boolean lead(String id) throws Exception { return "aberto".equals(change("abrir:" + id, "aberto")); }
         /** package → name of the installed applications. */ Map<String,String> installed();
         /** An installed application as Android describes it. Null when no application has that name; "bloqueado" for banks and password managers.
          *  Keys: nome, pacote, versao, alvo (API level), origem (installer package), instalado, atualizado (dd/MM/yyyy), tamanho_mb, permissoes (granted, Android names),
@@ -30,6 +32,7 @@ public final class Sistema implements Specialty {
     private static final String[] TOOLS = {
         "ajustes|"+AREA+"|Diz quais são os ajustes da própria ONIRA e como estão|Autoconhecimento|quais são os seus ajustes|nome?|||nenhuma|nenhum|0|nunca|valores lidos da tela|leitura|repete fala",
         "ajuste_mudar|"+AREA+"|Muda um ajuste da própria ONIRA|Autoconhecimento|desligue o som das notificações|nome,valor|||ONIRA aberta na tela|muda o ajuste com a mesma função do botão|1|ferramenta|o ajuste lido depois é o pedido|leitura|",
+        "ajuste_abrir|"+AREA+"|Mostra na tela onde fica um ajuste da ONIRA|Autoconhecimento|me leve até o som das notificações|nome|||ONIRA aberta na tela|mostra a página de Ajustes no lugar certo|0|nunca|a tela respondeu que abriu|leitura|repete tela",
         "diagnostico|"+AREA+"|Mede o tablet e explica lentidão, memória, espaço e calor|Saúde|por que você está lenta||||nenhuma|nenhum|0|nunca|números lidos do Android|leitura|repete fala",
         "seguranca|"+AREA+"|Procura sinais que merecem atenção|Saúde|tem algum risco no tablet||||nenhuma|nenhum|0|nunca|estado lido do Android|leitura|repete fala",
         "gravar_tela|"+AREA+"|Grava a tela em vídeo, sem som|Gravação|grave a tela; pare de gravar a tela|acao|||o Android pergunta a cada gravação|cria um vídeo em Filmes, ONIRA|1|ferramenta|o vídeo existe e não está vazio|texto|",
@@ -40,7 +43,7 @@ public final class Sistema implements Specialty {
         "descobrir_ferramenta|"+AREA+"|Procura como fazer algo que a ONIRA ainda não faz|Expansão|encontre um aplicativo para editar fotos|objetivo,apps?|||nenhuma|pode abrir a Play Store, depois do seu sim|1|ferramenta|a recomendação ficou registrada|leitura|fala"
     };
     /** The same tools, short, for the models. */
-    public static final String GUIDE = "\najustes{nome?} ajustes da própria ONIRA e valores\najuste_mudar{nome,valor} muda um ajuste da ONIRA (pede o sim)\ndiagnostico{} por que está lento, memória, calor, espaço\nseguranca{} sinais de risco no tablet\navaliar_app{nome} permissões, origem, versão, tamanho e segundo plano de um aplicativo instalado\ngravar_tela{acao:iniciar|parar}\natalho_criar{nome,pedido}\natalho_desligar{nome}\natalhos{}\ndescobrir_ferramenta{objetivo,apps?} quando nada acima resolve: confere o que já existe e valida na Play Store até 3 pacotes gratuitos que você sugerir em apps (ex.: com.empresa.app,com.outra.app). Use antes de dizer que não consegue; nunca recomende app sem isto";
+    public static final String GUIDE = "\najustes{nome?} ajustes da própria ONIRA, valores, para que servem e onde ficam\najuste_abrir{nome} leva até um ajuste ou categoria dos Ajustes da ONIRA, sem mudar nada\najuste_mudar{nome,valor} muda um ajuste da ONIRA (pede o sim)\ndiagnostico{} por que está lento, memória, calor, espaço\nseguranca{} sinais de risco no tablet\navaliar_app{nome} permissões, origem, versão, tamanho e segundo plano de um aplicativo instalado\ngravar_tela{acao:iniciar|parar}\natalho_criar{nome,pedido}\natalho_desligar{nome}\natalhos{}\ndescobrir_ferramenta{objetivo,apps?} quando nada acima resolve: confere o que já existe e valida na Play Store até 3 pacotes gratuitos que você sugerir em apps (ex.: com.empresa.app,com.outra.app). Use antes de dizer que não consegue; nunca recomende app sem isto";
 
     /** Known ways, from the lightest to the heaviest: id | what it is about | words | own tool | what Android already does | names of apps that do it | packages to verify | store search. */
     private static final String[] WAYS = {
@@ -74,7 +77,7 @@ public final class Sistema implements Specialty {
     /* ---- Phrases ---- */
     private static final Pattern RECORD = Pattern.compile("(?:par|encerr|termin|finaliz)\\w* (?:de )?(?:a )?(?:gravar|gravacao)(?: d?a tela)?|(?:grav|film|registr)\\w+ (?:a |minha )?tela(?: .*)?|(?:inici|comec)\\w+ (?:a )?grava(?:r|cao)(?: d?a tela)(?: .*)?");
     private static final Pattern FIND = Pattern.compile("(?:(?:encontr|procur|descubr|descobr|ach|busc|busqu|recomend|suger|sugir|indi[cq]|preciso|existe|tem)\\w*(?: me)?(?: de)? )?(?:um |uma |algum |alguma |outro |outra )?(?:bom |boa |novo |nova )?(?:app|aplicativo|ferramenta|programa)s?(?: gratis| gratuit[ao])? (?:para|pra|que|de) (?:eu )?(.{4,80})");
-    private static final Pattern SLOW = Pattern.compile("(?:por ?que|pq) .*\\b(?:lent[ao]|travando|trava|demorand[ao]|demora|devagar|pesad[ao]|quente|esquentando)\\b.*|(?:faca |faz |rode |rodar )?(?:um )?diagnostico(?: d?[oae]?.*)?|(?:o que|quem) (?:esta |ta )?(?:consumindo|gastando|ocupando|pesando).*|como (?:esta|ta) (?:a )?(?:sua )?(?:saude|desempenho|memoria)(?: d.*)?|quanta memoria .*");
+    private static final Pattern SLOW = Pattern.compile("(?:por ?que|pq) .*\\b(?:lent[ao]|travando|trava|demorand[ao]|demora|devagar|pesad[ao]|quente|esquentando)\\b.*|(?:faca |faz |rode |rodar )?(?:um )?diagnostico(?: (?:geral|completo|rapido|agora|hoje|d[aeo]s? (?:seu |sua |meu |minha )?(?:tablet|aparelho|dispositivo|sistema|android|onira|oni|nexus|voce|memoria|bateria|internet|rede|conexao|desempenho|velocidade|armazenamento|voz|microfone|aplicativos?)\\b).*)?|(?:o que|quem) (?:esta |ta )?(?:consumindo|gastando|ocupando|pesando).*|como (?:esta|ta) (?:a )?(?:sua )?(?:saude|desempenho|memoria)(?: d.*)?|quanta memoria .*");
     private static final Pattern RISK = Pattern.compile("(?:tem|ha|existe|verifi\\w+|procur\\w+|analis\\w+|chec\\w+) .*\\b(?:risco|virus|seguranca|suspeit[ao]|ameaca|perigo|espionand)\\w*\\b.*|(?:meu |o )?tablet (?:esta )?(?:segur[ao]|protegido)|como esta a seguranca.*");
     private static final Pattern LIST = Pattern.compile("(?:quais|list\\w+|mostr\\w+|diga)(?: sao)?(?: os)?(?: seus| meus| todos os)? ajustes(?: .*)?|(?:quais|list\\w+|mostr\\w+)(?: sao)?(?: as)?(?: suas)? configuracoes(?: d[ao] (?:onira|oni|nexus))?");
     private static final Pattern CUTS = Pattern.compile("(?:quais|list\\w+|mostr\\w+)(?: sao)?(?: os)?(?: seus| meus)? atalhos(?: .*)?");
@@ -83,6 +86,10 @@ public final class Sistema implements Specialty {
     private static final Pattern SWITCH = Pattern.compile("(ligue|liga|ligar|ative|ativa|ativar|habilite|habilitar|mostre|mostrar|desligue|desliga|desligar|desative|desativa|desativar|desabilite|desabilitar|esconda|esconder|oculte|ocultar) (?:o |a |os |as )?(?:seu |sua |seus |suas )?(.{3,60})");
     private static final Pattern PUT = Pattern.compile("(?:mud|troc|coloqu|coloc|deix|ajust|defin|configur|alter)\\w* (?:o |a |os |as )?(?:seu |sua |seus |suas )?(.{3,60}?) (?:para|pra|em|como|no|na) (?:o |a )?(.{1,40})");
 
+    /** The way to a place of the settings page. "(seus|da ONIRA)" makes it hers for sure; without it, what belongs to Android stays with Android. */
+    private static final Pattern LEAD = Pattern.compile("(onde (?:que )?(?:fica|ficam|esta|estao|encontro|acho|vejo|mudo|ajusto|configuro)|(?:me )?(?:lev\\w+|gui\\w+) (?:ate|para|pra)|me mostr\\w+ onde (?:fica|ficam|esta|estao)|v[ao] (?:para|ate|em|ao?s?)|ir (?:para|ate)|abr\\w+|mostr\\w+)(?: (?:o|a|os|as))?(?: (seu|sua|seus|suas))? (?:(ajustes?|configurac\\w+|opco\\w+|categoria)(?: (?:de|do|da|dos|das))?(?: (?:o|a|os|as))? )?(.{3,60}?)( (?:nos|nas|dos|das|em) (?:seus |suas |teus )?(?:ajustes|configuracoes))?( (?:da|do|na|no) (?:onira|oni|nexus))?");
+    private static final Pattern MEAN = Pattern.compile("(?:(?:me )?expli\\w+(?: o que (?:e|faz))?|o que (?:e|faz)|(?:para|pra) que serve)(?: (?:o|a|os|as))? (?:(?:seu |sua )?ajuste(?: (?:de|do|da))? )?(.{3,60}?)(?: (?:nos|dos) (?:seus )?ajustes)?(?: da (?:onira|oni))?");
+    private static final String ANDROID = "wi ?fi|bluetooth|tela|som|bateria|armazenamento|aplicativos|rede|internet|acessibilidade|notificacoes|data|idioma|teclado|localizacao|seguranca|brilho|modo aviao|tablet|android|sistema";
     private static final Pattern RATE = Pattern.compile("(?:(?:avali|analis|examin)\\w+ (?:o |a )?(?:app|aplicativo) (?:do |da )?|quais (?:sao )?(?:as )?permiss\\w+ (?:do|da|tem o|tem a) (?:(?:app|aplicativo) )?|que permiss\\w+ (?:o|a) (?:(?:app|aplicativo) )?(?=.+ tem$))(.{2,40}?)(?: tem)?");
 
     @Override public Act read(String said, boolean whole) {
@@ -90,13 +97,21 @@ public final class Sistema implements Specialty {
         Matcher r = RATE.matcher(f); if (r.matches() && !r.group(1).matches("(?:onira|oni|nexus|tablet|android).*")) return new Act("avaliar_app", "nome", s.substring(r.start(1), r.end(1)));
         if (RECORD.matcher(k).matches()) return new Act("gravar_tela", "acao", k.matches("(?:par|encerr|termin|finaliz).*") ? "parar" : "iniciar");
         if (LIST.matcher(k).matches()) return new Act("ajustes"); if (CUTS.matcher(k).matches()) return new Act("atalhos");
-        if (SLOW.matcher(k).matches() && !k.matches(".*\\b(?:loja|site|venda|pedido|entrega|cliente|computador|pc|bateria)\\w*\\b.*")) return new Act("diagnostico"); if (RISK.matcher(k).matches() && !k.matches(".*\\b(?:loja|negocio|empresa|campanha|contrato|investimento)\\w*\\b.*")) return new Act("seguranca");
+        if (SLOW.matcher(k).matches() && !k.matches(".*\\b(?:loja|site|venda|pedido|entrega|cliente|computador|pc|bateria)\\w*\\b.*")) return new Act("diagnostico"); if (RISK.matcher(k).matches() && !k.matches(".*\\b(?:loja|negocio|empresa|campanha|contrato|investimento)\\w*\\b.*") && !k.matches(".*\\brisco\\w* (?:para |com )?[nd]?[ao] (?!(?:meu |minha |seu |sua )?(?:tablet|aparelho|dispositivo|sistema|android|onira|rede|internet|wifi|celular|app|aplicativo|instala|permiss)).*")) return new Act("seguranca");
         if (k.matches("(?:quais|list\\w+|mostr\\w+|encontr\\w+|ach\\w+)?(?: sao)?(?: os)?(?: meus)? ?(?:maiores arquivos|arquivos (?:maiores|grandes|mais pesados))(?: .*)?")) return new Act("arquivos_grandes"); if (k.matches("(?:tenho|tem|quais|list\\w+|mostr\\w+|encontr\\w+|ach\\w+|procur\\w+)?(?: sao)?(?: os)?(?: meus)? ?arquivos (?:repetidos|duplicados)(?: .*)?")) return new Act("arquivos_repetidos");
         m = CUT_OFF.matcher(f); if (m.matches()) return new Act("atalho_desligar", "nome", s.substring(m.start(1)));
         if (!whole) { return toggle(s, f, k); }
+        Act way = lead(k); if (way != null) return way;
         m = CUT_ON.matcher(f); if (m.matches()) return new Act("atalho_criar", "nome", s.substring(m.start(1), m.end(1)), "pedido", s.substring(m.start(2)));
         m = FIND.matcher(f); if (m.matches() && (match(Text.key(m.group(1))) != null)) return new Act("descobrir_ferramenta", "objetivo", s.substring(m.start(1)));
         return toggle(s, f, k);
+    }
+    /** Only places the page really described. A name that is also a panel, an application or a function of Android is left to its owner, unless the person says it is hers. */
+    private Act lead(String k) {
+        Matcher m = LEAD.matcher(k); if (m.matches()) { String name = m.group(4); boolean mine = m.group(2) != null || m.group(5) != null && m.group(5).matches(".*(?:seus|suas|teus).*") || m.group(6) != null, word = m.group(3) != null || m.group(5) != null, asks = m.group(1).matches("(?:onde|me mostr|(?:me )?(?:lev|gui)).*"); Map<String,Object> c = place(name);
+            if (c != null && (mine && (word || asks) || (word || asks) && !name.matches(ANDROID) && Guia.find(name) == null && (word || env.panel(Text.fold(name)) == null))) return new Act("ajuste_abrir", "nome", Json.str(c.get("nome"))); }
+        m = MEAN.matcher(k); if (m.matches()) { Map<String,Object> c = setting(m.group(1)); if (c != null && Guia.find(m.group(1)) == null) return new Act("ajustes", "nome", Json.str(c.get("nome"))); }
+        return null;
     }
     /** Only a name that is really one of ONIRA's settings is taken; anything else follows the old paths. */
     private Act toggle(String s, String f, String k) {
@@ -104,8 +119,13 @@ public final class Sistema implements Specialty {
         m = PUT.matcher(f); if (m.matches()) { Map<String,Object> c = setting(Text.key(m.group(1))); if (c != null) { String v = option(c, m.group(2)); if (v != null) return new Act("ajuste_mudar", "nome", Json.str(c.get("nome")), "valor", v); return new Act("?ajuste", "pergunta", "Para " + Json.str(c.get("nome")).toLowerCase(java.util.Locale.ROOT) + ", posso usar: " + String.join(", ", options(c).values()) + ". Qual?"); } }
         return null;
     }
-    private Map<String,Object> setting(String name) {
-        String n = name.replaceFirst("^(?:o|a|os|as) ", ""); for (Map<String,Object> c : port.settings()) { if (n.equals(Text.key(Json.str(c.get("nome")))) || n.equals(Json.str(c.get("id")))) return c; for (String x : Json.str(c.get("outros")).split("\\|")) if (!x.trim().isEmpty() && n.equals(Text.key(x))) return c; } return null;
+    private static boolean isPlace(Map<String,Object> c) { return "lugar".equals(c.get("tipo")); }
+    private List<Map<String,Object>> own() { List<Map<String,Object>> l = new ArrayList<>(); for (Map<String,Object> c : port.settings()) if (!isPlace(c)) l.add(c); return l; }
+    private Map<String,Object> setting(String name) { return named(name, own()); }
+    /** A setting first, then a place. */
+    private Map<String,Object> place(String name) { Map<String,Object> c = setting(name); if (c != null) return c; List<Map<String,Object>> l = new ArrayList<>(); for (Map<String,Object> x : port.settings()) if (isPlace(x)) l.add(x); return named(name, l); }
+    private static Map<String,Object> named(String name, List<Map<String,Object>> list) {
+        String n = name.replaceFirst("^(?:o|a|os|as) ", ""); for (Map<String,Object> c : list) { if (n.equals(Text.key(Json.str(c.get("nome")))) || n.equals(Json.str(c.get("id")))) return c; for (String x : Json.str(c.get("outros")).split("\\|")) if (!x.trim().isEmpty() && n.equals(Text.key(x))) return c; } return null;
     }
     private static Map<String,String> options(Map<String,Object> c) { Map<String,String> o = new LinkedHashMap<>(); Object v = c.get("opcoes"); if (v instanceof Map) for (Map.Entry<?,?> e : ((Map<?,?>) v).entrySet()) o.put(String.valueOf(e.getKey()), String.valueOf(e.getValue())); return o; }
     private static String option(Map<String,Object> c, String said) { String w = Text.key(said); if (w.isEmpty()) return null; if (w.matches("ligad[oa]|ligar|ligue|sim|ativad[oa]|ativo")) w = "on"; if (w.matches("desligad[oa]|desligar|desligue|nao|desativad[oa]")) w = "off"; for (Map.Entry<String,String> e : options(c).entrySet()) if (w.equals(Text.key(e.getKey())) || w.equals(Text.key(e.getValue()))) return e.getKey(); for (Map.Entry<String,String> e : options(c).entrySet()) if (w.length() > 3 && Text.key(e.getValue()).contains(w)) return e.getKey(); return null; }
@@ -114,7 +134,7 @@ public final class Sistema implements Specialty {
     /* ---- Answers ---- */
     @Override public String run(Act a) throws Exception {
         switch (a.tool) {
-            case "ajustes": return list(a.arg("nome")); case "ajuste_mudar": return change(a.arg("nome"), a.arg("valor"));
+            case "ajustes": return list(a.arg("nome")); case "ajuste_abrir": return show(a.arg("nome")); case "ajuste_mudar": return change(a.arg("nome"), a.arg("valor"));
             case "diagnostico": return diagnosis(port.facts()); case "seguranca": { List<String> r = port.risks(); return r.isEmpty() ? "Não encontrei sinal de risco no que o Android me deixa ver. Isso não substitui o Play Protect, que examina os aplicativos por dentro." : (r.size() == 1 ? "Encontrei um ponto para você olhar: " : "Encontrei " + r.size() + " pontos para você olhar: ") + String.join("; ", r) + ". Não mudei nada."; }
             case "avaliar_app": return rate(a.arg("nome"));
             case "gravar_tela": return port.record(!a.arg("acao").startsWith("par")); case "atalhos": return port.shortcut("listar", "", ""); case "atalho_criar": return port.shortcut("criar", a.arg("nome"), a.arg("pedido"));
@@ -125,9 +145,19 @@ public final class Sistema implements Specialty {
     }
     private static final String NO = "SEM_DADOS: Certo, não mudei nada.";
     private String list(String name) {
-        List<Map<String,Object>> all = port.settings(); if (all.isEmpty()) return "SEM_DADOS: Não consegui ler meus ajustes agora. Abra a ONIRA na tela e peça de novo.";
-        Map<String,Object> one = name.isEmpty() ? null : setting(Text.key(name)); if (one != null) return Json.str(one.get("nome")) + ": " + now(one) + ". Pode ser: " + String.join(", ", options(one).values()) + ".";
-        StringBuilder b = new StringBuilder("Tenho " + all.size() + " ajustes que você pode mudar falando. "); for (Map<String,Object> c : all) b.append(Json.str(c.get("nome"))).append(": ").append(now(c)).append(". "); return b.toString().trim();
+        List<Map<String,Object>> all = own(); if (all.isEmpty()) return "SEM_DADOS: Não consegui ler meus ajustes agora. Abra a ONIRA na tela e peça de novo.";
+        Map<String,Object> one = name.isEmpty() ? null : setting(Text.key(name)); if (one != null) return Json.str(one.get("nome")) + ": " + now(one) + "." + about(one) + " Pode ser: " + String.join(", ", options(one).values()) + "." + spot(one);
+        if (!name.isEmpty()) { Map<String,Object> p = place(Text.key(name)); if (p != null) return Json.str(p.get("nome")) + "." + about(p) + spot(p); }
+        Map<String,List<String>> by = new LinkedHashMap<>(); for (Map<String,Object> c : all) by.computeIfAbsent(Json.str(c.get("categoria")), k -> new ArrayList<>()).add(Json.str(c.get("nome")) + ": " + now(c));
+        StringBuilder b = new StringBuilder("Tenho " + all.size() + " ajustes que você pode mudar falando. "); for (Map.Entry<String,List<String>> e : by.entrySet()) b.append(e.getKey().isEmpty() ? "" : "Em " + e.getKey() + ". ").append(String.join(". ", e.getValue())).append(". "); return b.toString().trim();
+    }
+    private static String about(Map<String,Object> c) { String x = Json.str(c.get("explica")); return x.isEmpty() ? "" : " " + x + (x.matches(".*[.!?]$") ? "" : "."); }
+    private static String spot(Map<String,Object> c) { String x = Json.str(c.get("onde")); return x.isEmpty() ? "" : " Fica em " + x.replace(" › ", ", ") + "."; }
+    /** Opens the page and goes to the item. Nothing is changed; the answer says it is there only when the screen confirmed. */
+    private String show(String name) throws Exception {
+        if (port.settings().isEmpty()) return "SEM_DADOS: Não consegui ler meus ajustes agora. Abra a ONIRA na tela e peça de novo."; Map<String,Object> c = place(Text.key(name)); if (c == null) return "SEM_DADOS: Não encontrei " + name + " nos meus ajustes. Peça \"quais são os seus ajustes\" para ver a lista.";
+        env.run(new Act("painel", "nome", "ajustes")); String title = Json.str(c.get("nome")); if (!port.lead(Json.str(c.get("id")))) return "SEM_DADOS: Abri os Ajustes, mas a tela não confirmou o lugar." + spot(c);
+        return "Aqui está: " + title + "." + spot(c) + (isPlace(c) ? "" : " Agora: " + now(c) + ". Se quiser mudar, é só pedir.");
     }
     private static String now(Map<String,Object> c) { String v = Json.str(c.get("valor")); return options(c).getOrDefault(v, v.isEmpty() ? "não informado" : v).toLowerCase(java.util.Locale.ROOT); }
     private String change(String name, String value) throws Exception {

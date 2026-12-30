@@ -14,5 +14,10 @@ $R.DiaryTest
 $R.JuizoTest
 $R.VelocidadeTest
 $R.ZapTest
+$R.SegurancaTest
 $R.Legacy
+$R.AgendaTest
+# The real Sched.java over a pretend Android (qa/core/agenda/fakes).
+A=$(mktemp -d); javac -encoding UTF-8 -Xlint:all -Werror -cp "$O" -d "$A" $J/Sched.java $(find qa/core/agenda -name '*.java')
+java -Dstdout.encoding=UTF-8 -cp "$A:$O" com.aiuniverse.nexus.SchedTest
 for f in qa/core/frases-*.tsv; do $R.Phrases "$f" core -v | tee /dev/stderr | grep -q " 0 tratadas de forma diferente" ; done 2>&1

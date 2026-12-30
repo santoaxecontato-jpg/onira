@@ -1,0 +1,1 @@
+package com.aiuniverse.nexus; final class ErrLog { static void add(String w, Throwable e) { System.err.println(w + " " + e); e.printStackTrace(); } static void add(String w, String s) { System.err.println(w + " " + s); } }

@@ -389,15 +389,24 @@ hooks.push((type,v)=>{if(type==='running'){running={granted:!!v?.granted,apps:Ar
  if(type==='status'||type==='resumed')askRunning();return false});
 
 /* ---------- scheduled actions ---------- */
+const WD=['segunda','terça','quarta','quinta','sexta','sábado','domingo'],repDays=r=>String(r||'').split(':')[1]?.split(',').map(Number)||[];
+// Saved values: once, daily, weekdays, week:1,4 (1 = segunda) and month:5. One that is not known here is shown as it is, never as "todo dia".
+function repName(it){const r=it.repeat||'daily',l=/^(week|month):/.test(r)?repDays(r).map(n=>r[0]==='w'?WD[n-1]:n):[],s=l.length>1?l.slice(0,-1).join(', ')+' e '+l[l.length-1]:l.join('');
+ return r==='daily'?'todo dia':r==='weekdays'?'dias úteis':r==='once'?'uma vez':r==='week:6,7'?'fins de semana':r[0]==='w'&&s?(repDays(r)[0]>5?'todo ':'toda ')+s:r[0]==='m'&&s?'todo dia '+s+' do mês':'repetição '+r}
 function editSched(item){
  const f=document.createElement('div'),it=item||{text:'',time:'08:00',repeat:'daily',date:'',enabled:true};
  const today=new Date(),iso=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
  f.innerHTML='<label for="sqText">O que o NEXUS deve fazer</label><textarea id="sqText" rows="3" maxlength="600" placeholder="Ex.: me diga o tempo em São Paulo e meus compromissos de hoje"></textarea>'+
-  '<div class="row"><div><label for="sqTime">Horário</label><input id="sqTime" type="time"></div><div><label for="sqRep">Repetir</label><select id="sqRep"><option value="daily">Todo dia</option><option value="weekdays">Dias úteis</option><option value="once">Uma vez</option></select></div></div>'+
+  '<div class="row"><div><label for="sqTime">Horário</label><input id="sqTime" type="time"></div><div><label for="sqRep">Repetir</label><select id="sqRep"><option value="daily">Todo dia</option><option value="weekdays">Dias úteis</option><option value="week">Dias da semana</option><option value="month">Dia do mês</option><option value="once">Uma vez</option></select></div></div>'+
+  '<div id="sqWeekBox" class="row" role="group" aria-label="Dias da semana" style="flex-wrap:wrap">'+WD.map((d,i)=>`<label style="flex:0 0 auto"><input type="checkbox" value="${i+1}" style="width:auto;margin-right:6px">${d}</label>`).join('')+'</div>'+
+  '<div id="sqMonthBox"><label for="sqMonth">Dia do mês (1 a 31; dois ou mais, separe com vírgula)</label><input id="sqMonth" type="text" inputmode="numeric" maxlength="40"><small>Em mês sem esse dia, uso o último dia do mês.</small></div>'+
   '<div id="sqDateBox"><label for="sqDate">Data</label><input id="sqDate" type="date"></div><label><input id="sqOn" type="checkbox" style="width:auto;margin-right:6px">Ligada</label>';
- const q=s=>f.querySelector(s);q('#sqText').value=it.text;q('#sqTime').value=it.time;q('#sqRep').value=it.repeat;q('#sqDate').value=it.date||iso;q('#sqOn').checked=it.enabled!==false;
- const syncDate=()=>{q('#sqDateBox').hidden=q('#sqRep').value!=='once'};q('#sqRep').onchange=syncDate;syncDate();
- const save=()=>{const out={id:it.id||'',text:q('#sqText').value.trim(),time:q('#sqTime').value,repeat:q('#sqRep').value,date:q('#sqDate').value,enabled:q('#sqOn').checked};
+ const q=s=>f.querySelector(s);q('#sqText').value=it.text;q('#sqTime').value=it.time;q('#sqRep').value=String(it.repeat||'daily').split(':')[0];if(/^week:/.test(it.repeat))for(const b of f.querySelectorAll('#sqWeekBox input'))b.checked=repDays(it.repeat).includes(+b.value);q('#sqMonth').value=/^month:/.test(it.repeat)?repDays(it.repeat).join(', '):String(today.getDate());q('#sqDate').value=it.date||iso;q('#sqOn').checked=it.enabled!==false;
+ const syncDate=()=>{const r=q('#sqRep').value;q('#sqDateBox').hidden=r!=='once';q('#sqWeekBox').style.display=r==='week'?'':'none';q('#sqMonthBox').hidden=r!=='month'};q('#sqRep').onchange=syncDate;syncDate();
+ const save=()=>{let rep=q('#sqRep').value;
+  if(rep==='week'){const d=[...f.querySelectorAll('#sqWeekBox input:checked')].map(b=>b.value);if(!d.length){NX.toast('Marque pelo menos um dia da semana.');return false}rep='week:'+d.join(',')}
+  if(rep==='month'){const d=q('#sqMonth').value.split(/[^\d]+/).filter(Boolean).map(Number);if(!d.length||d.some(n=>n<1||n>31)){NX.toast('Escreva o dia do mês, de 1 a 31.');return false}rep='month:'+[...new Set(d)].sort((a,b)=>a-b).join(',')}
+  const out={id:it.id||'',text:q('#sqText').value.trim(),time:q('#sqTime').value,repeat:rep,date:q('#sqDate').value,enabled:q('#sqOn').checked};
   if(!out.text){NX.toast('Escreva o que o NEXUS deve fazer.');return false}
   if(!NX.nativeSend('sched_save',{item:out}))NX.toast('Abra o NEXUS no tablet para agendar.');else NX.toast('Ação agendada.');return true};
  const actions=[{label:'Salvar',primary:true,fn:save}];
@@ -408,7 +417,9 @@ function editSched(item){
 window.NXsched={edit:editSched,get items(){return sched.items}};
 hooks.push((type,v)=>{
  if(type==='sched'){sched={items:Array.isArray(v?.items)?v.items:[],results:Array.isArray(v?.results)?v.results:[]};syncActionStars();
-  if(sched.results.length){for(const r of sched.results.slice(0,5).reverse())push({kind:'sched',source:'Ação agendada',title:r.title,text:r.text,ask:true});NX.nativeSend('sched_seen')}
+  if(sched.results.length){const doNow=r=>r.missed&&sched.items.some(i=>i.id===r.action)?[{label:'Fazer agora',primary:true,fn:()=>{NX.nativeSend('sched_run',{id:r.action});NX.toast('Executando…')}}]:undefined,rest=sched.results.slice(5);
+   if(rest.length)push({kind:'sched',source:'Ação agendada',title:'Mais '+rest.length+(rest.length===1?' resultado':' resultados'),text:rest.map(r=>'• '+r.title+' — '+r.text).join('\n')});
+   for(const r of sched.results.slice(0,5).reverse())push({kind:'sched',source:r.missed?'Ação agendada · não rodou':'Ação agendada',title:r.title,text:r.text,ask:!r.missed,status:r.missed?'fail':undefined,actions:doNow(r)});NX.nativeSend('sched_seen')}
   if(NX.view==='dashboard')window.NXboard(NX.snapshot);return true}
  if(type==='sched_changed'){NX.nativeSend('sched_list');return true}
  if(type==='agent_reply'&&String(v?.request_id||'').startsWith('sched-')){setTimeout(()=>NX.nativeSend('sched_list'),400);return false}
@@ -488,7 +499,7 @@ DETAIL.camp=el=>{const c=(snapNow.campaigns||[])[+el.dataset.i];if(!c)return;
  expand(el,'Campanha',c.name,table([['Investimento (7 dias)',money(c.spend)],['ROAS',c.roas??'—'],['Resultados',c.results??'—'],['CPA',c.cpa!=null?money(c.cpa):c.results?money(c.spend/c.results):'—'],['Cliques',c.clicks??'—'],['Conversões',c.conversions??'—']],['Indicador','Valor'])+`<p class="nx-src">Fonte: Meta Ads via agente do painel · ${esc(snapNow.updated_at||'')}</p>`)};
 DETAIL.note=el=>{const n=(snapNow[el.dataset.k]||[])[+el.dataset.i];if(!n)return;expand(el,n.source||'Agentes',n.title,`<p class="nx-long">${esc(n.text||'')}</p><p class="nx-src">Fonte: ${esc(n.source||'agentes')} · ${esc(snapNow.updated_at||'')}</p>`,[{label:'🔊 Ler',fn:()=>NX.speak(spoken(n))}])};
 DETAIL.agenda=el=>{const cal=(NX.calendar?.items||[]).slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
- expand(el,'Agenda','Próximos compromissos e automações',table(cal.slice(0,40).map(e=>[dd(e.date),e.time||'dia todo',e.title]),['Dia','Hora','Compromisso'])+'<h4>Ações agendadas</h4>'+table((sched.items||[]).map(it=>[it.time,it.repeat==='weekdays'?'Dias úteis':it.repeat==='once'?'Uma vez '+dd(it.date):'Todo dia',it.text,it.enabled===false?'Desligada':'Ligada']),['Hora','Repetição','O que faz','Situação']),[{label:'Abrir agenda',primary:true,fn:()=>{collapse();NX.showView('calendar')}},{label:'Nova ação agendada',fn:()=>{collapse();editSched(null)}}])};
+ expand(el,'Agenda','Próximos compromissos e automações',table(cal.slice(0,40).map(e=>[dd(e.date),e.time||'dia todo',e.title]),['Dia','Hora','Compromisso'])+'<h4>Ações agendadas</h4>'+table((sched.items||[]).map(it=>[it.time,(n=>n[0].toUpperCase()+n.slice(1))(repName(it))+(it.repeat==='once'?' '+dd(it.date):''),it.text,it.enabled===false?'Desligada':'Ligada']),['Hora','Repetição','O que faz','Situação']),[{label:'Abrir agenda',primary:true,fn:()=>{collapse();NX.showView('calendar')}},{label:'Nova ação agendada',fn:()=>{collapse();editSched(null)}}])};
 DETAIL.sched=el=>{const it=(sched.items||[]).find(x=>x.id===el.dataset.sid);if(it)editSched(it)};
 window.NXboard=snap=>{
  let b=$('nxBoard');const view=$('dashboardView');if(!view)return;
@@ -504,7 +515,7 @@ window.NXboard=snap=>{
    ...(Array.isArray(s.campaigns)?s.campaigns:[]).slice(0,5).map((c,i)=>`<div class="nx-card${c.roas!=null&&c.roas<1?' alert':''}" data-x="camp" data-i="${i}">${xbtn}<div class="src">Campanha</div><b>${esc(c.name)}</b><div class="nx-tags"><i>Gasto ${esc(money(c.spend))}</i>${c.roas!=null?`<i>ROAS ${esc(c.roas)}</i>`:''}${c.results!=null?`<i>${esc(c.results)} result.</i>`:''}${c.results?`<i>CPA ${esc(money(c.spend/c.results))}</i>`:''}</div></div>`)]),
   col('Agentes e IAs','✧',[...note('actions','Tarefas'),...note('emails','E-mails'),...note('posts','Posts'),...note('instagram','Instagram'),...note('costs','Custos')].concat(['actions','emails','posts','instagram','costs'].some(k=>(s[k]||[]).length)?[]:[empty('Os resultados, pendências e erros dos agentes aparecem aqui.')])),
   col('Agenda','◷',[cal.length||(sched.items||[]).length?`<div class="nx-card" data-x="agenda">${xbtn}<div class="src">Próximos</div>${cal.map(e=>`<div class="nx-row"><em>${esc(dd(e.date))}${e.time?' '+esc(e.time):''}</em><span>${esc(e.title)}</span></div>`).join('')||'<small>Sem compromissos à frente.</small>'}</div>`:empty('Nada marcado. Toque na estrela dourada do anel para agendar uma ação.','Google Agenda do tablet'),
-   ...(sched.items||[]).slice(0,4).map(it=>`<div class="nx-card" data-x="sched" data-sid="${esc(it.id)}">${xbtn}<div class="src">Ação agendada · ${esc(it.time)} · ${it.repeat==='weekdays'?'dias úteis':it.repeat==='once'?'uma vez':'todo dia'}${it.enabled===false?' · desligada':''}</div><b>${esc(it.text)}</b></div>`)]),
+   ...(sched.items||[]).slice(0,4).map(it=>`<div class="nx-card" data-x="sched" data-sid="${esc(it.id)}">${xbtn}<div class="src">Ação agendada · ${esc(it.time)} · ${esc(repName(it))}${it.enabled===false?' · desligada':''}</div><b>${esc(it.text)}</b></div>`)]),
   col('Novidades','✦',(s.notifications||[]).slice(0,6).map((n,i)=>`<div class="nx-card" data-x="note" data-k="notifications" data-i="${i}">${xbtn}<div class="src">${esc(n.source||'Agentes')}</div><b>${esc(n.title)}</b><small>${esc(n.text||'')}</small></div>`).concat((s.notifications||[]).length?[]:[empty('Nenhuma novidade dos agentes.','MasterBrain e agentes')]))
  ];
  b.innerHTML=cols.join('');

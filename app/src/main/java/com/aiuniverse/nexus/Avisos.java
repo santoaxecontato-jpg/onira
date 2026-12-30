@@ -48,12 +48,12 @@ public final class Avisos extends NotificationListenerService {
         } catch (Exception e) { ErrLog.add("notificações", e); }
     }
     /** Already dealt with somewhere else: it is not news any more. */
-    @Override public void onNotificationRemoved(StatusBarNotification n) { synchronized (WAITING) { WAITING.remove(n.getKey()); } synchronized (SHOWN) { SHOWN.remove(n.getKey()); } Vitrine.forget(n.getKey()); }
+    @Override public void onNotificationRemoved(StatusBarNotification n) { ZapLink.gone(n); synchronized (WAITING) { WAITING.remove(n.getKey()); } synchronized (SHOWN) { SHOWN.remove(n.getKey()); } Vitrine.forget(n.getKey()); }
     static JSONArray waiting() { synchronized (WAITING) { JSONArray a = new JSONArray(); for (JSONObject o : WAITING.values()) a.put(o); WAITING.clear(); return a; } }
 
     /** Null when it is not something to show. */
     private JSONObject read(StatusBarNotification s) throws Exception {
-        String pkg = s.getPackageName(); Notification n = s.getNotification(); Bundle x = n.extras; if (pkg.equals(getPackageName()) || AgentLogic.blockedPackage(pkg)) return null;
+        String pkg = s.getPackageName(); Notification n = s.getNotification(); Bundle x = n.extras; if (pkg.equals(getPackageName()) || Protegido.is(this, pkg)) return null;
         MediaSession.Token token = x.getParcelable(Notification.EXTRA_MEDIA_SESSION); JSONObject o = new JSONObject().put("key", s.getKey()).put("package", pkg).put("at", s.getPostTime());
         if (token != null) {
             MediaController c = new MediaController(this, token); MediaMetadata m = c.getMetadata(); PlaybackState p = c.getPlaybackState(); if (p == null || p.getState() != PlaybackState.STATE_PLAYING) return null;
@@ -71,7 +71,8 @@ public final class Avisos extends NotificationListenerService {
     private static String cut(String s, int n) { return s.length() > n ? s.substring(0, n - 1) + "…" : s; }
     private String label(String pkg) { PackageManager m = getPackageManager(); try { return m.getApplicationLabel(m.getApplicationInfo(pkg, 0)).toString(); } catch (Exception e) { return "Aplicativo"; } }
 
-    private static StatusBarNotification find(String key) { Avisos a = live; if (a == null) return null; try { StatusBarNotification[] l = a.getActiveNotifications(new String[]{key}); return l == null || l.length == 0 ? null : l[0]; } catch (Exception e) { return null; } }
+    static boolean listening() { return live != null; }
+    static StatusBarNotification find(String key) { Avisos a = live; if (a == null) return null; try { StatusBarNotification[] l = a.getActiveNotifications(new String[]{key}); return l == null || l.length == 0 ? null : l[0]; } catch (Exception e) { return null; } }
     /** Same as touching it in Android's own list. */
     static boolean open(String key) {
         StatusBarNotification n = find(key); if (n == null || n.getNotification().contentIntent == null) return false;

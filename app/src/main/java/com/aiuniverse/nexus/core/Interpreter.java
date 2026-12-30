@@ -78,6 +78,7 @@ public final class Interpreter {
             boolean down = Text.is(key, ".*\\b(?:menos|diminui|diminua|abaixa|baixa)\\b.*"), up = Text.is(key, ".*\\b(?:aumenta|aumente|sobe)\\b.*"); String was = lastAdjust.arg("nivel"); if (!down && !up) down = was.startsWith("-");
             Act a = new Act(lastAdjust.tool, "nivel", down ? "-" : "+"); a.said = bare; r.acts.add(a); return r; }
         { Act a = field(bare, true); if (a != null) { a.said = bare; if (a.tool.startsWith("?")) r.question = a.arg("pergunta"); else { r.acts.add(a); r.skill = a.skill; } return r; } }
+        { Act a = Conta.read(bare); if (a != null) { a.said = bare; r.acts.add(a); return r; } } // after the fields of knowledge, so "calcule o ROAS" stays with them
         if (Abilities.asks(key)) { Act a = new Act("capacidades", "pergunta", Text.tidy(said)); a.said = bare; r.acts.add(a); return r; }
         // "As sugestões e as notícias" is one reading, not two.
         if (Text.is(key, ".*\\b(?:noticias|manchetes|sugestoes)\\b.*")) { Act a = env.known(bare); if (a != null && a.tool.equals("vitrine")) { a.said = bare; r.acts.add(a); return r; } }
@@ -93,18 +94,30 @@ public final class Interpreter {
         s = s.replaceAll("[\\s,.!?;:]+$", ""); Matcher t = TAIL.matcher(Text.fold(s)); if (t.find() && t.start() > 0) s = s.substring(0, t.start()); return s;
     }
 
-    /** "Todo dia às 7h …", "às 22h …", "daqui a 10 minutos …": the rest becomes a scheduled request, kept in the person's words. */
+    private static final String REPEAT = Repeat.WEEKEND + "|" + Repeat.MONTH + "|" + Repeat.WEEK + "|" + Repeat.WORKDAYS + "|" + Repeat.DAILY,
+        /** Repetitions that exist in speech but not here: the person is asked, never answered with "every day". */
+        ODD = "a cada .{1,25}?|(?:de )?(?:\\d{1,2}|dois|duas|tres|quatro|quinze) em (?:\\d{1,2}|dois|duas|tres|quatro|quinze) (?:dias|semanas|meses|horas)|dia sim,? dia nao|toda semana|todo mes|todo ano|semanalmente|mensalmente|quinzenalmente|anualmente|(?:uma|duas|tres|\\d) vez(?:es)? (?:por|ao|na) (?:dia|semana|mes|ano)|tod[oa] (?:primeir|segund|terceir|ultim)[oa] (?!.*\\bdia\\b).{3,30}?",
+        CLOCK = "(?:as|a) (\\d{1,2})(?:(?::|h)(\\d{2})|h| horas)?(?: da (manha|tarde|noite))?";
+    /** "Todo dia às 7h …", "toda segunda e quinta às 9h …", "às 22h …", "daqui a 10 minutos …": the rest becomes a scheduled request, kept in the person's words. */
     private boolean later(String s, Reading r) {
-        String f = Text.fold(s); Matcher m = Text.re("^(?:(todo dia|todos os dias|diariamente|toda (?:manha|noite|tarde))|((?:nos |em )?dias uteis|de segunda a sexta)|(hoje|amanha))?[, ]*(?:as|a) (\\d{1,2})(?:(?::|h)(\\d{2})|h| horas)?(?: da (manha|tarde|noite))?[, ]+(.{4,})$").matcher(f);
-        Matcher k = Text.re("^(?:daqui a|em) (\\d{1,3}) ?(minutos?|min|horas?|h)[, ]+(.{4,})$").matcher(f);
+        String f = Text.fold(s); if (!Text.re("\\d").matcher(f).find()) return false; Matcher m = Text.re("^(?:(" + REPEAT + ")|(hoje|amanha))?[, ]*" + CLOCK + "[, ]+(.{4,})$").matcher(f);
+        Matcher k = Text.re("^(?:daqui a|em) (\\d{1,3}) ?(minutos?|min|horas?|h)[, ]+(.{4,})$").matcher(f), end = Text.re("^(.{4,}?)[, ]+(" + REPEAT + ")[, ]+" + CLOCK + "$").matcher(f), odd = Text.re("^(?:(?:" + ODD + ")[, ]+" + CLOCK + "[, ]+(.{4,})|(.{4,}?)[, ]+(?:" + ODD + ")[, ]+" + CLOCK + ")$").matcher(f);
         String body, time, rep, date = "";
-        if (m.find()) { int h = Integer.parseInt(m.group(4)); if (m.group(6) != null && !m.group(6).equals("manha") && h < 12) h += 12; if (h > 23) return false; time = String.format(Locale.ROOT, "%02d:%s", h, m.group(5) == null ? "00" : m.group(5)); body = s.substring(m.start(7));
-            rep = m.group(1) != null ? "todo dia" : m.group(2) != null ? "dias uteis" : "uma vez";
-            if (rep.equals("uma vez")) { java.time.LocalDate d = env.now().toLocalDate(); if ("amanha".equals(m.group(3)) || m.group(3) == null && java.time.LocalTime.parse(time).isBefore(env.now().toLocalTime())) d = d.plusDays(1); date = d.toString(); } }
-        else if (k.find()) { java.time.LocalDateTime t = env.now().plusMinutes(Long.parseLong(k.group(1)) * (k.group(2).startsWith("h") ? 60 : 1)); time = String.format(Locale.ROOT, "%02d:%02d", t.getHour(), t.getMinute()); date = t.toLocalDate().toString(); rep = "uma vez"; body = s.substring(k.start(3)); }
+        if (m.find()) { time = clock(m.group(3), m.group(4), m.group(5), m.group(1)); if (time.isEmpty()) return false; body = s.substring(m.start(6)); rep = m.group(1) == null ? "once" : Repeat.parse(m.group(1));
+            if (rep.equals("once")) { java.time.LocalDate d = env.now().toLocalDate(); if ("amanha".equals(m.group(2)) || m.group(2) == null && java.time.LocalTime.parse(time).isBefore(env.now().toLocalTime())) d = d.plusDays(1); date = d.toString(); } }
+        else if (k.find()) { java.time.LocalDateTime t = env.now().plusMinutes(Long.parseLong(k.group(1)) * (k.group(2).startsWith("h") ? 60 : 1)); time = String.format(Locale.ROOT, "%02d:%02d", t.getHour(), t.getMinute()); date = t.toLocalDate().toString(); rep = "once"; body = s.substring(k.start(3)); }
+        else if (end.find()) { time = clock(end.group(3), end.group(4), end.group(5), end.group(2)); if (time.isEmpty()) return false; rep = Repeat.parse(end.group(2)); body = s.substring(0, end.end(1)); }
+        else if (odd.find()) { rep = ""; time = ""; body = odd.group(4) != null ? s.substring(odd.start(4)) : s.substring(0, odd.end(5)); }
         else return false;
-        if (!VERB.matcher(Text.fold(strip(body))).find()) return false;
-        Act a = new Act("agendar", "texto", body, "hora", time, "repetir", rep); if (!date.isEmpty()) a.args.put("data", date); a.said = s; r.acts.add(a); return true;
+        String bf = Text.fold(strip(body)); if (!VERB.matcher(bf).find()) return false;
+        // The calendar gets one appointment at a time; "every Monday" used to become a single one without a word about it.
+        if (!rep.equals("once") && (Text.is(bf, "(?:marc|marqu)\\w* .*|(?:me )?(?:lembr|avis)\\w* .*|(?:cri|adicion|agend|coloc|coloqu)\\w* (?:um |uma |o |a )?(?:novo |nova )?(?:compromisso|evento|reuniao|consulta|lembrete)\\b.*"))) { r.question = "Na agenda eu crio um compromisso de cada vez, sem repetição, então não criei nada. Diga só a primeira data, ou ligue a repetição no Google Agenda."; return true; }
+        if (rep.isEmpty()) { r.question = "Não sei repetir desse jeito, então não agendei nada. Posso repetir todo dia, nos dias úteis, em dias da semana, como toda segunda e quinta, ou em um dia do mês, como todo dia 5. Como prefere?"; return true; }
+        Act a = new Act("agendar", "texto", body, "hora", time, "repetir", Repeat.words(rep)); if (!date.isEmpty()) a.args.put("data", date); a.said = s; r.acts.add(a); return true;
+    }
+    /** "toda noite às 8h" is 20:00: the part of the day may come with the hour or with the repetition. */
+    private static String clock(String hour, String min, String part, String rep) {
+        int h = Integer.parseInt(hour); if (part == null && rep != null) part = rep.endsWith("noite") && h > 4 ? "noite" : rep.endsWith("tarde") ? "tarde" : null; if (part != null && !part.equals("manha") && h < 12) h += 12; int mi = min == null ? 0 : Integer.parseInt(min); return h > 23 || mi > 59 ? "" : String.format(Locale.ROOT, "%02d:%02d", h, mi);
     }
 
     private static final Pattern IF = Text.re("^(?:se|caso) (?:(?:a |minha )?bateria (?:estiver |esteja |tiver )?(?:(abaixo de|menor (?:do )?que|menos de|com menos de|acima de|maior (?:do )?que|mais de|com mais de|para menos de) )(\\d{1,3}) ?%?|(?:o tablet )?(nao )?(?:estiver|esteja|tiver|houver) (?:(sem|com) )?(?:internet|conexao|conectado|online|wifi|rede)(?: a internet| na internet)?|(?:o tablet )?(nao )?(?:estiver|esteja) (?:carregando|na tomada))(?:\\s*,\\s*(?:entao )?|\\s+(?:entao )?|$)");
@@ -122,7 +135,7 @@ public final class Interpreter {
         if (Text.is(f, "(?:se|caso|quando|enquanto|a menos que|assim que)\\b.*") || Text.is(f, ".*\\b(?:se|caso|assim que|a menos que|enquanto) .*") && !Text.is(f, "(?:anot|lembr|guard|memoriz|registr|cri|adicion).*")) return false; // a condition nobody can check here
 
         List<String> atoms = new ArrayList<>(), seps = new ArrayList<>(); Matcher m = SEP.matcher(f); int from = 0;
-        while (m.find()) { if (m.start() == from) continue; atoms.add(s.substring(from, m.start())); seps.add(s.substring(m.start(), m.end())); from = m.end(); }
+        while (m.find()) { if (m.start() == from || f.startsWith("quanto e ", m.start() - 6)) continue; /* "quanto é" is not "quanto e" */ atoms.add(s.substring(from, m.start())); seps.add(s.substring(m.start(), m.end())); from = m.end(); }
         atoms.add(s.substring(from)); atoms.removeIf(String::isEmpty); if (atoms.isEmpty() || atoms.size() > 14) return false;
 
         List<Act> found = new ArrayList<>(); String cur = atoms.get(0), verb = verb(cur); boolean after = false, nextAfter = false; Act act = one(cur); List<String> lost = new ArrayList<>();
@@ -175,7 +188,7 @@ public final class Interpreter {
         String s = strip(clause), f = Text.fold(s); if (f.isEmpty() || f.length() > 400) return null; int words = f.split(" ").length;
         if (Text.is(f, "(?:nao|nunca|jamais|evite|sem) .*")) return null;
         { Act b = field(s, false); if (b != null && !b.tool.startsWith("?") && b.skill.isEmpty()) return b; }
-        Act a;
+        Act a = Conta.read(s); if (a != null) return a;
         if (words <= 14 && (a = adjust(f)) != null) return a;
         if (words <= 12 && (a = facts(f)) != null) return a;
         if ((a = calendar(s, f)) != null) return a;

@@ -11,6 +11,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.content.pm.SigningInfo;
 import android.os.Build;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -22,12 +25,14 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.security.MessageDigest;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Installs releases published in this project's own repository. Android rejects any APK with another signature. */
+/** Installs releases published in this project's own repository: published SHA-256, then our signature, then Android, which rejects any APK with another one. */
 final class Updater {
     static final String REPO = "santoaxecontato-jpg/nexus-android";
     private static final int JOB = 1207;
@@ -44,8 +49,16 @@ final class Updater {
     private static File apk(Context c) { return new File(c.getCacheDir(), "nexus-update.apk"); }
     private static long ready(Context c) {
         File f = apk(c); if (!f.isFile()) return 0;
-        PackageInfo p = c.getPackageManager().getPackageArchiveInfo(f.getPath(), 0);
-        return p != null && c.getPackageName().equals(p.packageName) && p.getLongVersionCode() > current(c) ? p.getLongVersionCode() : 0;
+        PackageInfo p = c.getPackageManager().getPackageArchiveInfo(f.getPath(), PackageManager.GET_SIGNING_CERTIFICATES);
+        if (p == null || !c.getPackageName().equals(p.packageName) || p.getLongVersionCode() <= current(c)) return 0;
+        String no = com.aiuniverse.nexus.core.Pacote.signature(mine(c), signers(p.signingInfo, true)); if (!no.isEmpty()) { ErrLog.add("atualização", no); f.delete(); return 0; }
+        return p.getLongVersionCode();
+    }
+    private static Set<String> mine(Context c) { try { return signers(c.getPackageManager().getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES).signingInfo, false); } catch (Exception e) { return new HashSet<>(); } }
+    /** @param past with the earlier keys the file declares, so a change of key by its owner still counts as ours */
+    private static Set<String> signers(SigningInfo s, boolean past) {
+        Set<String> r = new HashSet<>(); if (s == null) return r; if (s.getApkContentsSigners() != null) for (Signature x : s.getApkContentsSigners()) r.add(x.toCharsString());
+        if (past && !s.hasMultipleSigners() && s.getSigningCertificateHistory() != null) for (Signature x : s.getSigningCertificateHistory()) r.add(x.toCharsString()); return r;
     }
     private static void tell(Context c, String state, String text) {
         try { AgentEngine.get(c).ui("update", new JSONObject().put("state", state).put("text", text)); } catch (Exception ignored) {}
@@ -81,7 +94,8 @@ final class Updater {
         });
     }
     private static void download(JSONObject asset, String token, File to) throws Exception {
-        String url = asset.getString("url"); boolean own = true;
+        // Under another name until it is whole and checked: a download cut in the middle is never offered.
+        String url = asset.getString("url"); boolean own = true; File part = new File(to.getPath() + ".parte");
         for (int hop = 0; hop < 5; hop++) {
             HttpURLConnection c = Http.open(url); c.setConnectTimeout(10000); c.setReadTimeout(60000); c.setRequestProperty("Accept", asset.optString("accept", "application/octet-stream"));
             if (own && !token.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + token);
@@ -89,11 +103,11 @@ final class Updater {
                 int code = c.getResponseCode(); if (code >= 300 && code < 400) { url = c.getHeaderField("Location"); own = false; continue; }
                 if (code != 200) throw new IllegalStateException("download respondeu " + code);
                 MessageDigest d = MessageDigest.getInstance("SHA-256"); long total = 0;
-                try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(to)) { byte[] b = new byte[65536]; int n; while ((n = in.read(b)) != -1) { total += n; if (total > 200_000_000L) throw new IllegalStateException("arquivo grande demais"); d.update(b, 0, n); out.write(b, 0, n); } }
+                try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(part)) { byte[] b = new byte[65536]; int n; while ((n = in.read(b)) != -1) { total += n; if (total > 200_000_000L) throw new IllegalStateException("arquivo grande demais"); d.update(b, 0, n); out.write(b, 0, n); } }
                 StringBuilder hex = new StringBuilder("sha256:"); for (byte x : d.digest()) hex.append(String.format(Locale.ROOT, "%02x", x & 255));
-                String expected = asset.isNull("digest") ? "" : asset.optString("digest"); if (!expected.isEmpty() && !expected.equals(hex.toString())) { to.delete(); throw new IllegalStateException("arquivo corrompido"); }
-                return;
-            } finally { c.disconnect(); }
+                String no = com.aiuniverse.nexus.core.Pacote.digest(asset.isNull("digest") ? "" : asset.optString("digest"), hex.toString()); if (!no.isEmpty()) throw new IllegalStateException(no);
+                if (!part.renameTo(to)) throw new IllegalStateException("não consegui guardar o arquivo"); return;
+            } finally { c.disconnect(); part.delete(); }
         }
         throw new IllegalStateException("redirecionamentos demais");
     }

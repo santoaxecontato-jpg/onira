@@ -29,9 +29,11 @@ public final class Briefing {
         b.append(urgent == 0 ? "Nada marcado como urgente. " : urgent == 1 ? "Atenção: um assunto urgente. " : "Atenção: " + urgent + " assuntos urgentes. ");
         String money = money(panel); int room = MAX - money.length() - 160, half = b.length() + (room - b.length()) * 3 / 5;
         b.append(section("E-mails", "Nenhum e-mail importante. ", mail, half - b.length()));
-        b.append(section("Avisos dos agentes", "Nenhum aviso novo dos agentes. ", rest, room - b.length()));
+        String own = Json.str(panel.get("avisos")); b.append(section("Avisos dos agentes", silence(own), rest, room - b.length())); if (!rest.isEmpty() && own.equals("erro")) b.append("Não consegui ler a pasta de avisos dos agentes agora; pode haver mais. ");
         return b.append(money).toString().replaceAll("\\s+", " ").trim();
     }
+    /** Nothing to read is only "no news" when the place where the agents write was really read. @param own "ok", "ausente" (nobody wrote there yet), "erro" or empty when unknown. */
+    public static String silence(String own) { return own.equals("ausente") ? "Os agentes ainda não enviaram avisos para o tablet: a pasta deles no painel não existe. Isso não quer dizer que está tudo certo. " : own.equals("erro") ? "Não consegui ler os avisos dos agentes agora, então pode haver aviso que eu não vi. " : "Nenhum aviso novo dos agentes. "; }
     private static boolean isMail(Map<String,Object> x) { return Text.fold(Json.str(x.get("source"))).matches(".*(?:e-?mail|gmail).*"); }
     /** 0 urgent · 1 somebody waits or something is wrong · 2 normal · 3 nothing to do. */
     static int weight(Map<String,Object> x) {

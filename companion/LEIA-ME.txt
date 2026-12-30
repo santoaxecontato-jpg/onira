@@ -16,17 +16,17 @@ INICIAR
 - O Bridge cria NEXUS_PAREAMENTO.json na pasta do complemento. Transfira esse arquivo PRIVADO ao VAIO via USB ou outro meio privado. Não cole em ChatGPT, Claude, e-mail ou grupos. No NEXUS V10, vá a Conselho > Importar pareamento e escolha o arquivo. Depois apague a cópia de transferência; o token fica criptografado no armazenamento privado do Android.
 - Toque em Verificar conexão. Isso só consulta o catálogo local. Toque em Testar NVIDIA e depois Testar OpenRouter para verificar respostas reais. Cada teste conta uma tentativa no orçamento.
 - Missão direta: escolha apenas NVIDIA ou apenas OpenRouter. Conselho: marque mais participantes e solicite cada contribuição. GPT e Claude: copiar briefing e importar respostas, sem API própria.
-- Se o Bridge reiniciar com o mesmo IP e certificado válido, o pareamento permanece. Se IP ou certificado mudar, importe a nova cópia. Em caso de exposição, encerre a ponte, execute RENOVAR_PAREAMENTO.cmd e vincule novamente.
+- O pareamento permanece quando o IP muda ou o certificado se renova: o tablet reconhece a chave do PC. Em caso de exposição, encerre a ponte, execute RENOVAR_PAREAMENTO.cmd e vincule novamente.
 
 LIMITES E SEGURANÇA
 - 12 tentativas diárias combinadas no Bridge, máximo 10 OpenRouter, 4.800 caracteres por chamada, 600 tokens de saída solicitados, uma chamada por vez, sem novas tentativas automáticas ou fallback. A quota dos provedores/FCC é independente; consumo real pode variar. Nenhum envio de conversa completa ou projeto automaticamente.
 - Servidor HTTPS privado, IP numérico, certificado verificado por impressão digital, token aleatório; FCC permanece em 127.0.0.1. A configuração do proxy para outros clientes não é alterada. 
-- O arquivo de pareamento persistente e chave TLS ficam em %LOCALAPPDATA%\NexusBridge. Preserve a privacidade desse diretório. O arquivo de transferência deve ser apagado após uso.
-- A ponte não executa ferramentas, comandos, publicações ou pagamentos. Para desligar, Ctrl+C na janela. Para desconectar o VAIO, use Desvincular; revogue o token no PC com novo pareamento.
+- O pareamento e a chave TLS ficam em %LOCALAPPDATA%\NexusBridge, protegidos pela conta do Windows quando possível. Preserve a privacidade desse diretório. O arquivo de transferência deve ser apagado após uso.
+- A ponte não executa ferramentas, comandos, publicações ou pagamentos. Para desligar, Ctrl+C na janela. Para desconectar o VAIO, use Desvincular; o PC, se estiver ligado, deixa de aceitar o tablet na hora.
 - Testes automáticos usaram respostas fictícias claramente separadas de dados reais. Faça testes neutros no seu equipamento antes de enviar dados de projetos. Uso do provedor pode estar sujeito a termos e política de retenção de dados.
 
 V11 — CHAT E MASTERBRAIN
-Pare a ponte antiga com Ctrl+C, descompacte todos os arquivos V11 em uma pasta nova e execute INICIAR_NEXUS_BRIDGE.cmd. Preserve %LOCALAPPDATA%\NexusBridge (contém certificado, configuração e cota). Se não mudou IP/certificado, o pareamento atual pode ser reutilizado. Se foi enviado pelo Drive, remova a cópia e renove o pareamento com RENOVAR_PAREAMENTO.cmd; não compartilhe o JSON.
+Pare a ponte antiga com Ctrl+C, descompacte todos os arquivos V11 em uma pasta nova e execute INICIAR_NEXUS_BRIDGE.cmd. Preserve %LOCALAPPDATA%\NexusBridge (contém certificado, configuração e cota). O pareamento atual é reutilizado. Se foi enviado pelo Drive, remova a cópia e renove o pareamento com RENOVAR_PAREAMENTO.cmd; não compartilhe o JSON.
 Confirme SIM para configuração gratuita sem fallback, mantenha a porta FCC e modelo NVIDIA existentes. Uma pergunta adicional autoriza somente abrir Calculadora, Bloco de Notas, Explorador e criar fila de pedidos de agenda/tarefas. Enter deixa ações desabilitadas. Não abra portas na internet.
 No tablet, Chat > Conexão > Verificar. O Chat usa NVIDIA como padrão; lembre que qualquer resposta de modelo consome uma tentativa. A voz chama o mesmo chat, e o texto da resposta é exibido; a TTS depende da voz instalada no Android.
 Comandos: "abrir calculadora no PC", "abrir bloco de notas no PC", "abrir explorador no PC", "criar compromisso reunião amanhã às 14:30", "criar tarefa revisar campanha hoje", "resumo do dia". Ações exigem confirmação; pedidos de agenda/tarefa ficam pendentes até integração do Claude. Não há acesso irrestrito ao PC.

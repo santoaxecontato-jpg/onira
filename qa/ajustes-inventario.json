@@ -1,0 +1,1073 @@
+{
+ "Controlar a tela | Ativar": {
+  "tipo": "button",
+  "bloco": "Permissões",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"permission\",\"which\":\"screen\"}"
+   ]
+  }
+ },
+ "Controlar a tela | Está bloqueado?": {
+  "tipo": "button",
+  "bloco": "Permissões",
+  "vezes": 1,
+  "efeito": {
+   "janela": "Liberar a permissãoComo o NEXUS não vem da Play Store, o And"
+  }
+ },
+ "Brilho da tela | Ativar": {
+  "tipo": "button",
+  "bloco": "Permissões",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"permission\",\"which\":\"brilho\"}"
+   ]
+  }
+ },
+ "Instalar atualizações | Ativar": {
+  "tipo": "button",
+  "bloco": "Permissões",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"permission\",\"which\":\"install\"}"
+   ]
+  }
+ },
+ "Notificações do tablet | Ativar": {
+  "tipo": "button",
+  "bloco": "Permissões",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"permission\",\"which\":\"notes\"}"
+   ]
+  }
+ },
+ "Notificações do tablet | Está bloqueado?": {
+  "tipo": "button",
+  "bloco": "Permissões",
+  "vezes": 1,
+  "efeito": {
+   "janela": "Liberar a permissãoComo o NEXUS não vem da Play Store, o And"
+  }
+ },
+ "Apps em uso | Ativar": {
+  "tipo": "button",
+  "bloco": "Permissões",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"permission\",\"which\":\"usage\"}"
+   ]
+  }
+ },
+ "[data-core=core_approve][data-x=w1]": {
+  "tipo": "button",
+  "bloco": "NEXUS Evolution",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"core_approve\",\"id\":\"w1\"}"
+   ]
+  }
+ },
+ "[data-core=core_reject][data-x=w1]": {
+  "tipo": "button",
+  "bloco": "NEXUS Evolution",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"core_reject\",\"id\":\"w1\"}"
+   ]
+  }
+ },
+ "[data-core=core_reject][data-x=k1]": {
+  "tipo": "button",
+  "bloco": "NEXUS Evolution",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"core_reject\",\"id\":\"k1\"}"
+   ]
+  }
+ },
+ "[data-core=core_routine][data-x=modo trabalho|0]": {
+  "tipo": "button",
+  "bloco": "NEXUS Evolution",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"core_routine\",\"name\":\"modo trabalho\",\"on\":false}"
+   ]
+  }
+ },
+ "[data-core=core_routine_delete][data-x=modo trabalho]": {
+  "tipo": "button",
+  "bloco": "NEXUS Evolution",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"core_routine_delete\",\"name\":\"modo trabalho\"}"
+   ]
+  }
+ },
+ "[data-core=core_learn][data-x=]": {
+  "tipo": "button",
+  "bloco": "NEXUS Evolution",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"core_learn\",\"id\":\"\"}"
+   ]
+  }
+ },
+ "[data-core=core_export][data-x=]": {
+  "tipo": "button",
+  "bloco": "NEXUS Evolution",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"core_export\",\"id\":\"\"}"
+   ]
+  }
+ },
+ "summary: Tablet": {
+  "tipo": "summary",
+  "bloco": "Capacidades do NEXUS",
+  "vezes": 1,
+  "efeito": {
+   "aberto": true
+  }
+ },
+ "[data-core=permission][data-x=brilho]": {
+  "tipo": "button",
+  "bloco": "Capacidades do NEXUS",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"permission\",\"which\":\"brilho\"}"
+   ]
+  }
+ },
+ "summary: Som": {
+  "tipo": "summary",
+  "bloco": "Capacidades do NEXUS",
+  "vezes": 1,
+  "efeito": {
+   "aberto": true
+  }
+ },
+ "#expAsk": {
+  "tipo": "input:text",
+  "bloco": "Expansão de Capacidades",
+  "vezes": 1,
+  "efeito": {}
+ },
+ "#expGo": {
+  "tipo": "button",
+  "bloco": "Expansão de Capacidades",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"agent_run\",\"text\":\"Encontre um aplicativo gratuito para teste de campo\",\"history\":[],\"notes\":\"\",\"voice\":false,\"target\":\"\"}"
+   ],
+   "pagina": "chat"
+  }
+ },
+ "[data-exp=testar][data-x=editar_video]": {
+  "tipo": "button",
+  "bloco": "Expansão de Capacidades",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"open_app\",\"package\":\"com.b\"}"
+   ]
+  }
+ },
+ "[data-exp=funcionou][data-x=editar_video]": {
+  "tipo": "button",
+  "bloco": "Expansão de Capacidades",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"sys_item\",\"id\":\"editar_video\",\"op\":\"funcionou\"}"
+   ]
+  }
+ },
+ "[data-exp=nao_funcionou][data-x=editar_video]": {
+  "tipo": "button",
+  "bloco": "Expansão de Capacidades",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"sys_item\",\"id\":\"editar_video\",\"op\":\"nao_funcionou\"}"
+   ]
+  }
+ },
+ "[data-exp=aprovar][data-x=c3]": {
+  "tipo": "button",
+  "bloco": "Expansão de Capacidades",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"sys_item\",\"id\":\"c3\",\"op\":\"aprovar\"}"
+   ]
+  }
+ },
+ "[data-exp=adiar][data-x=c3]": {
+  "tipo": "button",
+  "bloco": "Expansão de Capacidades",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"sys_item\",\"id\":\"c3\",\"op\":\"adiar\"}"
+   ]
+  }
+ },
+ "[data-exp=rejeitar][data-x=c3]": {
+  "tipo": "button",
+  "bloco": "Expansão de Capacidades",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"sys_item\",\"id\":\"c3\",\"op\":\"rejeitar\"}"
+   ]
+  }
+ },
+ "[data-exp=esquecer][data-x=pdf2]": {
+  "tipo": "button",
+  "bloco": "Expansão de Capacidades",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"sys_item\",\"id\":\"pdf2\",\"op\":\"esquecer\"}"
+   ]
+  }
+ },
+ "[data-days=1]": {
+  "tipo": "button",
+  "bloco": "Central de consumo",
+  "vezes": 1,
+  "efeito": {
+   "marcado": "true"
+  }
+ },
+ "[data-days=7]": {
+  "tipo": "button",
+  "bloco": "Central de consumo",
+  "vezes": 1,
+  "efeito": {
+   "marcado": "true"
+  }
+ },
+ "[data-days=30]": {
+  "tipo": "button",
+  "bloco": "Central de consumo",
+  "vezes": 1,
+  "efeito": {
+   "marcado": "true"
+  }
+ },
+ "#useClear": {
+  "tipo": "button",
+  "bloco": "Central de consumo",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"usage_clear\"}"
+   ]
+  }
+ },
+ "#errShow": {
+  "tipo": "button",
+  "bloco": "Relatório de erros",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"errors\"}"
+   ]
+  }
+ },
+ "#errClear": {
+  "tipo": "button",
+  "bloco": "Relatório de erros",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"errors_clear\"}"
+   ]
+  }
+ },
+ "Groq | Trocar": {
+  "tipo": "button",
+  "bloco": "Inteligências",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"ai_key\",\"id\":\"groq\"}"
+   ]
+  }
+ },
+ "Groq | Testar": {
+  "tipo": "button",
+  "bloco": "Inteligências",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"ai_test\",\"id\":\"groq\"}"
+   ]
+  }
+ },
+ "Groq | Modelos": {
+  "tipo": "button",
+  "bloco": "Inteligências",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"ai_models\",\"id\":\"groq\"}"
+   ]
+  }
+ },
+ "Groq | Remover": {
+  "tipo": "button",
+  "bloco": "Inteligências",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"ai_remove\",\"id\":\"groq\"}"
+   ]
+  }
+ },
+ "Groq | Desativar": {
+  "tipo": "button",
+  "bloco": "Inteligências",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"ai_on\",\"id\":\"groq\",\"on\":false}"
+   ]
+  }
+ },
+ "Groq | Tirar preferência": {
+  "tipo": "button",
+  "bloco": "Inteligências",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"ai_first\",\"id\":\"groq\"}"
+   ]
+  }
+ },
+ "Gemini | Adicionar": {
+  "tipo": "button",
+  "bloco": "Inteligências",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"ai_key\",\"id\":\"gemini\"}"
+   ]
+  }
+ },
+ "Mistral | Trocar": {
+  "tipo": "button",
+  "bloco": "Inteligências",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"ai_key\",\"id\":\"mistral\"}"
+   ]
+  }
+ },
+ "Mistral | Testar": {
+  "tipo": "button",
+  "bloco": "Inteligências",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"ai_test\",\"id\":\"mistral\"}"
+   ]
+  }
+ },
+ "Mistral | Modelos": {
+  "tipo": "button",
+  "bloco": "Inteligências",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"ai_models\",\"id\":\"mistral\"}"
+   ]
+  }
+ },
+ "Mistral | Remover": {
+  "tipo": "button",
+  "bloco": "Inteligências",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"ai_remove\",\"id\":\"mistral\"}"
+   ]
+  }
+ },
+ "Mistral | Ativar": {
+  "tipo": "button",
+  "bloco": "Inteligências",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"ai_on\",\"id\":\"mistral\",\"on\":true}"
+   ]
+  }
+ },
+ "Mistral | Preferir": {
+  "tipo": "button",
+  "bloco": "Inteligências",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"ai_first\",\"id\":\"mistral\"}"
+   ]
+  }
+ },
+ "Ponte do PC | Conectar": {
+  "tipo": "button",
+  "bloco": "Inteligências",
+  "vezes": 1,
+  "efeito": {
+   "pagina": "council"
+  }
+ },
+ "Tavily | Adicionar": {
+  "tipo": "button",
+  "bloco": "Inteligências",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"ai_key\",\"id\":\"tavily\"}"
+   ]
+  }
+ },
+ "#paidBtn": {
+  "tipo": "button",
+  "bloco": "O que as inteligências sabem fazer",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"ai_paid\",\"on\":true}"
+   ]
+  }
+ },
+ "#latBench": {
+  "tipo": "button",
+  "bloco": "Velocidade das respostas",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"ai_bench\"}"
+   ]
+  }
+ },
+ "#latClear": {
+  "tipo": "button",
+  "bloco": "Velocidade das respostas",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"lat_clear\"}"
+   ]
+  }
+ },
+ "#updInstall": {
+  "tipo": "button",
+  "bloco": "Atualização",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"update_install\"}"
+   ]
+  }
+ },
+ "#updCheck": {
+  "tipo": "button",
+  "bloco": "Atualização",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"update_check\"}"
+   ]
+  }
+ },
+ "#updKey": {
+  "tipo": "button",
+  "bloco": "Atualização",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"update_token\"}"
+   ]
+  }
+ },
+ "#directRead": {
+  "tipo": "input:checkbox",
+  "bloco": "Voz",
+  "vezes": 1,
+  "efeito": {
+   "ligado": true
+  }
+ },
+ "#wakeBtn": {
+  "tipo": "button",
+  "bloco": "Voz",
+  "vezes": 1,
+  "efeito": {
+   "janela": "Modo de vozUm comandoToque, fale, ouça a resposta. O microfo"
+  }
+ },
+ "Voz 1 | Ouvir": {
+  "tipo": "button",
+  "bloco": "Voz",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"tts_set\",\"id\":\"v1\"}"
+   ]
+  }
+ },
+ "Voz 2 | Usar": {
+  "tipo": "button",
+  "bloco": "Voz",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"tts_set\",\"id\":\"v2\"}"
+   ]
+  }
+ },
+ "Mais vozes | Abrir": {
+  "tipo": "button",
+  "bloco": "Voz",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"tts_engine\"}"
+   ]
+  }
+ },
+ "Sons ao conversar | Desligar": {
+  "tipo": "button",
+  "bloco": "Sons da conversa",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"sound_set\",\"key\":\"on\",\"value\":false}"
+   ]
+  }
+ },
+ "Volume dos sons": {
+  "tipo": "input:range",
+  "bloco": "Sons da conversa",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"sound_set\",\"key\":\"volume\",\"value\":35}",
+    "{\"action\":\"sound_try\",\"id\":\"OPEN\"}"
+   ]
+  }
+ },
+ "Quantidade de sinais | lista": {
+  "tipo": "select",
+  "bloco": "Sons da conversa",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"sound_set\",\"key\":\"nivel\",\"value\":\"completo\"}"
+   ]
+  }
+ },
+ "summary: Escolher som por som": {
+  "tipo": "summary",
+  "bloco": "Sons da conversa",
+  "vezes": 1,
+  "efeito": {
+   "aberto": true
+  }
+ },
+ "Microfone ligado | Ouvir": {
+  "tipo": "button",
+  "bloco": "Sons da conversa",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"sound_try\",\"id\":\"OPEN\"}"
+   ]
+  }
+ },
+ "Microfone ligado | Desligar": {
+  "tipo": "button",
+  "bloco": "Sons da conversa",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"sound_set\",\"key\":\"um\",\"value\":\"OPEN\"}"
+   ]
+  }
+ },
+ "Algo falhou | Ouvir": {
+  "tipo": "button",
+  "bloco": "Sons da conversa",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"sound_try\",\"id\":\"FAIL\"}"
+   ]
+  }
+ },
+ "Algo falhou | Ligar": {
+  "tipo": "button",
+  "bloco": "Sons da conversa",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"sound_set\",\"key\":\"um\",\"value\":\"FAIL\"}"
+   ]
+  }
+ },
+ "Botão de voz sobre outros apps | Ligar": {
+  "tipo": "button",
+  "bloco": "Reconhecimento de voz",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"voice_bubble\",\"on\":true}"
+   ]
+  }
+ },
+ "Interromper dizendo “ONI” | Desligar": {
+  "tipo": "button",
+  "bloco": "Reconhecimento de voz",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"voice_set\",\"key\":\"cut\",\"value\":false}"
+   ]
+  }
+ },
+ "Motor de voz | lista": {
+  "tipo": "select",
+  "bloco": "Reconhecimento de voz",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"voice_set\",\"key\":\"engine\",\"value\":\"android\"}"
+   ]
+  }
+ },
+ "Ativar o Whisper (Groq) | Criar chave": {
+  "tipo": "button",
+  "bloco": "Reconhecimento de voz",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"ai_key\",\"id\":\"groq\"}"
+   ]
+  }
+ },
+ "Usar o Gemini como reserva | Permitir": {
+  "tipo": "button",
+  "bloco": "Reconhecimento de voz",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"voice_set\",\"key\":\"gemini_ok\",\"value\":true}"
+   ]
+  }
+ },
+ "Conferir antes de enviar | lista": {
+  "tipo": "select",
+  "bloco": "Reconhecimento de voz",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"voice_set\",\"key\":\"review\",\"value\":\"always\"}"
+   ]
+  }
+ },
+ "Pausa para pensar | lista": {
+  "tipo": "select",
+  "bloco": "Reconhecimento de voz",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"voice_set\",\"key\":\"pause\",\"value\":\"500\"}"
+   ]
+  }
+ },
+ "Encerrar a conversa contínua | lista": {
+  "tipo": "select",
+  "bloco": "Reconhecimento de voz",
+  "vezes": 1,
+  "efeito": {
+   "guarda": [
+    "nx-talk-quiet=120"
+   ]
+  }
+ },
+ "Redução de ruído | lista": {
+  "tipo": "select",
+  "bloco": "Reconhecimento de voz",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"voice_set\",\"key\":\"noise\",\"value\":\"on\"}"
+   ]
+  }
+ },
+ "Microfone | lista": {
+  "tipo": "select",
+  "bloco": "Reconhecimento de voz",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"voice_set\",\"key\":\"input\",\"value\":\"1\"}"
+   ]
+  }
+ },
+ "Detector do nome “ONI” | Remover": {
+  "tipo": "button",
+  "bloco": "Reconhecimento de voz",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"wake_remove\"}"
+   ]
+  }
+ },
+ "Parar de escutar o nome sem uso | lista": {
+  "tipo": "select",
+  "bloco": "Reconhecimento de voz",
+  "vezes": 1,
+  "efeito": {
+   "guarda": [
+    "nx-wake-idle=120"
+   ]
+  }
+ },
+ "#vTest": {
+  "tipo": "button",
+  "bloco": "Teste do microfone",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"voice_start\",\"mode\":\"test\"}"
+   ]
+  }
+ },
+ "#vBench": {
+  "tipo": "button",
+  "bloco": "Teste do microfone",
+  "vezes": 1,
+  "efeito": {
+   "janela": "Comparar motoresVocê lê cada frase em voz alta e o NEXUS pas"
+  }
+ },
+ "#vWord": {
+  "tipo": "input:text",
+  "bloco": "Meu vocabulário",
+  "vezes": 1,
+  "efeito": {}
+ },
+ "#vAdd": {
+  "tipo": "button",
+  "bloco": "Meu vocabulário",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"voice_word\",\"op\":\"add\",\"word\":\"texto do teste\"}"
+   ]
+  }
+ },
+ "Remover Parverso": {
+  "tipo": "button",
+  "bloco": "Meu vocabulário",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"voice_word\",\"op\":\"remove\",\"word\":\"Parverso\"}"
+   ]
+  }
+ },
+ "Remover Santo Axé": {
+  "tipo": "button",
+  "bloco": "Meu vocabulário",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"voice_word\",\"op\":\"remove\",\"word\":\"Santo Axé\"}"
+   ]
+  }
+ },
+ "“par verso” → Parverso | Esquecer": {
+  "tipo": "button",
+  "bloco": "Meu vocabulário",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"voice_word\",\"op\":\"forget\",\"wrong\":\"par verso\"}"
+   ]
+  }
+ },
+ "Últimos pedidos falados | Não guardar": {
+  "tipo": "button",
+  "bloco": "Meu vocabulário",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"voice_set\",\"key\":\"keep_log\",\"value\":false}"
+   ]
+  }
+ },
+ "Apagar registros": {
+  "tipo": "button",
+  "bloco": "Meu vocabulário",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"voice_forget\"}"
+   ]
+  }
+ },
+ "Abre o Parverso. | Corrigir": {
+  "tipo": "button",
+  "bloco": "Meu vocabulário",
+  "vezes": 1,
+  "efeito": {
+   "janela": "Corrigir o que eu ouviEscreva a frase como deveria ter saído"
+  }
+ },
+ "#plopTry": {
+  "tipo": "button",
+  "bloco": "Notificações",
+  "vezes": 1,
+  "efeito": {}
+ },
+ "#plopSet": {
+  "tipo": "button",
+  "bloco": "Notificações",
+  "vezes": 1,
+  "efeito": {
+   "guarda": [
+    "nx-plop=off"
+   ]
+  }
+ },
+ "#nxFx": {
+  "tipo": "select",
+  "bloco": "Desempenho",
+  "vezes": 1,
+  "efeito": {
+   "guarda": [
+    "nx-fx=low"
+   ]
+  }
+ },
+ "#motionToggle": {
+  "tipo": "button",
+  "bloco": "Desempenho",
+  "vezes": 1,
+  "efeito": {
+   "guarda": [
+    "nexus-motion-paused=1"
+   ],
+   "marcado": "true"
+  }
+ },
+ "#nxBench": {
+  "tipo": "button",
+  "bloco": "Desempenho",
+  "vezes": 1,
+  "efeito": "reinicia a página"
+ },
+ "#oniraOff": {
+  "tipo": "button",
+  "bloco": "Desempenho",
+  "vezes": 1,
+  "efeito": "reinicia a página"
+ },
+ "[data-c=project]": {
+  "tipo": "input:color",
+  "bloco": "Sinapses",
+  "vezes": 1,
+  "efeito": {
+   "guarda": [
+    "nx-colors={\"ai\":\"#00ff88\",\"alert\":\"#00ff88\",\"app\":\"#00ff88\",\"auto\":\"#00ff88\",\"info\":\"#00ff88\",\"project\":\"#00ff88\"}"
+   ]
+  }
+ },
+ "[data-c=ai]": {
+  "tipo": "input:color",
+  "bloco": "Sinapses",
+  "vezes": 1,
+  "efeito": {
+   "guarda": [
+    "nx-colors={\"ai\":\"#00ff88\"}"
+   ]
+  }
+ },
+ "[data-c=auto]": {
+  "tipo": "input:color",
+  "bloco": "Sinapses",
+  "vezes": 1,
+  "efeito": {
+   "guarda": [
+    "nx-colors={\"ai\":\"#00ff88\",\"alert\":\"#00ff88\",\"app\":\"#00ff88\",\"auto\":\"#00ff88\"}"
+   ]
+  }
+ },
+ "[data-c=time]": {
+  "tipo": "input:color",
+  "bloco": "Sinapses",
+  "vezes": 1,
+  "efeito": {
+   "guarda": [
+    "nx-colors={\"ai\":\"#00ff88\",\"alert\":\"#00ff88\",\"app\":\"#00ff88\",\"auto\":\"#00ff88\",\"info\":\"#00ff88\",\"project\":\"#00ff88\",\"time\":\"#00ff88\"}"
+   ]
+  }
+ },
+ "[data-c=app]": {
+  "tipo": "input:color",
+  "bloco": "Sinapses",
+  "vezes": 1,
+  "efeito": {
+   "guarda": [
+    "nx-colors={\"ai\":\"#00ff88\",\"alert\":\"#00ff88\",\"app\":\"#00ff88\"}"
+   ]
+  }
+ },
+ "[data-c=alert]": {
+  "tipo": "input:color",
+  "bloco": "Sinapses",
+  "vezes": 1,
+  "efeito": {
+   "guarda": [
+    "nx-colors={\"ai\":\"#00ff88\",\"alert\":\"#00ff88\"}"
+   ]
+  }
+ },
+ "[data-c=info]": {
+  "tipo": "input:color",
+  "bloco": "Sinapses",
+  "vezes": 1,
+  "efeito": {
+   "guarda": [
+    "nx-colors={\"ai\":\"#00ff88\",\"alert\":\"#00ff88\",\"app\":\"#00ff88\",\"auto\":\"#00ff88\",\"info\":\"#00ff88\"}"
+   ]
+  }
+ },
+ "#nxColors": {
+  "tipo": "button",
+  "bloco": "Sinapses",
+  "vezes": 1,
+  "efeito": {
+   "guarda": [
+    "nx-colors={}"
+   ]
+  }
+ },
+ "Manter tela ativa enquanto a ONIRA estiver aberta | Desligar": {
+  "tipo": "button",
+  "bloco": "Tela e saúde do tablet",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"awake\",\"on\":false}"
+   ]
+  }
+ },
+ "Por que a tela apagou? | Verificar": {
+  "tipo": "button",
+  "bloco": "Tela e saúde do tablet",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"vigia\"}"
+   ]
+  }
+ },
+ "#vitShow": {
+  "tipo": "button",
+  "bloco": "Vitrine",
+  "vezes": 1,
+  "efeito": {
+   "guarda": [
+    "onira-vitrine=off"
+   ]
+  }
+ },
+ "Tirar Canal um": {
+  "tipo": "button",
+  "bloco": "Vitrine",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"shelf_channel\",\"remove\":\"UC1\"}"
+   ]
+  }
+ },
+ "#vitAdd": {
+  "tipo": "input:text",
+  "bloco": "Vitrine",
+  "vezes": 1,
+  "efeito": {}
+ },
+ "Adicionar canal": {
+  "tipo": "button",
+  "bloco": "Vitrine",
+  "vezes": 1,
+  "efeito": {
+   "envia": [
+    "{\"action\":\"shelf_channel\",\"add\":\"teste de campo\"}"
+   ]
+  }
+ },
+ "[data-open=council]": {
+  "tipo": "button",
+  "bloco": "Mais",
+  "vezes": 1,
+  "efeito": {
+   "pagina": "council"
+  }
+ },
+ "[data-open=memory]": {
+  "tipo": "button",
+  "bloco": "Mais",
+  "vezes": 1,
+  "efeito": {
+   "pagina": "memory"
+  }
+ },
+ "[data-open=chats]": {
+  "tipo": "button",
+  "bloco": "Mais",
+  "vezes": 1,
+  "efeito": {
+   "pagina": "chats"
+  }
+ },
+ "[data-open=reports]": {
+  "tipo": "button",
+  "bloco": "Mais",
+  "vezes": 1,
+  "efeito": {
+   "pagina": "reports"
+  }
+ },
+ "#resetOrbit": {
+  "tipo": "button",
+  "bloco": "Mais",
+  "vezes": 1,
+  "efeito": {}
+ }
+}

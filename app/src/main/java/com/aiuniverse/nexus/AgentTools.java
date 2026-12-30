@@ -57,7 +57,7 @@ final class AgentTools {
         "ler_tela{} lista os elementos numerados do app aberto\ntocar{id,segurar?:true}\ndigitar{id,texto,enter?:true}\nrolar{direcao:baixo|cima}\ntecla{nome:voltar|inicio|recentes|notificacoes}\nesperar{segundos}\n" +
         "listar_arquivos{pasta} pasta relativa ao armazenamento, ex. Download\nbuscar_arquivos{nome}\nler_arquivo{caminho} texto, csv, docx, xlsx, pptx\nescrever_arquivo{caminho,texto}\nmover_arquivo{de,para} também renomeia\ncopiar_arquivo{de,para}\narquivos_grandes{} os maiores do tablet\narquivos_repetidos{} cópias iguais\nexcluir_arquivo{caminho} vai para a lixeira do NEXUS\nabrir_arquivo{caminho}\n" +
         "agenda_listar{de,ate} datas AAAA-MM-DD\nagenda_criar{titulo,data,hora?,duracao_min?,local?}\nalarme{hora,rotulo?}\ntemporizador{minutos,rotulo?}\nvolume{nivel:0-100|+|-}\nmidia{acao:pausar|tocar|proxima|anterior}\n" +
-        "ler_painel{} lê o painel: vendas, tráfego, novidades e recados dos agentes, ações agendadas\nrelatorio_dia{} e-mails e avisos dos agentes, prontos para ler em voz alta\ndiario_tablet{} por que a tela apagou, o aplicativo fechou ou o tablet reiniciou\nvitrine{tipo?:noticias|videos} notícias do dia e vídeos dos canais que a pessoa segue\ndicas{sobre?:santoaxe|santodrop|onira} estágio das empresas e dicas para vender mais\nlembrar{titulo,texto} guarda na memória\ntarefa_criar{titulo}\nagendar{texto,hora,repetir:uma vez|todo dia|dias uteis,data?} o NEXUS faz o pedido sozinho no horário (texto = o pedido completo)\n" +
+        "ler_painel{} lê o painel: vendas, tráfego, novidades e recados dos agentes, ações agendadas\nrelatorio_dia{} e-mails e avisos dos agentes, prontos para ler em voz alta\ndiario_tablet{} por que a tela apagou, o aplicativo fechou ou o tablet reiniciou\nvitrine{tipo?:noticias|videos} notícias do dia e vídeos dos canais que a pessoa segue\ndicas{sobre?:santoaxe|santodrop|onira} estágio das empresas e dicas para vender mais\nlembrar{titulo,texto} guarda na memória\ntarefa_criar{titulo}\nagendar{texto,hora,repetir:uma vez|todo dia|dias uteis|toda segunda e quinta|todo dia 5 do mes,data?} o NEXUS faz o pedido sozinho no horário (texto = o pedido completo)\n" +
         "claude_app{pergunta} pergunta ao Claude do app do tablet, que conhece TODAS as conversas antigas da pessoa (resumos, projetos, chats); devolve a resposta dele\n" +
         "claude_missao{texto,projeto?,modelo?:sonnet|haiku|opus,continuar?:true} manda um trabalho grande (programar, site, documentos, arquivos do computador) para o Claude no PC; só quando pedirem o Claude ou o computador\nclaude_status{} como estão as missões do Claude\n" +
         "conselho{pergunta} várias inteligências respondem à mesma pergunta e o NEXUS compara; só para decisão importante ou quando pedirem o conselho\ncorrigir_palavra{errado?,certo} aprende a grafia certa de um nome que a voz entendeu errado";
@@ -70,6 +70,8 @@ final class AgentTools {
     AgentTools(Context c, Host h) { app = c.getApplicationContext(); host = h; }
     void reset() { sawPrivate = sawOutside = false; }
     boolean personal() { return sawPrivate; }
+    /** What came in with this tool counts for every step after it, whoever ran it. */
+    void mark(String tool) { sawPrivate |= com.aiuniverse.nexus.core.Guardian.bringsPrivate(tool); sawOutside |= com.aiuniverse.nexus.core.Guardian.bringsOutside(tool); }
     private static final Map<String,Object[]> FRESH = new HashMap<>();
     private interface Ask { String get() throws Exception; }
     /** Repeated questions about public things reuse the answer for a few minutes. */
@@ -120,6 +122,7 @@ final class AgentTools {
     }
 
     String run(String tool, JSONObject a) throws Exception {
+        mark(tool);
         switch (tool) {
             case "painel": return panel(a.optString("nome"));
             case "abrir_app": return openApp(a.optString("nome"));
@@ -131,7 +134,7 @@ final class AgentTools {
             case "claude_status": return missions();
             case "claude_app": return claudeApp(need(a, "pergunta", 3800), a.optBoolean("direto"), a.optBoolean("continuar"));
             case "conselho": { String t = need(a, "pergunta", 3600); JSONObject r = host.router().council(t, sawPrivate, x -> host.ui("agent_step", x)); host.ui("council", r); return r.optString("final"); }
-            case "corrigir_palavra": { Vocab v = Vocab.get(app); String bad = a.optString("errado").trim(), good = need(a, "certo", 60); return bad.isEmpty() ? v.add(good) : v.learn(bad, good); }
+            case "corrigir_palavra": { Vocab v = Vocab.get(app); String bad = a.optString("errado").trim(), good = need(a, "certo", 60); if (sawOutside && !host.confirm("Trocar para sempre o que eu ouço: \"" + bad + "\" vira \"" + good + "\"?")) throw new Denied(); return bad.isEmpty() ? v.add(good) : v.learn(bad, good); }
             case "claude_missao": { String t = need(a, "texto", 7800), p = a.optString("projeto");
                 // Spoken directly by the person it goes straight on; decided by a model, it needs a yes because it uses the plan's limits.
                 if (!a.optBoolean("direto") && !host.confirm("Mandar para o Claude no computador" + (p.isEmpty() ? "" : ", projeto " + p) + ": " + t)) throw new Denied();
@@ -179,12 +182,14 @@ final class AgentTools {
             case "lembrar": { String t = need(a, "texto", 1500);
                 if (sawOutside && !host.confirm("Guardar na memória: " + t)) throw new Denied();
                 host.ui("agent_memory", new JSONObject().put("title", a.optString("titulo", "Lembrete")).put("text", t)); return "Guardado na memória."; }
-            case "agendar": { String t = need(a, "texto", 600), h = a.optString("hora"), r = AgentLogic.norm(a.optString("repetir", "todo dia"));
-                String rep = r.startsWith("uma") ? "once" : r.contains("uteis") ? "weekdays" : "daily";
-                if (!host.confirm("Agendar: \"" + t + "\" às " + h + (rep.equals("once") ? " em " + a.optString("data") : rep.equals("weekdays") ? ", dias úteis" : ", todo dia") + "?")) throw new Denied();
-                String err = Sched.save(app, new JSONObject().put("text", t).put("time", h).put("repeat", rep).put("date", a.optString("data")));
-                host.ui("sched_changed", ""); return err.isEmpty() ? "Agendado. Aparece como estrela no anel do planeta." : err; }
-            case "tarefa_criar": host.ui("agent_task", need(a, "titulo", 160)); return "Tarefa criada.";
+            case "agendar": { String t = need(a, "texto", 600), h = a.optString("hora").trim(), day = a.optString("data").trim(), said = a.optString("repetir").trim(); if (h.matches("\\d:\\d{2}")) h = "0" + h;
+                // Without a word about repeating, a date means once. Anything not understood is asked, never turned into "every day".
+                String rep = said.isEmpty() ? day.isEmpty() ? "" : "once" : com.aiuniverse.nexus.core.Repeat.parse(said); if (rep.isEmpty()) return "Falta saber quando repetir" + (said.isEmpty() ? "" : ": não entendi \"" + said + "\"") + ". Pergunte à pessoa. Valem: uma vez (com a data), todo dia, dias úteis, toda segunda e quinta, todo dia 5 do mês.";
+                JSONObject item = new JSONObject().put("text", t).put("time", h).put("repeat", rep).put("date", day); String no = Sched.check(item); if (!no.isEmpty()) return no;
+                java.time.LocalDateTime first = com.aiuniverse.nexus.core.Repeat.next(rep, day, h, java.time.LocalDateTime.now());
+                if (!host.confirm("Agendar: \"" + t + "\", às " + h + ", " + com.aiuniverse.nexus.core.Repeat.words(rep) + "? Primeira vez: " + first.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, dd/MM", PT)) + "." + com.aiuniverse.nexus.core.Repeat.note(rep))) throw new Denied();
+                String err = Sched.save(app, item); host.ui("sched_changed", ""); return err.isEmpty() ? "Agendado. Aparece como estrela no anel do planeta." : err; }
+            case "tarefa_criar": { String t = need(a, "titulo", 160); if (sawOutside && !host.confirm("Criar a tarefa: " + t)) throw new Denied(); host.ui("agent_task", t); return "Tarefa criada."; }
             default: return "Ferramenta desconhecida: " + tool + ". Use apenas as listadas.";
         }
     }
@@ -255,7 +260,7 @@ final class AgentTools {
     private String uninstall(String name) throws Exception {
         Map<String,String> all = apps(); List<String> pkgs = new ArrayList<>(all.keySet()), names = new ArrayList<>(); for (String p : pkgs) names.add(all.get(p));
         int i = AgentLogic.matchApp(name, names); if (i < 0) i = AgentLogic.matchApp(name, packageWords(pkgs)); if (i < 0) return "NAO_ENCONTRADO: não há aplicativo chamado \"" + name + "\" neste tablet.";
-        String pkg = pkgs.get(i), label = names.get(i); if (AgentLogic.blockedPackage(pkg)) return "Aplicativo de banco ou senhas: a pessoa precisa excluir por conta própria.";
+        String pkg = pkgs.get(i), label = names.get(i); if (AgentLogic.blocked(pkg, label)) return "Aplicativo de banco ou senhas: a pessoa precisa excluir por conta própria.";
         if ((app.getPackageManager().getApplicationInfo(pkg, 0).flags & (android.content.pm.ApplicationInfo.FLAG_SYSTEM | android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0) return label + " veio de fábrica no tablet. O Android não deixa excluir; dá para esconder em Aplicativos ou desativar nas Configurações.";
         if (!host.confirm("Excluir o aplicativo " + label + " do tablet? Os dados dele serão apagados.")) throw new Denied();
         uninstallUntil = System.currentTimeMillis() + 60_000; if (!start(new Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:" + pkg)))) return "O Android não abriu a exclusão de " + label + ".";
@@ -372,7 +377,7 @@ final class AgentTools {
     String readScreen() { sawPrivate = true; sawOutside = true; return screen().read(); }
     private String tap(int id, boolean hold) throws Exception {
         ScreenService s = screen(); String label = s.label(id), pkg = s.screenPackage();
-        if (AgentLogic.blockedPackage(s.currentPackage())) return "Tela protegida.";
+        if (Protegido.is(app, s.currentPackage())) return "Tela protegida.";
         boolean approved = pkg.contains("packageinstaller") && System.currentTimeMillis() < uninstallUntil;
         boolean ask = !approved && (hold || label.isEmpty() || label.startsWith("(") || AgentLogic.sensitive(label) || pkg.contains("settings") || AgentLogic.alwaysAsk(pkg));
         if (ask && !host.confirm((hold ? "Segurar" : "Tocar em") + " \"" + (label.isEmpty() ? "botão sem nome" : label) + "\" no app " + appName(pkg) + "?")) throw new Denied();
@@ -380,8 +385,9 @@ final class AgentTools {
     }
     private String type(int id, String text, boolean enter) throws Exception {
         ScreenService s = screen(); if (text.length() > 4000) text = text.substring(0, 4000);
-        s.label(id); if (AgentLogic.blockedPackage(s.currentPackage())) return "Tela protegida.";
-        if (enter && !s.isSearch(id) && !host.confirm("Digitar e enviar no app " + appName(s.screenPackage()) + ":\n" + text)) throw new Denied();
+        s.label(id); if (Protegido.is(app, s.currentPackage())) return "Tela protegida.";
+        // A browser's search field opens an address: there, typing is leaving the tablet.
+        if ((enter && !s.isSearch(id) || com.aiuniverse.nexus.core.Guardian.address(text)) && !host.confirm("Digitar" + (enter ? " e enviar" : "") + " no app " + appName(s.screenPackage()) + ":\n" + text)) throw new Denied();
         return ok(s.type(id, text, enter), "Digitei o texto" + (enter ? " e confirmei." : "."), "O campo não aceitou o texto.");
     }
     private String appName(String pkg) { String n = apps().get(pkg); return n == null ? pkg : n; }
@@ -430,7 +436,7 @@ final class AgentTools {
         StringBuilder s = new StringBuilder(); for (File f : h) s.append(line(f)).append('\n'); return s.toString();
     }
     private String readFile(File f) throws Exception {
-        if (!f.isFile()) return "Arquivo não encontrado."; String n = f.getName().toLowerCase(Locale.ROOT);
+        if (!f.isFile()) return "Arquivo não encontrado."; String n = f.getName().toLowerCase(Locale.ROOT); if (com.aiuniverse.nexus.core.Sigilo.secretFile(f.getName())) return SECRET;
         if (n.matches(".*\\.(docx|xlsx|pptx)")) {
             StringBuilder s = new StringBuilder();
             try (ZipInputStream z = new ZipInputStream(new FileInputStream(f))) { ZipEntry e;
@@ -439,8 +445,9 @@ final class AgentTools {
             return s.length() == 0 ? "Documento sem texto." : (n.endsWith("xlsx") ? "(Somente os textos da planilha; números não aparecem aqui.)\n" : "") + cut(s.toString());
         }
         if (n.matches(".*\\.(pdf|jpe?g|png|webp|mp4|mp3|zip|apk|doc|xls)")) return "Não leio o conteúdo desse formato, mas posso abrir o arquivo.";
-        try (FileInputStream in = new FileInputStream(f)) { byte[] b = new byte[20000]; int k = in.read(b); return k <= 0 ? "Arquivo vazio." : cut(new String(b, 0, k, StandardCharsets.UTF_8)); }
+        try (FileInputStream in = new FileInputStream(f)) { byte[] b = new byte[20000]; int k = in.read(b); String t = k <= 0 ? "" : new String(b, 0, k, StandardCharsets.UTF_8); return t.isEmpty() ? "Arquivo vazio." : com.aiuniverse.nexus.core.Sigilo.secretContent(t) ? SECRET : cut(t); }
     }
+    private static final String SECRET = "Esse arquivo guarda chave ou senha. Não leio nem mando para uma IA.";
     private static String cut(String s) { return s.length() > 6000 ? s.substring(0, 6000) + "\n…(continua)" : s; }
     private String writeFile(File f, String text) throws Exception {
         boolean exists = f.exists(); if (f.isDirectory()) return "Isso é uma pasta.";

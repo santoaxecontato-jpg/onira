@@ -47,9 +47,9 @@ jobs:
           java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp /tmp/core com.aiuniverse.nexus.PanelSample > /tmp/panel.json
           node qa/core/ui.mjs /tmp/panel.json
       - name: PC bridge contracts
-        run: python3 qa/bridge_smoke.py && python3 qa/claude_hub.py
+        run: python3 qa/bridge_smoke.py && python3 qa/claude_hub.py && python3 qa/conexao/antes.py && python3 qa/conexao/ponta.py && sudo -E env "PATH=$PATH" python3 qa/conexao/aparelho.py
       - name: Interface in Chromium
-        run: node qa/ui-smoke.mjs && node qa/voz/conversa.mjs
+        run: node qa/ui-smoke.mjs && node qa/ajustes.mjs && node qa/voz/conversa.mjs && node qa/business/apresenta.mjs && node qa/conexao/tela.mjs
       - name: Graphics protocol
         run: node qa/perf.mjs app/src/main/assets versao "" --limites
       - name: ONIRA symbol, neural net and voice ring

@@ -54,6 +54,7 @@ public final class ToolBook {
         "lembrar|NEXUS|Guarda um texto na memória|Memória|anote que preciso de velas|texto,titulo?|||nenhuma|cria uma memória|1|ferramenta|a memória foi enviada à tela|envio|",
         "tarefa_criar|NEXUS|Cria uma tarefa|Projetos|crie a tarefa revisar catálogo|titulo|||nenhuma|cria uma tarefa|1|nunca|a tarefa foi enviada à tela|envio|",
         "agendar|NEXUS|Faz um pedido sozinho na hora marcada|Automação|todo dia às 7h leia os recados|texto,hora,repetir,data?|||nenhuma|cria uma ação agendada|2|ferramenta|a ação foi salva|texto|",
+        "conta|NEXUS|Faz contas, porcentagens e dias entre datas|Informação|quanto é 15% de 230; quantos dias faltam para 10 de março|pedido|||nenhuma|nenhum|0|nunca|conta exata, feita no tablet|leitura|repete paralelo fala",
         "agenda_listar|Agenda|Lê os compromissos|Agenda|o que tenho amanhã|de,ate?|agenda||agenda liberada|nenhum|0|nunca|lista lida da agenda|leitura|repete fala",
         "compromisso|Agenda|Cria um compromisso, com lembrete se pedir|Agenda|marque dentista sexta às 15h|titulo,data,hora?,duracao_min?,local?,lembrete?|agenda||agenda liberada|grava na agenda|2|nucleo|o compromisso aparece na agenda|evento|",
         "agenda_criar|Agenda|Cria um compromisso (ferramenta antiga)|Agenda||titulo,data,hora?,duracao_min?,local?|agenda||agenda liberada|grava na agenda|2|ferramenta|o compromisso aparece na agenda|evento|",

@@ -53,7 +53,7 @@ final class Feed {
             for (int i = 0; camp != null && i < camp.length() && i < 4; i++) { JSONObject k = camp.optJSONObject(i); if (k == null) continue;
                 b.append("Campanha ").append(k.optString("name")).append(": gasto R$ ").append(k.optDouble("spend", 0)).append(k.has("roas") ? ", ROAS " + k.optDouble("roas") : "").append(". "); }
             JSONArray n = s.optJSONArray("notifications");
-            if (n == null || n.length() == 0) b.append("Nenhum recado novo dos agentes. ");
+            if (n == null || n.length() == 0) b.append(Briefing.silence(s.optString("avisos")));
             else { b.append(n.length() == 1 ? "Um recado: " : n.length() + " recados: ");
                 for (int i = 0; i < n.length() && i < 10; i++) { JSONObject x = n.optJSONObject(i); if (x == null) continue;
                     b.append(x.optString("source")).append(", ").append(x.optString("title")).append(". ").append(x.optString("text")).append(" "); } }
@@ -85,27 +85,27 @@ final class Feed {
                 Map<String,String> h = new HashMap<>(); h.put("Accept", "application/vnd.github.raw+json"); h.put("Authorization", "Bearer " + token);
                 String api = "https://api.github.com/repos/" + Updater.REPO + "/contents/";
                 Http.Response r = Http.request(api + "dashboard.json?ref=painel", h, null, 20000, 180_000);
-                JSONObject s = r.code == 200 ? clean(r.text()) : clean("{\"version\":1,\"updated_at\":\"—\"}");
+                String old = prefs(c).getString("last", ""); JSONObject s = clean(r.code == 200 ? r.text() : old.isEmpty() ? "{\"version\":1,\"updated_at\":\"—\"}" : old); // a panel that did not come never erases the last good one
                 // The analysis of the companies, written by Claude outside the tablet. Kept as it is; an unreadable file never replaces a good one.
                 try { Http.Response t = Http.request(api + "dicas.json?ref=painel", h, null, 20000, 60_000); Map<String,Object> m = t.code == 200 ? Json.object(t.text()) : null; if (m != null && Json.num(m.get("version")) == 1 && !Json.list(m.get("empresas")).isEmpty()) prefs(c).edit().putString("tips", t.text()).apply(); } catch (Exception ignored) {}
                 // Each scheduled agent keeps its own file in novidades/, so they never overwrite one another.
                 Map<String,String> list = new HashMap<>(h); list.put("Accept", "application/vnd.github+json");
                 Http.Response d = Http.request(api + "novidades?ref=painel", list, null, 20000, 200_000);
-                JSONArray merged = new JSONArray(); Set<String> ids = new LinkedHashSet<>(); int found = 0;
+                JSONArray merged = new JSONArray(); Set<String> ids = new LinkedHashSet<>(); int found = 0; boolean missing = d.code != 200 && d.code != 404;
                 if (d.code == 200) {
                     JSONArray files = new JSONArray(d.text());
                     for (int i = 0; i < files.length() && i < 25; i++) {
                         JSONObject f = files.getJSONObject(i); if (!f.optString("name").endsWith(".json")) continue;
-                        Http.Response x = Http.request(api + f.getString("path") + "?ref=painel", h, null, 20000, 60_000); if (x.code != 200) continue;
+                        Http.Response x = Http.request(api + f.getString("path") + "?ref=painel", h, null, 20000, 60_000); if (x.code != 200) { missing = true; continue; }
                         try { JSONObject o = new JSONObject(x.text()); JSONArray n = o.optJSONArray("notifications"); found++;
                             for (int k = 0; n != null && k < n.length() && k < 10; k++) { JSONObject e = n.optJSONObject(k); if (e == null || e.optString("id").isEmpty() || !ids.add(e.optString("id"))) continue;
-                                if (e.optString("source").isEmpty()) e.put("source", o.optString("agente", "Agente")); merged.put(e); } } catch (Exception ignored) {}
+                                if (e.optString("source").isEmpty()) e.put("source", o.optString("agente", "Agente")); merged.put(e); } } catch (Exception e) { missing = true; }
                     }
                 }
                 JSONArray base = s.getJSONArray("notifications");
                 for (int k = 0; k < base.length(); k++) { JSONObject e = base.optJSONObject(k); if (e != null && ids.add(e.optString("id"))) merged.put(e); }
                 if (r.code != 200 && found == 0) return;
-                s.put("notifications", merged);
+                s.put("notifications", merged).put("avisos", missing ? "erro" : found > 0 ? "ok" : "ausente");
                 prefs(c).edit().putString("last", s.toString()).apply();
                 announce(c, s.getJSONArray("notifications"));
                 if (after != null) after.accept(wrap(s));

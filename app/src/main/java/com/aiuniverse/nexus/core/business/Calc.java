@@ -28,7 +28,7 @@ public final class Calc {
     public Out at(String id, String from, String to) { return at(id, from, to, 0); }
     private Out at(String id, String from, String to, int depth) {
         Out o = new Out(); o.id = id; o.name = name(id); o.unit = unit(id); o.from = from; o.to = to; String f = formula(id);
-        Company.Num n = c.num(id, from, to); if (n != null) { o.v = n.v; o.sources.add(n.source); o.estimated = !n.state.equals("confirmado"); o.note = n.note; o.stale = stale(id, n); return o; }
+        Company.Num n = c.num(id, from, to); if (n != null) { o.v = n.v; o.sources.add(n.source); o.stale = n.state.equals("desatualizado") || stale(id, n); o.estimated = !n.state.matches("confirmado|desatualizado"); o.note = n.note; return o; }
         if (id.equals("dias_periodo")) { o.v = ChronoUnit.DAYS.between(LocalDate.parse(from), LocalDate.parse(to)) + 1; return o; }
         if (id.equals("margem_contribuicao_dec") && depth < 4) { Out m = at("margem_contribuicao_pct", from, to, depth + 1); m.v /= 100; return m; } if (id.equals("ticket_medio_base") && depth < 4) return at("ticket_medio", from, to, depth + 1); if (id.equals("lucro_liquido") && depth < 4) { Out l = at("lucro_liquido_calc", from, to, depth + 1); l.estimated = true; return l; }
         if (f.isEmpty() || depth > 4) { o.missing.add(name(id)); return o; }

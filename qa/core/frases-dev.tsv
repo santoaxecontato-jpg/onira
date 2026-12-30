@@ -63,3 +63,13 @@ desinstale o tiktok do tablet e aumente o volume	volume{nivel=+} ; desinstalar_a
 abra o aplicativo spotify	abrir_app{nome=spotify}
 abaixe o brilho e abra o app do instagram	brilho{nivel=-} ; abrir_app{nome=instagram}
 abra os aplicativos	painel{nome=apps}
+toda segunda às 9h me diga o relatório do dia	agendar{texto=me diga o relatório do dia,hora=09:00,repetir=toda segunda}
+toda segunda e quinta às 9h30 leia os recados	agendar{texto=leia os recados,hora=09:30,repetir=toda segunda e quinta}
+todo dia 5 às 10h leia os recados	agendar{texto=leia os recados,hora=10:00,repetir=todo dia 5 do mês}
+leia os recados toda sexta às 18h	agendar{texto=leia os recados,hora=18:00,repetir=toda sexta}
+toda noite às 8h leia os recados	agendar{texto=leia os recados,hora=20:00,repetir=todo dia}
+a cada 2 dias às 9h leia os recados	PERGUNTA
+marque reunião toda segunda às 9h	PERGUNTA
+quanto é 15% de 230	conta{pedido=quanto e 15% de 230}
+quantos dias faltam para 10 de março	conta{pedido=quantos dias faltam para 10 de marco}
+quanto é 2 mais 3 vezes 4	IA

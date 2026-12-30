@@ -3,7 +3,7 @@
 Especialidade do Core, sem IA: `core/Sistema.java` (regras), `SystemLink.java` (leituras do Android), `Recorder.java` (gravação da tela), `onira-sistema.js` (catálogo de ajustes e Expansão de Capacidades).
 
 ## Ajustes próprios
-`onira-sistema.js` tem a lista única: id, nome, outros nomes, opções, como ler e como mudar. Mudar usa a função do próprio botão, pede o sim e lê de novo. **Ajuste novo entra nessa lista**; `qa/ui-smoke.mjs` reprova se uma chave guardada não estiver nela nem em `not`.
+`onira-sistema.js` tem a lista única: id, nome, outros nomes, opções, como ler e como mudar. Mudar usa a função do próprio botão, pede o sim e lê de novo. **Ajuste novo entra nessa lista**; `qa/ui-smoke.mjs` reprova se uma chave guardada não estiver nela nem em `not`. Cada ajuste diz a categoria, onde fica e para que serve; "onde fica…" e "me leve até…" mostram o lugar sem mudar nada (`ajuste_abrir`). Organização da página: `docs/noite/CONFIGURACOES.md`.
 
 ## Diagnóstico e segurança
 Só causas com número: memória, calor, espaço, economia de bateria, internet, demora das IAs e o consumo da própria ONIRA. Sinais de segurança: aplicativos de fora da Play Store, outros serviços que enxergam a tela, depuração USB, idade da correção do Android. Nada é removido. Aviso sem pedir só para espaço abaixo de 4% ou 600 MB, e calor de 46 graus.
@@ -41,3 +41,15 @@ Quadro único no ramo `coordenacao`, arquivo `QUADRO.md`.
 - Reclamação, pagamento, pedido feito, contrato, lista de orçamento, áudio, foto e "é robô?" nunca são respondidos: viram aviso para o Lucca.
 - Contato novo é salvo como "Nome - Etiqueta" só com nome dito pela pessoa e permissão de Contatos. Etiquetas do WhatsApp continuam com a tarefa noturna.
 - Teste: `qa/core/.../ZapTest.java`. O botão Responder da notificação só se confirma no tablet.
+
+## Ações agendadas, contas e rotinas explicadas (30/12/2026)
+Tudo sem IA. `core/Repeat.java` (quando repete), `core/Missed.java` (o que fazer com cada horário), `core/Agendadas.java` (voz), `core/Conta.java` (contas e datas), `Routines.describe` (rotinas). `Sched.java` só fala com o Android.
+- **Nenhum horário some calado.** Cada horário roda uma vez ou vira aviso com motivo e "Fazer agora". Motivos: tablet desligado, ONIRA ocupada (6 tentativas em 10 minutos), Android não chamou, interrompida no meio. Vários dias perdidos dão um aviso só. Nada perdido roda sozinho depois.
+- O Android pode atrasar um alarme em até uma hora para poupar bateria. Dentro disso a ação roda; acima, vira aviso. Se o tablet foi ligado depois do horário, é perda, mesmo por um minuto.
+- **Repetição guardada**: `once`, `daily`, `weekdays` (como antes), `week:1,4` (1 = segunda) e `month:5,20`. Mês sem o dia usa o último dia. O que não é entendido é perguntado, nunca vira "todo dia". Voltar para uma versão até a 12.0.218 faz as novas `week:` e `month:` tocarem todo dia: pausar antes.
+- "Toda noite às 8h" é 20h. Compromisso repetido na Agenda não existe: a ONIRA avisa em vez de criar um só.
+- **Por voz**: "quais são minhas ações agendadas", "pause/retome/cancele a ação agendada das 7h", "por que não rodou a ação das 7h". Na dúvida pergunta "Qual delas?" e aceita o número por 2 minutos. Cancelar pede o sim; pedido vindo de IA pede sempre.
+- "O que faz a rotina X" lista os passos e o que falharia agora; "ensaie a rotina X" também confere as condições e não executa nada.
+- **Contas**: porcentagem, desconto, soma, subtração, vezes, dividido, metade, dobro, dias entre datas. Misturar soma com multiplicação falada é ambíguo e vai para a IA. Indicadores de empresa continuam no Business.
+- **Relatório do dia**: "nenhum aviso" só é dito quando a pasta `novidades/` do ramo `painel` foi lida. Pasta que não existe ou não abriu é dita assim. Painel que não chegou não apaga mais o último bom.
+- Testes: `qa/core/run.sh` (`AgendaTest` e `SchedTest`, este com o `Sched.java` real sobre um Android simulado). Alarme, reinício e botão da notificação de verdade só se confirmam no tablet.

@@ -33,7 +33,7 @@ try{
  const go=async v=>{await run(`NX.showView('${v}')`);await wait(1500)};
  const slide=async(a,b,n=10,gap=18)=>{for(let i=1;i<=n;i++){await touch('touchMove',P(X,Y,a+(b-a)*i/n));await wait(gap)}};
  const look=()=>run("(()=>{const e=document.querySelector('.workspace.active,.dashboard-view.active');if(!e)return null;const s=getComputedStyle(e),m=new DOMMatrix(s.transform);return{k:m.a,o:+s.opacity,f:NXfold.state}})()");
- await go('settings');const errs0=errors.length;await run("settingsView.scrollTop=600");const top=await run('settingsView.scrollTop');ok(top>400,'ajustes rolados');
+ await go('settings');const errs0=errors.length;await run("NXajustes.select('voz')");/* one category at a time now: the voice one is long enough to scroll */await run("settingsView.scrollTop=600");const top=await run('settingsView.scrollTop');ok(top>400,'ajustes rolados');
  await touch('touchStart',P(X,Y,300));await slide(300,270,4);const a=await look();await slide(270,240,4);await wait(60);const b=await look();ok(a.k<1&&b.k<a.k&&b.o<a.o&&b.f&&!b.f.end,'a escala acompanha os dedos ('+a.k.toFixed(3)+' → '+b.k.toFixed(3)+')');
  await slide(240,275,4);await wait(300);const back=await look();ok(back.k>b.k+.02,'abrir os dedos devolve no mesmo gesto ('+back.k.toFixed(3)+' '+JSON.stringify(back.f)+')');await touch('touchEnd',[]);await wait(600);
  {const r=await look();ok(r.k===1&&r.o===1&&!r.f&&await view()==='settings'&&await run('settingsView.scrollTop')===top&&await run("settingsView.style.transform===''&&!document.body.classList.contains('nx-fold')"),'soltar antes do limite devolve a página inteira, na mesma altura')}

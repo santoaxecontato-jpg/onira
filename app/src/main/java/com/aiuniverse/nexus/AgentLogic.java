@@ -106,7 +106,20 @@ final class AgentLogic {
     private static final Pattern ASK = Pattern.compile("(packageinstaller|permissioncontroller|com\\.android\\.vending)");
     /** Install, uninstall and permission screens: every tap there needs the person's yes. */
     static boolean alwaysAsk(String pkg) { return pkg != null && ASK.matcher(pkg.toLowerCase(Locale.ROOT)).find(); }
-    static boolean blockedPackage(String pkg) { return pkg != null && BLOCKED.matcher(pkg.toLowerCase(Locale.ROOT)).find(); }
+    /** Names that the pattern above does not give away. The package, or anything under it, counts. */
+    private static final String[] MONEY = {
+        // Read on Google Play on 30/12/2026.
+        "br.com.bb.android", "br.com.sicoobnet", "br.com.neon", "br.com.intermedium", "com.c6bank.app", "br.com.banrisul", "br.com.sicredi", "br.com.sicredimobi",
+        // From memory, not checked: a wrong one blocks nothing, and the name of the application is looked at too.
+        "br.com.bb", "br.com.gabba.caixa", "br.gov.caixa", "br.com.uol.ps", "br.com.original", "br.com.digio", "br.com.xp", "br.com.rico", "com.btg.pactual", "br.com.btgpactual", "co.stone", "br.com.stone", "br.com.cora", "com.cora", "br.com.asaas", "com.recargapay", "com.transferwise.android", "com.binance.dev", "br.com.mercadobitcoin", "com.samsung.android.spay",
+        "proton.android.pass", "com.callpod.android_apps.keeper", "com.nordpass.android", "io.enpass.app", "com.siber.roboform", "com.samsung.android.samsungpass", "com.samsung.android.samsungpassautofill"};
+    static boolean blockedPackage(String pkg) {
+        if (pkg == null) return false; String p = pkg.toLowerCase(Locale.ROOT); for (String m : MONEY) if (p.equals(m) || p.startsWith(m + ".")) return true; return BLOCKED.matcher(p).find();
+    }
+    private static final Pattern MONEY_NAME = Pattern.compile("\\b(?:(?<!power )bank|banking|banco(?! (?:de (?!brasilia)|imobiliario))|nubank|itau|bradesco|santander|sicoob|sicredi|banrisul|unicred|cresol|agibank|pagbank|picpay|mercado pago|recargapay|paypal|binance|btg pactual|mercado bitcoin|caixa tem|carteira digital|wallet|authenticator|autenticador|bitwarden|keepass\\w*|lastpass|1password|dashlane|nordpass|gerenciador de senhas|password manager|minhas senhas)\\b"),
+        /** Ordinary words that are also banks: alone in the name, and only in a Brazilian package. */ MONEY_ALONE = Pattern.compile("(?:bb|inter|next|neon|original|caixa|will|c6|digio|stone|ton|cora|asaas|xp|rico|btg)(?: (?:empresas|investimentos|conta|pay))?");
+    /** The same, also by the name Android shows: a bank that no list knows still says what it is. */
+    static boolean blocked(String pkg, String label) { String l = norm(label); return blockedPackage(pkg) || MONEY_NAME.matcher(l).find() || pkg != null && pkg.toLowerCase(Locale.ROOT).startsWith("br.") && MONEY_ALONE.matcher(l).matches(); }
 
     /** One-time codes and passwords: a notification that carries one is shown without its text. */
     static boolean secretText(String s) { String q = norm(s); return is(q, ".*\\b(?:codigo|code|otp|senha|token|pin|verificacao|verification|autenticacao)\\b.*") && is(s.replace('\n', ' '), ".*(?<!\\d)\\d{3}[ -]?\\d{1,5}(?!\\d).*") || is(q, ".*\\b(?:sua senha|your password|one time code)\\b.*"); }

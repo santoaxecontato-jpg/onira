@@ -102,17 +102,19 @@ public final class AgentDeviceTest extends Instrumentation {
         JSONObject r = ask("abrir configurações"); is(r.optBoolean("ok"), r.toString());
         await("Configurações na tela", 20, () -> ScreenService.get().currentPackage().contains("settings")); pass("abre um aplicativo por comando, sem IA: " + r.optString("text"));
 
-        home(); int[] step = {0}; String[] seen = {""};
+        home(); int[] step = {0}, again = {0}; String[] seen = {""}; java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean();
         e.llm = (messages, kind) -> {
             String last = messages.getJSONObject(messages.length() - 1).getString("content"); String say;
             if (step[0]++ == 0) say = "Vou abrir. {\"ferramenta\":\"abrir_app\",\"args\":{\"nome\":\"Settings\"}}";
             else if (step[0] == 2) { seen[0] = last; Matcher m = Pattern.compile("(?m)^(\\d+) \\[botão\\] (.*(?:Network|Display|Battery|Connected).*)$").matcher(last); is(m.find(), "tela sem itens: " + last); say = "{\"ferramenta\":\"tocar\",\"args\":{\"id\":" + m.group(1) + "}}"; }
+            // Settings redraws itself while it opens. The refusal is right; whoever plays the model does what the message says: reads again, at most three times.
+            else if (last.contains("A tela mudou") && again[0]++ < 3) { step[0] = 1; say = "{\"ferramenta\":\"ler_tela\",\"args\":{}}"; }
             else { is(last.contains("Tela agora"), last); seen[0] = last; say = "{\"resposta\":\"Pronto, abri o item.\"}"; }
             return new AiRouter.Reply(say, "Teste", "roteiro");
         };
         // The confirmation appears over the other app, so answer it through the engine as the button would.
-        Thread yes = new Thread(() -> { try { for (int i = 0; i < 900; i++) { Thread.sleep(100); java.lang.reflect.Field f = AgentEngine.class.getDeclaredField("question"); f.setAccessible(true); java.util.concurrent.CompletableFuture<?> q = (java.util.concurrent.CompletableFuture<?>) f.get(e); if (q != null) { asked.add("overlay"); Thread.sleep(1500); q.getClass().getMethod("complete", Object.class).invoke(q, true); return; } } } catch (Exception ignored) {} });
-        yes.start(); r = ask("entre nas configurações e toque no primeiro item do menu"); is("Pronto, abri o item.".equals(r.optString("text")), r.toString()); is(asked.contains("overlay"), "toque em Configurações deveria pedir confirmação");
+        Thread yes = new Thread(() -> { try { for (int i = 0; i < 900 && !done.get(); i++) { Thread.sleep(100); java.lang.reflect.Field f = AgentEngine.class.getDeclaredField("question"); f.setAccessible(true); java.util.concurrent.CompletableFuture<?> q = (java.util.concurrent.CompletableFuture<?>) f.get(e); if (q != null) { asked.add("overlay"); Thread.sleep(1500); q.getClass().getMethod("complete", Object.class).invoke(q, true); } } } catch (Exception ignored) {} });
+        yes.start(); r = ask("entre nas configurações e toque no primeiro item do menu"); done.set(true); is("Pronto, abri o item.".equals(r.optString("text")), r.toString()); is(asked.contains("overlay"), "toque em Configurações deveria pedir confirmação");
         pass("agente lê a tela, pede confirmação e toca em outro app");
 
         home(); AgentTools t = e.tools; t.reset();
