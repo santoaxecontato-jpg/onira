@@ -37,11 +37,11 @@ import java.util.Map;
 final class CoreDevice implements Env {
     /** Facts other parts of NEXUS can tell (providers, accounts, running work). Null when unknown. */
     interface Facts { String get(String what); }
-    private static CoreDevice shared; private final Context app; private final AgentTools tools; private final AgentTools.Host host; final Core core; final com.aiuniverse.nexus.core.Sistema system; volatile Facts facts = w -> null;
+    private static CoreDevice shared; private final Context app; private final AgentTools tools; private final AgentTools.Host host; final Core core; final com.aiuniverse.nexus.core.Sistema system; final com.aiuniverse.nexus.core.fin.Fin fin; volatile Facts facts = w -> null;
     private volatile long appsAt; private volatile List<String> labels = Collections.emptyList(), packages = Collections.emptyList();
 
     static synchronized CoreDevice get(Context c, AgentTools t, AgentTools.Host h) { if (shared == null) shared = new CoreDevice(c.getApplicationContext(), t, h); return shared; }
-    private CoreDevice(Context c, AgentTools t, AgentTools.Host h) { app = c; tools = t; host = h; Files own = new Files(new File(c.getFilesDir(), "nexus_core")); core = new Core(this, own); system = new com.aiuniverse.nexus.core.Sistema(this, new SystemLink(app, t), own); core.learnField(system); core.learnField(new com.aiuniverse.nexus.core.Agendadas(this, Sched.book(app, () -> host.ui("sched_changed", "")), ZoneId.systemDefault())); core.learnField(new com.aiuniverse.nexus.core.Guia(this, new GuiaLink(app))); Lat.init(app); core.learnField(new com.aiuniverse.nexus.core.Velocidade(Lat::history, Lat.version())); }
+    private CoreDevice(Context c, AgentTools t, AgentTools.Host h) { app = c; tools = t; host = h; Files own = new Files(new File(c.getFilesDir(), "nexus_core")); core = new Core(this, own); system = new com.aiuniverse.nexus.core.Sistema(this, new SystemLink(app, t), own); core.learnField(system); core.learnField(new com.aiuniverse.nexus.core.Agendadas(this, Sched.book(app, () -> host.ui("sched_changed", "")), ZoneId.systemDefault())); core.learnField(new com.aiuniverse.nexus.core.Guia(this, new GuiaLink(app))); Lat.init(app); core.learnField(new com.aiuniverse.nexus.core.Velocidade(Lat::history, Lat.version())); fin = FinLink.book(app); if (fin != null) core.learnField(fin); }
 
     /** @return null when the whole request must go to a model, as before. */
     Core.Answer handle(String text, boolean canAsk, JSONObject heard) throws InterruptedException {

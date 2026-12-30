@@ -71,6 +71,7 @@ public final class Testes {
         ok(t.contains("Café") && t.contains("Descrição"), "CSV do banco em windows-1252");
         t = FinLink.text(bytes(new File(data, "extrato.xlsx")));
         ok(t.contains("\"Venda; com ponto e vírgula\""), "XLSX vira texto sem quebrar colunas");
+        ok(t.startsWith("Data;Descrição;Valor\n02/12/2026;"), "XLSX: data do Excel e acentos");
         List<Object> rows = Json.list(fin(new Store.Ram()).preview("extrato.xlsx", t).get("linhas"));
         ok(rows.size() == 2 && Json.num(Json.map(rows.get(0)).get("valor")) == 125090 && Json.map(rows.get(0)).get("data").equals("2026-12-02"), "XLSX: data e valor certos " + Json.write(rows));
         for (byte[] bad : new byte[][]{new byte[0], {(byte) 0xD0, (byte) 0xCF, 1, 2, 3, 4, 5, 6, 7}, {1, 0, 2, 0}}) { String said = ""; try { FinLink.text(bad); } catch (IllegalArgumentException e) { said = e.getMessage(); } ok(!said.isEmpty(), "recusa com explicação: " + said); }

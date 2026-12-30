@@ -12,7 +12,7 @@
     '.fn button{cursor:pointer;white-space:nowrap}.fn button:disabled{opacity:.45;cursor:default}.fn :focus-visible{outline:3px solid var(--onira-focus,#8CC4FF);outline-offset:1px}' +
     '.fn input[type=checkbox]{width:26px;height:26px;min-height:0;padding:0;accent-color:var(--onira-primary,#FF6B57)}.fn input[type=date]{color-scheme:dark}' +
     '.fn .p{background:var(--onira-primary,#FF6B57);border-color:transparent;color:var(--onira-on-primary,#0B1018);font-weight:600}' +
-    '.fn .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fn .grow{flex:1;min-width:0}' +
+    '.fn .fn-held{margin-bottom:8px}.fn .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fn .grow{flex:1;min-width:0}' +
     '.fn-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;flex:none}.fn-top h2{flex:1}.fn-top .mes{min-width:150px;text-align:center;font-weight:600}' +
     '.fn-tabs{display:flex;gap:6px;flex:none;overflow-x:auto;scrollbar-width:none}.fn-tabs button{flex:1 0 auto;min-height:46px}.fn-tabs button[aria-selected=true]{background:var(--onira-text,#F4F5F2);color:var(--onira-background,#0B1018);border-color:transparent;font-weight:600}' +
     '.fn-tabs i{font-style:normal;margin-left:6px;padding:1px 7px;border-radius:9px;background:var(--onira-warning,#F7C76A);color:#0B1018;font-size:12px;font-weight:700}' +
@@ -85,7 +85,7 @@
   var TABS = [['resumo', 'Resumo'], ['lancamentos', 'Lançamentos'], ['contas', 'A receber e a pagar'], ['clientes', 'Clientes e fornecedores'], ['importar', 'Importar extrato'], ['relatorio', 'Relatório do mês'], ['conferir', 'Conferir']];
   var CHUNK = 2000, tab = 'resumo', month = thisMonth(), allMonths = false, data = null, state = null, n = 0, asked = 0, waitingFor = new Map();
   var filter = { categoria: '', tipo: '', busca: '' }, sort = { k: 'data', dir: -1 }, lines = [], total = 0, loading = null, ids = [];
-  var bills = null, pix = null, preview = null, chosen = null, importing = '', done = null, person = '', history = null, peopleSearch = '', trash = '';
+  var busy = false, pending = 0, bills = null, pix = null, preview = null, chosen = null, importing = '', done = null, person = '', history = null, peopleSearch = '', trash = '';
 
   var root = el('div', 'fn'); root.style.cssText = 'display:contents';
   var top = el('div', 'fn-top'), tabs = el('div', 'fn-tabs'), bar = el('div'), body = el('div', 'fn-body'), dialogs = el('div'), names = el('datalist');
@@ -101,27 +101,29 @@
     f.aba = tab; return f;
   }
   function ask() {
-    var f = query(), id = ++n; asked = id;
+    var f = query(), id = ++n; asked = id; busy = true; working();
     if (tab === 'lancamentos') { f.limite = CHUNK; f.pular = 0; loading = { n: id, lines: [], want: Math.max(CHUNK, lines.length), fresh: !ids.length }; }
     send('view', { filtro: f, n: id });
     if (tab === 'contas') send('due', { dias: 36500, n: ++n });
     if (tab === 'clientes' && person) askHistory();
     if (tab === 'conferir') send('pix');
   }
+  /** The first sum of a big book takes seconds on the tablet: say it is being worked out. */
+  function working() { var w = top.querySelector('.fn-busy'); if (w) w.textContent = busy ? 'Calculando…' : ''; }
   var later = 0; function refresh() { if (!showing()) { data = null; return; } clearTimeout(later); later = setTimeout(ask, 60); }
   function more() { if (loading || tab !== 'lancamentos' || lines.length >= total) return; var f = query(); f.limite = CHUNK; f.pular = lines.length; asked = ++n; loading = { n: asked, lines: lines.slice(), want: lines.length + 1, append: true }; send('view', { filtro: f, n: asked }); }
   function askHistory() { var id = ++n; waitingFor.set(id, 'history'); send('view', { filtro: { busca: person, limite: 200 }, n: id }); }
 
   /* ---------- the frame ---------- */
   function frame() {
-    top.textContent = ''; var h = el('h2', '', 'Finanças'); top.appendChild(h);
+    top.textContent = ''; var h = el('h2', '', 'Finanças'), w = el('span', 'fn-busy m'); w.setAttribute('role', 'status'); add(top, h, w); working();
     if (tab === 'resumo' || tab === 'lancamentos' || tab === 'relatorio') {
       var go = function (by) { month = shift(month, by); allMonths = false; reset(); };
       var prev = btn('‹', function () { go(-1); }), next = btn('›', function () { go(1); }); prev.setAttribute('aria-label', 'Mês anterior'); next.setAttribute('aria-label', 'Próximo mês');
       add(top, prev, el('span', 'mes', allMonths && tab === 'lancamentos' ? 'Todos os meses' : monthName(month)), next);
       if (tab === 'lancamentos') { var all = btn('Tudo', function () { allMonths = !allMonths; reset(); }); all.setAttribute('aria-pressed', allMonths); if (allMonths) all.className = 'p'; top.appendChild(all); }
     }
-    tabs.textContent = ''; var pend = data && data.pendencias ? data.pendencias.length : 0;
+    tabs.textContent = ''; if (data && data.pendencias) pending = data.pendencias.length; var pend = pending;
     TABS.forEach(function (t) { var b = btn(t[1], function () { if (tab !== t[0]) { tab = t[0]; reset(); } }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', t[0] === tab); if (t[0] === 'conferir' && pend) b.appendChild(el('i', '', pend)); tabs.appendChild(b); });
     var on = tabs.querySelector('[aria-selected=true]'); if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = on.offsetLeft - tabs.clientWidth / 2;
   }
@@ -134,7 +136,7 @@
     }
   }
   var drawn = '', list = null, sheet = null;
-  function reset() { drawn = ''; lines = []; ids = []; total = 0; loading = null; done = null; frame(); note(); render(); ask(); }
+  function reset() { drawn = ''; data = null; bills = null; lines = []; ids = []; total = 0; loading = null; done = null; frame(); note(); render(); ask(); }
   function render() {
     if (tab === 'lancamentos' && drawn === 'lancamentos') { updateSheet(); return; }
     var was = drawn === tab ? body.querySelector('.fn-scroll') : null, at = was ? was.scrollTop : 0;
@@ -146,6 +148,13 @@
   function scroll() { var s = el('div', 'fn-scroll'); body.appendChild(s); return s; }
   function goto(t) { tab = t; reset(); }
 
+  /** Lines that look repeated stay out of every total until the person decides: said next to the totals, not only in Conferir. */
+  function held(r) {
+    var q = r && r.repetidas_quantas; if (!q) return null;
+    var box = el('div', 'fn-bar fn-held', null, el('span', 'grow', 'Fora destes totais: ' + q + (q === 1 ? ' lançamento que parece repetido' : ' lançamentos que parecem repetidos') + ', ' + money(r.repetidas_fora_da_soma) + ', até você decidir.'), btn('Conferir', function () { goto('conferir'); }));
+    return box;
+  }
+
   /* ---------- Resumo ---------- */
   function tile(name, value, cls, small) { return el('div', 'fn-tile', null, el('span', 'm', name), el('b', cls || '', value), small ? el('small', 'm', small) : null); }
   function bars(rows) {
@@ -155,9 +164,10 @@
     return ul;
   }
   function summary() {
-    if (!data) { body.appendChild(el('p', 'm', 'Abrindo…')); return; }
+    if (!data) { body.appendChild(el('p', 'm', 'Carregando…')); return; }
     var r = data.resumo, s = scroll();
     if (!data.total_linhas && month === thisMonth() && !(data.clientes || []).length) { s.appendChild(empty('Comece pelas suas contas', 'Lance a primeira venda, traga o extrato do banco ou diga: “ONI, vendi 100 reais para o Fulano”.', btn('Lançar agora', function () { goto('lancamentos'); }, 'p'), btn('Importar extrato', function () { goto('importar'); }))); return; }
+    add(s, held(r));
     s.appendChild(el('div', 'fn-tiles', null, tile('Recebido', money(r.recebido), 'sim'), tile('A receber', money(r.a_receber), '', r.atrasado_receber ? money(r.atrasado_receber) + ' atrasado' : ''), tile('Pago', money(r.pago)), tile('A pagar', money(r.a_pagar), '', r.atrasado_pagar ? money(r.atrasado_pagar) + ' atrasado' : ''), tile('Resultado do mês', money(r.resultado), r.resultado < 0 ? 'nao' : 'sim', 'Vendas e receitas menos custos da empresa')));
     var cats = el('div', '', null, el('h3', '', 'Para onde foi o dinheiro')); cats.appendChild((r.por_categoria || []).length ? bars(r.por_categoria) : el('p', 'm', 'Nenhuma saída neste mês.'));
     var warn = el('div', '', null, el('h3', '', 'Atenção')), ul = el('ul'); (data.avisos || []).forEach(function (a) { ul.appendChild(el('li', '', a)); });
@@ -177,11 +187,11 @@
     var cat = select([['', 'Todas as categorias']], '', 'Categoria'), type = select([['', 'Entradas e saídas'], ['entrada', 'Só entradas'], ['saida', 'Só saídas']], filter.tipo, 'Tipo');
     cat.onchange = function () { filter.categoria = cat.value; lines = []; ids = []; ask(); }; type.onchange = function () { filter.tipo = type.value; lines = []; ids = []; ask(); };
     var count = el('span', 'm'); add(tools, q, cat, type, count, btn('Desfazer', function () { send('undo'); }), btn('Exportar', exportSheet)); body.appendChild(tools);
-    var wrap = el('div', 'fn-body fn-sheet'), head = el('div', 'fn-grid fn-head'); body.appendChild(wrap);
+    var warn = el('div'), wrap = el('div', 'fn-body fn-sheet'), head = el('div', 'fn-grid fn-head'); warn.style.display = 'contents'; add(body, warn, wrap);
     COLS.forEach(function (c) { var b = btn(c[1], function () { sort = { k: c[0], dir: sort.k === c[0] ? -sort.dir : c[0] === 'data' || c[0] === 'valor' ? -1 : 1 }; ids = []; if (lines.length < total) more(); updateSheet(); }); b.dataset.k = c[0]; head.appendChild(b); }); head.appendChild(el('span'));
     var fresh = newRow(), scroller = el('div', 'fn-scroll'), none = el('div'); add(wrap, head, fresh.node, scroller); scroller.appendChild(none);
     list = vlist(scroller, 50, function () { return ids.length; }, function (i) { return ids[i]; }, function (i) { return row(index.get(ids[i])); }, function (node, i) { fill(node, index.get(ids[i])); }, more, true);
-    sheet = { cat: cat, count: count, head: head, none: none, fresh: fresh, scroller: scroller };
+    sheet = { warn: warn, cat: cat, count: count, head: head, none: none, fresh: fresh, scroller: scroller };
     updateSheet();
   }
   function sorted() {
@@ -200,7 +210,8 @@
     var cats = [['', 'Todas as categorias']].concat(categories()); if (sheet.cat.options.length !== cats.length) { sheet.cat.textContent = ''; cats.forEach(function (o) { var x = el('option', '', o[1]); x.value = o[0]; sheet.cat.appendChild(x); }); } sheet.cat.value = filter.categoria;
     sheet.fresh.categories();
     sheet.head.querySelectorAll('button').forEach(function (b) { var c = COLS.filter(function (x) { return x[0] === b.dataset.k; })[0]; b.textContent = c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''); });
-    sheet.count.textContent = data ? total.toLocaleString('pt-BR') + (total === 1 ? ' lançamento' : ' lançamentos') + (lines.length < total && loading ? ' (lendo…)' : '') : 'Abrindo…';
+    sheet.count.textContent = data ? total.toLocaleString('pt-BR') + (total === 1 ? ' lançamento' : ' lançamentos') + (lines.length < total && loading ? ' (lendo…)' : '') : 'Carregando…';
+    sheet.warn.textContent = ''; add(sheet.warn, data && !allMonths ? held(data.resumo) : null);
     sheet.none.textContent = ''; if (data && !total) sheet.none.appendChild(empty('Nada aqui', filter.busca || filter.categoria || filter.tipo ? 'Nenhum lançamento com esses filtros.' : 'Preencha a linha de cima e toque em + para lançar.'));
     list.draw();
   }
@@ -291,7 +302,7 @@
   /* ---------- A receber e a pagar ---------- */
   function lateDays(d) { return Math.round((new Date(iso(new Date())) - new Date(d)) / 864e5); }
   function dues() {
-    if (!bills) { body.appendChild(el('p', 'm', 'Abrindo…')); return; }
+    if (!bills) { body.appendChild(el('p', 'm', 'Carregando…')); return; }
     if (!bills.length) { body.appendChild(empty('Nada em aberto', 'Vendas e compras a prazo aparecem aqui, com o dia de cada parcela. Diga, por exemplo: “ONI, vendi 500 para o Fulano, 40% agora e o resto em 15 dias”.', btn('Lançar', function () { goto('lancamentos'); }, 'p'))); return; }
     var s = scroll(), two = el('div', 'fn-two'); two.style.marginTop = '0';
     [['entrada', 'A receber', 'Recebi'], ['saida', 'A pagar', 'Paguei']].forEach(function (k) {
@@ -311,7 +322,7 @@
 
   /* ---------- Clientes e fornecedores ---------- */
   function people() {
-    if (!data) { body.appendChild(el('p', 'm', 'Abrindo…')); return; }
+    if (!data) { body.appendChild(el('p', 'm', 'Carregando…')); return; }
     var all = data.clientes || [], split = el('div', 'fn-split'), left = el('div'), right = el('div'); add(split, left, right); body.appendChild(split);
     var q = input('search', peopleSearch, 'Buscar cliente'), hits = [], scroller = el('div', 'fn-scroll');
     q.placeholder = 'Buscar nome, ID, telefone ou CNPJ';
@@ -330,8 +341,10 @@
     var save = el('div', 'row', null, btn('Salvar cadastro', function () { if (!name.value.trim()) { NX.toast('Escreva o nome.'); return; } var id = ++n; waitingFor.set(id, 'client'); send('saveClient', { pessoa: { id: cur ? p.id : '', tipo: person === 'novo:fornecedor' ? 'fornecedor' : 'cliente', nome: name.value.trim(), telefone: phone.value.trim(), email: mail.value.trim(), documento: doc.value.trim(), obs: obs.value.trim() }, n: id }); }, 'p')); save.style.marginTop = '10px'; s.appendChild(save);
     if (cur) {
       var t = el('div', 'fn-tiles', null, tile('Comprou de você', money(p.comprou)), tile('Deve a você', money(p.a_receber)), tile('Você gastou', money(p.gasto)), tile('Você deve', money(p.a_pagar))); t.style.marginTop = '14px'; s.appendChild(t);
+      var out = (history || []).filter(function (l) { return l.possivel_repetida && l.origem !== 'manual'; });
+      if (out.length) s.appendChild(el('p', 'av', 'Fora destes totais por parecer repetido: ' + out.length + ', ' + money(out.reduce(function (a, l) { return a + l.valor; }, 0)) + '. Decida em Conferir.'));
       var h = el('div', '', null, el('h3', '', 'Histórico')); h.style.marginTop = '14px';
-      if (!history) h.appendChild(el('p', 'm', 'Abrindo…')); else if (!history.length) h.appendChild(el('p', 'm', 'Nenhum lançamento.')); else { var ul = el('ul'); history.forEach(function (l) { ul.appendChild(el('li', 'row', null, el('span', 'm', br(l.data)), el('span', 'grow', l.descricao + (l.itens && l.descricao.indexOf(l.itens) < 0 ? ' (' + l.itens + ')' : '')), el('b', l.tipo === 'entrada' ? 'in' : 'out', money(l.valor)))); }); h.appendChild(ul); }
+      if (!history) h.appendChild(el('p', 'm', 'Carregando…')); else if (!history.length) h.appendChild(el('p', 'm', 'Nenhum lançamento.')); else { var ul = el('ul'); history.forEach(function (l) { ul.appendChild(el('li', 'row', null, el('span', 'm', br(l.data)), el('span', 'grow', l.descricao + (l.itens && l.descricao.indexOf(l.itens) < 0 ? ' (' + l.itens + ')' : '')), el('b', l.tipo === 'entrada' ? 'in' : 'out', money(l.valor)))); }); h.appendChild(ul); }
       s.appendChild(h);
     }
     right.appendChild(s);
@@ -366,9 +379,10 @@
 
   /* ---------- Relatório do mês ---------- */
   function report() {
-    if (!data || !data.relatorio) { body.appendChild(el('p', 'm', 'Abrindo…')); return; }
+    if (!data || !data.relatorio) { body.appendChild(el('p', 'm', 'Carregando…')); return; }
     var r = data.relatorio, a = r.antes || {}, s = scroll();
     s.appendChild(el('div', 'row', null, btn('Ler em voz alta', function () { NX.nativeSend('speak', { text: String(r.texto || '').slice(0, 3500) }); }, 'p'), btn('Parar leitura', function () { NX.nativeSend('speak_stop', {}); }), btn('Exportar planilha', exportSheet)));
+    add(s, held(r));
     var t = el('div', 'fn-tiles', null, tile('Faturamento', money(r.faturamento), '', (r.vendas || 0) + (r.vendas === 1 ? ' venda' : ' vendas')), tile('Custos da empresa', money(r.custos)), tile('Resultado', money(r.lucro), r.lucro < 0 ? 'nao' : 'sim', r.margem_pct == null ? '' : 'Margem de ' + r.margem_pct + '%'), tile('Ticket médio', money(r.ticket_medio)), tile('Gasto pessoal', money(r.pessoal))); t.style.marginTop = '10px'; s.appendChild(t);
     var table = el('table'), head = el('tr'); ['Comparação', monthName(r.mes), monthName(shift(r.mes, -1)), 'Diferença'].forEach(function (x) { head.appendChild(el('th', '', x)); }); table.appendChild(head);
     [['Faturamento', 'faturamento'], ['Recebido', 'recebido'], ['Pago', 'pago'], ['Custos da empresa', 'custos'], ['Gasto pessoal', 'pessoal'], ['Resultado', 'lucro']].forEach(function (k) { var now = r[k[1]] || 0, was = a[k[1]] || 0; table.appendChild(el('tr', '', null, el('td', '', k[0]), el('td', '', money(now)), el('td', 'm', money(was)), el('td', '', (now > was ? '+' : '') + money(now - was)))); });
@@ -402,7 +416,7 @@
   /* ---------- Conferir e Pix ---------- */
   function side(l) { return el('div', 'fn-card', null, el('strong', '', l.descricao), el('p', '', money(l.valor) + ' · ' + br(l.data)), el('p', 'm', [l.pessoa, { manual: 'lançado à mão ou por voz', extrato: 'extrato', pix: 'notificação de Pix', nuvemshop: 'Nuvemshop', bling: 'Bling' }[l.origem], l.id].filter(Boolean).join(' · '))); }
   function check() {
-    if (!data) { body.appendChild(el('p', 'm', 'Abrindo…')); return; }
+    if (!data) { body.appendChild(el('p', 'm', 'Carregando…')); return; }
     var s = scroll(), all = data.pendencias || [];
     var twice = all.filter(function (x) { return x.tipo === 'repetida' || x.tipo === 'baixa'; }), read = all.filter(function (x) { return x.tipo === 'conferir'; }), loose = all.filter(function (x) { return x.tipo === 'classificar'; });
     if (!all.length) s.appendChild(el('p', 'sim', 'Nada para conferir.'));
@@ -420,7 +434,7 @@
   }
   function pixBox() {
     var box = el('div', 'fn-card', null, el('h3', '', 'Ler Pix das notificações')); box.style.marginTop = '12px'; box.id = 'fnPix';
-    if (!pix) { box.appendChild(el('p', 'm', 'Abrindo…')); return box; }
+    if (!pix) { box.appendChild(el('p', 'm', 'Carregando…')); return box; }
     var on = btn(pix.ligado ? 'Ligado' : 'Desligado', function () { send('pix_set', { on: !pix.ligado }); }, pix.ligado ? 'p' : ''); on.setAttribute('role', 'switch'); on.setAttribute('aria-checked', !!pix.ligado); on.setAttribute('aria-label', 'Ler Pix das notificações');
     box.appendChild(el('div', 'row', null, el('p', 'grow m', 'Só o texto do aviso de Pix concluído, e só dos aplicativos que você marcar. Guardo o nome e o valor, para você conferir. Não abro nem leio a tela do banco.'), on));
     if (!pix.ligado) return box;
@@ -438,6 +452,7 @@
     var kind = waitingFor.get(v.n); if (v.n !== undefined) waitingFor.delete(v.n);
     switch (v.op) {
       case 'view':
+        if (v.n === asked) { busy = false; working(); }
         if (v.erro) { fail(v.erro); if (v.n === asked) loading = null; return; }
         if (kind === 'history') { history = v.linhas || []; if (tab === 'clientes' && !typing()) render(); return; }
         if (v.n !== asked || (tab === 'lancamentos' && !loading)) return;
@@ -450,6 +465,7 @@
           /* While a long list is being read again, what is on the screen stays until the last piece. */
           if (!need || got.fresh || got.append) { lines = got.lines; if (got.fresh) ids = []; }
           if (need) { var f = query(); f.limite = CHUNK; f.pular = got.lines.length; asked = ++n; loading = { n: asked, lines: got.lines, want: got.want, fresh: got.fresh, append: got.append }; send('view', { filtro: f, n: asked }); } else loading = null;
+          if (loading) { busy = true; working(); }
           updateSheet();
         } else { loading = null; if (!typing() && (tab !== 'importar' || !preview)) render(); }
         frame(); note(); return;

@@ -26,7 +26,7 @@ try {
 
   // ---- the pretend tablet ----
   const pix = { op: 'pix', ligado: false, acesso: false, apps: [{ id: 'br.exemplo.banco', nome: 'Banco Exemplo', marcado: false }, { id: 'br.exemplo.conta', nome: 'Conta Exemplo', marcado: false }] };
-  let file = null, bytes = 0;
+  let file = null, bytes = 0, slow = 0;
   async function android(m) {
     sent.push(m); if (m.action !== 'fin') return;
     const { action, ...ask } = m;
@@ -36,6 +36,7 @@ try {
     if (ask.op.startsWith('pix')) return native('fin', pix);
     if (ask.op === 'pick') { await native('fin', { op: 'lendo' }); const data = await book({ op: 'preview', nome: file.nome, texto: file.texto }); return native('fin', { op: 'previa', nome: file.nome, ...(data.erro ? { erro: data.erro } : { data }) }); }
     if (ask.op === 'export') return native('fin', { op: 'exportado', erro: '' });
+    if (slow) await wait(slow);
     const reply = await book(ask); bytes = Math.max(bytes, JSON.stringify(reply).length); return native('fin', reply);
   }
   let queue = Promise.resolve();
@@ -63,8 +64,10 @@ try {
   await until("!!window.OniraFinancas&&!!window.NXajustes&&document.querySelector('#planet').classList.contains('globe-ready')&&document.readyState==='complete'", 'tela pronta');
   await run("(()=>{localStorage.setItem('nexus-wake','off');const ch=new MessageChannel();window.native=(type,payload)=>ch.port1.postMessage(JSON.stringify({type,payload}));ch.port1.onmessage=e=>__out(typeof e.data==='string'?e.data:JSON.stringify(e.data));window.postMessage('NEXUS_CONNECT','*',[ch.port2])})()"); await wait(400);
 
-  // ---- empty, with an invitation ----
-  await run("OniraFinancas.open()"); await settle();
+  // ---- empty, with an invitation; while the book is being worked out the screen says so ----
+  slow = 1500; await run("OniraFinancas.open()"); await wait(400);
+  ok(/Calculando…[\s\S]*Carregando…/.test(await text()), 'mostra que está carregando'); slow = 0; await wait(1500); await settle();
+  ok(!(await text()).includes('Calculando…'), 'o aviso de carregando some');
   ok(await run("NX.view==='financas'&&financasView.classList.contains('active')"), 'a página abre');
   ok((await text()).includes('Comece pelas suas contas'), 'vazio com convite'); await shot('vazio');
 
@@ -124,7 +127,9 @@ try {
   await run(`[...document.querySelectorAll('${V} .fn-imp input')].forEach(i=>{if(!i.checked)i.click()})`);
   await click('Lançar selecionadas'); await settle(); ok(/linhas? lançadas?/.test(await text()), 'lançar selecionadas');
 
-  // ---- check ----
+  // ---- what looks repeated is out of the sums: said next to the total ----
+  await tabTo('Resumo'); const heldText = () => run(`document.querySelector('${V} .fn-held')?.innerText||''`);
+  ok(/Fora destes totais: \d+ lançamentos? que parecem? repetidos?, R\$ [\d.,]+/.test(await heldText()), 'repetidas fora da soma ditas junto do total: ' + (await heldText()).split('\n')[0]); await shot('resumo-repetidas');
   await tabTo('Conferir'); t = await text(); ok(t.includes('É a mesma') || t.includes('É o pagamento dela'), 'possíveis repetidas lado a lado'); await shot('conferir');
   const before = await run(`document.querySelectorAll('${V} .fn-pair').length`); await click('São diferentes'); await settle();
   ok(await run(`document.querySelectorAll('${V} .fn-pair').length`) < before, 'São diferentes resolve');

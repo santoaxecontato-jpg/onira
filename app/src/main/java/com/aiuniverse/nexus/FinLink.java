@@ -77,15 +77,21 @@ final class FinLink {
     static final int PICK = 7432, EXPORT = 7433;
     private static final String PREFS = "onira_fin", REMINDERS = "lembretes";
     static volatile BiConsumer<String,Object> screen;
-    private static FinLink shared; private static Box box;
+    private static FinLink shared; private static Box box; private static Fin ledger;
+    private static final ExecutorService NOTICES = Executors.newSingleThreadExecutor();
     private final Context app; private final Fin fin; private final ExecutorService work = Executors.newSingleThreadExecutor();
     private volatile String export; private final Set<String> heard = new HashSet<>();
 
     static synchronized FinLink get(Context c) { if (shared == null) shared = new FinLink(c.getApplicationContext()); return shared; }
-    private FinLink(Context c) {
-        app = c; AgentEngine e = AgentEngine.get(c); CoreDevice d = CoreDevice.get(c, e.tools, e);
-        Box files = box(c); files.changed = name -> { if (!name.equals(REMINDERS)) tell(op("mudou")); };
-        fin = new Fin(files, new Phone()); d.core.learnField(fin);
+    private FinLink(Context c) { app = c; AgentEngine e = AgentEngine.get(c); fin = CoreDevice.get(c, e.tools, e).fin; }
+    /** The one book, which {@link CoreDevice} registers for the voice and the screen uses too. Reading it takes a while: never on the screen thread.
+     *  Null when the saved book cannot be opened: the rest of the application goes on, and nothing is written over it. */
+    static synchronized Fin book(Context c) {
+        if (ledger == null) try {
+            Context app = c.getApplicationContext(); Box files = box(app); files.changed = name -> { if (!name.equals(REMINDERS)) tell(op("mudou")); };
+            ledger = new Fin(files, new Phone(app));
+        } catch (RuntimeException e) { ErrLog.add("finanças", "não consegui abrir o livro"); }
+        return ledger;
     }
     private static synchronized Box box(Context c) { if (box == null) box = new Box(new File(c.getNoBackupFilesDir(), "financas"), new Keystore()); return box; }
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
@@ -161,14 +167,15 @@ final class FinLink {
     }
 
     /* ---------- what the core asks of the tablet ---------- */
-    private final class Phone implements Fin.Port {
+    private static final class Phone implements Fin.Port {
+        private final Context app; Phone(Context c) { app = c; }
         public LocalDateTime now() { return LocalDateTime.now(); }
         public String remind(String title, String detail, LocalDate day, LocalTime at) { return FinLink.remind(app, title, detail, day, at == null ? LocalTime.of(9, 0) : at); }
         public void forget(String id) { FinLink.forget(app, id); }
-        public List<Object> orders(LocalDate from, LocalDate to) { return FinLink.this.orders(from, to); }
+        public List<Object> orders(LocalDate from, LocalDate to) { return FinLink.orders(app, from, to); }
     }
     /** Read only, from what Business already keeps of Nuvemshop and Bling. An order of the site also enters Bling, so one source answers for each company. */
-    private List<Object> orders(LocalDate from, LocalDate to) {
+    private static List<Object> orders(Context app, LocalDate from, LocalDate to) {
         List<Object> out = new ArrayList<>();
         try {
             com.aiuniverse.nexus.core.business.Business z = BusinessLink.get(app).z; String a = from.toString(), b = to.toString();
@@ -272,7 +279,8 @@ final class FinLink {
             String title = t == null ? "" : t.toString(), text = x == null ? "" : x.toString(), all = title + " " + text;
             if (!TRANSFER.matcher(all).find() || AgentLogic.secretText(all) || all.length() > 1500) return;
             String pkg = s.getPackageName(); long at = s.getPostTime(); Context app = c.getApplicationContext();
-            FinLink f = get(app); f.work.execute(() -> {
+            NOTICES.execute(() -> {
+                FinLink f = get(app); if (f.fin == null) return;
                 // The same notice posted again (the bank updated it) is one Pix.
                 synchronized (f.heard) { if (!f.heard.add(s.getKey() + "\n" + all)) return; if (f.heard.size() > 200) f.heard.clear(); }
                 try { synchronized (f.fin) { f.fin.notice(f.label(pkg), title, text, at); } } catch (Exception e) { ErrLog.add("finanças", "não consegui guardar um Pix"); }
@@ -305,6 +313,7 @@ final class FinLink {
     private void handle(Activity a, JSONObject m) {
         String what = m.optString("op");
         try {
+            if (fin == null) { String why = "Não consegui abrir os dados de Finanças. Nada foi apagado."; JSONObject o = what.equals("pick") ? op("previa").put("erro", why) : done(what, why); if (m.has("n")) o.put("n", m.optInt("n")); tell(o); return; }
             synchronized (fin) {
                 switch (what) {
                     case "pick": a.runOnUiThread(() -> pick(a)); break;
@@ -381,11 +390,32 @@ final class FinLink {
     private static String sheet(byte[] b) throws Exception {
         java.lang.reflect.Method m = Sheet.class.getDeclaredMethod("xlsx", byte[].class); m.setAccessible(true); List<?> rows;
         try { rows = (List<?>) m.invoke(null, (Object) b); } catch (java.lang.reflect.InvocationTargetException e) { throw new IllegalArgumentException("Não consegui ler essa planilha. Salve como .csv e tente de novo."); }
-        StringBuilder s = new StringBuilder(); for (Object r : rows) { String[] c = (String[]) r; for (int i = 0; i < c.length; i++) { if (i > 0) s.append(';'); s.append(quoted(c[i] == null ? "" : c[i])); } s.append('\n'); }
+        StringBuilder s = new StringBuilder(); Set<Integer> dates = new HashSet<>();
+        for (Object r : rows) {
+            String[] c = (String[]) r; boolean header = dates.isEmpty();
+            for (int i = 0; i < c.length; i++) {
+                String v = plain(c[i] == null ? "" : c[i]);
+                if (header && v.toLowerCase(java.util.Locale.ROOT).matches("(data|date|dt\\.?)( .*)?")) dates.add(i);
+                else if (dates.contains(i)) v = day(v);
+                if (i > 0) s.append(';'); s.append(quoted(v));
+            }
+            s.append('\n');
+        }
         return s.toString();
     }
 
     /* ---------- the sheet that leaves, only where the person chooses ---------- */
+    /** Excel keeps a date as the number of days since 1899; only in the columns the sheet calls a date. */
+    private static String day(String v) {
+        if (!v.matches("[2-7]\\d{4}(\\.\\d+)?")) return v; LocalDate d = LocalDate.of(1899, 12, 30).plusDays((long) Double.parseDouble(v));
+        return String.format(java.util.Locale.ROOT, "%02d/%02d/%04d", d.getDayOfMonth(), d.getMonthValue(), d.getYear());
+    }
+    /** Some programs write accented letters as "&#231;". */
+    private static String plain(String v) {
+        if (!v.contains("&#")) return v; java.util.regex.Matcher m = java.util.regex.Pattern.compile("&#(x?)([0-9A-Fa-f]{1,6});").matcher(v); StringBuffer b = new StringBuffer();
+        while (m.find()) { String c = m.group(); try { int n = Integer.parseInt(m.group(2), m.group(1).isEmpty() ? 10 : 16); if (n >= 32 && Character.isValidCodePoint(n)) c = new String(Character.toChars(n)); } catch (NumberFormatException e) { /* stays as written */ } m.appendReplacement(b, java.util.regex.Matcher.quoteReplacement(c)); }
+        m.appendTail(b); return b.toString();
+    }
     private static String quoted(String v) { return v.indexOf(';') >= 0 || v.indexOf('"') >= 0 || v.indexOf('\n') >= 0 ? "\"" + v.replace("\"", "\"\"") + "\"" : v; }
     private void save(Activity a, String name) {
         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/csv").putExtra(Intent.EXTRA_TITLE, name);
