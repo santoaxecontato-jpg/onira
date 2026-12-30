@@ -50,6 +50,8 @@ public final class Core {
         boolean ai = false; for (Act a : acts) ai |= a.tool.equals(Act.AI); if (ai && !canAsk && acts.size() == 1) return o;
         if (!r.skill.isEmpty() && evolution.needsYes(r.skill)) { StringBuilder b = new StringBuilder(); for (Act a : acts) b.append(b.length() == 0 ? "" : " e ").append(a.meaning.isEmpty() ? a.said : a.meaning); if (!env.confirm("Entendi \"" + said.trim() + "\" como: " + b + ". É isso?")) { evolution.used(r.skill, false, false); o.handled = true; o.text = "Certo, não fiz nada e não vou mais entender assim."; return o; } }
         List<Act> plan = r.routine.isEmpty() ? Planner.plan(acts) : acts; Runner.Result x = runner.run(plan); o.result = x; o.handled = true; o.text = r.routine.isEmpty() ? x.text : x.text + failures(x); o.forAi = x.forAi; o.done = x.done(); if (x.receipts.isEmpty() && x.forAi.isEmpty()) return o;
+        // "Obrigado" is not work: it does not enter the autonomy number, and "desfaz" and "de novo" still mean what was done before it.
+        if (plan.size() == 1 && Conversa.is(plan.get(0))) { health.count("consultas_evitadas", 1); health.save(true); return o; }
         last = x.receipts; List<Act> did = new ArrayList<>(); for (Receipt c : x.receipts) { if (c.state.done() && comandos != null && c.act.tool.equals("relatorio_dia")) comandos.rodou(c.act.tool); if (c.state.done()) did.add(c.act); else if (c.state == Receipt.State.FALHOU || c.state == Receipt.State.SEM_PERMISSAO) evolution.failed(c); } if (!did.isEmpty()) interpreter.remember(did);
         if (!x.cancelled) { health.count("nativas", 1); if (x.ok()) health.count("nativas_certas", 1); if (x.forAi.isEmpty()) health.count("consultas_evitadas", 1); } if (!r.skill.isEmpty()) evolution.used(r.skill, true, x.ok()); health.save(true); return o;
     }
@@ -68,7 +70,7 @@ public final class Core {
         if (Text.key(body).matches(".*\\bcomando (?:do )?whats.*")) return "Não salvei: o Comando WhatsApp só liga quando você manda, nunca dentro de outro comando.";
         Reading steps = interpreter.read(body), alone = interpreter.read(name);
         // "abrir loja" reads as "open the app called loja": with no such app it is free to be a command's name.
-        boolean free = alone.acts.size() > 0; for (Act a : alone.acts) free &= a.tool.equals("abrir_app") && env.app(a.arg("nome")) == null; if (free || Routines.name(name).equals(Comandos.ABRIR_LOJA)) alone = new Reading(); // the person asked for this name, even where "loja" is also an app
+        boolean free = alone.acts.size() > 0; for (Act a : alone.acts) free &= Conversa.is(a) || a.tool.equals("abrir_app") && env.app(a.arg("nome")) == null; if (free || Routines.name(name).equals(Comandos.ABRIR_LOJA)) alone = new Reading(); // the person asked for this name, even where "loja" is also an app
         if (!steps.operational() && steps.teach.isEmpty()) {
             List<String> no = new ArrayList<>(); for (String p : body.split("\\s*[,;]\\s*|\\s+e\\s+|\\s+depois\\s+")) if (!p.trim().isEmpty() && !interpreter.read(p).operational()) no.add(p.trim());
             boolean risky = Text.key(String.join(" ", no)).matches(".*\\b(?:envi\\w+|mand\\w+|compr\\w+|pag\\w+|pix|apag\\w+|exclu\\w+|delet\\w+|instal\\w+|desinstal\\w+|whats\\w*)\\b.*");

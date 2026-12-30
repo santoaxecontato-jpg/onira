@@ -87,7 +87,7 @@ final class AgentEngine implements AgentTools.Host {
         AgentLogic.Command direct = null;
         boolean claude = target.startsWith("claude");
         // In a Claude chat the simple orders of the tablet still cost nothing: the core does them; everything else is for Claude.
-        if (claude) try { CoreDevice own = CoreDevice.get(app, tools, this); com.aiuniverse.nexus.core.Reading r = own.core.interpreter.read(text); if (!r.toAi && r.question.isEmpty() && r.acts.size() > 0 && heardWell(heard)) { com.aiuniverse.nexus.core.Core.Answer did = own.handle(text, true, heard); if (did != null && did.forAi.isEmpty() && !did.text.isEmpty()) { out.put("text", did.text).put("provider", "NEXUS").put("model", "").put("private", kept(did)); return; } } } catch (InterruptedException e) { throw e; } catch (Throwable e) { ErrLog.add("núcleo", e); }
+        if (claude) try { CoreDevice own = CoreDevice.get(app, tools, this); com.aiuniverse.nexus.core.Reading r = own.core.interpreter.read(text); if (!r.toAi && r.question.isEmpty() && r.acts.size() > 0 && !com.aiuniverse.nexus.core.Conversa.is(r.acts.get(0)) && heardWell(heard)) { com.aiuniverse.nexus.core.Core.Answer did = own.handle(text, true, heard); if (did != null && did.forAi.isEmpty() && !did.text.isEmpty()) { out.put("text", did.text).put("provider", "NEXUS").put("model", "").put("private", kept(did)); return; } } } catch (InterruptedException e) { throw e; } catch (Throwable e) { ErrLog.add("núcleo", e); }
         if (target.isEmpty()) {
             // A failure inside the core never silences NEXUS: the request goes on to the models as before.
             com.aiuniverse.nexus.core.Core.Answer did = null; CoreDevice own = null;

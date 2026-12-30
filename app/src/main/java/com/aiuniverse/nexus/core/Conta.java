@@ -41,7 +41,7 @@ public final class Conta {
         boolean sum = false, times = false; Matcher o = Pattern.compile(OP).matcher(x); int at = 0, k = 0; while (o.find(at)) { char c = sign(o.group()); if (c == '+' || c == '-') sum = true; else { times = true; if (c == '/') k++; } at = o.end(); }
         return sum && times || k > 1 ? null : new Act("conta", "pedido", s); // which one goes first is not said by the voice
     }
-    private static String clean(String t) { String s = words(Text.fold(Text.tidy(t)).replace("por cento", "porcento")).replaceAll("(\\d) ?porcento\\b", "$1%").replaceAll("[?!;:]+(?=\\s|$)", "").replaceAll("[\\s.,]+$", "").replaceAll("\\b1[ºo°]\\b", "primeiro").replace(" e igual a", "").replaceAll("\\s+", " ").trim(); return s; }
+    static String clean(String t) { String s = words(Text.fold(Text.tidy(t)).replace("por cento", "porcento")).replaceAll("(\\d) ?porcento\\b", "$1%").replaceAll("[?!;:]+(?=\\s|$)", "").replaceAll("[\\s.,]+$", "").replaceAll("\\b1[ºo°]\\b", "primeiro").replace(" e igual a", "").replaceAll("\\s+", " ").trim(); return s; }
 
     /** Answer in one sentence, repeating the sum that was understood. */
     static String answer(String ask, LocalDate today) {
@@ -73,7 +73,7 @@ public final class Conta {
         s = s.contains(",") || s.matches("\\d{1,3}(?:\\.\\d{3})+") ? s.replace(".", "").replace(',', '.') : s; return new BigDecimal(s).movePointRight(up);
     }
     private static BigDecimal shown(BigDecimal v) { BigDecimal two = v.setScale(2, RoundingMode.HALF_UP); return two.signum() == 0 && v.signum() != 0 ? v.round(new MathContext(3, RoundingMode.HALF_UP)) : two; }
-    private static String about(BigDecimal v) { return shown(v).compareTo(v) == 0 ? "" : "aproximadamente "; }
+    static String about(BigDecimal v) { return shown(v).compareTo(v) == 0 ? "" : "aproximadamente "; }
     static String show(BigDecimal v, boolean cash) {
         BigDecimal r = shown(v); boolean whole = r.stripTrailingZeros().scale() <= 0; String s = r.abs().setScale(whole ? 0 : Math.max(2, r.scale()), RoundingMode.HALF_UP).toPlainString(); int dot = s.indexOf('.'); String i = dot < 0 ? s : s.substring(0, dot), d = dot < 0 ? "" : "," + s.substring(dot + 1);
         return (r.signum() < 0 ? cash ? "menos " : "-" : "") + (cash ? "R$ " : "") + i.replaceAll("(?<=\\d)(?=(?:\\d{3})+$)", ".") + (cash && d.isEmpty() ? ",00" : d);

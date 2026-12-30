@@ -74,13 +74,15 @@ public final class Interpreter {
         m = Text.re("^(?:adicion|acrescent)\\w* (?:ao|no) (?:comando|rotina) (.{3,40}?)\\s*[:,]\\s*(.{5,})$").matcher(Text.fold(bare));
         if (m.find()) { r.teach = "+" + bare.substring(m.start(1), m.end(1)).trim(); r.teachBody = bare.substring(m.start(2), m.end(2)); return r; }
         String name = routine.apply(key); if (name != null) { r.routine = name; return r; }
+        // Before courtesy is cut off: in "boa noite, ONIRA" the greeting is all there is. A routine with that name still wins.
+        { Act a = Conversa.talk(s); if (a != null) { name = routine.apply(Conversa.bare(s)); if (name != null) { r.routine = name; return r; } a.said = s; r.acts.add(a); return r; } }
         // Context: repeat, undo, a bit more.
         if (Text.is(key, "(?:(?:faca|faz|fazer|executa|execute|repete|repita|repetir) )?(?:(?:isso|tudo) )?(?:de novo|novamente|outra vez)|repita|repete|repetir") && fresh() && lastPlan != null) { for (Act a : lastPlan) r.acts.add(a.copy()); return r; }
         if (Text.is(key, "(?:mais|menos|aumenta|aumente|diminui|diminua|abaixa|baixa|sobe)(?: mais)?(?: um)?(?: pouco| pouquinho)?(?: mais)?|(?:so )?(?:um )?(?:pouco|pouquinho) (?:mais|menos)") && lastAdjust != null && fresh()) {
             boolean down = Text.is(key, ".*\\b(?:menos|diminui|diminua|abaixa|baixa)\\b.*"), up = Text.is(key, ".*\\b(?:aumenta|aumente|sobe)\\b.*"); String was = lastAdjust.arg("nivel"); if (!down && !up) down = was.startsWith("-");
             Act a = new Act(lastAdjust.tool, "nivel", down ? "-" : "+"); a.said = bare; r.acts.add(a); return r; }
         { Act a = field(bare, true); if (a != null) { a.said = bare; if (a.tool.startsWith("?")) r.question = a.arg("pergunta"); else { r.acts.add(a); r.skill = a.skill; } return r; } }
-        { Act a = Conta.read(bare); if (a != null) { a.said = bare; r.acts.add(a); return r; } } // after the fields of knowledge, so "calcule o ROAS" stays with them
+        { Act a = Conta.read(bare); if (a == null) a = Conversa.measure(bare); if (a != null) { a.said = bare; r.acts.add(a); return r; } } // after the fields of knowledge, so "calcule o ROAS" stays with them
         if (Abilities.asks(key)) { Act a = new Act("capacidades", "pergunta", Text.tidy(said)); a.said = bare; r.acts.add(a); return r; }
         // "As sugestões e as notícias" is one reading, not two.
         if (Text.is(key, ".*\\b(?:noticias|manchetes|sugestoes)\\b.*")) { Act a = env.known(bare); if (a != null && a.tool.equals("vitrine")) { a.said = bare; r.acts.add(a); return r; } }

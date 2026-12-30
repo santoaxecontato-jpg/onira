@@ -192,7 +192,7 @@ final class CoreDevice implements Env {
             default: return true;
         }
     }
-    private static final List<String> OWN = java.util.Arrays.asList("brilho","bateria","rede","armazenamento","dispositivo","abrir_config","compromisso","projetos","capacidades","hora","conta","comparar_velocidade");
+    private static final List<String> OWN = java.util.Arrays.asList("brilho","bateria","rede","armazenamento","dispositivo","abrir_config","compromisso","projetos","capacidades","hora","conta","conversa","comparar_velocidade");
     public String probe(String w) {
         try {
             if (w.startsWith("tem:")) { String t = w.substring(4); if (OWN.contains(t) || GUIDE.contains("\n" + t + "{") || com.aiuniverse.nexus.core.Sistema.GUIDE.contains("\n" + t + "{") || AgentTools.GUIDE.contains(t + "{")) return "1"; for (Media.Cap c : Media.ALL) if (c.tool.startsWith(t + "{")) return "1"; return "0"; }

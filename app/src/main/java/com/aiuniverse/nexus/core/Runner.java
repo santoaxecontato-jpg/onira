@@ -48,6 +48,7 @@ public final class Runner {
     }
     static String label(Act a) { return a.said.isEmpty() ? ToolBook.get(a.tool) == null ? a.tool : ToolBook.get(a.tool).about : a.said; }
 
+    private static final java.util.Random LUCK = new java.util.Random();
     private Receipt step(Act asked) throws InterruptedException {
         long t0 = env.clock(); Receipt r = new Receipt(asked); ToolBook.Tool t = ToolBook.get(asked.tool);
         try {
@@ -61,6 +62,7 @@ public final class Runner {
             if (t.confirm.equals("nucleo")) { String q = question(a); if (!q.isEmpty() && !env.confirm(q)) { r.state = Receipt.State.NEGADO; r.text = "Não criei: " + a.arg("titulo") + "."; return r; } }
             for (r.tries = 1; ; r.tries++) {
                 if (a.tool.equals("capacidades") && self != null) { r.text = self.answer(a.arg("pergunta")); r.state = Receipt.State.CONFERIDO; r.evidence = "contratos e estado lidos agora"; return r; }
+                if (a.tool.equals("conversa")) { String v = Conversa.answer(a.arg("pedido"), env, LUCK); boolean no = v.startsWith("SEM_DADOS: "); r.text = no ? v.substring(11) : v; r.state = no ? Receipt.State.PULADO : Receipt.State.CONFERIDO; r.evidence = no ? "" : "respondido no tablet"; return r; }
                 if (a.tool.equals("conta")) { String v = Conta.answer(a.arg("pedido"), env.now().toLocalDate()); boolean no = v.startsWith("SEM_DADOS: "); r.text = no ? v.substring(11) : v; r.state = no ? Receipt.State.PULADO : Receipt.State.CONFERIDO; r.evidence = no ? "" : "calculado agora"; return r; }
                 Specialty field = owner(a.tool); if (field != null) { String t1; try { t1 = field.run(a); } catch (InterruptedException e) { throw e; } catch (Exception e) { r.state = Receipt.State.FALHOU; r.text = "Não consegui fazer essa análise: " + e.getMessage(); return r; } boolean none = t1.startsWith("SEM_DADOS: "); r.text = none ? t1.substring(11) : t1; r.state = none ? Receipt.State.PULADO : Receipt.State.CONFERIDO; r.evidence = none ? "faltam dados" : "calculado agora com os dados guardados";
                     if (t1.startsWith("FALHOU: ")) { r.text = t1.substring(8); r.state = Receipt.State.FALHOU; r.evidence = ""; } else if (t1.startsWith("ENVIADO: ")) { r.text = t1.substring(9); r.state = Receipt.State.ENVIADO; r.evidence = "pedido entregue; o efeito não dá para conferir por inteiro"; } return r; }

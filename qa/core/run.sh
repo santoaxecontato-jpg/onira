@@ -15,6 +15,7 @@ $R.JuizoTest
 $R.VelocidadeTest
 $R.ZapTest
 $R.ComandosTest
+$R.ConversaTest
 $R.SegurancaTest
 $R.Legacy
 $R.AgendaTest

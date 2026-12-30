@@ -4,6 +4,7 @@
 - **Escolha:** `AiRouter.order`. Pedido rápido vai à IA com menor tempo medido até a primeira palavra, somando penalidade por falha. Uma IA responde; outra entra só se a primeira falhar. Texto já mostrado não é refeito por outra.
 - **Limites por modelo:** no 429 da Groq e do Gemini troca o modelo antes de trocar o provedor.
 - **Sem IA:** `CoreDevice.handle` antes de qualquer modelo; ele usa também os comandos de `AgentLogic.local`. Tempo e pesquisa repetidos reutilizam a resposta (10 e 5 minutos).
+- **Conversa própria:** `core/Conversa` responde cumprimento, identidade, datas, medidas, moeda, dado e sorteio sem rede. Só entra frase inteira e sem dúvida; o resto segue para a IA externa. No chat com o Claude, quem conversa é o Claude. Teste: `ConversaTest`.
 - **Conexão:** é aberta quando a pessoa termina de falar e reaproveitada. Parar corta a conexão.
 - **Instruções:** parte fixa primeiro, data e memória no fim.
 - **Teste:** `qa/router/run.sh` usa o roteador real contra servidores simulados.
