@@ -14,6 +14,7 @@ public final class Core {
         public Reading reading; public Runner.Result result; public long readMicros;
     }
     public static final int VERSION = 1;
+    /** The person's commands, when that area is plugged in. */ Comandos comandos;
     private final Env env; private final Store store; public final Interpreter interpreter; public final Memory memory; public final Routines routines; public final Evolution evolution; public final Abilities abilities; public final Health health; private final Runner runner; private List<Receipt> last = new ArrayList<>();
 
     public Core(Env e, Store s) {
@@ -35,28 +36,56 @@ public final class Core {
         runner.doubts.clear(); for (String d : doubts) if (!Text.key(d).isEmpty()) runner.doubts.add(Text.key(d));
         Answer o = new Answer(); String k = Text.key(Interpreter.strip(Text.tidy(said)));
         if (k.matches("(?:desfaz|desfaca|desfazer)(?: isso| tudo| o que fez)?|volt(?:a|e|ar) (?:como|ao que) (?:estava|era)(?: antes)?")) return undo(o);
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(apag|exclu|remov|delet|desativ|ativ|reativ)\\w* (?:a |minha )?rotina (.{3,40})$").matcher(k);
-        if (m.find()) { boolean kill = m.group(1).matches("apag|exclu|remov|delet"), ok; if (!kill && !m.group(1).equals("desativ") && routines.find(m.group(2)) != null) ok = false; else { if (kill && !env.confirm("Excluir a rotina \"" + m.group(2) + "\"?")) { o.handled = true; o.text = "Mantive a rotina."; return o; } ok = kill ? routines.remove(m.group(2)) : routines.enable(m.group(2), !m.group(1).equals("desativ")); if (!ok) { o.handled = true; o.text = "Não achei a rotina \"" + m.group(2) + "\"."; return o; } } if (ok) { o.handled = true; o.text = "Rotina " + (kill ? "excluída" : m.group(1).equals("desativ") ? "desativada" : "ativada") + ": " + m.group(2) + "."; return o; } }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(apag|exclu|remov|delet|desativ|ativ|reativ|deslig)\\w* (?:a |o |minha |meu )?(rotina|comando) (.{3,40})$").matcher(k);
+        if (m.find()) { String what = m.group(2), n = m.group(3); boolean cmd = what.equals("comando"), off = m.group(1).matches("desativ|deslig"), kill = m.group(1).matches("apag|exclu|remov|delet"), ok;
+            if (reserved(n)) { o.handled = true; o.text = "\"" + n + "\" é um comando fixo da ONIRA: não dá para excluir nem desligar por aqui. O Comando WhatsApp se desliga dizendo \"parar comando WhatsApp\"."; return o; }
+            if (!kill && !off && routines.find(n) != null) ok = false; else { if (kill && !env.confirm("Excluir " + (cmd ? "o comando" : "a rotina") + " \"" + n + "\"?")) { o.handled = true; o.text = cmd ? "Mantive o comando." : "Mantive a rotina."; return o; } ok = kill ? routines.remove(n) : routines.enable(n, !off); if (!ok) { o.handled = true; o.text = "Não achei " + (cmd ? "o comando" : "a rotina") + " \"" + n + "\"."; return o; } }
+            if (ok) { o.handled = true; o.text = (cmd ? "Comando " : "Rotina ") + (kill ? "excluíd" : off ? "desativad" : "ativad") + (cmd ? "o" : "a") + ": " + n + "."; return o; } }
         String tell = explain(k); if (tell != null) { o.handled = true; o.text = tell; return o; }
         Reading r = interpreter.read(said); o.reading = r; o.readMicros = r.micros; health.time(r.micros);
         if (!r.question.isEmpty()) { o.handled = true; o.text = r.question; return o; }
-        if (!r.teach.isEmpty()) { o.handled = true; Reading body = interpreter.read(r.teachBody); String err = routines.save(r.teach, r.teachBody, body, interpreter.read(r.teach), env.now().withNano(0).toString()); if (!err.isEmpty()) { o.text = err; return o; } StringBuilder b = new StringBuilder(); for (Act a : Planner.plan(body.acts)) b.append(b.length() == 0 ? "" : ", ").append(a.said); o.text = "Rotina \"" + r.teach + "\" salva: " + b + ". É só dizer o nome."; health.count("rotinas_criadas", 1); return o; }
-        List<Act> acts = r.routine.isEmpty() ? r.acts : routines.steps(r.routine);
+        if (!r.teach.isEmpty()) { o.handled = true; o.text = teach(r.teach, r.teachBody, k.matches(".*\\bcomando\\b.*")); return o; }
+        List<Act> acts = r.routine.isEmpty() ? r.acts : routines.steps(r.routine, env.now());
         if (r.toAi || acts.isEmpty()) { evolution.missed(said); return o; }
         boolean ai = false; for (Act a : acts) ai |= a.tool.equals(Act.AI); if (ai && !canAsk && acts.size() == 1) return o;
         if (!r.skill.isEmpty() && evolution.needsYes(r.skill)) { StringBuilder b = new StringBuilder(); for (Act a : acts) b.append(b.length() == 0 ? "" : " e ").append(a.meaning.isEmpty() ? a.said : a.meaning); if (!env.confirm("Entendi \"" + said.trim() + "\" como: " + b + ". É isso?")) { evolution.used(r.skill, false, false); o.handled = true; o.text = "Certo, não fiz nada e não vou mais entender assim."; return o; } }
-        List<Act> plan = r.routine.isEmpty() ? Planner.plan(acts) : acts; Runner.Result x = runner.run(plan); o.result = x; o.handled = true; o.text = x.text; o.forAi = x.forAi; o.done = x.done(); if (x.receipts.isEmpty() && x.forAi.isEmpty()) return o;
-        last = x.receipts; List<Act> did = new ArrayList<>(); for (Receipt c : x.receipts) { if (c.state.done()) did.add(c.act); else if (c.state == Receipt.State.FALHOU || c.state == Receipt.State.SEM_PERMISSAO) evolution.failed(c); } if (!did.isEmpty()) interpreter.remember(did);
+        List<Act> plan = r.routine.isEmpty() ? Planner.plan(acts) : acts; Runner.Result x = runner.run(plan); o.result = x; o.handled = true; o.text = r.routine.isEmpty() ? x.text : x.text + failures(x); o.forAi = x.forAi; o.done = x.done(); if (x.receipts.isEmpty() && x.forAi.isEmpty()) return o;
+        last = x.receipts; List<Act> did = new ArrayList<>(); for (Receipt c : x.receipts) { if (c.state.done() && comandos != null && c.act.tool.equals("relatorio_dia")) comandos.rodou(c.act.tool); if (c.state.done()) did.add(c.act); else if (c.state == Receipt.State.FALHOU || c.state == Receipt.State.SEM_PERMISSAO) evolution.failed(c); } if (!did.isEmpty()) interpreter.remember(did);
         if (!x.cancelled) { health.count("nativas", 1); if (x.ok()) health.count("nativas_certas", 1); if (x.forAi.isEmpty()) health.count("consultas_evitadas", 1); } if (!r.skill.isEmpty()) evolution.used(r.skill, true, x.ok()); health.save(true); return o;
     }
-    private static final String ROUTINE = "(?:(?:a |o |minha |meu |da |do |de )*(?:rotina )?(?:chamada |de nome )?)(.{3,40}?)";
+    /** Says at the end which steps of a command did not work: the others went on. */
+    private static String failures(Runner.Result x) {
+        if (x.cancelled) return ""; List<String> bad = new ArrayList<>(); for (int i = 0; i < x.receipts.size(); i++) { Receipt c = x.receipts.get(i); if (!c.state.done() && c.state != Receipt.State.PULADO) bad.add((i + 1) + ", " + Runner.label(c.act)); }
+        return bad.isEmpty() ? "" : " No fim: " + bad.size() + (bad.size() == 1 ? " passo não deu certo: " : " passos não deram certo: ") + String.join("; ", bad) + ".";
+    }
+    private static boolean reserved(String name) { return Routines.name(name).matches("(?:do )?whats ?app|(?:do )?whats|relatorio do dia"); }
+
+    /** Saves a command from the person's own sentence, spoken or typed on the screen. A name starting with "+" adds steps to an existing one. */
+    public String teach(String name, String body, boolean command) throws InterruptedException {
+        boolean add = name.startsWith("+"); if (add) name = name.substring(1); String what = command ? "Comando" : "Rotina";
+        if (reserved(name)) return "\"" + name + "\" é um comando fixo da ONIRA. Escolha outro nome.";
+        if (add) { String old = routines.sentence(name); if (old == null) return "Não achei o comando \"" + name + "\"."; body = old + ", " + body; }
+        if (Text.key(body).matches(".*\\bcomando (?:do )?whats.*")) return "Não salvei: o Comando WhatsApp só liga quando você manda, nunca dentro de outro comando.";
+        Reading steps = interpreter.read(body), alone = interpreter.read(name);
+        // "abrir loja" reads as "open the app called loja": with no such app it is free to be a command's name.
+        boolean free = alone.acts.size() > 0; for (Act a : alone.acts) free &= a.tool.equals("abrir_app") && env.app(a.arg("nome")) == null; if (free || Routines.name(name).equals(Comandos.ABRIR_LOJA)) alone = new Reading(); // the person asked for this name, even where "loja" is also an app
+        if (!steps.operational() && steps.teach.isEmpty()) {
+            List<String> no = new ArrayList<>(); for (String p : body.split("\\s*[,;]\\s*|\\s+e\\s+|\\s+depois\\s+")) if (!p.trim().isEmpty() && !interpreter.read(p).operational()) no.add(p.trim());
+            boolean risky = Text.key(String.join(" ", no)).matches(".*\\b(?:envi\\w+|mand\\w+|compr\\w+|pag\\w+|pix|apag\\w+|exclu\\w+|delet\\w+|instal\\w+|desinstal\\w+|whats\\w*)\\b.*");
+            return "Não salvei: nem todos os passos dão para colocar em um comando." + (no.isEmpty() ? "" : " Não deu: " + String.join("; ", no) + ".") + (risky ? " Exclusão, envio, compra, instalação e o Comando WhatsApp ficam de fora." : "");
+        }
+        String err = routines.save(name, body, steps, alone, env.now().withNano(0).toString(), env.now().toLocalDate()); if (!err.isEmpty()) return err;
+        StringBuilder b = new StringBuilder(); for (Act a : Planner.plan(steps.acts)) b.append(b.length() == 0 ? "" : ", ").append(a.said); health.count("rotinas_criadas", 1);
+        return what + " \"" + name + "\" salv" + (command ? "o" : "a") + ": " + b + ". É só dizer o nome.";
+    }
+    private static final String ROUTINE = "(?:(?:a |o |minha |meu |da |do |de )*(?:(?:rotina|comando) )?(?:chamada |de nome )?)(.{3,40}?)";
     private static final java.util.regex.Pattern TELLS = java.util.regex.Pattern.compile("^(?:me )?(?:(?:diga |conte |fale |mostre )?o que (?:e que )?(?:faz|tem n|acontece n|contem) ?" + ROUTINE + "|(?:diga |conte )?o que " + ROUTINE + " faz|(?:explique|explica|descreva|descreve|detalhe|como funciona|como e) " + ROUTINE + "|(?:quais (?:sao )?|mostre |diga |leia )?(?:os )?passos d" + ROUTINE + ")$"),
         TRIES = java.util.regex.Pattern.compile("^(?:me )?(?:(?:ensai(?:e|a|ar)|simul(?:e|a|ar)|fac?a (?:um |o )?ensaio d) ?" + ROUTINE + "|(?:test(?:e|a|ar)|rod(?:e|a|ar)|pass(?:e|a|ar)) " + ROUTINE + " (?:sem (?:executar|fazer|rodar|mudar|mexer)(?: (?:nada|em nada))?|so para (?:ver|testar)))$");
     /** "O que faz a rotina X" and "ensaie a rotina X". Only reads: no tool runs and the count of uses stays the same. Null when it is not about a routine. */
     private String explain(String k) {
         boolean dry = false; java.util.regex.Matcher m = TELLS.matcher(k); if (!m.matches()) { m = TRIES.matcher(k); dry = true; if (!m.matches()) return null; }
         String n = ""; for (int i = 1; i <= m.groupCount(); i++) if (m.group(i) != null) n = m.group(i); String text = routines.describe(n, env, dry);
-        return text != null || !k.matches(".*\\brotina\\b.*") ? text : "Não achei a rotina \"" + n + "\"." + (routines.names().isEmpty() ? " Você ainda não criou rotinas." : " Suas rotinas: " + String.join("; ", routines.names()) + ".");
+        return text != null || !k.matches(".*\\b(?:rotina|comando)\\b.*") ? text : "Não achei a rotina \"" + n + "\"." + (routines.names().isEmpty() ? " Você ainda não criou rotinas." : " Suas rotinas: " + String.join("; ", routines.names()) + ".");
     }
     /** One tool a model asked for, among those only the core has. Same contract and review; anything above risk 1 needs the person's yes. */
     public String fromModel(Act a) throws InterruptedException {
