@@ -96,6 +96,7 @@ public final class MainActivity extends Activity {
             public boolean available() { return bridge.paired(); }
         };
         FinLink.screen = (t, v) -> runOnUiThread(() -> send(t, v)); aux.execute(() -> { try { FinLink.get(this); } catch (Throwable e) { ErrLog.add("finanças", e); } });
+        Anexos.screen = (t, v) -> runOnUiThread(() -> send(t, v));
         BusinessLink.screen = (t, v) -> runOnUiThread(() -> send(t, v)); aux.execute(() -> { try { BusinessLink.get(this); } catch (Throwable e) { ErrLog.add("empresas", e); } });
         Updater.schedule(this); Feed.schedule(this); Sched.armAll(this);
         web = new WebView(this);
@@ -218,6 +219,7 @@ public final class MainActivity extends Activity {
     private void handle(JSONObject m) throws Exception {
         String action = m.optString("action");
         if (action.equals("fin")) { aux.execute(() -> { try { FinLink.get(this).ui(this, m); } catch (Throwable e) { ErrLog.add("finanças", e); } }); return; }
+        if (action.startsWith("anexo_")) { Anexos.get(this).ui(this, action, m); return; }
         if (action.startsWith("biz_")) { aux.execute(() -> { try { BusinessLink.get(this).ui(this, action, m); } catch (Throwable e) { ErrLog.add("empresas " + action, e); } }); return; }
         if (action.startsWith("core_")) { boolean busy = agent.isBusy(); aux.execute(() -> { try { CoreDevice.get(this, agent.tools, agent).ui(action, m, busy, (t, v) -> runOnUiThread(() -> send(t, v))); } catch (Throwable e) { ErrLog.add("núcleo " + action, e); } }); return; }
         if (action.equals("sys_catalog")) { SystemLink.catalog(new JSONObject().put("itens", m.optJSONArray("items")).toString()); return; }
@@ -227,7 +229,7 @@ public final class MainActivity extends Activity {
         if (action.equals("errors")) { send("errors", ErrLog.read()); return; }
         if (action.equals("errors_clear")) { ErrLog.clear(); send("errors", ""); return; }
         switch (action) {
-            case "status": if (cut != null) { send("atalho", cut); cut = null; } if (FinLink.wanted(getIntent())) send("fin_go", ""); sendStatus(); feed(true); break;
+            case "status": Anexos.get(this).given(this, getIntent()); if (cut != null) { send("atalho", cut); cut = null; } if (FinLink.wanted(getIntent())) send("fin_go", ""); sendStatus(); feed(true); break;
             case "feed_refresh": feed(false); break;
             case "tts_list": sendVoices(); break;
             case "sched_list": sendSched(); break;
@@ -265,7 +267,7 @@ public final class MainActivity extends Activity {
             case "agent_run":
                 if (!m.optString("request_id").isEmpty() && m.optString("request_id").equals(lastAsk)) { send("agent_ack", lastAsk); break; }
                 if (!m.optBoolean("voice")) Lat.drop("asked"); else Lat.markOnce("asked"); mouth.begin(screen);
-                if (agent.run(m.optString("request_id"), m.optString("text"), m.optJSONArray("history"), m.optString("notes"), m.optBoolean("voice"), m.optString("target"), m.optJSONObject("heard"), m.optString("chat"))) { lastAsk = m.optString("request_id"); send("agent_ack", lastAsk); if (m.optBoolean("voice")) Sons.play(Cue.SENT); } else { ErrLog.add("pedido recusado", "ainda ocupado com o anterior"); try { send("agent_reply", new JSONObject().put("request_id", m.optString("request_id")).put("ok", false).put("refused", true).put("text", "Ainda estou terminando o pedido anterior. Toque em Parar ou espere um pouco.").put("provider", "NEXUS")); } catch (Exception ignored) {} }
+                if (agent.run(m.optString("request_id"), m.optString("text"), m.optJSONArray("history"), m.optString("notes"), m.optBoolean("voice"), m.optString("target"), m.optJSONObject("heard"), m.optString("chat"), m.optJSONArray("anexos"))) { lastAsk = m.optString("request_id"); send("agent_ack", lastAsk); if (m.optBoolean("voice")) Sons.play(Cue.SENT); } else { ErrLog.add("pedido recusado", "ainda ocupado com o anterior"); try { send("agent_reply", new JSONObject().put("request_id", m.optString("request_id")).put("ok", false).put("refused", true).put("text", "Ainda estou terminando o pedido anterior. Toque em Parar ou espere um pouco.").put("provider", "NEXUS")); } catch (Exception ignored) {} }
                 break;
             case "agent_stop": if (agent.isBusy() && !mouth.speaking()) Sons.play(Cue.CUT); agent.stop(); mouth.mine(screen); mouth.stop(true); break;
             case "agent_confirm_reply": agent.answer(m.optString("id"), m.optBoolean("yes")); break;
@@ -558,6 +560,7 @@ public final class MainActivity extends Activity {
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
         if (request==HOME_REQUEST) sendStatus();
+        if (request==Anexos.PICK || request==Anexos.CAMERA) Anexos.get(this).result(this, request, result==RESULT_OK, data);
         if (request==BusinessLink.FILE && result==RESULT_OK && data!=null && data.getData()!=null) BusinessLink.get(this).file(data.getData());
         if ((request==FinLink.PICK || request==FinLink.EXPORT) && result==RESULT_OK && data!=null && data.getData()!=null) FinLink.get(this).result(this, request, data.getData());
         if (request==BRIDGE_PAIR_REQUEST && result==RESULT_OK && data!=null && data.getData()!=null) {
@@ -602,6 +605,7 @@ public final class MainActivity extends Activity {
         super.onNewIntent(intent); touched(intent);
         if (intent.getStringExtra("biz") != null) send("biz_go", intent.getStringExtra("biz"));
         if (FinLink.wanted(intent)) send("fin_go", "");
+        Anexos.get(this).given(this, intent);
         setIntent(intent);
         if (Intent.ACTION_MAIN.equals(intent.getAction()) && intent.hasCategory(Intent.CATEGORY_HOME)) send("home", "");
     }
@@ -610,7 +614,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         if (heat != null) getSystemService(android.os.PowerManager.class).removeThermalStatusListener(heat); ear.stop(false); mouth.stop(false); closePort(); if(bridge!=null)bridge.close(); aux.shutdown(); pcWork.shutdown();
-        Avisos.sink = null; onFeed = null; notesWork.shutdown(); if (agent != null) { agent.sink = null; BusinessLink.screen = null; FinLink.screen = null; agent.onReply = null; agent.router().pc = null; }
+        Avisos.sink = null; onFeed = null; notesWork.shutdown(); if (agent != null) { agent.sink = null; BusinessLink.screen = null; FinLink.screen = null; Anexos.screen = null; agent.onReply = null; agent.router().pc = null; }
         if (fileCallback!=null) { fileCallback.onReceiveValue(null); fileCallback=null; }
         if (web!=null) { web.destroy(); web=null; }
         if (live == this) live = null; super.onDestroy();

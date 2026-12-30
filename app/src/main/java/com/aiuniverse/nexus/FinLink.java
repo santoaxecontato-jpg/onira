@@ -360,6 +360,42 @@ final class FinLink {
             catch (Exception e) { ErrLog.add("finanças", "arquivo: " + e.getClass().getSimpleName()); problem(name, "Não consegui ler o arquivo. Baixe o extrato em OFX ou CSV."); }
         });
     }
+    /* ---- what the person attached in the talk; called on the thread of the request ---- */
+    /** How many movements a text has, as the reader of statements sees it. */
+    int moves(String name, String text) { if (fin == null) return 0; synchronized (fin) { return Json.list(fin.preview(name, text).get("linhas")).size(); } }
+    String twin(String type, long value, LocalDate day) { if (fin == null) return ""; synchronized (fin) { return fin.twin(type, value, day == null ? LocalDate.now() : day); } }
+    /** A bill to pay, or something already paid or received. @return the problem, or empty */
+    String enter(com.aiuniverse.nexus.core.Anexo.Facts f) {
+        if (fin == null) return "não abri os dados de Finanças."; boolean bill = f.kind == com.aiuniverse.nexus.core.Anexo.Kind.BOLETO, in = f.type.equals("entrada"); String day = (f.day == null ? LocalDate.now() : f.day).toString(); Map<String,Object> m = new LinkedHashMap<>();
+        m.put("tipo", f.type); m.put("data", bill ? LocalDate.now().toString() : day); m.put("valor", f.value); m.put("descricao", f.who.isEmpty() ? f.kind.label : (bill ? "Conta: " : "") + f.who); m.put("obs", "Lido de um anexo.");
+        if (bill) { Map<String,Object> p = new LinkedHashMap<>(); p.put("valor", f.value); p.put("vence", day); List<Object> l = new ArrayList<>(); l.add(p); m.put("parcelas", l); }
+        synchronized (fin) { m.put("categoria", fin.guess(f.who, in)); return fin.save(m); }
+    }
+    private static long[] sums(List<Object> rows, boolean fresh) { long[] s = new long[3]; for (Object o : rows) { Map<String,Object> r = Json.map(o); if (fresh && Boolean.TRUE.equals(r.get("ja_importada"))) continue; s["entrada".equals(r.get("tipo")) ? 0 : 1] += Json.num(r.get("valor")); s[2]++; } return s; }
+    private static String head(Map<String,Object> p) { String bank = Json.str(p.get("banco")); Map<String,Object> d = Json.map(p.get("periodo")); String a = Json.str(d.get("de")), b = Json.str(d.get("ate")); return "Extrato" + (bank.isEmpty() ? "" : " do " + bank) + (a.isEmpty() || b.isEmpty() ? "" : ", de " + com.aiuniverse.nexus.core.Anexo.br(LocalDate.parse(a)) + " a " + com.aiuniverse.nexus.core.Anexo.br(LocalDate.parse(b))); }
+    /** Shows the statement in Finanças and, when every line was read without doubt, offers to enter the new ones with a single yes. */
+    String statement(String name, String text, AgentEngine e) throws Exception {
+        if (fin == null) return "Não consegui abrir os dados de Finanças. Nada foi apagado."; Map<String,Object> p; synchronized (fin) { p = fin.preview(name, text); }
+        List<Object> rows = Json.list(p.get("linhas")), pick = new ArrayList<>(); if (rows.isEmpty()) return "É um extrato, mas não consegui separar os lançamentos. Baixe em OFX ou CSV no aplicativo do banco."; int had = 0, doubt = 0;
+        for (Object o : rows) { Map<String,Object> r = Json.map(o); if (Boolean.TRUE.equals(r.get("ja_importada"))) had++; else if (r.get("possivel_repetida") != null || !Boolean.TRUE.equals(r.get("certeza"))) doubt++; else pick.add(r.get("i")); }
+        tell(op("previa").put("nome", name).put("abrir", true).put("data", json(p)));
+        long[] s = sums(rows, true); String all = head(p) + ": " + rows.size() + " lançamentos"; if (s[2] == 0) return all + ". Todos já estavam em Finanças; não lancei nada de novo.";
+        String sum = all + ". Entraram " + com.aiuniverse.nexus.core.Anexo.money(s[0]) + " e saíram " + com.aiuniverse.nexus.core.Anexo.money(s[1]) + (had > 0 ? "; " + had + " já estavam lá" : "") + ".", see = " Abri em Finanças para você conferir";
+        if (pick.isEmpty() || !Json.list(p.get("problemas")).isEmpty()) return sum + see + "; nada foi lançado ainda.";
+        if (!e.confirm(sum + " Lançar " + (pick.size() == 1 ? "o lançamento novo" : "os " + pick.size() + " lançamentos novos") + " em Finanças?")) return sum + see + "; nada foi lançado.";
+        Map<String,Object> r; synchronized (fin) { r = fin.commit(Json.str(p.get("id")), pick); } String no = Json.str(r.get("erro")); if (!no.isEmpty()) return no; tell(json(r).put("op", "commit").put("erro", ""));
+        long rep = Json.num(r.get("repetidas")); return "Pronto: lancei " + Json.num(r.get("gravadas")) + ". Entraram " + com.aiuniverse.nexus.core.Anexo.money(s[0]) + " e saíram " + com.aiuniverse.nexus.core.Anexo.money(s[1]) + "." + (doubt > 0 ? " Deixei " + doubt + " de fora por parecerem repetidos ou duvidosos; confira em Importar." : "") + (rep > 0 ? " Há " + rep + " em Conferir que parecem repetidos." : "");
+    }
+    private static final Set<String> COMMON = new HashSet<>(Arrays.asList("quanto", "quantos", "quantas", "gastei", "gasto", "gastos", "neste", "nesse", "desse", "deste", "extrato", "esse", "este", "esta", "essa", "qual", "quais", "foram", "valor", "total", "recebi", "entrou", "saiu", "mais", "maior", "maiores", "para", "pelo", "pela", "conta", "banco", "resuma", "resumo", "tudo", "lancamentos", "gente", "meses", "mostre", "explique", "analise", "sobre", "fale", "tenho", "teve", "houve", "isso", "aqui", "onde", "como", "pode", "favor"));
+    /** Questions about a statement are answered here, by sums: its content never goes to an AI. */
+    String about(String name, String text, String asked) {
+        if (fin == null) return "Não consegui abrir os dados de Finanças."; Map<String,Object> p; synchronized (fin) { p = fin.preview(name, text); } List<Object> rows = Json.list(p.get("linhas")); long[] s = sums(rows, false);
+        for (String w : com.aiuniverse.nexus.core.Text.key(asked).split(" ")) { if (w.length() < 4 || COMMON.contains(w)) continue; long in = 0, out = 0; int n = 0; for (Object o : rows) { Map<String,Object> r = Json.map(o); if (!(" " + com.aiuniverse.nexus.core.Text.key(Json.str(r.get("descricao")) + " " + Json.str(r.get("categoria")))).contains(" " + w)) continue; n++; if ("entrada".equals(r.get("tipo"))) in += Json.num(r.get("valor")); else out += Json.num(r.get("valor")); }
+            if (n > 0) return "Com \"" + w + "\" há " + n + (n == 1 ? " lançamento" : " lançamentos") + (out > 0 ? ", saíram " + com.aiuniverse.nexus.core.Anexo.money(out) : "") + (in > 0 ? ", entraram " + com.aiuniverse.nexus.core.Anexo.money(in) : "") + "."; }
+        Map<String,Long> cat = new LinkedHashMap<>(); Map<String,Object> top = null; for (Object o : rows) { Map<String,Object> r = Json.map(o); if ("entrada".equals(r.get("tipo"))) continue; cat.merge(Json.str(r.get("categoria")), Json.num(r.get("valor")), Long::sum); if (top == null || Json.num(r.get("valor")) > Json.num(top.get("valor"))) top = r; }
+        List<Map.Entry<String,Long>> l = new ArrayList<>(cat.entrySet()); l.sort((a, b) -> Long.compare(b.getValue(), a.getValue())); StringBuilder b = new StringBuilder(head(p)).append(": ").append(rows.size()).append(" lançamentos. Entraram ").append(com.aiuniverse.nexus.core.Anexo.money(s[0])).append(" e saíram ").append(com.aiuniverse.nexus.core.Anexo.money(s[1])).append('.');
+        if (top != null) b.append(" Maior saída: ").append(Json.str(top.get("descricao"))).append(", ").append(com.aiuniverse.nexus.core.Anexo.money(Json.num(top.get("valor")))).append('.'); for (int i = 0; i < Math.min(3, l.size()); i++) b.append(i == 0 ? " Onde mais saiu: " : ", ").append(l.get(i).getKey()).append(' ').append(com.aiuniverse.nexus.core.Anexo.money(l.get(i).getValue())); if (!l.isEmpty()) b.append('.'); return b.append(" Para lançar, diga: lança esse extrato em Finanças.").toString();
+    }
     private void problem(String name, String why) { try { tell(op("previa").put("nome", name).put("erro", why)); } catch (Exception ignored) {} }
     private void preview(String name, String text) throws Exception { JSONObject o; synchronized (fin) { o = json(fin.preview(name, text)); } tell(op("previa").put("nome", name).put("data", o)); }
     private void pdf(Activity a, String name, byte[] b, String password) throws Exception {

@@ -102,6 +102,10 @@ final class BusinessLink {
     private JSONObject link(String k, String name, boolean on, boolean half, String id, String source) throws Exception { return new JSONObject().put("id", k).put("nome", name).put("ligado", on).put("meio", half && !on).put("lendo", running.equals(id + k)).put("ultimo", prefs().getString("last:" + id + ":" + k, "")); }
 
     /* ---- the chosen file ---- */
+    /** The company named in the sentence; with {@code only}, the single one there is. */
+    Company named(String said, boolean only) { synchronized (z) { Company c = z.books.named(com.aiuniverse.nexus.core.Text.key(said)); java.util.List<Company> l = z.books.all(); return c != null ? c : only && l.size() == 1 ? l.get(0) : null; } }
+    String names() { synchronized (z) { StringBuilder b = new StringBuilder(); for (Company c : z.books.all()) b.append(b.length() == 0 ? "" : ", ").append(c.name()); return b.toString(); } }
+    String keep(Sheet s, Company c) { synchronized (z) { String r = s.save(c, LocalDate.now()); z.books.save(c); return r; } }
     void file(Uri u) { net.execute(() -> { try { String name = "arquivo"; try (Cursor q = app.getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) { if (q != null && q.moveToFirst() && q.getString(0) != null) name = q.getString(0); } byte[] b; try (InputStream in = app.getContentResolver().openInputStream(u)) { if (in == null) throw new IllegalStateException(); b = BridgeClient.readLimited(in, Sheet.LIMIT + 1); } Sheet s = Sheet.open(name, b, LocalDate.now()); waiting = s.problem.isEmpty() ? s : null; tell("biz_file", new JSONObject().put("nome", name).put("tipo", s.kind).put("resumo", s.summary).put("erro", s.problem)); } catch (Exception e) { try { tell("biz_file", new JSONObject().put("erro", "Não consegui abrir o arquivo. Ele passa de 15 MB ou não está mais disponível.")); } catch (Exception ignored) {} } }); }
 
     private Revenda revenda(String id) { return new Revenda(Net.WEB, keys, id); }

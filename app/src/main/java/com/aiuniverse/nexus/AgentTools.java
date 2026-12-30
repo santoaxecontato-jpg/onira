@@ -70,6 +70,8 @@ final class AgentTools {
     AgentTools(Context c, Host h) { app = c.getApplicationContext(); host = h; }
     void reset() { sawPrivate = sawOutside = false; }
     boolean personal() { return sawPrivate; }
+    /** The content of something the person attached is in the conversation. */
+    void sawFile() { sawPrivate = sawOutside = true; }
     /** What came in with this tool counts for every step after it, whoever ran it. */
     void mark(String tool) { sawPrivate |= com.aiuniverse.nexus.core.Guardian.bringsPrivate(tool); sawOutside |= com.aiuniverse.nexus.core.Guardian.bringsOutside(tool); }
     private static final Map<String,Object[]> FRESH = new HashMap<>();

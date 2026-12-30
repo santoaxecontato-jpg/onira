@@ -48,4 +48,6 @@ dependencies {
     implementation 'net.java.dev.jna:jna:5.13.0@aar'
     // Text of a bank statement in PDF, read on the tablet (Apache 2.0).
     implementation 'com.tom-roush:pdfbox-android:2.0.27.0'
+    // Letters in photos and scanned PDFs, read on the tablet with the model inside the APK: no internet and no cost.
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
 }

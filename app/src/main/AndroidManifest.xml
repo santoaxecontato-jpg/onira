@@ -42,6 +42,8 @@
                 <category android:name="android.intent.category.HOME"/>
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
+            <!-- "Compartilhar": the file waits beside the text; nothing is done until the person asks. -->
+            <intent-filter><action android:name="android.intent.action.SEND"/><action android:name="android.intent.action.SEND_MULTIPLE"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="image/*"/><data android:mimeType="application/*"/><data android:mimeType="text/*"/><data android:mimeType="audio/*"/></intent-filter>
         </activity>
         <service android:name=".ScreenService" android:exported="true" android:label="@string/screen_service_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
@@ -53,6 +55,8 @@
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
         </service>
+        <!-- ML Kit reads photos here; without this part it cannot send its usage statistics out. -->
+        <service android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery" tools:node="remove"/>
         <provider android:name=".FileShare" android:authorities="com.aiuniverse.nexus.files" android:exported="false" android:grantUriPermissions="true"/>
         <service android:name=".VoiceChat" android:exported="false" android:foregroundServiceType="microphone"/>
         <!-- Screen recording: Android asks the person every time. -->

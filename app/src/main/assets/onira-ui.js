@@ -95,7 +95,7 @@ let restW=0,restH=0,rest=0;
 function atRest(){
  const cmd=$('cmd'),cap=$('caption'),ask=$('ask'),row=$('cmdInput'),typing=/^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement?.tagName||'');if(!cmd)return;
  if(innerWidth===restW&&innerHeight<restH&&typing)return;if(innerWidth!==restW||innerHeight!==restH){restW=innerWidth;restH=innerHeight;rest=0}
- const now=cmd.offsetHeight-(cap?cap.offsetHeight:0)-(ask&&!ask.hidden?ask.offsetHeight+8:0)-(row?Math.max(0,row.offsetHeight-54):0)+24;if(rest&&now>=rest-1)return;rest=now;
+ const now=cmd.offsetHeight-(cap?cap.offsetHeight:0)-(ask&&!ask.hidden?ask.offsetHeight+8:0)-($('anexos')&&!$('anexos').hidden?$('anexos').offsetHeight+8:0)-(row?Math.max(0,row.offsetHeight-54):0)+24;if(rest&&now>=rest-1)return;rest=now;
  document.documentElement.style.setProperty('--h0',restH+'px');document.body.style.setProperty('--bar0',rest+'px')}
 window.addEventListener('resize',atRest);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{atRest();window.NXScene&&NXScene.active&&NXScene.measure()});
 function begin(){

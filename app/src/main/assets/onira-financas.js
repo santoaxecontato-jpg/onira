@@ -483,7 +483,7 @@
       case 'remove': if (v.erro) { trash = ''; note(); } fail(v.erro); refresh(); return;
       case 'undo': if (v.erro) fail(v.erro); else NX.toast('Desfeito.'); ids = []; refresh(); return;
       case 'previa':
-        importing = ''; preview = v; chosen = null; done = null; if (tab !== 'importar') { tab = 'importar'; reset(); } else render(); return;
+        importing = ''; preview = v; chosen = null; done = null; if (tab !== 'importar') { tab = 'importar'; reset(); } else render(); if (v.abrir && !showing()) open('importar'); return;
       case 'lendo': importing = '1'; if (tab === 'importar') render(); return;
       case 'exportado': if (v.erro) fail(v.erro); else NX.toast('Planilha salva.'); return;
       case 'mudou': refresh(); return;

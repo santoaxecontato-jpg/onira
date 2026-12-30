@@ -531,7 +531,8 @@ body[data-screen="chat"] .cmd-caption:not(.soft){display:none}
 </div>
 <div class="cmd" id="cmd"><div class="ask" id="ask" role="alertdialog" aria-live="assertive" hidden><p id="askText"></p><button class="btn" id="askNo">Não</button><button class="btn primary" id="askYes">Autorizar</button></div>
 <button class="cmd-caption soft" id="caption" aria-live="polite"></button>
-<div class="cmd-row"><button class="cmd-btn" id="cmdMic" aria-label="Conversar por voz"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><textarea id="cmdInput" rows="1" maxlength="3600" placeholder="Fale ou escreva o que você quer fazer" aria-label="Pedido ao NEXUS"></textarea><button class="cmd-btn" id="cmdSend" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
+<div id="anexos" role="list" aria-label="Anexos" hidden></div>
+<div class="cmd-row"><button class="cmd-btn" id="cmdMic" aria-label="Conversar por voz"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><textarea id="cmdInput" rows="1" maxlength="3600" placeholder="Fale ou escreva o que você quer fazer" aria-label="Pedido ao NEXUS"></textarea><button type="button" id="cmdClip" aria-label="Anexar foto ou arquivo" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M20 11.6l-8.3 8.2a5 5 0 0 1-7.1-7.1l8.6-8.5a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.7"/></svg></button><button class="cmd-btn" id="cmdSend" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
 <div class="cmd-chips"><button type="button" id="talkEnd" hidden>✕ Encerrar conversa</button><button data-panel="universe">Nexus</button><button data-panel="dashboard">Painel</button><button data-panel="financas">Finanças</button><button data-panel="missions">Missões</button><button data-panel="apps">Aplicativos</button><button data-panel="files">Arquivos</button><button type="button" id="dictBtn">✎ Ditar</button></div></div>
 <div class="toast" id="toast"></div>
 <div class="modalback" id="modalBack"><div class="modal"><button class="iconbtn close" id="closeModal">✕</button><div id="modalContent"></div></div></div>
@@ -1030,7 +1031,7 @@ function getChat(t){let c=currentChat();if(!c){c={id:uid(),title:t.slice(0,70),p
 function writeChat(c,role,text,source='NEXUS local',meta={}){c.messages.push({role,text,source,at:now(),...meta});c.updatedAt=now();persist();renderDirect();}
 function renderDirect(){
  const c=currentChat(),h=$('directMessages');$('directHeading').textContent=c?.title||(activeProject==='Todos'?'Nova conversa':'Nova conversa · '+activeProject);
- h.innerHTML=c?.messages?.length?c.messages.map(m=>'<div class="direct-message '+(m.role==='user'?'own':'reply')+'"><small>'+esc(m.role==='user'?'VOCÊ':/^NEXUS( local)?$/.test(m.source)?'ONI':m.source)+(m.model?' · '+esc(m.model):'')+'</small><div>'+esc(m.text)+'</div>'+(m.raw?'<small class="heard">ouvi: '+esc(m.raw)+'</small>':'')+(m.voices?m.voices.map(x=>'<details><summary>'+esc(x.name)+(x.error?' · não respondeu':'')+'</summary><p>'+esc(x.text||x.error)+'</p></details>').join(''):'')+'</div>').join(''):'<div class="chat-intro"><span>✧</span><h2>Como posso ajudar?</h2><p>Peça para abrir um aplicativo, procurar um arquivo, pesquisar na internet ou marcar um compromisso.</p></div>';
+ h.innerHTML=c?.messages?.length?c.messages.map(m=>'<div class="direct-message '+(m.role==='user'?'own':'reply')+'"><small>'+esc(m.role==='user'?'VOCÊ':/^NEXUS( local)?$/.test(m.source)?'ONI':m.source)+(m.model?' · '+esc(m.model):'')+'</small><div>'+esc(m.text)+'</div>'+(m.raw?'<small class="heard">ouvi: '+esc(m.raw)+'</small>':'')+(m.files?m.files.map(f=>'<small class="heard">Anexo: '+esc(f)+'</small>').join(''):'')+(m.voices?m.voices.map(x=>'<details><summary>'+esc(x.name)+(x.error?' · não respondeu':'')+'</summary><p>'+esc(x.text||x.error)+'</p></details>').join(''):'')+'</div>').join(''):'<div class="chat-intro"><span>✧</span><h2>Como posso ajudar?</h2><p>Peça para abrir um aplicativo, procurar um arquivo, pesquisar na internet ou marcar um compromisso.</p></div>';
  if(agentPending?.chat===chatId)h.insertAdjacentHTML('beforeend','<div class="direct-message reply"><small>ONI</small>PROCESSANDO RESPOSTA…</div>');
  $('directConnection').textContent=agentPending?.chat===chatId?'Trabalhando…':'';
  $('directSend').disabled=!!bridgePending||!!pendingAction;
@@ -1074,11 +1075,11 @@ function submitDirect(text,voice=false,heard=null){
  {const m=mindOf(q);if(m!==null){setTarget(m);const s=m?'Pronto. Agora quem responde é o Claude.':'Pronto. Voltei, aqui é a ONI.';caption(s,true);if(voice)speak(s);return}}
  if(/^(tchau|encerrar( a)?( conversa)?|parar|pare|para|chega)$/.test(q)){endTalk();if(agentPending)nativeSend('agent_stop');return caption('Quando quiser, é só chamar.',true)}
  if(agentPending||pendingAction){keepText(t);return toast('Ainda estou no pedido anterior. Guardei o texto no campo.')}
- const c=getChat(t);const target=chatTarget(c);writeChat(c,'user',t,'Você',heard&&heard.raw&&normalize(heard.raw)!==q?{raw:heard.raw}:{});caption(t,true);
- for(const [regex,action] of [[/^(abrir|abra|abre) (a )?calculadora no (pc|computador)$/,'open_calculator'],[/^(abrir|abra|abre) (o )?bloco de notas no (pc|computador)$/,'open_notepad'],[/^(abrir|abra|abre) (o )?explorador( de arquivos)? no (pc|computador)$/,'open_explorer']])if(regex.test(q))return actionSend(c,action,{},voice);
- if(snapshot&&/^(resumo( do dia)?|atualizacoes|notificacoes|como estao as vendas|vendas de hoje)$/.test(q))return localReply(c,brief(),voice);
+ const files=window.NXanexos?NXanexos.take():null;const c=getChat(t);const target=chatTarget(c);writeChat(c,'user',t,'Você',{...(heard&&heard.raw&&normalize(heard.raw)!==q?{raw:heard.raw}:{}),...(files?{files:files.map(f=>f.nome)}:{})});caption(t,true);
+ for(const [regex,action] of [[/^(abrir|abra|abre) (a )?calculadora no (pc|computador)$/,'open_calculator'],[/^(abrir|abra|abre) (o )?bloco de notas no (pc|computador)$/,'open_notepad'],[/^(abrir|abra|abre) (o )?explorador( de arquivos)? no (pc|computador)$/,'open_explorer']])if(!files&&regex.test(q))return actionSend(c,action,{},voice);
+ if(!files&&snapshot&&/^(resumo( do dia)?|atualizacoes|notificacoes|como estao as vendas|vendas de hoje)$/.test(q))return localReply(c,brief(),voice);
  const history=c.messages.slice(0,-1).filter(m=>!m.priv).slice(-8).map(m=>({role:m.role,text:m.text})),notes=data.memories.filter(m=>m.source==='Agente').slice(0,20).map(m=>'- '+m.title+': '+m.text).join('\n'),id=uid();
- const ask={request_id:id,text:t,history,notes,voice,target,chat:c.id,heard:heard?{conf:heard.conf,alts:heard.alts,doubts:heard.doubts}:undefined};agentPending={id,chat:c.id,voice,text:t,ask,did:0,at:Date.now()};Talk.go('SUBMITTING');
+ const ask={request_id:id,text:t,history,notes,voice,target,chat:c.id,heard:heard?{conf:heard.conf,alts:heard.alts,doubts:heard.doubts}:undefined,anexos:files?files.map(f=>f.id):undefined};agentPending={id,chat:c.id,voice,text:t,ask,did:0,at:Date.now()};Talk.go('SUBMITTING');
  if(!nativeSend('agent_run',ask)){agentPending=null;Talk.go('IDLE');return localReply(c,'Abra o NEXUS no tablet para eu agir. Aqui é só uma prévia.',voice)}
  $('app').classList.add('processing');renderDirect();syncButtons();thinking();watchSend(id);
 }
@@ -1280,6 +1281,7 @@ window.NX={askLocal,processVoice,voiceMode,setVoiceMode,setTarget,targetLabel,ro
 <script src="onira-business.js"></script>
 <script src="onira-vitrine.js"></script>
 <script src="onira-financas.js"></script>
+<script src="onira-anexos.js"></script>
 <script src="onira-sistema.js"></script>
 <script src="onira-tablet.js"></script>
 <script src="onira-conexao.js"></script>

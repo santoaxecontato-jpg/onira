@@ -505,6 +505,12 @@ public final class Fin implements Specialty {
         Map<String,Object> bal = new LinkedHashMap<>(); long sum = 0; for (Extrato.Tx x : e.tx) sum += x.value; bal.put("inicial", e.first); bal.put("final", e.last); bal.put("lancamentos", sum); bal.put("fecha", e.first == null || e.last == null ? null : (Object) (e.first + sum == e.last)); out.put("saldo", bal);
         out.put("problemas", new ArrayList<Object>(e.problems)); return out;
     }
+    /** The category the book would give, for what comes from a file. */
+    public synchronized String guess(String desc, boolean in) { return Cats.guess(book.table(Livro.REGRAS), desc, in); }
+    /** A line that looks the same as the one about to be written: same side and value, with a date or due date up to 3 days away. Empty when there is none. */
+    public synchronized String twin(String type, long value, LocalDate day) {
+        for (Object o : book.table(Livro.LINHAS).values()) { Map<String,Object> l = Json.map(o); if (!type.equals(str(l, "tipo")) || Json.num(l.get("valor")) != value) continue; List<LocalDate> d = new ArrayList<>(); d.add(Valor.iso(str(l, "data"))); for (Object p : Json.list(l.get("parcelas"))) d.add(Valor.iso(str(Json.map(p), "vence"))); for (LocalDate x : d) if (x != null && Math.abs(x.toEpochDay() - day.toEpochDay()) <= 3) return str(l, "descricao") + ", " + Valor.money(value) + ", de " + Valor.br(x.toString()); } return "";
+    }
     /** @param escolhidas line numbers ("i") or {i, categoria?, tipo?, descricao?}; null takes every new line. */
     public synchronized Map<String,Object> commit(String previewId, List<Object> escolhidas) {
         Map<String,Object> out = new LinkedHashMap<>(); List<Map<String,Object>> rows = previewRows.get(previewId);
