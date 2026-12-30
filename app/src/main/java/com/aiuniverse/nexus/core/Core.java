@@ -97,6 +97,8 @@ public final class Core {
     public void wentToAi(String said) { if (!Text.key(said).matches("(?:o que|quem|qual|quais|quando|onde|por que|porque|como|quanto|conte|conta|explique|explica|me (?:conte|conta|explica|explique)|escreva|escreve) .*")) health.count("operacionais_ia", 1); else health.count("conversas_ia", 1); }
 
     private Answer undo(Answer o) throws InterruptedException {
+        // A sale or a bill is undone by the ledger itself, which also drops its reminder.
+        for (int i = last.size() - 1; i >= 0; i--) { Receipt r = last.get(i); if (r.state.done() && r.act.tool.matches("fin_lancar|fin_baixa|fin_regra")) { Act a = new Act("fin_desfazer"); a.said = "desfazer o lançamento"; o.handled = true; o.result = runner.run(java.util.Collections.singletonList(a)); last = new ArrayList<>(); o.text = o.result.text; return o; } }
         o.handled = true; List<Act> back = new ArrayList<>(); List<String> no = new ArrayList<>();
         for (int i = last.size() - 1; i >= 0; i--) { Receipt r = last.get(i); if (!r.state.done()) continue; ToolBook.Tool t = ToolBook.get(r.act.tool); if (!t.undo.isEmpty() && !r.before.isEmpty()) { Act a = new Act(r.act.tool, "nivel", r.before); a.said = "voltar " + (r.act.tool.equals("brilho") ? "o brilho" : "o volume"); back.add(a); } else if (t.risk > 0 && !t.screen) no.add(r.act.said); }
         if (back.isEmpty()) { o.text = "Não há nada recente que eu consiga desfazer."; return o; } o.result = runner.run(back); last = new ArrayList<>(); o.text = "Desfiz. " + o.result.text + (no.isEmpty() ? "" : " Isto eu não consigo desfazer: " + String.join("; ", no) + "."); return o;
