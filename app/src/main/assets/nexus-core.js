@@ -31,3 +31,5 @@ hooks.push((t,v)=>{if(t==='core_panel'){render(typeof v==='string'?JSON.parse(v)
 new MutationObserver(()=>{if(document.body.dataset.screen==='settings')ask()}).observe(document.body,{attributes:true,attributeFilter:['data-screen']});
 window.NXcore={render,tasks,share};
 })();
+/* The person's commands live in their own file; loaded from here so the page itself does not change. */
+(()=>{const s=document.createElement('script');s.src='onira-comandos.js';document.body.append(s)})();

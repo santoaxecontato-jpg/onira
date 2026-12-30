@@ -275,7 +275,7 @@ public final class Comandos implements Specialty {
         }
         for (Map.Entry<String,List<String>> g : grupos.entrySet()) {
             String[] k = g.getKey().split("\n", 2); int n = g.getValue().size(); String falado = n == 1 ? "Ver um aviso do " + k[1] : "Ver " + n + " avisos do " + k[1];
-            Map<String,Object> t = tarefa(id("aviso" + k[1] + k[0], g.getValue().get(n - 1)), falado, falado, k[0], k[1].toLowerCase(Locale.ROOT).contains("whatsapp") ? "mensagem sem resposta na barra de avisos" : "aviso ainda na barra do tablet", "Notificação · " + k[1], "8");
+            Map<String,Object> t = tarefa(id("aviso" + k[1] + k[0], g.getValue().get(n - 1)), falado, falado, k[0], k[1].toLowerCase(Locale.ROOT).contains("whatsapp") ? "mensagem que chegou nas últimas 24 horas" : "aviso das últimas 24 horas", "Notificação · " + k[1], "8");
             t.put("detalhe", curto(g.getValue().get(n - 1))); all.add(t);
         }
     }
@@ -320,7 +320,7 @@ public final class Comandos implements Specialty {
         if (core != null) for (Map<String,Object> r : core.routines.details(env.now().toLocalDate())) {
             String nome = Json.str(r.get("nome")); boolean loja = Text.key(nome).equals(ABRIR_LOJA); List<String> passos = new ArrayList<>();
             for (Object o : Json.list(r.get("passos"))) { Map<String,Object> s = Json.map(o); passos.add(passo(Json.str(s.get("ferramenta")), Json.map(s.get("args")), Json.str(s.get("frase")))); }
-            Map<String,Object> i = item("r:" + Routines.name(nome), loja ? "Abrir loja" : nome, "rotina", Boolean.TRUE.equals(r.get("ativa")), Json.str(r.get("ultima")), loja ? "Abre a loja: música, novidades e o que fazer primeiro." : "Sequência que você ensinou.", passos);
+            Map<String,Object> i = item("r:" + Routines.name(nome), loja || nome.isEmpty() ? "Abrir loja" : Character.toUpperCase(nome.charAt(0)) + nome.substring(1), "rotina", Boolean.TRUE.equals(r.get("ativa")), Json.str(r.get("ultima")), loja ? "Abre a loja: música, novidades e o que fazer primeiro." : "Sequência que você ensinou.", passos);
             i.put("chave", Routines.name(nome)); i.put("frase", Json.str(r.get("frase"))); boolean toca = false; for (Object o : Json.list(r.get("passos"))) toca |= "tocar_playlist".equals(Json.map(o).get("ferramenta")); if (toca) { i.put("playlist", playlist()); i.put("link", link()); }
             l.add(i);
         }

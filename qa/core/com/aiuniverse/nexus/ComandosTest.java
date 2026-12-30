@@ -61,8 +61,15 @@ public final class ComandosTest {
     static List<String> tools(Core.Answer a) { List<String> l = new ArrayList<>(); for (Receipt r : a.result.receipts) l.add(r.act.tool); return l; }
 
     public static void main(String[] args) throws Exception {
+        if (args.length > 0) { sample(); return; }
         openShop(); phrases(); music(); tasksRules(); teaching(); failuresAndStop(); screen(); together();
         System.out.println("PASS " + n + " verificações dos comandos da pessoa");
+    }
+
+    /** What the screen test (qa/onira/comandos.mjs) shows: the data of a real run of the core, with invented sources. */
+    static void sample() throws Exception {
+        fresh(); z.contas = () -> Arrays.asList(map("titulo", "aluguel de teste", "vencimento", "2027-01-05", "centavos", 120000L));
+        say("crie o comando fechar loja: leia o relatório do dia, volume 20 e me passe as tarefas recomendadas"); say("abrir loja"); System.out.println(z.painelJson());
     }
 
     static void openShop() throws Exception {
