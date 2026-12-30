@@ -60,6 +60,7 @@ jobs:
           node qa/onira/comandos.mjs
           node qa/fin-tela/tela.mjs
           node qa/onira/colapso.mjs
+          node qa/onira/fluidez.mjs
           node qa/voz/interrupcao.mjs
           mkdir -p /tmp/env && javac -encoding UTF-8 -d /tmp/env app/src/main/java/com/aiuniverse/nexus/VoiceEnvelope.java qa/onira/EnvelopeTest.java && java -cp /tmp/env com.aiuniverse.nexus.EnvelopeTest
       - name: AI routing
