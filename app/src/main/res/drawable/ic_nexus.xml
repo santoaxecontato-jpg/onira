@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ONIRA app icon, from ONIRA_Icone_App.svg of the brand kit. The file keeps its old name: the manifest and the launcher know it by it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="192" android:viewportHeight="192">
+    <path android:fillColor="#0B1018" android:pathData="M40,0H152A40,40 0,0 1,192 40V152A40,40 0,0 1,152 192H40A40,40 0,0 1,0 152V40A40,40 0,0 1,40 0z"/>
+    <group android:translateX="28" android:translateY="28" android:scaleX="1.36" android:scaleY="1.36">
+        <path android:fillColor="#F4F5F2" android:pathData="M42,12C34.666667,12 29,14.666667 25,20L4,50L25,80C27.708372,83.611162 31.183368,85.996039 35.419922,87.162109L42.5,73L42,73C39.333333,73 37.333333,72.333333 36,71L21,50L36,29C37.333333,27.666667 39.333333,27 42,27L48.5,27L56,12L42,12zM64.580078,12.837891L57.5,27L58,27C60.666667,27 62.666667,27.666667 64,29L79,50L64,71C62.666667,72.333333 60.666667,73 58,73L51.5,73L44,88L58,88C65.333333,88 71,85.333333 75,80L96,50L75,20C72.291628,16.388838 68.816632,14.003961 64.580078,12.837891z"/>
+        <path android:fillColor="#FF6B57" android:pathData="M50,36L64,50L50,64L36,50z"/>
+    </group>
+</vector>

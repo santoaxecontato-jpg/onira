@@ -1,0 +1,31 @@
+name: Laboratório de voz
+# Só à mão: gasta cerca de 90 minutos do limite grátis do GitHub.
+on:
+  workflow_dispatch:
+    inputs:
+      modelo: { description: 'Modelo do faster-whisper', default: 'large-v3-turbo' }
+      dica: { description: 'Usar a dica de nomes (0 ou 1)', default: '1' }
+permissions:
+  contents: read
+jobs:
+  voz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg > /dev/null; pip install -q faster-whisper vosk piper-tts numpy
+          sed -i "s/^for n in ('base','small','large-v3-turbo'):/for n in ('small',):/; /large-v3 com dica/d" qa/voz/lab.py
+          python qa/voz/lab.py
+          python qa/voz/grande.py ${{ inputs.modelo }} ${{ inputs.dica }} 30 50
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voz
+          path: |
+            lab/
+            *.json
+          retention-days: 2

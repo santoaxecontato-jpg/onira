@@ -1,0 +1,209 @@
+package com.aiuniverse.nexus;
+
+import android.app.Instrumentation;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.provider.CalendarContract;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** Runs on a real Android system: opens apps, reads and taps the screen, handles files and the calendar. */
+public final class AgentDeviceTest extends Instrumentation {
+    private final StringBuilder log = new StringBuilder();
+    private final List<String> asked = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private volatile JSONObject reply; private volatile boolean approve = true; private AgentEngine e;
+    interface Check { boolean ok() throws Exception; }
+    private boolean update;
+    @Override public void onCreate(Bundle b) { super.onCreate(b); update = "update".equals(b.getString("mode")); start(); }
+    @Override public void onStart() {
+        // Installing the next version ends this process; the script checks the installed version afterwards.
+        if (update) { Updater.installIfIdle(getTargetContext()); SystemClock.sleep(60000); finish(0, new Bundle()); return; }
+        Bundle out = new Bundle(); int code = -1;
+        try { all(); log.append("\nDEVICE_TESTS_OK"); } catch (Throwable t) { log.append("\nDEVICE_TESTS_FAILED ").append(t); for (StackTraceElement s : t.getStackTrace()) log.append("\n  ").append(s); code = 0; }
+        out.putString(REPORT_KEY_STREAMRESULT, log.toString()); finish(code, out);
+    }
+    private void pass(String s) { log.append("\nPASS ").append(s); android.util.Log.i("NEXUS_TEST", "PASS " + s); }
+    private void await(String what, int sec, Check c) throws Exception { long end = SystemClock.uptimeMillis() + sec * 1000L; while (!c.ok()) { if (SystemClock.uptimeMillis() > end) throw new AssertionError("Tempo esgotado: " + what); Thread.sleep(200); } }
+    /** The habits of real speech services, with the calls Android makes. The recognizer talks to the same listener the app gives to the tablet's service. */
+    private static void service(android.speech.RecognitionListener l, String[] habit) {
+        android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper()); String how = habit[0], say = "que horas são agora"; h.postDelayed(() -> l.onReadyForSpeech(new Bundle()), 20);
+        if (how.equals("ocupado")) { habit[0] = "normal"; h.postDelayed(() -> l.onError(android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY), 60); return; }
+        h.postDelayed(() -> l.onPartialResults(words("que horas")), 150); h.postDelayed(() -> l.onPartialResults(words(say)), 300); if (how.equals("toque")) return; h.postDelayed(l::onEndOfSpeech, 420); if (how.equals("mudo")) return;
+        h.postDelayed(() -> { switch (how) { case "erro": l.onError(android.speech.SpeechRecognizer.ERROR_NO_MATCH); break; case "rede": l.onError(android.speech.SpeechRecognizer.ERROR_NETWORK); break; case "vazio": l.onResults(words("")); break; case "pedaco": l.onResults(words("agora")); break; default: l.onResults(words(say)); } }, 520);
+    }
+    private static Bundle words(String t) { Bundle b = new Bundle(); b.putStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION, new ArrayList<>(Collections.singletonList(t))); return b; }
+    interface Step { void run() throws Exception; }
+    /** Independent parts: one that fails does not hide the next, and says what the app recorded. */
+    private void block(String name, List<String> late, Step s) { try { approve = true; s.run(); } catch (Throwable z) { late.add(name + ": " + z); List<String> l = ErrLog.lines(); log.append("\nFAIL ").append(name).append(' ').append(z).append(" | registro: ").append(String.join(" # ", l.subList(Math.max(0, l.size() - 4), l.size()))); approve = true; } }
+    private void shell(String c) throws Exception { try (java.io.InputStream i = new android.os.ParcelFileDescriptor.AutoCloseInputStream(getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c))) { while (i.read() != -1) { } } }
+    private String out(String c) throws Exception { try (java.io.InputStream i = new android.os.ParcelFileDescriptor.AutoCloseInputStream(getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c))) { java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream(); byte[] x = new byte[8192]; for (int n; (n = i.read(x)) > 0; ) b.write(x, 0, n); return b.toString("UTF-8"); } }
+    private String settingsLog() throws Exception { StringBuilder b = new StringBuilder(); for (String l : out("logcat -d -t 2500").split("\n")) if (l.matches("(?i).*(START u0|Background activity|ActivityTaskManager|DevelopmentSettings|com.android.settings).*") && !l.contains("nexus_fake")) b.append(l.length() > 230 ? l.substring(18, 230) : l).append(" ~ "); return b.length() > 1000 ? b.substring(b.length() - 1000) : b.toString(); }
+    private static void is(boolean b, String m) { if (!b) throw new AssertionError(m); }
+    private JSONObject ask(String text) throws Exception { reply = null; is(e.run("t" + SystemClock.uptimeMillis(), text, new JSONArray(), "", false), "agente ocupado"); await("resposta a: " + text, 140, () -> reply != null); return reply; }
+    private void home() throws Exception { getTargetContext().startActivity(new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); await("NEXUS na tela", 30, () -> MainActivity.resumed); }
+
+    private int brightness() throws Exception { return android.provider.Settings.System.getInt(getTargetContext().getContentResolver(), android.provider.Settings.System.SCREEN_BRIGHTNESS); }
+    /** NEXUS Core on a real Android: no model may be called here. */
+    /** The computer is simulated: what is proven here is that Claude's orders run on this tablet, under the same rules. */
+    private void claude() throws Exception {
+        java.util.List<JSONObject> sent = new java.util.concurrent.CopyOnWriteArrayList<>(); int[] at = {0}; asked.clear(); approve = true; e.llm = (m, k) -> new AiRouter.Reply("resumo pronto", "Teste", "m");
+        JSONArray orders = new JSONArray().put(new JSONObject().put("id", "a1").put("tool", "volume").put("args", new JSONObject().put("nivel", "20").put("direto", "true"))).put(new JSONObject().put("id", "a2").put("tool", "delegar").put("args", new JSONObject().put("texto", "resuma isto")));
+        e.line = b -> { sent.add(new JSONObject(b.toString())); String op = b.optString("op"); JSONObject mission = new JSONObject().put("id", "m1").put("status", "running"); if (op.equals("tool_result")) at[0]++; if (op.equals("detail")) { if (at[0] < 2) mission.put("calls", new JSONArray().put(orders.get(at[0]))); else mission.put("status", "done").put("result", "Claro! Deixei o volume em 20."); } return new JSONObject().put("ok", true).put("mission", mission); };
+        reply = null; e.run("c1", "deixe tudo mais silencioso do jeito que você achar melhor para eu trabalhar", new JSONArray(), "", false, "claude", null, "chatA"); await("Claude responde", 40, () -> reply != null); is(reply.optString("provider").equals("Claude") && reply.optString("text").equals("Deixei o volume em 20."), reply.toString());
+        is(sent.get(0).optString("kind").equals("tablet") && sent.get(0).optString("guide").contains("abrir_app"), "lista de ferramentas"); long results = sent.stream().filter(x -> x.optString("op").equals("tool_result")).count(); is(results == 2, "resultados " + results); is(sent.stream().anyMatch(x -> x.optString("item").equals("a2") && x.optString("text").equals("resumo pronto")), "delegação");
+        sent.clear(); reply = null; e.run("c2", "e o que mais você sugere para eu me concentrar", new JSONArray(), "", false, "claude+", null, "chatA"); await("Claude continua", 40, () -> reply != null); is(sent.get(0).optString("mission").equals("m1"), "mesma conversa: " + sent.get(0)); pass("Claude no chat: usa as ferramentas do tablet, delega texto e continua a mesma conversa");
+        e.line = b -> new JSONObject().put("ok", false).put("offline", true).put("error", "O computador não respondeu."); reply = null; e.run("c3", "abra a lista de coisas que eu deixei para depois e arrume", new JSONArray(), "", false, "claude", null, "chatB"); await("PC desligado", 40, () -> reply != null); is(reply.optString("text").contains("ABRIR_NEXUS_PC"), reply.toString()); pass("com o PC desligado ela diz o que falta em vez de fingir"); e.line = null;
+    }
+    /** Android guide on a real system (English emulator): one developer switch found, tapped and read back, without a model. */
+    private void guide() throws Exception {
+        home(); asked.clear(); approve = true; e.llm = (m, k) -> { throw new IllegalStateException("não deveria usar IA"); };
+        shell("settings put global development_settings_enabled 1"); shell("settings put system show_touches 0"); shell("am start -a android.settings.SETTINGS"); SystemClock.sleep(6000); home(); SystemClock.sleep(1000); android.content.ContentResolver cr = getTargetContext().getContentResolver();
+        shell("settings put system sound_effects_enabled 0"); JSONObject r = ask("ative os sons de toque"); log.append("\n").append("INFO p guia, sons de toque: " + r.optString("text") + " | " + ScreenService.get().read().replace('\n', '~')); home(); asked.clear();
+        r = ask("ative o mostrar toques"); is(android.provider.Settings.System.getInt(cr, "show_touches", 0) == 1, "mostrar toques ligado: " + r.optString("text") + " | " + ScreenService.get().read().replace('\n', '~')); is(asked.size() == 1, "um pedido de sim: " + asked);
+        home(); r = ask("desative o mostrar toques nas opções do desenvolvedor"); is(android.provider.Settings.System.getInt(cr, "show_touches", 0) == 0, "mostrar toques desligado: " + r); pass("guia Android: liga, confere e desliga Mostrar toques: " + r.optString("text")); home();
+    }
+    private void judgement() throws Exception {
+        int[] n = {0}; e.llm = (m, k) -> new AiRouter.Reply(n[0]++ == 0 ? "{\"resposta\":\"Pronto, liguei o abajur da sala.\"}" : "{\"resposta\":\"Não controlo o abajur daqui.\"}", "Teste", "m"); reply = null; e.run("j1", "ligue o abajur azul da minha sala de estar agora", new JSONArray(), "", false); await("juízo", 40, () -> reply != null);
+        is(n[0] == 0 || !reply.optString("text").contains("liguei o abajur"), reply.toString()); pass("resposta que diz ter feito sem fazer volta para ser corrigida");
+    }
+    private void core() throws Exception {
+        home(); asked.clear(); approve = true; e.llm = (m, k) -> { throw new IllegalStateException("não deveria usar IA"); }; CoreDevice d = CoreDevice.get(getTargetContext(), e.tools, e); is(d.allowed("brilho"), "permissão de brilho");
+        is(ask("brilho em 80%").optString("text").contains("80"), "80%"); int before = brightness(); JSONObject r = ask("Abaixe o brilho da tela e abra as configurações do tablet."); is(brightness() < before, "brilho " + before + " → " + brightness() + " " + r); await("Configurações na frente", 15, () -> ScreenService.get().currentPackage().contains("settings")); is("NEXUS".equals(r.optString("provider")), r.toString()); pass("core: brilho " + before + " → " + brightness() + " e outro app, num pedido só, sem IA: " + r.optString("text") + " (" + r.optLong("ms") + " ms)");
+        home(); r = ask("abaixe o brilho e abra o aplicativo settings"); is(r.optString("text").contains("Abri"), r.toString()); log.append("\nINFO recibos: ").append(d.core.panel().length()).append(" bytes de painel");
+        home(); r = ask("aumente o volume, brilho em 50% e quanto tem de bateria"); is(r.optString("text").contains("Volume") && r.optString("text").contains("50%") && r.optString("text").contains("Bateria"), r.toString()); pass("core: três pedidos juntos: " + r.optString("text")); r = ask("desfaz"); is(r.optString("text").startsWith("Desfiz"), r.toString()); pass("core: desfaz: " + r.optString("text"));
+        r = ask("marque dentista dia 20/01/2027 às 16h com lembrete de 30 minutos"); is(r.optString("text").contains("30 minutos antes"), r.toString()); int found = 0; try (android.database.Cursor c = getTargetContext().getContentResolver().query(CalendarContract.Reminders.CONTENT_URI, new String[]{CalendarContract.Reminders.MINUTES}, null, null, null)) { while (c != null && c.moveToNext()) if (c.getInt(0) == 30) found++; } is(found > 0, "lembrete gravado"); is(asked.isEmpty(), "sem conflito, sem pergunta: " + asked);
+        SystemClock.sleep(5200); approve = false; r = ask("marque reunião com fornecedor dia 20/01/2027 às 16:15"); is(asked.stream().anyMatch(x -> x.contains("dentista")), "avisa conflito " + asked + r); is(r.optString("text").contains("Não criei"), r.toString()); approve = true; pass("core: compromisso com lembrete e aviso de conflito");
+        ask("sempre que eu disser modo leitura, coloque o brilho em 30% e o volume em 20%"); r = ask("modo leitura"); is(r.optString("text").contains("30%") && r.optString("text").contains("20%"), r.toString()); is(new java.io.File(getTargetContext().getFilesDir(), "nexus_core/rotinas.json").isFile(), "rotina guardada"); pass("core: rotina ensinada e usada: " + r.optString("text"));
+        is(ask("quais permissões estão faltando?").optString("text").length() > 5, "permissões"); r = ask("quais ferramentas estão funcionando?"); is(r.optString("text").contains("brilho"), r.toString()); pass("core: conhece o próprio estado: " + r.optString("text"));
+        String[] say = {"abaixe o brilho da tela e abra o youtube","quanto tem de bateria","marque dentista sexta às 15:30 e me lembre 1 hora antes","se a bateria estiver abaixo de 20%, diminua o brilho","conte uma história longa"}; long[] us = new long[200]; for (int i = 0; i < 200; i++) us[i] = d.core.interpreter.read(say[i % say.length]).micros; pass("core: entender um pedido, neste Android: " + AgentLogic.percentile(us, 50) / 1000.0 + " ms mediana, " + AgentLogic.percentile(us, 95) / 1000.0 + " ms p95");
+        await("telas do core", 15, () -> MainActivity.SERVED.contains("nexus-core.js")); home();
+    }
+    private void all() throws Exception {
+        home(); e = AgentEngine.get(getTargetContext());
+        e.sink = (type, v) -> {
+            if ("agent_reply".equals(type)) reply = (JSONObject) v;
+            if ("agent_confirm".equals(type)) { asked.add(((JSONObject) v).optString("text")); e.answer(((JSONObject) v).optString("id"), approve); }
+        };
+        pass("NEXUS abre");
+        await("módulos da interface carregados", 30, () -> !MainActivity.SERVED.contains("mars-material.js") && MainActivity.SERVED.contains("onira-vitrine.js") && MainActivity.SERVED.contains("nexus-v13.js") && MainActivity.SERVED.contains("nexus-gl.js") && MainActivity.SERVED.contains("onira-scene.js") && MainActivity.SERVED.contains("onira-ui.js") && MainActivity.SERVED.contains("nexus-energy.js") && MainActivity.SERVED.contains("nexus-central.js")); pass("interface nova carregada no aparelho: " + MainActivity.SERVED);
+        await("medidas do planeta", 60, () -> MainActivity.lastPerf.contains("\"engine\":\"onira\"")); pass("símbolo e rede desenhados pela cena ONIRA (emulador, sem placa de vídeo): " + MainActivity.lastPerf);
+        await("serviço de controle de tela", 90, () -> ScreenService.get() != null); pass("controle de tela ativo");
+        { java.util.concurrent.atomic.AtomicReference<JSONObject> note = new java.util.concurrent.atomic.AtomicReference<>(); is(Avisos.allowed(getTargetContext()), "acesso às notificações"); Avisos.sink = note::set; await("notificação de outro aplicativo", 70, () -> { if (note.get() == null) { JSONArray w = Avisos.waiting(); if (w.length() > 0) note.set(w.getJSONObject(0)); } return note.get() != null; }); is(note.get().optString("title").contains("Fornecedor") && note.get().optString("text").contains("Caixa"), note.get().toString()); pass("notificação de outro aplicativo chega à interface: " + note.get().optString("app")); }
+        { JSONObject d = ask("ONI, relatório do dia"); is("NEXUS".equals(d.optString("provider")) && d.optBoolean("aloud") && d.optString("text").length() > 20, d.toString()); d = ask("Dicas de Melhorias"); is("NEXUS".equals(d.optString("provider")) && d.optBoolean("aloud"), d.toString()); d = ask("ONI, leia as notícias do dia"); is("NEXUS".equals(d.optString("provider")) && d.optBoolean("aloud") && d.optString("text").length() > 20, "vitrine não respondeu pelo núcleo"); pass("relatório do dia e dicas de melhorias respondem sem IA e em voz alta"); }
+
+        JSONObject r = ask("abrir configurações"); is(r.optBoolean("ok"), r.toString());
+        await("Configurações na tela", 20, () -> ScreenService.get().currentPackage().contains("settings")); pass("abre um aplicativo por comando, sem IA: " + r.optString("text"));
+
+        home(); int[] step = {0}; String[] seen = {""};
+        e.llm = (messages, kind) -> {
+            String last = messages.getJSONObject(messages.length() - 1).getString("content"); String say;
+            if (step[0]++ == 0) say = "Vou abrir. {\"ferramenta\":\"abrir_app\",\"args\":{\"nome\":\"Settings\"}}";
+            else if (step[0] == 2) { seen[0] = last; Matcher m = Pattern.compile("(?m)^(\\d+) \\[botão\\] (.*(?:Network|Display|Battery|Connected).*)$").matcher(last); is(m.find(), "tela sem itens: " + last); say = "{\"ferramenta\":\"tocar\",\"args\":{\"id\":" + m.group(1) + "}}"; }
+            else { is(last.contains("Tela agora"), last); seen[0] = last; say = "{\"resposta\":\"Pronto, abri o item.\"}"; }
+            return new AiRouter.Reply(say, "Teste", "roteiro");
+        };
+        // The confirmation appears over the other app, so answer it through the engine as the button would.
+        Thread yes = new Thread(() -> { try { for (int i = 0; i < 900; i++) { Thread.sleep(100); java.lang.reflect.Field f = AgentEngine.class.getDeclaredField("question"); f.setAccessible(true); java.util.concurrent.CompletableFuture<?> q = (java.util.concurrent.CompletableFuture<?>) f.get(e); if (q != null) { asked.add("overlay"); Thread.sleep(1500); q.getClass().getMethod("complete", Object.class).invoke(q, true); return; } } } catch (Exception ignored) {} });
+        yes.start(); r = ask("entre nas configurações e toque no primeiro item do menu"); is("Pronto, abri o item.".equals(r.optString("text")), r.toString()); is(asked.contains("overlay"), "toque em Configurações deveria pedir confirmação");
+        pass("agente lê a tela, pede confirmação e toca em outro app");
+
+        home(); AgentTools t = e.tools; t.reset();
+        is(AgentTools.filesAllowed(), "acesso a arquivos");
+        is(t.run("escrever_arquivo", new JSONObject().put("caminho", "Documents/nexus-teste.txt").put("texto", "olá axé")).contains("salvo"), "escrever");
+        is(t.run("ler_arquivo", new JSONObject().put("caminho", "Documents/nexus-teste.txt")).equals("olá axé"), "ler");
+        is(t.run("buscar_arquivos", new JSONObject().put("nome", "nexus teste")).contains("nexus-teste.txt"), "buscar");
+        approve = false; try { t.run("excluir_arquivo", new JSONObject().put("caminho", "Documents/nexus-teste.txt")); throw new AssertionError("exclusão sem autorização"); } catch (AgentTools.Denied ok) {}
+        approve = true; is(t.run("excluir_arquivo", new JSONObject().put("caminho", "Documents/nexus-teste.txt")).contains("lixeira"), "lixeira");
+        try { t.path("../../../data/data"); throw new AssertionError("saiu do armazenamento"); } catch (SecurityException ok) {}
+        pass("arquivos: criar, ler, buscar, negar, lixeira e limite de pasta");
+        try { t.run("ler_pagina", new JSONObject().put("url", "https://127.0.0.1/")); throw new AssertionError("rede interna"); } catch (SecurityException ok) {} pass("rede interna bloqueada");
+
+        ContentValues v = new ContentValues(); v.put(CalendarContract.Calendars.ACCOUNT_NAME, "teste"); v.put(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL); v.put(CalendarContract.Calendars.NAME, "teste"); v.put(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, "teste"); v.put(CalendarContract.Calendars.CALENDAR_COLOR, 0xffff0000); v.put(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, CalendarContract.Calendars.CAL_ACCESS_OWNER); v.put(CalendarContract.Calendars.OWNER_ACCOUNT, "teste"); v.put(CalendarContract.Calendars.VISIBLE, 1); v.put(CalendarContract.Calendars.SYNC_EVENTS, 1);
+        Uri u = CalendarContract.Calendars.CONTENT_URI.buildUpon().appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true").appendQueryParameter(CalendarContract.Calendars.ACCOUNT_NAME, "teste").appendQueryParameter(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL).build(); getTargetContext().getContentResolver().insert(u, v);
+        t.reset(); String made = t.run("agenda_criar", new JSONObject().put("titulo", "Reunião teste").put("data", "2027-01-15").put("hora", "14:30")); is(made.contains("criado"), made);
+        String list = t.run("agenda_listar", new JSONObject().put("de", "2027-01-15").put("ate", "2027-01-15")); is(list.contains("14:30 - Reunião teste"), list); pass("agenda do tablet: cria e lê compromisso");
+
+        core(); claude(); judgement(); guide(); t = e.tools;
+
+        e.llm = (m, k) -> { Thread.sleep(30000); return null; }; reply = null; e.run("stop", "conte uma história longa", new JSONArray(), "", false); Thread.sleep(500); e.stop(); await("parar", 5, () -> reply != null); is(reply.optBoolean("stopped"), "parar"); pass("botão parar interrompe o agente");
+        // Voice: the settings answer and the microphone opens and closes without a recognizer on this system.
+        java.util.List<String> heard = new java.util.concurrent.CopyOnWriteArrayList<>(); Ear ear = new Ear(getTargetContext(), e.router(), (type, x) -> heard.add(type + "=" + x)); is(ear.config().getJSONArray("words").length() > 20, "vocabulário"); runOnMainSync(() -> ear.start(Ear.Mode.TEST, null)); await("microfone abre", 20, () -> heard.stream().anyMatch(x -> x.startsWith("voice_level") || x.startsWith("voice_error"))); runOnMainSync(() -> ear.stop(true)); await("microfone fecha", 5, () -> heard.contains("voice_stop=Microfone desativado")); int size = heard.size(); Thread.sleep(700); is(heard.size() == size, "sessão encerrada continua falando"); pass("microfone abre, mede e silencia ao parar: " + heard.get(0));
+        // The screen always says "stop" before a new "start"; two Ears (screen and floating button) share one microphone. No recording may open over another.
+        Ear.clashes = 0; Ear two = new Ear(getTargetContext(), e.router(), (type, x) -> heard.add("2" + type + "=" + x)); for (int i = 0; i < 6; i++) { Ear who = i % 2 == 0 ? ear : two, was = i % 2 == 0 ? two : ear; heard.clear(); runOnMainSync(() -> { was.stop(false); who.stop(true); who.start(Ear.Mode.TEST, null); }); await("troca de escuta", 10, () -> heard.stream().anyMatch(x -> x.contains("voice_level") || x.contains("voice_error"))); is(heard.stream().noneMatch(x -> x.contains("em uso")), heard.toString()); }
+        runOnMainSync(() -> { ear.stop(false); two.stop(false); }); is(Ear.clashes == 0, "gravações sobrepostas: " + Ear.clashes); two.close(); pass("uma escuta só começa depois que a anterior solta o microfone");
+
+        // The tablet's recognizer with its real habits: whatever words it showed must arrive, once, in every mode; and the same request goes from speech to answer on the real screen.
+        List<String> late = new ArrayList<>(); // independent blocks: one failing does not hide the next, and all are reported
+        try {
+            String[] habit = {"normal"}; Ear.stand = l -> service(l, habit); for (String how : new String[]{"normal","erro","vazio","mudo","rede","ocupado","pedaco","toque"}) for (Ear.Mode mode : how.equals("mudo") || how.equals("ocupado") ? new Ear.Mode[]{Ear.Mode.CMD} : new Ear.Mode[]{Ear.Mode.CMD, Ear.Mode.CONT}) {
+                habit[0] = how; heard.clear(); runOnMainSync(() -> ear.start(mode, null)); if (how.equals("toque")) { await("prévia", 10, () -> heard.stream().anyMatch(x -> x.startsWith("voice_partial") && x.contains("agora"))); runOnMainSync(ear::finish); }
+                await("fala entregue: " + how, 15, () -> heard.stream().anyMatch(x -> x.startsWith("voice_result") || x.startsWith("voice_silence") || x.startsWith("voice_cancel") || x.startsWith("voice_error"))); SystemClock.sleep(400);
+                is(heard.stream().filter(x -> x.startsWith("voice_result")).count() == 1 && heard.stream().anyMatch(x -> x.startsWith("voice_result") && x.toLowerCase().contains("que horas são agora")), how + " " + mode + ": " + heard); }
+            pass("o que apareceu na tela sempre é entregue, uma vez: final normal, com erro, vazio, sem final, sem rede, ocupado, incompleto e com toque");
+            habit[0] = "erro"; home(); SystemClock.sleep(1500); reply = null; e.llm = (m, k) -> { throw new IllegalStateException("não deveria usar IA"); }; MainActivity a = MainActivity.live; is(a != null, "tela"); java.util.function.BiConsumer<String,Object> own = e.sink; e.sink = (ty, val) -> { own.accept(ty, val); a.runOnUiThread(() -> a.tell(ty, val)); }; runOnMainSync(() -> a.js("NX.showView('universe');localStorage.setItem('nexus-wake','off');localStorage.setItem('nx-voice','single');document.querySelector('#cmdMic').click()"));
+            await("da fala à resposta na tela", 25, () -> reply != null); is(reply.optString("text").matches("(?s).*\\d+.*") && reply.optBoolean("aloud"), "resposta " + reply); String[] st = {""}; await("repouso depois da fala", 25, () -> { runOnMainSync(() -> a.js("NXtalk.state+' '+NX.talk", x -> st[0] = x)); return st[0].contains("IDLE false"); }); pass("microfone → prévia → erro do reconhecedor → envio → resposta falada → repouso, na tela de verdade"); e.sink = own;
+            Ear.stand = null;
+        } catch (Throwable z) { late.add("voz: " + z); log.append("\nFAIL voz ").append(z); Ear.stand = null; }
+
+        // Offline name detector: real library, real model, one call and one ordinary sentence.
+        try { Wake.install(getTargetContext(), x -> {}); } catch (Exception x) { log.append("\nINFO modelo do detector não baixou: ").append(x); }
+        if (Wake.installed(getTargetContext())) { Wake w = new Wake(getTargetContext()); long w0 = SystemClock.uptimeMillis(); w.reset(); long load = SystemClock.uptimeMillis() - w0; boolean[] hit = new boolean[2]; long[] cost = new long[2]; String[] files = {"nome.wav", "outra.wav"}; for (int i = 0; i < 2; i++) { byte[] b; try (java.io.InputStream in = getContext().getAssets().open(files[i])) { b = in.readAllBytes(); } short[] pcm = new short[(b.length - 44) / 2]; java.nio.ByteBuffer.wrap(b, 44, pcm.length * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(pcm); w.reset(); w0 = SystemClock.uptimeMillis(); short[] f = new short[480]; for (int j = 0; j + 480 <= pcm.length; j += 480) { System.arraycopy(pcm, j, f, 0, 480); if (w.feed(f, 480)) hit[i] = true; } cost[i] = (SystemClock.uptimeMillis() - w0) * 100 / (pcm.length / 16); } is(hit[0] && !hit[1], "detector " + hit[0] + " " + hit[1]); w.close(); pass("detector ouve o nome sem internet e ignora outra frase (carregou em " + load + " ms, " + cost[1] + "% do tempo de áudio neste emulador)"); }
+
+        // The screen is held by ONIRA's own window, and the diary answers.
+        home(); await("tela ativa", 10, () -> Vigia.awake); org.json.JSONObject diary = Vigia.report(getTargetContext()); is(diary.has("events") && !diary.optString("speak").isEmpty() && new java.io.File(getTargetContext().getFilesDir(), "diario.txt").length() > 20, "diário: " + diary); pass("tela fica ativa com a ONIRA na frente e o diário do tablet responde: " + diary.optString("speak"));
+
+        // Floating voice button: the microphone service starts, the button appears over other apps, a touch listens and another stops.
+        home(); runOnMainSync(() -> VoiceChat.enable(getTargetContext(), true)); await("serviço de voz", 10, () -> VoiceChat.live != null); is(!ScreenService.get().bubbleShown(), "com o NEXUS na tela o botão fica escondido"); ScreenService.get().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME); await("fora do NEXUS", 10, () -> !MainActivity.resumed); await("botão flutuante", 10, () -> ScreenService.get().bubbleShown());
+        is(ScreenService.get().bubbleSays().contains("Aguardando"), ScreenService.get().bubbleSays()); int rang = Sons.played;
+        runOnMainSync(() -> VoiceChat.live.toggle()); await("ouvindo pelo botão", 8, () -> VoiceChat.live.state() == VoiceChat.State.LISTEN); is(Sons.played > rang && Sons.lastPlayed == com.aiuniverse.nexus.core.Cues.Cue.OPEN, "som ao abrir o microfone: " + Sons.lastPlayed); await("botão diz que escuta", 3, () -> ScreenService.get().bubbleSays().contains("Escutando")); SystemClock.sleep(2500); VoiceChat.State now = VoiceChat.live.state(); is(now == VoiceChat.State.LISTEN || now == VoiceChat.State.OPENING || now == VoiceChat.State.ERROR, "estado " + now); is(now != VoiceChat.State.ERROR || Sons.lastPlayed == com.aiuniverse.nexus.core.Cues.Cue.FAIL, "falha avisada por som: " + Sons.lastPlayed);
+        if (now != VoiceChat.State.ERROR) runOnMainSync(() -> VoiceChat.live.toggle()); await("toque sem fala encerra", 14, () -> VoiceChat.live.state() == VoiceChat.State.OFF);
+        runOnMainSync(() -> VoiceChat.enable(getTargetContext(), false)); await("botão some", 10, () -> VoiceChat.live == null && !ScreenService.get().bubbleShown()); pass("botão de voz flutuante: aparece fora do NEXUS, escuta com um toque e para com outro");
+
+        // Uninstall from start to end with one yes.
+        home(); asked.clear(); approve = true; e.llm = (m, k) -> { throw new IllegalStateException("não deveria usar IA"); };
+        StringBuilder saw = new StringBuilder(); Thread spy = new Thread(() -> { String last0 = ""; for (int i = 0; i < 60; i++) { SystemClock.sleep(1000); String x; try { x = ScreenService.get().read(); } catch (Throwable q) { x = "" + q; } x = x.substring(0, Math.min(300, x.length())); if (!x.equals(last0)) saw.append("\n[").append(i).append("s] ").append(x); last0 = x; } }); spy.setDaemon(true); spy.start();
+        r = ask("Desinstala o aplicativo Lanterna Teste"); if (!r.optString("text").contains("foi excluído")) log.append("\nTELAS ").append(saw); is(r.optString("text").contains("foi excluído"), r.toString()); is(asked.stream().anyMatch(x -> x.contains("Lanterna Teste")), "confirmação"); try { getTargetContext().getPackageManager().getApplicationInfo("teste.lanterna", 0); throw new AssertionError("continua instalado"); } catch (android.content.pm.PackageManager.NameNotFoundException ok) {} pass("desinstala de ponta a ponta com um único sim: " + r.optString("text"));
+        r = ask("desinstalar o aplicativo settings"); is(r.optString("text").contains("veio de fábrica"), r.toString()); pass("aplicativo de fábrica explica o motivo");
+        // The order written as code by a model is carried out, never shown.
+        home(); step[0] = 0; e.llm = (m, k) -> new AiRouter.Reply(step[0]++ == 0 ? "```tool_code\nprint(default_api.volume(nivel=\"30\"))\n```" : "{\"resposta\":\"Pronto.\"}", "Teste", "roteiro"); r = ask("deixa o som em um nível confortável para a loja"); is(r.optString("text").equals("Pronto.") && step[0] == 2, r.toString()); pass("ordem em formato de código é executada");
+
+        // ONIRA about herself: a spoken change goes through the button of the real page and is read again.
+        home(); approve = true; e.llm = (k1, k2) -> { throw new IllegalStateException("não deveria usar IA"); }; SystemLink sys = new SystemLink(getTargetContext(), e.tools); await("a tela descreve seus ajustes", 30, () -> sys.settings().size() >= 8);
+        block("ajustes", late, () -> {
+            String w0 = ask("desligue o som das notificações").optString("text"); is(w0.contains("Conferi"), w0 + " · lido como " + CoreDevice.get(getTargetContext(), e.tools, e).core.interpreter.read("desligue o som das notificações").acts + " · catálogo " + sys.settings()); String[] plop = {""}; MainActivity page = MainActivity.live; runOnMainSync(() -> page.js("String(NXplop.on)", x -> plop[0] = x)); await("ajuste lido na página", 5, () -> plop[0].contains("false")); ask("ligue o som das notificações"); pass("ajuste da própria ONIRA muda por voz, com autorização, e é conferido na tela");
+            String dg = ask("por que você está lenta?").optString("text"); is(dg.contains("Medi agora") && dg.contains("memória livre"), dg); pass("diagnóstico com números reais: " + dg); String rk = ask("tem algum risco no tablet?").optString("text"); is(rk.contains("Play Store"), rk); pass("sinais de risco com evidência: " + rk);
+        });
+        block("arquivos", late, () -> {
+            // Copy, never over another file; biggest and repeated files.
+            java.io.File dir = new java.io.File(android.os.Environment.getExternalStorageDirectory(), "Download/oni-teste"); dir.mkdirs(); byte[] body = new byte[6_000_000]; new java.util.Random(7).nextBytes(body); java.nio.file.Files.write(new java.io.File(dir, "a.bin").toPath(), body); e.tools.reset(); String cp = e.tools.run("copiar_arquivo", new JSONObject().put("de", "Download/oni-teste/a.bin").put("para", "Download/oni-teste/b.bin")); is(cp.contains("conferido") && new java.io.File(dir, "b.bin").length() == body.length, cp); is(e.tools.run("copiar_arquivo", new JSONObject().put("de", "Download/oni-teste/a.bin").put("para", "Download/oni-teste/b.bin")).contains("Já existe"), "sobrescreveu"); is(e.tools.run("arquivos_repetidos", new JSONObject()).contains("oni-teste"), "repetidos"); is(e.tools.run("arquivos_grandes", new JSONObject()).contains("oni-teste"), "grandes"); for (String f : new String[]{"a.bin","b.bin"}) new java.io.File(dir, f).delete(); dir.delete(); pass("copia sem substituir, encontra maiores e repetidos");
+        });
+        block("atalhos", late, () -> {
+            // Shortcuts made by ONIRA: they work, only with her own mark, and stop when told.
+            String c1 = ask("crie um atalho chamado Teste Oni para que horas são").optString("text"); is(c1.contains("Criei o atalho"), c1); Thread.sleep(1500); ScreenService.get().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); home(); Intent cut = getTargetContext().getSystemService(android.content.pm.ShortcutManager.class).getDynamicShortcuts().get(0).getIntent(); is(SystemLink.touched(getTargetContext(), cut) != null && SystemLink.touched(getTargetContext(), new Intent(cut).putExtra("token", "outro")) == null, "marca do atalho");
+            reply = null; getTargetContext().startActivity(new Intent(cut).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); await("atalho faz o pedido", 20, () -> reply != null); is(ask("quais são os seus atalhos").optString("text").contains("Teste Oni"), "lista"); String c2 = ask("desligue o atalho Teste Oni").optString("text"); is(c2.contains("conferi") && SystemLink.touched(getTargetContext(), cut) == null, c2); is(ask("desligue o atalho Lanterna do Painel").optString("text").contains("não fui eu que criei"), "atalho alheio"); pass("atalho próprio funciona, recusa imitação e desliga; o de outros é explicado");
+        });
+        block("loja", late, () -> {
+            // The store page in its public format; a page without price is never called free.
+            java.util.Map<String,Object> sp = SystemLink.page("<html>Contém anúncios<script type=\"application/ld+json\" nonce=\"x\">{\"@type\":\"SoftwareApplication\",\"name\":\"Gravador <b>\",\"author\":{\"name\":\"Autor\"},\"offers\":[{\"price\":\"0\"}],\"aggregateRating\":{\"ratingValue\":\"4.5\"}}</script>"); is(Boolean.TRUE.equals(sp.get("gratis")) && Boolean.TRUE.equals(sp.get("anuncios")) && !String.valueOf(sp.get("nome")).contains("<"), "loja " + sp); is(Boolean.FALSE.equals(SystemLink.page("<script type=\"application/ld+json\">{\"name\":\"X\"}</script>").get("gratis")), "sem preço"); java.util.Map<String,Object> real = sys.store("com.google.android.apps.translate"); log.append("\nINFO página real da Play Store: ").append(real);
+        });
+        block("gravação", late, () -> {
+            // Screen recording with Android's own mechanism. The system question is answered beforehand only on this emulator.
+            shell("appops set " + getTargetContext().getPackageName() + " PROJECT_MEDIA allow"); home(); String g1 = ask("grave a tela").optString("text"); is(g1.startsWith("Gravando a tela"), g1); SystemClock.sleep(3500); String g2 = ask("pare de gravar a tela").optString("text"); is(g2.contains("Gravação salva") && Recorder.live == null, g2); shell("appops set " + getTargetContext().getPackageName() + " PROJECT_MEDIA default"); pass("gravação da tela nativa: " + g2);
+        });
+
+        // Claude inside NEXUS: its app works under a NEXUS page.
+        home(); boolean[] cover = {false}; Thread watch = new Thread(() -> { for (int i = 0; i < 1200; i++) { if (ScreenService.get().covered() && !MainActivity.resumed) cover[0] = true; SystemClock.sleep(50); } }); watch.setDaemon(true); watch.start();
+        reply = null; is(e.run("c1", "como está o Parverso?", new JSONArray(), "", false, "claude", null), "ocupado"); await("resposta do Claude", 90, () -> reply != null); String text = reply.optString("text"); is(text.contains("Parágrafo 1") && text.contains("fim da resposta 1") && text.contains("muito longa"), "resposta incompleta: " + text); is(reply.optString("provider").equals("Claude"), "origem"); is(cover[0], "página do NEXUS por cima"); await("volta ao NEXUS", 10, () -> MainActivity.resumed && !ScreenService.get().covered()); pass("Claude responde dentro do NEXUS, com " + text.length() + " letras");
+        reply = null; e.run("c2", "e o que falta?", new JSONArray(), "", false, "claude+", null); await("segunda resposta", 90, () -> reply != null); text = reply.optString("text"); is(text.contains("fim da resposta 2") && !text.contains("fim da resposta 1"), "continuação: " + text); pass("a conversa com o Claude continua a mesma");
+        for (String[] q : new String[][]{{"pesquisar_web","consulta","Salvador Bahia"},{"clima","cidade","São Paulo"}}) { t.reset(); String s; try { s = t.run(q[0], new JSONObject().put(q[1], q[2])); } catch (Exception x) { s = "FALHOU " + x; } log.append("\nINFO ").append(q[0]).append(": ").append(s.replace('\n', ' '), 0, Math.min(420, s.length())); }
+        is(late.isEmpty(), late.toString());
+    }
+}

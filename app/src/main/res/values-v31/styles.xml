@@ -1,0 +1,16 @@
+<resources>
+    <style name="NexusTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#010309</item>
+        <item name="android:statusBarColor">#010309</item>
+        <item name="android:navigationBarColor">#010309</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#FF6B57</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <!-- Android 12+ opening screen: the ONIRA symbol, never the old planet icon -->
+        <item name="android:windowSplashScreenBackground">#010309</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_onira_splash</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+</resources>

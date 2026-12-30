@@ -1,0 +1,616 @@
+# Indicadores. Cada bloco vira uma habilidade de cálculo. "conta" usa só os dados do catálogo (dados.txt).
+# unidade: dinheiro, porcento, vezes, quantidade, dias, meses. melhor: maior, menor, contexto.
+@ roas
+nome: ROAS
+tambem: retorno dos anuncios, retorno sobre anuncios, retorno da publicidade
+area: marketing
+conta: receita_atribuida / investimento_ads
+unidade: vezes
+melhor: maior
+define: quanto a plataforma diz que vendeu para cada real gasto em anúncio
+fonte: gerenciador de anúncios
+le: compare com o ROAS de equilíbrio da empresa, nunca com um número fixo da internet
+limita: a receita é a que a plataforma atribui a si; duas plataformas podem contar a mesma venda, e parte dela aconteceria sem anúncio
+causas: criativo cansado; público saturado; preço ou frete mudou; checkout com problema; rastreamento quebrado; sazonalidade
+relaciona: roas_equilibrio, cpa, margem_contribuicao_pct, conversao
+investiga: conferir rastreamento; comparar com o caixa; separar por campanha e produto; ver estoque
+melhora: cortar o que vende abaixo do equilíbrio; trocar criativo; levar verba a produto com margem
+@ roas_equilibrio
+nome: ROAS de equilíbrio
+tambem: roas minimo, roas de empate, breakeven roas
+area: financas
+conta: receita_liquida / (receita_liquida - cmv - variaveis_sem_ads)
+unidade: vezes
+melhor: menor
+define: o ROAS em que a venda paga os próprios custos variáveis e o anúncio, sem sobrar nada para os custos fixos
+fonte: sistema de vendas e custos
+le: abaixo dele, cada venda do anúncio piora o resultado
+limita: supõe que toda a receita atribuída veio do anúncio e que a margem média vale para os produtos anunciados
+causas: margem menor; frete subsidiado; taxa maior; desconto
+relaciona: roas, margem_contribuicao_pct
+investiga: conferir custo de cada produto anunciado; incluir taxa, frete, embalagem e devolução
+melhora: anunciar produto com margem maior; rever frete e desconto
+@ cpa
+nome: CPA
+tambem: custo por acao, custo por compra, custo por venda, custo por aquisicao de venda
+area: marketing
+conta: investimento_ads / conversoes_ads
+unidade: dinheiro
+melhor: menor
+define: quanto custou cada ação que a plataforma contou, em geral uma compra ou um contato
+fonte: gerenciador de anúncios
+le: compare com a contribuição de um pedido antes do anúncio
+limita: não é CAC: conta ações, inclusive de quem já era cliente, e só o gasto de mídia
+causas: leilão mais caro; clique pouco qualificado; página lenta; oferta fraca
+relaciona: cac, conversao, cpc, ticket_medio
+investiga: ver em que etapa do funil a queda começou
+melhora: corrigir a etapa que mais perde gente antes de mexer na verba
+@ cac
+nome: CAC
+tambem: custo de aquisicao de cliente, custo por cliente novo
+area: growth
+conta: (investimento_ads + custo_aquisicao_extra) / clientes_novos
+unidade: dinheiro
+melhor: menor
+define: quanto a empresa gastou, no total, para cada cliente novo
+fonte: anúncios, equipe, ferramentas e cadastro de clientes
+le: faz sentido ao lado do LTV e do payback
+limita: exige saber quem é cliente novo; sem comissão, equipe e ferramenta ele sai baixo demais
+causas: canal saturado; oferta menos atraente; mais gasto com a mesma procura
+relaciona: ltv, payback, cpa
+investiga: separar cliente novo de recorrente; separar por canal
+melhora: indicação; recompra; canal mais barato
+@ ltv
+nome: LTV
+tambem: valor do cliente, valor do tempo de vida
+area: growth
+conta: ticket_medio_base * compras_por_cliente_ano * anos_de_relacao * margem_contribuicao_dec
+unidade: dinheiro
+melhor: maior
+define: quanto um cliente deixa de contribuição durante a relação
+fonte: histórico de pedidos por cliente
+le: use a margem de contribuição, não o faturamento
+limita: é projeção; empresa nova não tem histórico para sustentar o tempo de relação
+causas: recompra menor; ticket menor; margem menor
+relaciona: cac, recompra, churn
+investiga: olhar por grupo de entrada, não pela média geral
+melhora: recompra; reposição lembrada; produto complementar
+@ ltv_cac
+nome: relação LTV por CAC
+tambem: ltv sobre cac, ltv cac
+area: growth
+conta: ltv / cac
+unidade: vezes
+melhor: maior
+define: quantas vezes o cliente paga o que custou para chegar
+fonte: LTV e CAC
+le: abaixo de 1 a empresa perde em cada cliente; a referência de 3 vem do software por assinatura e não é regra geral
+limita: herda os erros dos dois
+causas: CAC maior; recompra menor
+relaciona: ltv, cac, payback
+investiga: separar por canal
+melhora: priorizar o canal com relação melhor
+@ payback
+nome: payback do cliente
+tambem: tempo de retorno do cliente, retorno do cac
+area: growth
+conta: cac / contribuicao_mensal_por_cliente
+unidade: meses
+melhor: menor
+define: em quantos meses o cliente devolve o que custou
+fonte: CAC e contribuição mensal
+le: se for maior que o fôlego do caixa, crescer aperta a empresa
+limita: não considera quem sai antes
+causas: CAC maior; contribuição menor
+relaciona: cac, churn, capital_giro
+investiga: comparar com o caixa disponível
+melhora: receber antes; vender plano anual; reduzir CAC
+@ roi
+nome: ROI
+tambem: retorno sobre investimento
+area: financas
+conta: resultado_do_investimento / valor_investido * 100
+unidade: porcento
+melhor: maior
+define: quanto o investimento devolveu além do que custou
+fonte: registro do investimento e do resultado líquido
+le: compare períodos iguais e riscos parecidos
+limita: ignora o tempo; o resultado precisa ser líquido
+causas: custo escondido; receita que viria de qualquer jeito
+relaciona: roas, payback
+investiga: listar todos os custos, inclusive horas
+melhora: medir contra um grupo ou período sem o investimento
+@ ticket_medio
+nome: ticket médio
+tambem: valor medio do pedido, media por pedido, ticket
+area: vendas
+conta: receita_pedidos_validos / pedidos_validos
+unidade: dinheiro
+melhor: maior
+define: quanto vale, em média, um pedido pago e não cancelado
+fonte: sistema de vendas
+le: veja junto da margem; ticket maior com desconto alto pode render menos
+limita: poucos pedidos grandes puxam a média; misturar atacado e varejo esconde os dois
+causas: mudança no mix; pedido mínimo; frete grátis a partir de um valor; desconto
+relaciona: conversao, margem_contribuicao_pct
+investiga: separar atacado e varejo; usar também a mediana
+melhora: kit; frete grátis acima do ticket atual; sugestão no carrinho
+@ conversao
+nome: taxa de conversão
+tambem: conversao, conversao da loja, conversao do site
+area: vendas
+conta: pedidos_validos / visitas * 100
+unidade: porcento
+melhor: maior
+define: de cada cem visitas, quantas viraram pedido válido
+fonte: análise do site e sistema de vendas
+le: compare com a própria empresa, por dispositivo e origem
+limita: muda quando muda a origem do tráfego, mesmo com a loja igual
+causas: tráfego menos qualificado; frete; preço; falta de estoque; checkout; confiança
+relaciona: abandono_carrinho, ticket_medio, ctr
+investiga: comparar celular e computador; refazer uma compra de teste
+melhora: mostrar frete e prazo cedo; reduzir campos; exibir formas de pagamento
+@ abandono_carrinho
+nome: abandono de carrinho
+tambem: carrinhos abandonados, taxa de abandono
+area: vendas
+conta: (carrinhos - checkouts) / carrinhos * 100
+unidade: porcento
+melhor: menor
+define: de cada cem carrinhos, quantos não chegaram ao checkout
+fonte: análise do site
+le: aponta problema antes do pagamento: frete, pedido mínimo, cadastro
+limita: parte das pessoas usa o carrinho como lista
+causas: frete revelado tarde; pedido mínimo; cadastro obrigatório; prazo; preço
+relaciona: abandono_checkout, conversao
+investiga: compra de teste pelo celular
+melhora: frete e pedido mínimo visíveis no produto
+@ abandono_checkout
+nome: abandono do checkout
+tambem: checkout abandonado, perda no checkout
+area: vendas
+conta: (checkouts - pedidos_validos) / checkouts * 100
+unidade: porcento
+melhor: menor
+define: de cada cem checkouts iniciados, quantos não viraram pedido pago
+fonte: análise do site e sistema de vendas
+le: aponta problema no pagamento, na confiança ou no frete final
+limita: boleto e Pix não pagos entram aqui
+causas: pagamento recusado; Pix esquecido; frete final; erro técnico
+relaciona: abandono_carrinho, conversao
+investiga: testar cada forma de pagamento
+melhora: lembrete de Pix; mais formas de pagamento
+@ margem_bruta
+nome: margem bruta
+tambem: lucro bruto percentual
+area: financas
+conta: (receita_liquida - cmv) / receita_liquida * 100
+unidade: porcento
+melhor: maior
+define: o que sobra da receita líquida depois do custo da mercadoria
+fonte: sistema de vendas e custos
+le: mostra a força do preço diante do fornecedor
+limita: não inclui taxa, frete, comissão nem anúncio
+causas: custo maior; desconto; mix
+relaciona: margem_contribuicao_pct, markup
+investiga: ver por produto e fornecedor
+melhora: renegociar; ajustar preço; mudar o mix
+@ margem_contribuicao
+nome: margem de contribuição
+tambem: contribuicao, margem de contribuicao em reais
+area: financas
+conta: receita_liquida - cmv - variaveis_sem_ads - investimento_ads
+unidade: dinheiro
+melhor: maior
+define: o que as vendas deixam para pagar os custos fixos e formar lucro
+fonte: sistema de vendas, custos e anúncios
+le: negativa significa que vender mais piora o resultado
+limita: depende de classificar direito o que é variável
+causas: custo, taxa, frete, desconto ou anúncio maior
+relaciona: ponto_equilibrio, lucro_liquido
+investiga: abrir por canal, produto e campanha
+melhora: cortar venda que não contribui
+@ margem_contribuicao_pct
+nome: margem de contribuição percentual
+tambem: percentual de contribuicao
+area: financas
+conta: (receita_liquida - cmv - variaveis_sem_ads - investimento_ads) / receita_liquida * 100
+unidade: porcento
+melhor: maior
+define: quanto de cada cem reais líquidos sobra depois de todos os custos variáveis
+fonte: sistema de vendas, custos e anúncios
+le: é a base do ponto de equilíbrio
+limita: média esconde produto com prejuízo
+causas: as mesmas da contribuição em reais
+relaciona: ponto_equilibrio, roas_equilibrio
+investiga: abrir por produto
+melhora: mix com mais margem
+@ margem_operacional
+nome: margem operacional
+area: financas
+conta: (receita_liquida - cmv - variaveis_sem_ads - investimento_ads - custos_fixos) / receita_liquida * 100
+unidade: porcento
+melhor: maior
+define: o que sobra da operação antes de juros e impostos sobre o lucro
+fonte: DRE gerencial
+le: mostra se o negócio se sustenta sozinho
+limita: retirada do dono fora da conta melhora o número sem melhorar o negócio
+causas: custo fixo crescendo mais que a venda
+relaciona: ponto_equilibrio, margem_liquida
+investiga: conferir se o trabalho do dono está nos custos
+melhora: diluir ou cortar custo fixo
+@ margem_liquida
+nome: margem líquida
+tambem: lucratividade, margem de lucro
+area: financas
+conta: lucro_liquido / receita_liquida * 100
+unidade: porcento
+melhor: maior
+define: quanto de cada cem reais líquidos virou lucro
+fonte: DRE fechado, de preferência com o contador
+le: lucro não é dinheiro em caixa
+limita: só vale com o período fechado e tudo lançado
+causas: qualquer custo ou imposto maior
+relaciona: margem_operacional, fluxo_caixa
+investiga: comparar com o caixa do mesmo período
+melhora: atacar a maior linha de custo primeiro
+@ lucro_liquido_calc
+nome: lucro líquido estimado
+tambem: lucro, resultado do periodo, lucro estimado
+area: financas
+conta: receita_liquida - cmv - variaveis_sem_ads - investimento_ads - custos_fixos - impostos_lucro
+unidade: dinheiro
+melhor: maior
+define: o que sobra depois de todos os custos informados
+fonte: DRE gerencial
+le: é estimativa enquanto o período não fecha
+limita: não é caixa: venda a prazo e estoque comprado mudam um sem mudar o outro
+causas: receita menor; custo maior
+relaciona: margem_liquida, fluxo_caixa
+investiga: conferir o que ficou sem lançamento
+melhora: preço, custo variável, custo fixo e volume, nessa ordem de teste
+@ markup
+nome: markup sobre o custo
+tambem: markup, mark up
+area: financas
+conta: (preco_venda - custo_unitario) / custo_unitario * 100
+unidade: porcento
+melhor: contexto
+define: quanto o preço está acima do custo
+fonte: tabela de preços e custos
+le: markup de 100% é margem bruta de 50%: não são a mesma coisa
+limita: ignora taxa, imposto e frete
+causas: custo do fornecedor; desconto
+relaciona: margem_bruta
+investiga: conferir o custo atual
+melhora: formar preço pela contribuição desejada, não pelo markup
+@ ponto_equilibrio
+nome: ponto de equilíbrio
+tambem: ponto de empate, quanto preciso vender, breakeven
+area: financas
+conta: custos_fixos / ((receita_liquida - cmv - variaveis_sem_ads - investimento_ads) / receita_liquida)
+unidade: dinheiro
+melhor: menor
+define: quanto precisa entrar de receita líquida no período para não ter prejuízo
+fonte: custos fixos e margem de contribuição
+le: compare com a receita líquida do mesmo período
+limita: supõe a mesma margem e o mesmo mix em outro volume
+causas: custo fixo maior; margem menor
+relaciona: margem_contribuicao_pct, margem_operacional
+investiga: conferir o que entrou como fixo
+melhora: subir a margem costuma pesar mais que vender mais
+@ fluxo_caixa
+nome: saldo de caixa projetado
+tambem: caixa, fluxo de caixa, saldo projetado
+area: financas
+conta: saldo_inicial + recebimentos_previstos - pagamentos_previstos
+unidade: dinheiro
+melhor: maior
+define: quanto deve haver em conta no fim do período
+fonte: banco, contas a receber e a pagar
+le: olhe o menor saldo do caminho, não só o final
+limita: recebimento atrasado muda tudo
+causas: prazo de recebimento; compra de estoque; imposto
+relaciona: capital_giro, inadimplencia
+investiga: ver a data do menor saldo
+melhora: antecipar recebimento; negociar prazo; segurar compra
+@ capital_giro
+nome: necessidade de capital de giro
+tambem: capital de giro
+area: financas
+conta: contas_receber + valor_estoque - contas_pagar
+unidade: dinheiro
+melhor: contexto
+define: dinheiro preso na operação entre pagar e receber
+fonte: contas a receber, estoque e contas a pagar
+le: crescer costuma aumentar essa necessidade
+limita: estoque parado conta como se valesse o custo
+causas: prazo maior ao cliente; estoque maior
+relaciona: giro_estoque, fluxo_caixa
+investiga: medir prazo médio de cada lado
+melhora: girar estoque; receber antes; alongar fornecedor
+@ inadimplencia
+nome: inadimplência
+tambem: calote, atraso de clientes
+area: financas
+conta: contas_vencidas / contas_receber * 100
+unidade: porcento
+melhor: menor
+define: quanto do que há para receber já venceu
+fonte: contas a receber
+le: veja também a idade do atraso
+limita: depende da data de corte
+causas: crédito fácil; cobrança tardia
+relaciona: fluxo_caixa
+investiga: separar por cliente e por idade
+melhora: cobrança no primeiro dia; entrada maior
+@ giro_estoque
+nome: giro de estoque
+tambem: rotatividade do estoque
+area: comercio
+conta: cmv / valor_estoque
+unidade: vezes
+melhor: maior
+define: quantas vezes o estoque foi vendido no período
+fonte: custo das vendas e estoque médio
+le: giro baixo é dinheiro parado
+limita: use o estoque médio; giro alto demais pode ser ruptura
+causas: compra maior que a venda; produto encalhado
+relaciona: cobertura_estoque, capital_giro
+investiga: curva ABC
+melhora: comprar menos do C; liquidar o parado
+@ cobertura_estoque
+nome: cobertura de estoque
+tambem: dias de estoque, quantos dias dura o estoque
+area: comercio
+conta: valor_estoque / cmv * dias_periodo
+unidade: dias
+melhor: contexto
+define: por quantos dias o estoque dura no ritmo atual
+fonte: estoque e custo das vendas
+le: compare com o prazo do fornecedor mais uma folga
+limita: média esconde produto zerado
+causas: venda mais rápida; reposição atrasada
+relaciona: giro_estoque
+investiga: ver os itens A
+melhora: ponto de pedido por item
+@ ctr
+nome: CTR
+tambem: taxa de clique, taxa de cliques
+area: marketing
+conta: cliques / impressoes * 100
+unidade: porcento
+melhor: maior
+define: de cada cem exibições, quantas geraram clique
+fonte: gerenciador de anúncios
+le: mede interesse no anúncio, não intenção de compra
+limita: varia por posição e formato
+causas: criativo; público; frequência
+relaciona: frequencia, conversao, cpc
+investiga: comparar criativos no mesmo público
+melhora: novo gancho; nova imagem
+@ cpc
+nome: CPC
+tambem: custo por clique
+area: marketing
+conta: investimento_ads / cliques
+unidade: dinheiro
+melhor: menor
+define: quanto custou cada clique
+fonte: gerenciador de anúncios
+le: clique barato que não compra é caro
+limita: não diz nada sobre qualidade
+causas: leilão; CTR menor
+relaciona: ctr, cpm, conversao
+investiga: ver a origem do clique
+melhora: subir o CTR com o público certo
+@ cpm
+nome: CPM
+tambem: custo por mil, custo por mil impressoes
+area: marketing
+conta: investimento_ads / impressoes * 1000
+unidade: dinheiro
+melhor: menor
+define: quanto custa aparecer mil vezes
+fonte: gerenciador de anúncios
+le: é o preço do leilão
+limita: datas fortes sobem o CPM de todo mundo
+causas: concorrência; público pequeno; data comercial
+relaciona: cpc, frequencia
+investiga: comparar com o mesmo período do ano anterior
+melhora: ampliar público; fugir do pico
+@ frequencia
+nome: frequência
+tambem: frequencia do anuncio
+area: marketing
+conta: impressoes / alcance
+unidade: vezes
+melhor: contexto
+define: quantas vezes, em média, cada pessoa viu o anúncio
+fonte: gerenciador de anúncios
+le: subindo com CTR caindo sugere cansaço do criativo
+limita: alcance não se soma entre dias nem entre plataformas
+causas: público pequeno; verba alta; criativo antigo
+relaciona: ctr, cpm
+investiga: ver a evolução semanal dos dois juntos
+melhora: criativo novo; público maior
+@ custo_por_lead
+nome: custo por contato
+tambem: custo por lead, cpl
+area: marketing
+conta: investimento_ads / leads
+unidade: dinheiro
+melhor: menor
+define: quanto custou cada contato recebido
+fonte: anúncios e atendimento
+le: só vale com a taxa de fechamento ao lado
+limita: contato repetido infla o número
+causas: público; promessa do anúncio
+relaciona: fechamento, cac
+investiga: medir quantos responderam e compraram
+melhora: qualificar já no anúncio
+@ fechamento
+nome: taxa de fechamento
+tambem: conversao de contatos, conversao comercial, conversao do atendimento
+area: vendas
+conta: vendas_de_leads / leads * 100
+unidade: porcento
+melhor: maior
+define: de cada cem contatos, quantos compraram
+fonte: atendimento ou CRM
+le: queda pode ser do atendimento ou da qualidade do contato
+limita: venda longa aparece em outro mês
+causas: demora em responder; preço; contato frio
+relaciona: custo_por_lead, tempo_resposta
+investiga: ler as últimas conversas perdidas
+melhora: responder mais rápido; roteiro de objeções
+@ recompra
+nome: taxa de recompra
+tambem: recorrencia, clientes que voltam, retencao de clientes
+area: clientes
+conta: clientes_recorrentes / clientes_ativos * 100
+unidade: porcento
+melhor: maior
+define: de quem comprou no período, quantos já eram clientes
+fonte: sistema de vendas
+le: depende do ciclo do produto
+limita: período curto demais subestima
+causas: experiência ruim; falta de lembrete; falta de novidade
+relaciona: ltv, cac
+investiga: coorte por mês da primeira compra
+melhora: lembrete de reposição; pós-venda
+@ churn
+nome: churn
+tambem: cancelamento de clientes, perda de clientes, taxa de saida
+area: clientes
+conta: clientes_perdidos / clientes_inicio * 100
+unidade: porcento
+melhor: menor
+define: de quem era cliente no início, quantos saíram
+fonte: assinaturas ou contratos
+le: em empresa pequena, uma saída muda muito a taxa
+limita: só faz sentido em receita recorrente
+causas: pouco uso; preço; suporte; concorrente
+relaciona: mrr, ltv
+investiga: falar com quem saiu
+melhora: primeiros dias melhores; avisar antes de vencer
+@ mrr
+nome: receita recorrente mensal
+tambem: mrr
+area: saas
+conta: assinantes * mensalidade_media
+unidade: dinheiro
+melhor: maior
+define: quanto entra por mês das assinaturas ativas
+fonte: plataforma de cobrança
+le: não some venda avulsa
+limita: plano anual precisa ser dividido por 12
+causas: entrada e saída de assinantes; mudança de plano
+relaciona: churn, arr
+investiga: separar novo, ampliação, redução e saída
+melhora: reduzir saída antes de acelerar entrada
+@ arr
+nome: receita recorrente anual
+tambem: arr
+area: saas
+conta: assinantes * mensalidade_media * 12
+unidade: dinheiro
+melhor: maior
+define: a receita recorrente mensal projetada para um ano
+fonte: plataforma de cobrança
+le: é projeção, não receita recebida
+limita: não considera saída
+causas: as mesmas da mensal
+relaciona: mrr, churn
+investiga: a mesma da mensal
+melhora: a mesma da mensal
+@ devolucao
+nome: taxa de devolução
+tambem: devolucoes, trocas
+area: vendas
+conta: pedidos_devolvidos / pedidos_validos * 100
+unidade: porcento
+melhor: menor
+define: de cada cem pedidos, quantos voltaram
+fonte: sistema de vendas
+le: some o custo do frete de volta
+limita: a devolução chega semanas depois da venda
+causas: foto ou descrição diferente; defeito; prazo
+relaciona: margem_contribuicao
+investiga: ver por produto e motivo
+melhora: descrição e foto fiéis; embalagem
+@ cancelamento
+nome: taxa de cancelamento
+tambem: cancelamentos, pedidos cancelados
+area: vendas
+conta: pedidos_cancelados / (pedidos_validos + pedidos_cancelados) * 100
+unidade: porcento
+melhor: menor
+define: de cada cem pedidos feitos, quantos foram cancelados
+fonte: sistema de vendas
+le: CPA baixo com cancelamento alto indica compra de baixa qualidade
+limita: Pix não pago pode entrar como cancelado
+causas: falta de estoque; prazo; fraude; arrependimento
+relaciona: cpa, devolucao
+investiga: separar por motivo
+melhora: estoque sincronizado; prazo honesto
+@ atraso
+nome: pedidos atrasados
+tambem: taxa de atraso, atrasos
+area: operacao
+conta: pedidos_atrasados / pedidos_validos * 100
+unidade: porcento
+melhor: menor
+define: de cada cem pedidos, quantos passaram do prazo prometido
+fonte: expedição e transportadora
+le: atraso hoje vira devolução e avaliação ruim depois
+limita: depende de registrar o prazo prometido
+causas: separação; fornecedor; transportadora
+relaciona: ocupacao, devolucao
+investiga: em que etapa o pedido parou
+melhora: corte diário; prazo realista
+@ ocupacao
+nome: ocupação da capacidade
+tambem: capacidade usada, uso da capacidade, ocupacao
+area: operacao
+conta: pedidos_por_dia / capacidade_dia * 100
+unidade: porcento
+melhor: contexto
+define: quanto da capacidade diária já está em uso
+fonte: operação
+le: acima de 85% qualquer pico vira atraso
+limita: a capacidade real é a da etapa mais lenta
+causas: mais pedidos; falta de gente; retrabalho
+relaciona: atraso
+investiga: medir cada etapa e achar a mais lenta
+melhora: aliviar a etapa mais lenta antes das outras
+@ faturamento_hora
+nome: receita por hora trabalhada
+tambem: rentabilidade por hora, valor da hora
+area: servicos
+conta: receita_liquida / horas_trabalhadas
+unidade: dinheiro
+melhor: maior
+define: quanto cada hora de trabalho rende
+fonte: controle de horas e faturamento
+le: compare clientes e serviços entre si
+limita: hora não registrada engana
+causas: escopo que cresceu; retrabalho; preço antigo
+relaciona: margem_operacional
+investiga: horas por cliente
+melhora: rever contrato; padronizar entrega
+@ impressao_fatia
+nome: participação do anúncio na receita
+tambem: tacos, peso dos anuncios, peso da publicidade
+area: marketing
+conta: investimento_ads / receita_liquida * 100
+unidade: porcento
+melhor: contexto
+define: quanto da receita líquida total foi gasto em anúncio
+fonte: anúncios e sistema de vendas
+le: não depende de atribuição; por isso é um bom contraponto ao ROAS
+limita: não mostra qual campanha funciona
+causas: verba maior; venda orgânica menor
+relaciona: roas, margem_contribuicao_pct
+investiga: comparar com a margem antes do anúncio
+melhora: crescer a venda que não depende de anúncio

@@ -1,0 +1,54 @@
+# Catálogo de dados que os indicadores usam: chave | nome | unidade | onde costuma estar | validade em dias
+receita_bruta | faturamento bruto | dinheiro | sistema de vendas | 2
+receita_liquida | receita líquida, já sem devolução, cancelamento, desconto e imposto sobre venda | dinheiro | sistema de vendas | 2
+receita_atribuida | receita que a plataforma de anúncio atribui a si | dinheiro | gerenciador de anúncios | 2
+receita_pedidos_validos | receita dos pedidos pagos e não cancelados | dinheiro | sistema de vendas | 2
+investimento_ads | gasto em anúncios | dinheiro | gerenciador de anúncios | 2
+custo_aquisicao_extra | comissão, equipe e ferramentas de aquisição | dinheiro | financeiro | 40
+cmv | custo da mercadoria vendida | dinheiro | sistema de vendas ou custos | 35
+variaveis_sem_ads | taxas, comissões, frete pago, embalagem e outros custos por venda | dinheiro | financeiro | 35
+custos_fixos | custos que existem mesmo sem vender | dinheiro | financeiro | 40
+impostos_lucro | impostos sobre o lucro | dinheiro | contador | 40
+lucro_liquido | lucro do período fechado | dinheiro | contador ou DRE | 40
+resultado_do_investimento | resultado líquido do investimento | dinheiro | registro do investimento | 40
+valor_investido | valor investido | dinheiro | registro do investimento | 40
+preco_venda | preço de venda | dinheiro | tabela de preços | 15
+custo_unitario | custo do produto | dinheiro | tabela de custos | 35
+pedidos_validos | pedidos pagos e não cancelados | quantidade | sistema de vendas | 2
+pedidos_cancelados | pedidos cancelados | quantidade | sistema de vendas | 2
+pedidos_devolvidos | pedidos devolvidos | quantidade | sistema de vendas | 8
+pedidos_atrasados | pedidos fora do prazo prometido | quantidade | expedição | 2
+pedidos_por_dia | pedidos por dia | quantidade | sistema de vendas | 2
+capacidade_dia | pedidos que a equipe consegue despachar por dia | quantidade | operação | 90
+conversoes_ads | conversões contadas pela plataforma | quantidade | gerenciador de anúncios | 2
+visitas | visitas à loja ou ao site | quantidade | análise do site | 3
+carrinhos | carrinhos criados | quantidade | análise do site | 3
+checkouts | checkouts iniciados | quantidade | análise do site | 3
+impressoes | exibições do anúncio | quantidade | gerenciador de anúncios | 2
+alcance | pessoas diferentes que viram | quantidade | gerenciador de anúncios | 2
+cliques | cliques no anúncio | quantidade | gerenciador de anúncios | 2
+leads | contatos recebidos | quantidade | atendimento | 3
+vendas_de_leads | contatos que compraram | quantidade | atendimento | 8
+clientes_novos | clientes que compraram pela primeira vez | quantidade | sistema de vendas | 8
+clientes_recorrentes | clientes que voltaram a comprar | quantidade | sistema de vendas | 8
+clientes_ativos | clientes que compraram no período | quantidade | sistema de vendas | 8
+clientes_inicio | clientes no início do período | quantidade | assinaturas | 8
+clientes_perdidos | clientes que saíram | quantidade | assinaturas | 8
+assinantes | assinantes ativos | quantidade | plataforma de cobrança | 5
+mensalidade_media | mensalidade média | dinheiro | plataforma de cobrança | 35
+ticket_medio_base | ticket médio usado na projeção | dinheiro | sistema de vendas | 35
+compras_por_cliente_ano | compras por cliente em um ano | quantidade | sistema de vendas | 90
+anos_de_relacao | anos que o cliente costuma ficar | quantidade | estimativa | 180
+margem_contribuicao_dec | margem de contribuição em decimal | vezes | financeiro | 35
+contribuicao_mensal_por_cliente | contribuição mensal por cliente | dinheiro | financeiro | 35
+ltv | valor do cliente | dinheiro | cálculo | 40
+cac | custo por cliente novo | dinheiro | cálculo | 40
+saldo_inicial | saldo em conta | dinheiro | banco | 1
+recebimentos_previstos | recebimentos previstos | dinheiro | contas a receber | 3
+pagamentos_previstos | pagamentos previstos | dinheiro | contas a pagar | 3
+contas_receber | contas a receber | dinheiro | financeiro | 5
+contas_pagar | contas a pagar | dinheiro | financeiro | 5
+contas_vencidas | contas vencidas e não recebidas | dinheiro | financeiro | 5
+valor_estoque | estoque pelo custo | dinheiro | sistema de estoque | 5
+horas_trabalhadas | horas trabalhadas | quantidade | controle de horas | 8
+dias_periodo | dias do período | dias | calendário | 9999

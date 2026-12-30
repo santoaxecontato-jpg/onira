@@ -1,0 +1,104 @@
+# Sintomas e árvore de causas. "se" é uma verificação sobre os dados: indicador ou dado, sentido e força.
+# teste: chave sobe|cai N%  ·  chave > N  ·  chave < N  ·  regra:nome (verificação própria do Business)
+@ vendas_cairam
+nome: vendas em queda
+fala: vendas cairam, vendas diminuiram, vendendo menos, venda caiu, queda de vendas, vendas baixas, poucas vendas, nao esta vendendo, nao vende
+area: comercial
+sintoma: receita_liquida cai 15%
+causa: falha de rastreamento | regra:rastreio | conferir a receita no sistema de vendas antes de acreditar na plataforma | correcao
+causa: menos visitas | visitas cai 15% | ver qual origem caiu | crescimento
+causa: menos gente comprando entre quem visita | conversao cai 15% | refazer uma compra pelo celular e comparar frete, preço e prazo | correcao
+causa: pedidos menores | ticket_medio cai 10% | separar atacado e varejo; ver desconto e mix | melhoria
+causa: produto sem estoque | regra:sem_estoque | repor ou pausar o anúncio do item | correcao
+causa: carrinhos que não chegam ao checkout | abandono_carrinho > 75 | mostrar frete, prazo e pedido mínimo antes do carrinho | melhoria
+causa: checkouts que não viram pagamento | abandono_checkout > 60 | testar cada forma de pagamento; lembrar o Pix | correcao
+causa: anúncios piores | roas cai 20% | separar por campanha e por criativo | melhoria
+causa: criativo cansado | regra:fadiga | trocar o criativo e manter o público | teste
+causa: preço mudou | regra:preco_mudou | comparar com antes da mudança | teste
+causa: oferta fora do calendário | regra:calendario | corrigir banner, cupom ou anúncio | correcao
+causa: sazonalidade | regra:sazonal | comparar com o mesmo período do ano anterior | contexto
+causa: atendimento lento | fechamento cai 15% | ler as últimas conversas perdidas | melhoria
+@ prejuizo
+nome: vende mas não sobra
+fala: nao sobra dinheiro, nao da lucro, dando prejuizo, vendo e nao sobra, prejuizo, lucro caiu, margem caiu, sem lucro
+area: financas
+sintoma: margem_contribuicao_pct cai 10%
+causa: contribuição negativa | margem_contribuicao < 0 | parar de crescer a venda que perde dinheiro; rever preço, frete e anúncio | correcao
+causa: anúncio abaixo do equilíbrio | regra:ads_abaixo | cortar ou corrigir as campanhas abaixo do ROAS de equilíbrio | correcao
+causa: custo da mercadoria maior | margem_bruta cai 5% | ver fornecedor e itens que subiram | melhoria
+causa: receita abaixo do ponto de equilíbrio | regra:abaixo_equilibrio | subir margem ou cortar fixo antes de buscar volume | estrategico
+causa: desconto demais | ticket_medio cai 10% | medir a contribuição por pedido com e sem desconto | teste
+@ caixa_apertado
+nome: caixa apertado
+fala: falta dinheiro, caixa apertado, sem caixa, nao consigo pagar, falta de caixa, dinheiro curto
+area: financas
+sintoma: fluxo_caixa < 0
+causa: saldo previsto negativo | fluxo_caixa < 0 | achar a data do menor saldo e negociar antes dela | correcao
+causa: clientes atrasados | inadimplencia > 10 | cobrar por idade do atraso, começando pelos maiores | correcao
+causa: dinheiro parado em estoque | cobertura_estoque > 90 | parar compra dos itens C e liquidar o parado | melhoria
+causa: vende e recebe muito depois | capital_giro sobe 20% | encurtar o recebimento ou alongar o fornecedor | melhoria
+@ anuncio_ruim
+nome: anúncios sem retorno
+fala: anuncios nao dao resultado, campanha ruim, trafego nao converte, gasto e nao vende, anuncio nao vende, anuncios ruins, campanhas ruins
+area: marketing
+sintoma: roas cai 20%
+causa: compras não registradas | regra:rastreio | testar o evento de compra e conciliar com os pedidos | correcao
+causa: clique bom e página ruim | regra:clique_sem_compra | alinhar a página à promessa do anúncio; ver velocidade e frete | melhoria
+causa: criativo cansado | regra:fadiga | novo criativo no mesmo público | teste
+causa: produto anunciado sem estoque | regra:sem_estoque | pausar o item ou repor | correcao
+causa: margem curta demais para anunciar | roas_equilibrio > 5 | anunciar kit ou item de margem maior | estrategico
+causa: poucas conversões para julgar | regra:amostra | esperar ou juntar campanhas antes de decidir | contexto
+@ estoque_parado
+nome: estoque parado
+fala: estoque parado, encalhado, produto encalhado, muito estoque, excesso de estoque
+area: comercio
+sintoma: cobertura_estoque > 120
+causa: compra maior que a venda | cobertura_estoque > 120 | comprar pelo giro, não pelo desconto do fornecedor | melhoria
+causa: itens sem venda | regra:parado | kit, vitrine e, por último, desconto com margem calculada | melhoria
+@ atrasos
+nome: entregas atrasadas
+fala: pedidos atrasados, entrega atrasada, atrasando, atrasos, demora na entrega
+area: operacao
+sintoma: atraso > 5
+causa: operação no limite | ocupacao > 85 | aliviar a etapa mais lenta antes de vender mais | correcao
+causa: atraso já acima do aceitável | atraso > 5 | avisar os clientes e priorizar os mais antigos | correcao
+@ clientes_nao_voltam
+nome: clientes que não voltam
+fala: clientes nao voltam, perdendo clientes, pouca recompra, ninguem volta, cancelamentos, clientes saindo
+area: clientes
+sintoma: recompra cai 15%
+causa: experiência ruim | devolucao > 5 | ver motivo por produto | correcao
+causa: atraso na entrega | atraso > 5 | corrigir prazo antes de pedir recompra | correcao
+causa: ninguém lembra o cliente | recompra < 20 | lembrete individual no ciclo de reposição | teste
+causa: assinantes saindo | churn > 5 | falar com quem saiu e rever os primeiros dias | correcao
+@ crescer
+nome: falta de crescimento
+fala: como crescer, quero crescer, vender mais, aumentar as vendas, empresa parada, estagnada
+area: growth
+sintoma: receita_liquida cai 0%
+causa: a operação não aguenta mais pedidos | ocupacao > 85 | abrir capacidade antes de comprar demanda | estrategico
+causa: vender mais aumentaria a perda | margem_contribuicao < 0 | arrumar a contribuição antes | correcao
+causa: loja perde quem já chegou | conversao < 1 | melhorar a conversão custa menos que comprar visita | melhoria
+causa: carrinhos perdidos | abandono_carrinho > 75 | frete e pedido mínimo visíveis cedo | melhoria
+causa: pouca recompra | recompra < 20 | reativar clientes antigos, um a um | teste
+@ sem_foco
+nome: muitos projetos e pouca entrega
+fala: muita coisa ao mesmo tempo, sem foco, equipe perdida, projetos parados, sem prioridade, desorganizado
+area: organizacao
+sintoma: regra:projetos_demais
+causa: projetos demais abertos | regra:projetos_demais | terminar três antes de abrir outro | correcao
+causa: metas sem número ou sem dono | regra:sem_meta | uma meta por área, com número, prazo e responsável | melhoria
+@ sem_diferencial
+nome: concorrência por preço
+fala: concorrente mais barato, so perguntam preco, concorrencia, brigando por preco, sem diferencial
+area: posicionamento
+sintoma: margem_bruta cai 5%
+causa: diferencial não registrado | regra:sem_diferencial | escrever por que o cliente escolhe esta empresa e testar no anúncio | estrategico
+causa: margem caindo por desconto | margem_bruta cai 5% | trocar desconto por kit, prazo ou garantia | teste
+@ sistema_fora
+nome: sistema ou integração fora do ar
+fala: site fora do ar, integracao parou, sistema caiu, nao atualiza, painel parado, dados parados
+area: tecnologia
+sintoma: regra:fonte_parada
+causa: fonte de dados parada | regra:fonte_parada | reconectar antes de usar os números | correcao
+causa: rastreamento quebrado | regra:rastreio | testar o evento de compra | correcao

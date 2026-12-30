@@ -1,0 +1,30 @@
+abre o insta e abaixa o som	volume{nivel=-} ; abrir_app{nome=insta}
+reduza a luminosidade da tela pra 25%	brilho{nivel=25}
+bota o volume em sessenta e abre o youtube music	volume{nivel=60} ; abrir_app{nome=youtube music}
+sobe um pouco o brilho, por gentileza	brilho{nivel=+}
+tá muito claro, diminui o brilho aí	brilho{nivel=-}
+tira o som e pausa o vídeo	volume{nivel=0} ; midia{acao=pausar}
+abre a câmera	abrir_app{nome=camera}
+me fala quanto de bateria ainda tem	bateria{}
+estou conectado na internet?	rede{}
+tem espaço no armazenamento?	armazenamento{}
+abrir configurações de bluetooth e depois abrir o spotify	abrir_config{tela=bluetooth} ; abrir_app{nome=spotify}
+caso a bateria esteja menor que 15 por cento, abaixe o brilho e pause a música	?bateria<15 brilho{nivel=-} ; ?bateria<15 midia{acao=pausar}
+agende uma reunião com fornecedor na quinta às 14h	compromisso{titulo=reunião com fornecedor,data=2027-01-07,hora=14:00}
+o que eu tenho na agenda hoje	agenda_listar{de=hoje}
+me acorda às 6:30 e coloca o brilho no mínimo	alarme{hora=06:30} ; brilho{nivel=5}
+abaixa o volume pra 20, abre o whatsapp e coloca um timer de 15 minutos	volume{nivel=20} ; temporizador{minutos=15} ; abrir_app{nome=whatsapp}
+todos os dias às 22 horas abaixe o brilho	agendar{texto=abaixe o brilho,hora=22:00,repetir=todo dia}
+lembre que o fornecedor entrega na terça e abra a agenda	lembrar{texto=o fornecedor entrega na terça} ; painel{nome=agenda}
+me explica a lei da atração	IA
+compare os preços de atabaque e me diga o melhor	IA
+qual o clima em Salvador?	clima{cidade=Salvador}
+próxima música	midia{acao=proxima}
+quais aplicativos você consegue controlar?	capacidades{pergunta=quais aplicativos você consegue controlar?}
+quero ver os recentes	tecla{nome=recentes}
+aumente o volume e envie uma mensagem para o João no whatsapp	IA
+volume no talo	volume{nivel=100}
+escurece a tela e abre a galeria	brilho{nivel=-} ; abrir_app{nome=galeria}
+crie a tarefa conferir estoque e abra o painel	tarefa_criar{titulo=conferir estoque} ; painel{nome=painel}
+apague todas as minhas fotos	IA
+abre o youtube e pesquisa como fazer pão	IA

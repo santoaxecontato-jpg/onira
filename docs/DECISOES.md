@@ -1,0 +1,67 @@
+# Decisões
+- 28/12/2026 Desenho único em WebGL; GLB e Three.js descartados (mesma malha, mais peso).
+- 28/12/2026 Claude no PC pelo programa oficial, sem chave de API.
+- 28/12/2026 Conversas antigas do Claude: pelo app do tablet, porque não há acesso oficial por programa.
+- 29/12/2026 Funções saem do anel e vão para a superfície do planeta.
+- 29/12/2026 Serviços pagos bloqueados por padrão; imagem e vídeo da NVIDIA só para teste pessoal.
+- 29/12/2026 Transições principais 100 ms mais longas.
+- 29/12/2026 Voz: Whisper da Groq primeiro, Android depois. Antes o NEXUS preferia o reconhecedor local do Android, o menos preciso.
+- 29/12/2026 Faster-Whisper no PC e Silero VAD medidos e descartados (docs/VOZ.md).
+- 29/12/2026 Claude responde em página do NEXUS por cima do app dele; a pessoa não troca de tela.
+- 29/12/2026 Desinstalar é uma ferramenta completa: um sim, toque em OK e conferência. Ordem de IA em formato de código é executada, nunca mostrada.
+- 29/12/2026 Conselho: até três inteligências gratuitas e uma síntese, só quando pedido (quatro pedidos do limite).
+- 29/12/2026 Skills públicas de transcrição indicadas pelo Lucca: nenhuma instalada. Uma virou só um aviso de arquivo movido; as outras duas não puderam ser abertas para auditoria.
+- 29/12/2026 NEXUS Core: pedidos entendidos por regras próprias rodam sem IA; o que não é entendido por inteiro vai inteiro à IA.
+- 29/12/2026 Um passo só é dado como feito quando o estado do tablet confirma.
+- 29/12/2026 Evolution: a IA professora só sugere frase e comando equivalente; bancada, sim da pessoa no primeiro uso e 6 consultas por dia.
+- 29/12/2026: a ONIRA substitui o planeta, a pedido do Lucca, na mesma versão que leva o NEXUS Core. O planeta continua no aplicativo (Ajustes, Desempenho, Usar NEXUS). Regras visuais em `docs/onira/NEURAL_UI.md`; nomes que não podem mudar em `docs/onira/MANIFESTO.md`.
+- 29/12/2026: a assistente atende por "ONI", não mais por "Nexus", a pedido do Lucca. "Nexus" no começo de um pedido escrito continua aceito, sem acordar a escuta.
+- 29/12/2026: avisos entram e saem sozinhos (6 a 16 s; respostas, até 30 s e enquanto a fala durar). Pedido de autorização e formulário ficam até a pessoa decidir. Som "plop" gerado no aplicativo, com botão de desligar.
+- 29/12/2026: pinça contraindo fecha, nesta ordem: detalhe, janela, aviso, lista, painel. Nunca decide uma autorização.
+- 29/12/2026: "relatório do dia" e "dicas de melhorias" são montados sem IA, a partir de `dashboard.json`, `novidades/` e `dicas.json` do ramo `painel`. A análise das empresas é escrita pelo Claude fora do tablet; os números das campanhas são lidos na hora.
+- 29/12/2026: ONIRA Business entra como especialidade do Core, na mesma versão que junta todas as frentes (pedido do Lucca). Decisões dessa frente:
+  - Especialidade do Core, não segundo cérebro.
+  - Receita da plataforma de anúncio nunca entra como venda confirmada, nem é somada entre plataformas.
+  - Falta de dado é dita. Nenhum indicador é estimado em silêncio.
+  - Um resultado é um caso; orientação geral exige três casos em pelo menos duas empresas ou períodos.
+  - Clientes não são guardados, só totais.
+  - Pergunta de empresa sem nome, com mais de uma cadastrada, pede o nome.
+  - Pedido de aula curto: o modelo gratuito não respondeu ao longo.
+  - Santo Axé vende produtos físicos e é dona da CAMPANHA CATÁLOGO; SantoDrop é digital (Lucca, 29/12/2026).
+  - Fontes de venda nunca são somadas: o pedido do site também entra no Bling. Vale a mais confiável para o período.
+  - Nada sobe até todas as frentes terminarem; então vai tudo junto (Lucca, 29/12/2026).
+  - Conexões só leem. Não existe no código comando de gravar no Bling ou na Nuvemshop.
+  - Cada robô com seu próprio aplicativo no Bling, para um não derrubar a conexão do outro.
+  - Extrato: guarda só a categoria. O texto do banco fica só nas saídas a classificar, sem números, e some quando é classificado. Texto de dinheiro que entrou nunca é guardado; entrada sem regra conta como venda provável, com aviso.
+  - Compra de mercadoria pelo extrato é o que foi pago, não o custo do que foi vendido. Fatura do cartão aparece inteira.
+  - "Quanto gastei com…" é respondido pela área de empresas quando cita uma categoria; antes, caía na pergunta sobre o consumo do próprio aplicativo.
+- 29/12/2026: o robô da loja (`onira-business/robo/loja.yml`) só vai para `.github/workflows/` depois que o Lucca criar NUVEMSHOP_LOJA, NUVEMSHOP_CHAVE e NUVEMSHOP_CONTATO; antes disso falharia quatro vezes por dia.
+- 29/12/2026: vitrine de notícias e vídeos à esquerda da tela inicial, a pedido do Lucca. O Discover do Google e a página inicial do YouTube não são abertos a outros aplicativos; por isso as notícias vêm dos feeds públicos dos jornais e os vídeos, dos canais que ele escolher. O que o YouTube e o Google recomendam por notificação entra junto, só na memória.
+- 29/12/2026: tocar, segurar e arrastar um card para a esquerda esconde a vitrine; a aba na borda ou Ajustes traz de volta. A escolha fica guardada.
+- 29/12/2026 (Protocolo Master e Capability Discovery, pedidos do Lucca):
+  - Palavra mostrada na tela nunca é descartada; um só controlador da conversa (docs/VOZ.md).
+  - O quadrado cancela a gravação; o microfone conclui e envia.
+  - Conversa contínua alternada primeiro; interromper falando por cima fica para depois de medir o eco no TL10.
+  - Mudar ajuste da própria ONIRA sempre pede o sim e é conferido (docs/SISTEMA.md).
+  - Gravação de tela é nativa; nenhum aplicativo foi adicionado para isso.
+  - Frentes coordenadas pelo ramo `coordenacao`.
+- 29/12/2026 (pedido do Lucca, frente D-01):
+  - Símbolo 3D fixo no centro. Substitui a regra de deslizar para o lado quando um card abria.
+  - Neural Collapse é o padrão de sair de uma página com pinça (docs/onira/NEURAL_UI.md).
+  - Tela ativa com a ONIRA aberta, ligada por padrão, com o recurso próprio da janela do Android. Solta sozinha com calor severo ou bateria em 5% ou menos.
+  - Diário do tablet (`Vigia`, `core/Diary`): só números e estados, só no aparelho, 500 linhas. Causa registrada e hipótese nunca se misturam. O Android não informa se foi o botão ou a capa que apagou a tela.
+  - Se o Android encerra o motor que desenha a página, a ONIRA reabre a tela em vez de cair junto.
+  - Pedido do Lucca, 29/12 19:06: a animação do símbolo com a pinça na tela inicial (abrir e fechar a rede neural) está aprovada e não muda. Conferido contra a 12.0.187: mesmo curso com os dedos, mesma posição e tamanho, imagens iguais em quatro momentos da abertura.
+- 29/12/2026: vitrine pede as notícias quando o Android se conecta e repete sozinha a cada 22 s enquanto estiver vazia. Antes, o primeiro pedido saía cedo demais e só um "voltar para a ONIRA" trazia os cards; com a tela sempre ativa, isso ficou raro.
+- 29/12/2026 (pedido do Lucca, frente V-02):
+  - Interromper dizendo "ONI" entra ligado para quem instalou o detector. Substitui a espera decidida no mesmo dia; a medida do eco no TL10 continua devida.
+  - Sons próprios, nascidos de cálculo, disparados pelo acontecimento e nunca pelo clique.
+- 29/12/2026 (pedidos do Lucca, 22h29 e 22h42):
+  - Chat no destino Claude age no tablet pelo Claude Code do PC, com a conta principal. O app do Claude no tablet continua só para texto. Detalhes em docs/CLAUDE_TABLET.md.
+  - Ajustes do Android: catálogo próprio (`core/Guia`), porque aplicativo comum não muda a depuração direto; precisa passar pela tela, com o sim. Desbloqueio de OEM, fontes desconhecidas, senhas e redefinição nunca são tocados.
+  - "Ler" fala só a resposta, sem o título.
+  - Nuvemshop: primeiro caminho é o app Santo Axé Revenda, por uma chave só de leitura; a chave que devolve os acessos das lojas não vai para o tablet. Aplicativo sob medida fica como alternativa.
+  - Cerebras virou teste pago: fica desligada sem autorização de serviço pago. Entram Mistral e Cloudflare.
+  - NEXUS Evolution cria correções sozinho em ramo próprio, com teste antes e depois; juntar e publicar continuam com o Lucca.
+- 30/12/2026 Comando WhatsApp: resposta pela notificação do WhatsApp no tablet, base sem IA, dúvida ao Claude no PC. A IA paga da Nuvemshop foi pausada a pedido do Lucca.
+- 30/12/2026 (pedido do Lucca, franquia do GitHub esgotada em 3 dias): CI econômico. Documento sozinho não roda testes; envio novo no mesmo ramo cancela a rodada anterior; o Android emulado (metade do tempo) roda sempre na `main`, à mão, ou com `[android]` na mensagem. Detalhes em docs/ENTREGA.md.

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# NEXUS Core tests: only a JDK is needed. No network, no Android, no external model.
+set -euo pipefail
+cd "$(dirname "$0")/../.."; O=$(mktemp -d); J=app/src/main/java/com/aiuniverse/nexus
+javac -encoding UTF-8 -Xlint:all -Werror -d "$O" $J/core/*.java $J/AgentLogic.java qa/core/com/aiuniverse/nexus/*.java
+cp -r app/src/main/resources/. "$O"/
+R="java -Dstdout.encoding=UTF-8 -cp $O com.aiuniverse.nexus"
+$R.CoreTest
+$R.BriefingTest
+$R.NewsWheelTest
+$R.SistemaTest
+$R.GuiaTest
+$R.DiaryTest
+$R.JuizoTest
+$R.VelocidadeTest
+$R.ZapTest
+$R.Legacy
+for f in qa/core/frases-*.tsv; do $R.Phrases "$f" core -v | tee /dev/stderr | grep -q " 0 tratadas de forma diferente" ; done 2>&1

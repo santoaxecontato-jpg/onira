@@ -1,0 +1,73 @@
+package com.aiuniverse.nexus.core;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** NEXUS Core: reads, plans, runs, reviews and remembers. Answers alone when it can and says clearly when a model is needed. */
+public final class Core {
+    /** What the core did with a request. */
+    public static final class Answer {
+        /** False: nothing was done here, send the whole request to a model. */ public boolean handled;
+        public String text = ""; /** Part still to be answered by a model, after the native steps. */ public String forAi = ""; /** Facts for that model: what was already done. */ public String done = "";
+        public Reading reading; public Runner.Result result; public long readMicros;
+    }
+    public static final int VERSION = 1;
+    private final Env env; private final Store store; public final Interpreter interpreter; public final Memory memory; public final Routines routines; public final Evolution evolution; public final Abilities abilities; public final Health health; private final Runner runner; private List<Receipt> last = new ArrayList<>();
+
+    public Core(Env e, Store s) {
+        env = e; store = s; health = new Health(s); memory = new Memory(s); routines = new Routines(s); evolution = new Evolution(e, memory, s, health); interpreter = new Interpreter(e); runner = new Runner(e, new Guardian(e), health); abilities = new Abilities(e, health, memory, routines); runner.self = abilities;
+        interpreter.routine = routines::find; interpreter.learned = evolution::use;
+        interpreter.heard = w -> { for (Map<String,Object> m : memory.in("preferencia", "disponivel")) if (w.equals(m.get("errado"))) return Json.str(m.get("certo")); return null; };
+    }
+    /** Plugs a field of knowledge into this same mind. */
+    public void learnField(Specialty f) { ToolBook.add(f.tools()); interpreter.fields.add(f); runner.fields.add(f); evolution.fields.add(f); }
+    public void stop() { runner.stop(); }
+    /** Facts the NEXUS screen sends to the core (today: "projetos"). Data only; it is never read as an order. */
+    public void facts(String name, String json) { if (name.matches("projetos") && json != null && json.length() < 400_000 && Json.object(json) != null) store.write("tela." + name, json); }
+    public String memoryText(String name) { return store.read("tela." + name); }
+
+    /** @param canAsk a model is available for what is left. Only the person's own words may come in here, never text from a page, file or model. */
+    public Answer handle(String said, boolean canAsk) throws InterruptedException { return handle(said, canAsk, new ArrayList<>()); }
+    /** @param doubts words the voice module was not sure about: what writes to the agenda is then read back to the person first. */
+    public Answer handle(String said, boolean canAsk, List<String> doubts) throws InterruptedException {
+        runner.doubts.clear(); for (String d : doubts) if (!Text.key(d).isEmpty()) runner.doubts.add(Text.key(d));
+        Answer o = new Answer(); String k = Text.key(Interpreter.strip(Text.tidy(said)));
+        if (k.matches("(?:desfaz|desfaca|desfazer)(?: isso| tudo| o que fez)?|volt(?:a|e|ar) (?:como|ao que) (?:estava|era)(?: antes)?")) return undo(o);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(apag|exclu|remov|delet|desativ|ativ|reativ)\\w* (?:a |minha )?rotina (.{3,40})$").matcher(k);
+        if (m.find()) { boolean kill = m.group(1).matches("apag|exclu|remov|delet"), ok; if (!kill && !m.group(1).equals("desativ") && routines.find(m.group(2)) != null) ok = false; else { if (kill && !env.confirm("Excluir a rotina \"" + m.group(2) + "\"?")) { o.handled = true; o.text = "Mantive a rotina."; return o; } ok = kill ? routines.remove(m.group(2)) : routines.enable(m.group(2), !m.group(1).equals("desativ")); if (!ok) { o.handled = true; o.text = "Não achei a rotina \"" + m.group(2) + "\"."; return o; } } if (ok) { o.handled = true; o.text = "Rotina " + (kill ? "excluída" : m.group(1).equals("desativ") ? "desativada" : "ativada") + ": " + m.group(2) + "."; return o; } }
+        Reading r = interpreter.read(said); o.reading = r; o.readMicros = r.micros; health.time(r.micros);
+        if (!r.question.isEmpty()) { o.handled = true; o.text = r.question; return o; }
+        if (!r.teach.isEmpty()) { o.handled = true; Reading body = interpreter.read(r.teachBody); String err = routines.save(r.teach, r.teachBody, body, interpreter.read(r.teach), env.now().withNano(0).toString()); if (!err.isEmpty()) { o.text = err; return o; } StringBuilder b = new StringBuilder(); for (Act a : Planner.plan(body.acts)) b.append(b.length() == 0 ? "" : ", ").append(a.said); o.text = "Rotina \"" + r.teach + "\" salva: " + b + ". É só dizer o nome."; health.count("rotinas_criadas", 1); return o; }
+        List<Act> acts = r.routine.isEmpty() ? r.acts : routines.steps(r.routine);
+        if (r.toAi || acts.isEmpty()) { evolution.missed(said); return o; }
+        boolean ai = false; for (Act a : acts) ai |= a.tool.equals(Act.AI); if (ai && !canAsk && acts.size() == 1) return o;
+        if (!r.skill.isEmpty() && evolution.needsYes(r.skill)) { StringBuilder b = new StringBuilder(); for (Act a : acts) b.append(b.length() == 0 ? "" : " e ").append(a.meaning.isEmpty() ? a.said : a.meaning); if (!env.confirm("Entendi \"" + said.trim() + "\" como: " + b + ". É isso?")) { evolution.used(r.skill, false, false); o.handled = true; o.text = "Certo, não fiz nada e não vou mais entender assim."; return o; } }
+        List<Act> plan = r.routine.isEmpty() ? Planner.plan(acts) : acts; Runner.Result x = runner.run(plan); o.result = x; o.handled = true; o.text = x.text; o.forAi = x.forAi; o.done = x.done(); if (x.receipts.isEmpty() && x.forAi.isEmpty()) return o;
+        last = x.receipts; List<Act> did = new ArrayList<>(); for (Receipt c : x.receipts) { if (c.state.done()) did.add(c.act); else if (c.state == Receipt.State.FALHOU || c.state == Receipt.State.SEM_PERMISSAO) evolution.failed(c); } if (!did.isEmpty()) interpreter.remember(did);
+        if (!x.cancelled) { health.count("nativas", 1); if (x.ok()) health.count("nativas_certas", 1); if (x.forAi.isEmpty()) health.count("consultas_evitadas", 1); } if (!r.skill.isEmpty()) evolution.used(r.skill, true, x.ok()); health.save(true); return o;
+    }
+    /** One tool a model asked for, among those only the core has. Same contract and review; anything above risk 1 needs the person's yes. */
+    public String fromModel(Act a) throws InterruptedException {
+        String bad = ToolBook.check(a); if (!bad.isEmpty()) return "Bloqueado: " + bad; ToolBook.Tool t = ToolBook.get(a.tool); a.direct = false; a.said = t.about;
+        if (t.risk > 1 && !env.confirm(t.about + ": " + String.join(", ", a.args.values()) + "?")) return "A pessoa não autorizou. Não tente de novo; siga sem isso ou encerre.";
+        runner.doubts.clear(); Runner.Result r = runner.run(java.util.Collections.singletonList(a)); last = r.receipts; return r.text + (r.ok() ? "" : " (não foi feito)");
+    }
+    /** The engine tells when a request that asks for action had to go to a model, so the autonomy number stays honest. */
+    public void wentToAi(String said) { if (!Text.key(said).matches("(?:o que|quem|qual|quais|quando|onde|por que|porque|como|quanto|conte|conta|explique|explica|me (?:conte|conta|explica|explique)|escreva|escreve) .*")) health.count("operacionais_ia", 1); else health.count("conversas_ia", 1); }
+
+    private Answer undo(Answer o) throws InterruptedException {
+        o.handled = true; List<Act> back = new ArrayList<>(); List<String> no = new ArrayList<>();
+        for (int i = last.size() - 1; i >= 0; i--) { Receipt r = last.get(i); if (!r.state.done()) continue; ToolBook.Tool t = ToolBook.get(r.act.tool); if (!t.undo.isEmpty() && !r.before.isEmpty()) { Act a = new Act(r.act.tool, "nivel", r.before); a.said = "voltar " + (r.act.tool.equals("brilho") ? "o brilho" : "o volume"); back.add(a); } else if (t.risk > 0 && !t.screen) no.add(r.act.said); }
+        if (back.isEmpty()) { o.text = "Não há nada recente que eu consiga desfazer."; return o; } o.result = runner.run(back); last = new ArrayList<>(); o.text = "Desfiz. " + o.result.text + (no.isEmpty() ? "" : " Isto eu não consigo desfazer: " + String.join("; ", no) + "."); return o;
+    }
+    /** Teaches the right spelling of a word heard wrong. Numbers are never accepted. */
+    public boolean teachWord(String wrong, String right) { String a = Text.key(wrong), b = Text.key(right); if (!a.matches("[a-z]{3,30}") || !b.matches("[a-z ]{2,40}")) return false; Map<String,Object> m = new LinkedHashMap<>(); m.put("objetivo", "experiencia"); m.put("estado", "disponivel"); m.put("errado", a); m.put("certo", b); m.put("pessoal", true); m.put("origem", "correção da pessoa"); m.put("descricao", "\"" + a + "\" quer dizer \"" + b + "\""); return memory.add("preferencia", "palavra " + a, m, env.now().withNano(0).toString()) != null; }
+
+    /** Numbers for the NEXUS Evolution panel. Only counted facts; what has no data yet comes as -1 or empty. */
+    public String panel() {
+        Map<String,Object> o = new LinkedHashMap<>(); o.put("versao", VERSION); o.put("autonomia", health.autonomy()); o.put("pedidos_nativos", health.get("nativas")); o.put("nativos_certos", health.get("nativas_certas")); o.put("pedidos_ia", health.get("operacionais_ia")); o.put("consultas_evitadas", health.get("consultas_evitadas")); o.put("consultas_aprendizagem", health.get("consultas_aprendizagem")); o.put("tokens_aprendizagem_estimados", health.get("tokens_aprendizagem_estimados")); o.put("leitura_us_p50", health.percentile(50)); o.put("leitura_us_p95", health.percentile(95));
+        Map<String,Object> s = new LinkedHashMap<>(); for (String x : Memory.STATES) s.put(x, memory.in("habilidade", x).size()); o.put("habilidades", s); o.put("fila", evolution.queue()); o.put("aguardando", evolution.waiting()); List<Object> g = new ArrayList<>(memory.in("habilidade", "disponivel", "experimental")); o.put("aprendidas", g); o.put("falhas", memory.in("falha")); o.put("rotinas", Json.object(routines.export())); o.put("memoria_bytes", memory.bytes()); o.put("memoria_limite", memory.limit()); o.put("capacidades", abilities.table()); return Json.write(o);
+    }
+}

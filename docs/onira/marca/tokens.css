@@ -1,0 +1,35 @@
+/* ONIRA v1.0 — identidade visual; não é integração do aplicativo */
+:root, [data-theme="dark"] {
+  --onira-background: #0B1018;
+  --onira-surface: #151D2A;
+  --onira-surface-raised: #202B3B;
+  --onira-text: #F4F5F2;
+  --onira-text-muted: #AAB7C8;
+  --onira-primary: #FF6B57;
+  --onira-on-primary: #0B1018;
+  --onira-outline: #354256;
+  --onira-focus: #8CC4FF;
+  --onira-learning: #C2B6FF;
+  --onira-success: #65D9AD;
+  --onira-warning: #F7C76A;
+  --onira-info: #8CC4FF;
+  --onira-error: #FF9F9F;
+}
+[data-theme="light"] {
+  --onira-background: #F4F5F2;
+  --onira-surface: #FFFFFF;
+  --onira-surface-raised: #E9EDF0;
+  --onira-text: #0B1018;
+  --onira-text-muted: #536175;
+  --onira-primary: #B72F26;
+  --onira-on-primary: #FFFFFF;
+  --onira-outline: #C5CDD7;
+  --onira-focus: #205B9D;
+  --onira-learning: #57439C;
+  --onira-success: #17694D;
+  --onira-warning: #845208;
+  --onira-info: #205B9D;
+  --onira-error: #A22740;
+}
+:root { --onira-font-display: Manrope, sans-serif; --onira-font-body: Inter, sans-serif; --onira-radius: 12px; }
+@media (prefers-reduced-motion: reduce) { .onira-decorative-motion { animation: none !important; transition: none !important; } }

@@ -1,0 +1,72 @@
+diff --git a/.github/workflows/android.yml b/.github/workflows/android.yml
+index 59eed58..f400bf6 100644
+--- a/.github/workflows/android.yml
++++ b/.github/workflows/android.yml
+@@ -31,6 +31,8 @@ jobs:
+           mkdir -p /tmp/logic
+           javac -d /tmp/logic app/src/main/java/com/aiuniverse/nexus/{AgentLogic,VoiceLogic}.java qa/jvm/com/aiuniverse/nexus/LogicTest.java
+           java -cp /tmp/logic com.aiuniverse.nexus.LogicTest
++      - name: NEXUS Core
++        run: bash qa/core/run.sh
+       - name: PC bridge contracts
+         run: python3 qa/bridge_smoke.py && python3 qa/claude_hub.py
+       - name: Interface in Chromium
+diff --git a/app/src/main/assets/index.html b/app/src/main/assets/index.html
+index 2efbff0..bd972cd 100644
+--- a/app/src/main/assets/index.html
++++ b/app/src/main/assets/index.html
+@@ -1211,4 +1211,5 @@ window.NX={askLocal,processVoice,voiceMode,setTarget,row,modal,wakeStop,get aski
+ <script src="nexus-frases.js"></script>
+ <script src="nexus-voice.js"></script>
+ <script src="nexus-usage.js"></script>
++<script src="nexus-core.js"></script>
+ </body></html>
+\ No newline at end of file
+diff --git a/app/src/main/java/com/aiuniverse/nexus/AgentEngine.java b/app/src/main/java/com/aiuniverse/nexus/AgentEngine.java
+index c02eb7c..bedebef 100644
+--- a/app/src/main/java/com/aiuniverse/nexus/AgentEngine.java
++++ b/app/src/main/java/com/aiuniverse/nexus/AgentEngine.java
+@@ -52,6 +52,7 @@ final class AgentEngine implements AgentTools.Host {
+             finally {
+                 router.onText = null; Thread.interrupted(); busy = false; question = null; ScreenService s = ScreenService.get(); if (s != null) s.hide();
+             }
++            if (!out.optString("core_text").isEmpty()) put(out, "text", (out.optString("core_text") + " " + out.optString("text")).trim());
+             long took = android.os.SystemClock.elapsedRealtime() - began, wait = Lat.since("first"); if (!out.optBoolean("stopped") && !"NEXUS".equals(out.optString("provider"))) { if (wait >= 0) { Lat.add("primeira", took - wait); Lat.add("resposta", wait); } }
+             if (out.optString("provider").equals("NEXUS") && out.optBoolean("ok")) Usage.add("nexus", "local", 0, 0, true); put(out, "ms", took); ui("agent_reply", out); if (id != null && id.startsWith("sched-")) Sched.finished(app, out); BiConsumer<String,Boolean> done = onReply; if (done != null) done.accept(out.optString("text"), voice);
+         });
+@@ -73,7 +74,14 @@ final class AgentEngine implements AgentTools.Host {
+ 
+     private void work(String text, JSONArray history, String notes, JSONObject out, String target, JSONObject heard) throws Exception {
+         tools.reset();
+-        AgentLogic.Command direct = AgentLogic.local(text);
++        // NEXUS Core first: what it understands runs without a model. Direct talks with Claude or the council skip it.
++        AgentLogic.Command direct = null;
++        if (target.isEmpty()) {
++            CoreDevice own = CoreDevice.get(app, tools, this); com.aiuniverse.nexus.core.Core.Answer did = own.handle(text, router.any());
++            if (did != null && did.forAi.isEmpty()) { out.put("text", did.text).put("provider", "NEXUS").put("model", ""); return; }
++            if (did == null) own.core.wentToAi(text);
++            else { out.put("core_text", did.text); text = did.forAi + "\n\n(O NEXUS já fez a outra parte do pedido; não repita. Dados:\n" + did.done + ")"; }
++        }
+         if (target.startsWith("claude")) { direct = new AgentLogic.Command("claude_app", "pergunta", text, "direto", "true", "continuar", String.valueOf(target.equals("claude+"))); }
+         else if (target.equals("conselho")) direct = new AgentLogic.Command("conselho", "pergunta", text);
+         if (direct != null) {
+diff --git a/app/src/main/java/com/aiuniverse/nexus/MainActivity.java b/app/src/main/java/com/aiuniverse/nexus/MainActivity.java
+index 2986c86..fc1b2ba 100644
+--- a/app/src/main/java/com/aiuniverse/nexus/MainActivity.java
++++ b/app/src/main/java/com/aiuniverse/nexus/MainActivity.java
+@@ -202,6 +202,7 @@ public final class MainActivity extends Activity {
+     }
+     private void handle(JSONObject m) throws Exception {
+         String action = m.optString("action");
++        if (action.startsWith("core_")) { boolean busy = agent.isBusy(); aux.execute(() -> CoreDevice.get(this, agent.tools, agent).ui(action, m, busy, (t, v) -> runOnUiThread(() -> send(t, v)))); return; }
+         switch (action) {
+             case "status": sendStatus(); feed(true); break;
+             case "feed_refresh": feed(false); break;
+@@ -385,6 +386,7 @@ public final class MainActivity extends Activity {
+             case "install": startSafe(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, self)); break;
+             case "home": requestHome(); break;
+             case "usage": startSafe(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)); break;
++            case "brilho": startSafe(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, self)); break;
+             case "notify": if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, CALENDAR_REQUEST); break;
+             default: break;
+         }

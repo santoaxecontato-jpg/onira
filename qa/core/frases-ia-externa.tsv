@@ -1,0 +1,24 @@
+Sobe o brilho e coloca o volume mais alto.	brilho{nivel=+} ; volume{nivel=+}
+Abre o WhatsApp e põe um timer de cinco minutos.	temporizador{minutos=5} ; abrir_app{nome=whatsapp}
+Qual é a bateria? E diminui o brilho da tela.	bateria{} ; brilho{nivel=-}
+Abre o Spotify e sobe o volume.	volume{nivel=+} ; abrir_app{nome=spotify}
+Coloca timer de dez minutos e abaixa o brilho.	temporizador{minutos=10} ; brilho{nivel=-}
+Quanto tá a bateria? E abre o YouTube.	bateria{} ; abrir_app{nome=youtube}
+Diminui o volume e coloca o brilho no máximo.	volume{nivel=-} ; brilho{nivel=100}
+Abre o Instagram e põe um timer de quinze minutos.	temporizador{minutos=15} ; abrir_app{nome=instagram}
+Sobe o brilho e abre o navegador.	brilho{nivel=+} ; abrir_app{nome=navegador}
+Qual a porcentagem da bateria? E abaixa o volume.	bateria{} ; volume{nivel=-}
+Coloca um timer de um minuto e abre o relógio.	temporizador{minutos=1} ; abrir_app{nome=relogio}
+Abre a galeria e coloca o volume mais baixo.	volume{nivel=-} ; abrir_app{nome=galeria}
+Qual é a previsão do tempo para amanhã?	IA
+Pode ler as últimas notícias para mim?	vitrine{tipo=noticias}
+Não abra esse aplicativo agora.	IA
+Você escreve uma mensagem para o João?	IA
+Não aumente o volume, por favor.	IA
+Qual aplicativo indica para ler livros?	IA
+Me conte uma piada curta.	IA
+Não altere o brilho da tela.	IA
+Você tem lembretes para hoje?	IA
+Pode traduzir este texto para o inglês?	IA
+Não toque em nenhum ícone agora.	IA
+Qual é o seu aplicativo favorito?	IA

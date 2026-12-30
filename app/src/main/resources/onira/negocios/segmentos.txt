@@ -1,0 +1,49 @@
+@ ecommerce
+nome: e-commerce
+tambem: loja virtual, loja online, e-commerce, ecommerce
+indicadores: receita_liquida, margem_contribuicao_pct, conversao, ticket_medio, abandono_carrinho, roas, roas_equilibrio, cobertura_estoque, recompra
+pergunta: qual é o custo médio do produto; quanto fica em taxas e frete; quantos pedidos a equipe despacha por dia; qual o pedido mínimo
+risco: preço ou estoque diferente entre sistemas; dependência de um canal de anúncio; frete que some com a margem
+rotina: pre_lancamento, reposicao, revisao_semanal, fechamento_mes
+@ dropshipping
+nome: dropshipping
+tambem: drop, revenda sem estoque
+indicadores: receita_liquida, margem_contribuicao_pct, custo_por_lead, fechamento, cancelamento, atraso, recompra
+pergunta: quantos fornecedores; com que frequência o estoque é atualizado; quem responde pelo prazo; atende empresa, consumidor ou os dois
+risco: vender o que o fornecedor não tem; prazo fora do seu controle; margem apertada
+rotina: atendimento, novo_fornecedor, revisao_semanal, fechamento_mes
+@ varejo
+nome: varejo físico
+tambem: loja fisica, varejo, comercio de rua
+indicadores: receita_liquida, ticket_medio, margem_bruta, giro_estoque, cobertura_estoque, ponto_equilibrio
+pergunta: quantas pessoas entram por dia; qual a categoria que mais vende; qual o aluguel; quais datas movimentam
+risco: custo fixo alto; estoque parado; dependência do ponto
+rotina: reposicao, revisao_semanal, fechamento_mes
+@ agencia
+nome: agência de marketing
+tambem: agencia, agencia de publicidade
+indicadores: receita_liquida, faturamento_hora, margem_operacional, churn, mrr, ocupacao
+pergunta: quantos clientes ativos; horas por cliente; o que cada contrato inclui; quando vence cada contrato
+risco: um cliente pesar demais; escopo que cresce sem preço; aprovação atrasada
+rotina: revisao_semanal, fechamento_mes
+@ saas
+nome: software por assinatura
+tambem: saas, aplicativo, app, plataforma, software
+indicadores: mrr, churn, cac, ltv, ltv_cac, payback
+pergunta: quantos assinantes; mensalidade média; custo de servidor; quantos usam toda semana
+risco: crescer com saída alta; custo de infraestrutura; falha de segurança
+rotina: incidente, revisao_semanal, fechamento_mes
+@ servicos
+nome: prestação de serviços
+tambem: servicos, servico, consultoria, prestador
+indicadores: receita_liquida, faturamento_hora, fechamento, ocupacao, margem_operacional
+pergunta: quantas horas por semana; preço por atendimento; de onde vêm os clientes; quantos voltam
+risco: depender do dono; agenda vazia; preço sem conta
+rotina: atendimento, cobranca, fechamento_mes
+@ digital
+nome: produtos digitais
+tambem: infoproduto, curso, curso online, ebook, produto digital
+indicadores: receita_liquida, conversao, cpa, roas, roas_equilibrio, devolucao, margem_contribuicao_pct
+pergunta: qual o preço; taxa da plataforma; taxa de reembolso; quanto custou produzir
+risco: promessa que não se cumpre; reembolso; dependência de anúncio
+rotina: pre_lancamento, pos_campanha, revisao_semanal

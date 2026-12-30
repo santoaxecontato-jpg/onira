@@ -1,0 +1,29 @@
+package com.aiuniverse.nexus;
+import com.aiuniverse.nexus.core.*;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+/** Glass cards: reading RSS and Atom, choosing and speaking. The samples are invented and follow the public formats. */
+public final class NewsWheelTest {
+    static int n = 0;
+    static void ok(boolean c, String m) { n++; if (!c) throw new AssertionError(m); }
+    static byte[] b(String s) { return s.getBytes(StandardCharsets.UTF_8); }
+    static String rss(String items) { return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\" xmlns:content=\"http://purl.org/rss/1.0/modules/content/\"><channel><title>Jornal</title><image><url>https://x/logo.png</url></image>" + items + "</channel></rss>"; }
+    static String item(String t, String d, String more) { return "<item><title>" + t + "</title><link>http://jornal.example/" + t.hashCode() + "</link><pubDate>" + d + "</pubDate>" + more + "</item>"; }
+    static String atom(String who, String... ids) { StringBuilder s = new StringBuilder("<?xml version=\"1.0\"?><feed xmlns:yt=\"http://www.youtube.com/xml/schemas/2015\" xmlns:media=\"http://search.yahoo.com/mrss/\" xmlns=\"http://www.w3.org/2005/Atom\"><title>" + who + "</title><author><name>" + who + "</name></author>"); for (String i : ids) s.append("<entry><id>yt:video:").append(i).append("</id><yt:videoId>").append(i).append("</yt:videoId><title>Vídeo ").append(i).append("</title><link rel=\"alternate\" href=\"https://www.youtube.com/watch?v=").append(i).append("\"/><author><name>").append(who).append("</name></author><published>2026-12-28T12:00:00+00:00</published><updated>2026-12-29T01:00:00+00:00</updated><media:group><media:title>x</media:title><media:content url=\"https://www.youtube.com/v/").append(i).append("\" type=\"application/x-shockwave-flash\"/><media:thumbnail url=\"https://i1.ytimg.com/vi/").append(i).append("/hqdefault.jpg\"/></media:group></entry>"); return s + "</feed>"; }
+    public static void main(String[] a) {
+        long now = 1798567200000L; // 29/12/2026 15:00 em São Paulo
+        List<Map<String,Object>> g = NewsWheel.parse(b(rss(item("Dólar fecha em queda &amp; bolsa sobe", "Tue, 29 Dec 2026 12:00:00 -0000", "<description><![CDATA[<img src=\"https://img.example/a.jpg\" /><br/> Moeda recuou 1&#37;.<script>alert(1)</script>]]></description>") + item("Chuva forte atinge a capital paulista hoje", "Tue, 29 Dec 2026 11:00:00 GMT", "<media:content url=\"https://img.example/b.jpg\" medium=\"image\"/>") + "<item><title></title></item>")), "G1");
+        ok(g.size() == 2, "itens " + g); Map<String,Object> x = g.get(0); ok(x.get("title").equals("Dólar fecha em queda & bolsa sobe") && x.get("text").equals("Moeda recuou 1%.") && x.get("image").equals("https://img.example/a.jpg") && x.get("url").toString().startsWith("https://jornal"), x.toString()); ok(now - (Long) x.get("at") == 6 * 3600000L, "hora " + x.get("at")); ok(g.get(1).get("image").equals("https://img.example/b.jpg"), "media:content");
+        ok(NewsWheel.parse("<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><rss><channel><item><title>Ação</title><link>https://a.example/1</link></item></channel></rss>".getBytes(Charset.forName("ISO-8859-1")), "X").get(0).get("title").equals("Ação"), "acentos do arquivo");
+        ok(NewsWheel.parse(b("<!DOCTYPE r [<!ENTITY e SYSTEM \"file:///etc/passwd\">]><rss><channel><item><title>&e;</title><link>https://a.example</link></item></channel></rss>"), "X").isEmpty(), "entidade externa recusada"); ok(NewsWheel.parse(b("<html>erro"), "X").isEmpty() && NewsWheel.parse(null, "X").isEmpty(), "arquivo ruim");
+        ok(NewsWheel.parse(b(rss("<item><title>x</title><link>javascript:alert(1)</link></item>")), "X").isEmpty(), "só https");
+        List<Map<String,Object>> v = NewsWheel.parse(b(atom("Canal Um", "aaaaaaaaaa1", "aaaaaaaaaa2", "aaaaaaaaaa3")), "digitado"); ok(v.size() == 3 && v.get(0).get("kind").equals("video") && v.get(0).get("source").equals("Canal Um") && v.get(0).get("image").equals("https://i1.ytimg.com/vi/aaaaaaaaaa1/hqdefault.jpg") && v.get(0).get("url").equals("https://www.youtube.com/watch?v=aaaaaaaaaa1"), v.toString());
+        List<Map<String,Object>> z = NewsWheel.parse(b(rss(item("Bolsa sobe e dólar fecha em queda nesta terça", "Tue, 29 Dec 2026 13:00:00 GMT", "") + item("Notícia de outra semana sobre futebol", "Mon, 14 Dec 2026 13:00:00 GMT", ""))), "BBC");
+        List<Map<String,Object>> m = NewsWheel.mix(new ArrayList<>(List.of(g, z)), v, now); ok(m.size() == 4, "sem repetir fato, sem notícia velha, dois vídeos por canal: " + m.size()); ok(m.get(0).get("kind").equals("news") && m.get(1).get("kind").equals("video"), "intercala");
+        String s = NewsWheel.speak(new ArrayList<>(m), "", now); System.out.println(s); ok(s.startsWith("Notícias do dia. G1: Dólar") && s.contains("Do canal Canal Um, ontem") && !s.contains("http"), s); ok(!NewsWheel.speak(new ArrayList<>(m), "news", now).contains("vídeo"), "só notícias"); ok(NewsWheel.speak(new ArrayList<>(), "", now).contains("escolha os canais"), "vazio orienta");
+        ok(NewsWheel.channelPage("@canal.um").equals("https://www.youtube.com/@canal.um") && NewsWheel.channelPage("https://m.youtube.com/@canalum/videos?x=1").equals("https://www.youtube.com/@canalum") && NewsWheel.channelPage("Canal Um").equals("https://www.youtube.com/@CanalUm") && NewsWheel.channelPage("https://outro.example/@x").isEmpty(), "endereço do canal");
+        ok(NewsWheel.channelFeed("<link rel=\"alternate\" type=\"application/rss+xml\" href=\"https://www.youtube.com/feeds/videos.xml?channel_id=UCsXVk37bltHxD1rDPwtNM8Q\">").equals("UCsXVk37bltHxD1rDPwtNM8Q") && NewsWheel.channelFeed("nada").isEmpty(), "código do canal");
+        System.out.println("PASS " + n + " verificações da vitrine");
+    }
+}

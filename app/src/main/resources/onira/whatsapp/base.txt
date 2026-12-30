@@ -1,0 +1,25 @@
+# Base do Comando WhatsApp da ONIRA (Santo Axé e SantoDrop). Fonte: Santo MasterBrain, Regras vigentes de 30/12/2026.
+# Cada linha: id | etiqueta | gatilhos | resposta
+# Gatilhos separados por ";". Cada gatilho é um grupo de palavras que precisam aparecer todas (começo da palavra basta).
+# Etiqueta "-" não marca a conversa. Resposta "LUCCA" passa a conversa para o Lucca, sem responder.
+# Linha que começa com "so:" só vale quando a mensagem não pede mais nada (saudação).
+# Mudou preço, prazo ou cupom? Mude aqui e na base. A tarefa agendada também pode enviar uma versão nova pelo painel.
+
+so:saudacao | - | oi;ola;bom dia;boa tarde;boa noite;tudo bem;opa;salve | Olá, tudo bem? Como posso ajudar?
+santodrop | SantoDrop | santodrop;santo drop;dropshipping;drop shipping;loja pronta;minha loja;loja virtual pronta;revender sem estoque;revenda sem estoque;ser revendedor;mensalidade;quero uma loja | O SantoDrop é a sua loja de artigos religiosos pronta na Nuvemshop, com mais de 3.700 produtos, fotos e descrições. A loja fica pronta de 36 a 80 minutos, e você só coloca logo, banners e seus preços. Você vende com a sua marca, recebe na sua conta e a gente separa e envia sem a nossa marca.\n\nPlano anual: 12x de R$ 129,90 no cartão ou R$ 1.256 à vista. Mensal: R$ 189,90, sem fidelidade. São 21 dias de garantia, e dá para começar no plano gratuito da Nuvemshop.\n\nTudo aqui: https://drop.santoaxeoficial.com.br\n\nÉ a sua primeira loja ou você já vende?
+santodrop_cnpj | SantoDrop | precisa cnpj;preciso cnpj;tem que ter cnpj;sem cnpj | Para começar no SantoDrop não precisa de CNPJ. Ele é recomendado quando a loja crescer.
+santodrop_envio | SantoDrop | drop envio;drop despacho;revendedor envio;como envia para o cliente | Vendeu, o dinheiro cai na sua conta. Você faz o pedido com a gente, paga e manda a etiqueta, e nós despachamos em até 3 dias úteis, em embalagem neutra. O estoque da sua loja atualiza sozinho a cada 3 horas, aproximadamente.
+atacado | Atacado | atacado;lojista;tenho loja;revender;revenda;catalogo;tabela;lista de preco;preco de atacado;quantidade | No atacado o pedido mínimo é de R$ 300, respeitando a quantidade mínima de cada produto. Os preços e mínimos estão no catálogo:\nhttps://drive.google.com/file/d/1SrE4PbEdqyHise1KERe7ww4q008slSw7/view\n\nCadastrando aqui, o site já mostra o preço de atacado, as fotos e calcula o frete:\nhttps://santoaxeoficial.com.br/account/register/wholesale/4f829701-764c-4a0a-a44c-94455e63b170\n\nA separação do atacado leva de 5 a 10 dias úteis.
+boleto | - | boleto | No site o boleto não tem desconto. No atacado, o boleto é para CNPJ a partir da segunda compra: 60% de entrada e 40% em 20 dias após o despacho.
+pix | - | pix | No Pix você tem 3% de desconto.
+minimo | - | pedido minimo;valor minimo;compra minima;minimo | No varejo o pedido mínimo é de R$ 50, e no atacado de R$ 300.
+frete | - | frete;cep;quanto fica para;entrega para;envia para;manda para | Enviamos para todo o Brasil. Colocando o CEP no carrinho do site, já aparece o valor e o prazo do frete: https://santoaxeoficial.com.br\nPara o estado de São Paulo, o frete tem 50% de desconto a partir de R$ 500.
+prazo | - | prazo;demora;quantos dias;quando chega;quando envia;despacha | A separação leva de 1 a 5 dias úteis no varejo e de 5 a 10 no atacado. Depois disso, o prazo de entrega depende do CEP e aparece no carrinho do site.
+cupom | - | cupom;desconto;promocao | Até 31/01/2027, o cupom VEM2027 dá 10% de desconto no varejo, uma vez por cliente. Clientes da tabela de atacado usam o VEM2027ATACADO, com 5%. No Pix ainda tem 3% de desconto.
+site | - | site;link da loja;loja online;loja virtual;onde compro;como compro | Nossa loja: https://santoaxeoficial.com.br
+garantia | - | garantia | A garantia é de 10 dias a partir do recebimento.
+loja_fisica | - | loja fisica;endereco;onde fica;retirar;buscar ai;atibaia | Nossa loja física fica na Rua José Pires, 15, Centro, Atibaia/SP. Se for vir retirar, chama a gente aqui antes para deixar o pedido separado.
+tabacaria | - | charuto;cigarr;fumo;palheiro;cachimbo;piteira;rape;tabaco | Esse item a gente tem na loja física, na Rua José Pires, 15, Centro, Atibaia/SP, para retirar aqui.
+
+# Sempre com o Lucca: reclamação, pedido feito, pagamento, contrato e quem pede uma pessoa.
+lucca | - | quebr;insatisf;demorou;demorando;demoram muito;cade meu;cade o;sem resposta;descaso;ate agora aguardando;errado;faltando;faltou;veio sem;atras;nao chegou;ainda nao recebi;reclam;reembolso;estorno;devolu;troca;cancel;golpe;procon;absurdo;pessimo;falta de respeito;humano;atendente;falar com alguem;falar com voce;robo;e uma ia;inteligencia artificial;contrato;assinar;quero comecar;quero assinar;quero contratar;paguei;comprovante;pagamento feito;fiz o pix;meu pedido;numero do pedido;rastreio;rastrear;nota fiscal;cartao;parcel;personaliz;encomenda | LUCCA

@@ -1,0 +1,138 @@
+name: Build NEXUS Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'nexus-*']
+    # Only documents changed: nothing in the app to test, no minutes spent.
+    paths-ignore: ['docs/**', '**.md', 'evolucao/**']
+permissions:
+  contents: read
+# A newer push to the same branch replaces the run still going. On main every run finishes, because each one makes a version.
+concurrency:
+  group: nexus-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      NEXUS_BUILD: ${{ github.run_number }}
+      # The Android emulator is half of each run. It always runs on main and by hand (Run workflow); on other branches only when the commit message says [android].
+      ANDROID_TEST: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[android]')) && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Agent rules
+        run: |
+          mkdir -p /tmp/logic
+          javac -d /tmp/logic app/src/main/java/com/aiuniverse/nexus/{AgentLogic,VoiceLogic}.java qa/jvm/com/aiuniverse/nexus/LogicTest.java
+          java -cp /tmp/logic com.aiuniverse.nexus.LogicTest
+          bash qa/business/run.sh
+          node qa/business/conector.mjs
+      - name: NEXUS Core
+        run: |
+          bash qa/core/run.sh
+          mkdir -p /tmp/core && javac -encoding UTF-8 -d /tmp/core app/src/main/java/com/aiuniverse/nexus/core/*.java app/src/main/java/com/aiuniverse/nexus/AgentLogic.java qa/core/com/aiuniverse/nexus/*.java
+          java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp /tmp/core com.aiuniverse.nexus.PanelSample > /tmp/panel.json
+          node qa/core/ui.mjs /tmp/panel.json
+      - name: PC bridge contracts
+        run: python3 qa/bridge_smoke.py && python3 qa/claude_hub.py
+      - name: Interface in Chromium
+        run: node qa/ui-smoke.mjs && node qa/voz/conversa.mjs
+      - name: Graphics protocol
+        run: node qa/perf.mjs app/src/main/assets versao "" --limites
+      - name: ONIRA symbol, neural net and voice ring
+        run: |
+          node qa/onira/smoke.mjs
+          node qa/onira/vitrine.mjs
+          node qa/onira/colapso.mjs
+          node qa/voz/interrupcao.mjs
+          mkdir -p /tmp/env && javac -encoding UTF-8 -d /tmp/env app/src/main/java/com/aiuniverse/nexus/VoiceEnvelope.java qa/onira/EnvelopeTest.java && java -cp /tmp/env com.aiuniverse.nexus.EnvelopeTest
+      - name: AI routing
+        run: |
+          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
+          bash qa/router/run.sh
+      - name: Build and lint
+        run: gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug
+      - name: Signed build with a throwaway key
+        run: |
+          keytool -genkeypair -storetype PKCS12 -keystore /tmp/t.p12 -storepass temporaria -alias nexus -keyalg RSA -keysize 2048 -validity 30 -dname CN=teste
+          NEXUS_SIGNING="temporaria:$(base64 -w0 /tmp/t.p12)" bash ci/release-apk.sh
+      - name: Next version for the update test
+        if: env.ANDROID_TEST == '1'
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/now.apk
+          NEXUS_BUILD=$((NEXUS_BUILD + 1)) gradle --no-daemon :app:assembleDebug
+          mv app/build/outputs/apk/debug/app-debug.apk /tmp/next.apk
+          cp /tmp/now.apk app/build/outputs/apk/debug/app-debug.apk
+      - name: Stand-in apps for the device test
+        if: env.ANDROID_TEST == '1'
+        run: bash qa/fakes/build.sh
+      - name: Agent on Android 13
+        if: env.ANDROID_TEST == '1'
+        timeout-minutes: 28
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME" qa-results
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          IMG='system-images;android-33;default;x86_64'
+          yes | "$SDK/sdkmanager" --install "$IMG" emulator platform-tools > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n tablet -k "$IMG" -d pixel_c --force
+          sudo rm -rf /usr/share/dotnet /opt/ghc "$ANDROID_HOME/ndk" /usr/share/swift
+          printf 'disk.dataPartition.size=3G\nhw.ramSize=2560\nhw.lcd.density=240\nhw.lcd.width=1280\nhw.lcd.height=800\nhw.initialOrientation=landscape\n' >> "$ANDROID_AVD_HOME/tablet.avd/config.ini"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          bash qa/emulator.sh
+      - name: Android test skipped
+        if: env.ANDROID_TEST != '1'
+        run: echo "::notice::Android emulado não rodou neste ramo. Antes de juntar na main, rode com [android] na mensagem ou em Run workflow."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-qa
+          path: |
+            qa-results/
+            app/build/reports/lint-results-debug.*
+          retention-days: 2
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      NEXUS_BUILD: ${{ github.run_number }}
+      NEXUS_SIGNING: ${{ secrets.NEXUS_SIGNING }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Signed release
+        run: |
+          CODE=$((100 + NEXUS_BUILD))
+          if [ -z "$NEXUS_SIGNING" ]; then
+            # No key on GitHub: hand over the tested, unsigned build to be signed elsewhere (see README).
+            gradle --no-daemon :app:assembleRelease
+            cp app/build/outputs/apk/release/app-release-unsigned.apk NEXUS-sem-assinatura.apk
+            cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" .
+            gh release create "base-$CODE" NEXUS-sem-assinatura.apk apksigner.jar --prerelease --target "$GITHUB_SHA" --title "Base $CODE (sem assinatura)" --notes "Uso interno: aguarda assinatura. Não instalar."
+            exit 0
+          fi
+          bash ci/release-apk.sh
+          gh release create "v12.0.$CODE" NEXUS.apk --target "$GITHUB_SHA" --title "NEXUS 12.0.$CODE" --notes "$(git log -1 --pretty=%B)"

@@ -1,0 +1,1 @@
+{"nome":"custo por visita","formula":"investimento_ads / visitas","unidade":"dinheiro","melhor":"menor","limite":"quando visitas for zero ou incluir visitas não pagas","testes":[{"dados":{"investimento_ads":1000,"visitas":500},"resultado":2}]}

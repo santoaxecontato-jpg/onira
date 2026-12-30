@@ -1,0 +1,5 @@
+# Registro de fontes. conferida: data; tipo: primaria (quem criou ou mantém), secundaria, memoria (conhecimento geral, sem página aberta nesta revisão)
+indicadores | fórmulas do protocolo do dono e definições gerais de finanças | memoria | 2026-12-29 | revisar em 2027-12
+metodos | autores citados em cada linha | memoria | 2026-12-29 | revisar em 2027-12
+integracoes | páginas oficiais citadas em cada linha | primaria | 2026-12-29 | revisar em 2027-03
+problemas, processos, estrategias, segmentos | síntese própria | memoria | 2026-12-29 | revisar conforme resultado

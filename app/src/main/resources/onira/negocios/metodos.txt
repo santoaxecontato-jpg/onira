@@ -1,0 +1,29 @@
+# Métodos: quando usar, o que precisa, o que entrega, onde falha. Sínteses próprias.
+# nome | tambem | quando usar | precisa de | entrega | limite | origem
+SWOT | fofa, forcas e fraquezas | resumir a situação antes de decidir | fatos internos e externos | quatro listas curtas para cruzar | vira lista de opiniões sem dado; não prioriza sozinha | uso geral em administração, sem autor único comprovado
+PESTEL | analise do macroambiente | entrar em mercado novo ou planejar o ano | leis, economia, tecnologia e sociedade do lugar | riscos e oportunidades externos | envelhece rápido; não diz o que fazer | evolução da análise PEST, Francis Aguilar, 1967
+Cinco Forças de Porter | porter, cinco forcas | entender por que o setor dá ou não lucro | concorrentes, fornecedores, clientes, substitutos e barreiras | onde a margem é pressionada | olha o setor, não a sua empresa; parado no tempo | Michael Porter, Harvard Business Review, 1979
+Business Model Canvas | canvas, modelo de negocio | desenhar ou revisar o negócio inteiro em uma página | clientes, proposta, canais, receitas e custos | hipóteses visíveis para testar | não mostra concorrência nem números | Osterwalder e Pigneur, 2010
+Value Proposition Canvas | proposta de valor | oferta que não encaixa no cliente | entrevistas sobre tarefas, dores e ganhos | ajuste entre oferta e cliente | sem entrevista é palpite | Osterwalder e outros, 2014
+Lean Startup | startup enxuta, mvp | ideia nova com muita incerteza | hipótese, versão mínima e medida | decisão de seguir, mudar ou parar | ruim onde o erro é caro ou perigoso | Eric Ries, 2011
+Lean | gestao enxuta, lean management | processo com espera, retrabalho e desperdício | mapa do fluxo com tempos | etapas a eliminar | cortar folga demais deixa frágil | Sistema Toyota de Produção; Womack e Jones, 1996
+Design Thinking | pensamento de design | problema mal definido, com pessoas no centro | observação e conversa com usuários | protótipos testados | gera ideias, não prova viabilidade | escola de design de Stanford e IDEO
+PDCA | ciclo pdca | melhorar um processo que já existe | meta e medição | ciclo de planejar, fazer, checar e agir | lento para mudança grande | Shewhart e Deming
+OKR | okrs, objetivos e resultados | alinhar a equipe por trimestre | poucos objetivos e resultados medíveis | foco compartilhado | vira lista de tarefas se não houver número | Andy Grove na Intel; John Doerr
+KPI | kpis, indicadores chave | acompanhar o que já importa | dado confiável e frequente | painel curto | medir demais tira o foco; número vira meta e perde sentido | prática de gestão
+SMART | metas smart | escrever uma meta | número atual e prazo | meta clara | meta clara pode ser a meta errada | George Doran, 1981
+Balanced Scorecard | bsc | empresa média que só olha finanças | metas financeiras, de clientes, de processos e de aprendizado | mapa que liga as quatro | pesado para empresa pequena | Kaplan e Norton, 1992
+Teoria das Restrições | gargalo, toc, restricoes | produção ou atendimento que não aumenta | tempo e fila de cada etapa | a etapa que limita todas | melhorar fora do gargalo não muda o total | Eliyahu Goldratt, 1984
+Pareto | 80 20, analise de pareto | muitos problemas ou itens | contagem por causa ou item | os poucos que pesam mais | o 80/20 é tendência, não lei | Vilfredo Pareto; Joseph Juran
+Causa raiz | analise de causa raiz, rca | problema que volta | linha do tempo e evidências | causa que, removida, evita a volta | costuma haver mais de uma | engenharia da qualidade
+Cinco Porquês | 5 porques, cinco porques | falha simples e recente | quem estava lá | cadeia curta de causas | para cedo ou segue um caminho só | Toyota, Taiichi Ohno
+Ishikawa | espinha de peixe, causa e efeito | muitas causas possíveis | equipe que conhece o processo | mapa de hipóteses por grupo | não diz qual é a verdadeira | Kaoru Ishikawa
+Jobs to Be Done | jtbd, trabalho a ser feito | entender por que compram | entrevistas sobre a última compra | motivo real da troca | exige escuta sem induzir | Clayton Christensen e outros
+AARRR | funil pirata, metricas pirata | produto digital que precisa achar onde perde gente | dados de cada etapa | etapa a melhorar primeiro | supõe caminho em linha reta | Dave McClure, 2007
+RFM | recencia frequencia e valor | loja com histórico de clientes | data, número e valor das compras | grupos para falar de jeitos diferentes | não explica o motivo; respeite a LGPD | marketing direto
+Curva ABC | abc, analise abc | estoque, clientes ou fornecedores | valor por item | A para cuidar, C para simplificar | item C pode ser o que traz o cliente | derivada de Pareto
+Funil | gestao de funil, funil de vendas | venda com etapas | contagem por etapa | onde se perde mais | etapas mal definidas confundem | prática comercial
+Coortes | analise de coortes, cohort | saber se a retenção melhora | clientes por mês de entrada | comportamento por grupo ao longo do tempo | grupos pequenos oscilam muito | estatística e epidemiologia
+Teste A/B | teste ab, experimento controlado | escolher entre duas versões com volume | divisão ao acaso e amostra calculada antes | diferença com margem de erro | pouco volume não conclui; olhar no meio engana | estatística experimental
+ICE | impacto confianca facilidade | ordenar ideias rápido | nota de impacto, confiança e facilidade | ordem de teste | notas são opinião; empate técnico é comum | Sean Ellis
+RICE | alcance impacto confianca esforco | ordenar projetos com alcance conhecido | alcance, impacto, confiança e esforço | ordem com alcance considerado | precisão falsa se o alcance é chute | Intercom

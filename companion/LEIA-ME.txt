@@ -1,0 +1,36 @@
+NEXUS BRIDGE V10 — Windows + VAIO TL10 (rede local)
+===================================================
+Este complemento reutiliza o Free Claude Code que você já instalou. Não contém chaves NVIDIA/OpenRouter, não instala APIs pagas e não substitui seu roteador. É uma versão experimental, feita para uso pessoal e testes.
+
+ANTES DE COMEÇAR
+1. No Free Claude Code, mantenha NVIDIA Nemotron como modelo principal e OpenRouter como opção gratuita open_router/openrouter/free. Em Model Config, deixe Fallback Models vazio e overrides None. O Bridge confia nessa configuração: não consegue auditar a cobrança do FCC; não configure alternativas pagas. NVIDIA NIM gratuito destina-se a desenvolvimento/experimentação; respeite quotas e termos. 
+2. PC e VAIO devem estar na mesma rede Wi-Fi privada. Não abra portas no modem, não publique a ponte. 
+3. O PC precisa estar ligado, sem suspender, com FCC e Bridge abertos.
+
+INICIAR
+- Extraia este ZIP em uma pasta privada do Windows. Abra INICIAR_NEXUS_BRIDGE.cmd.
+- Confirme a política gratuita e a porta local do FCC (padrão 8082). Se ativou Proxy Authentication no FCC, informe o token local apenas nessa janela. Não é a chave da NVIDIA/OpenRouter. Enter se o proxy não usa token.
+- Escolha o mesmo NVIDIA Nemotron da lista, ou insira o ID completo com prefixo nvidia_nim/nvidia/nemotron-. Escolha o IPv4 privado do PC (normalmente o sugerido).
+- Caso o Python informe que falta cryptography, execute no PowerShell: py -3 -m pip install cryptography. Não há custo de licença.
+- Se o firewall do Windows pedir confirmação, permita somente redes privadas. Não desabilite o firewall.
+- O Bridge cria NEXUS_PAREAMENTO.json na pasta do complemento. Transfira esse arquivo PRIVADO ao VAIO via USB ou outro meio privado. Não cole em ChatGPT, Claude, e-mail ou grupos. No NEXUS V10, vá a Conselho > Importar pareamento e escolha o arquivo. Depois apague a cópia de transferência; o token fica criptografado no armazenamento privado do Android.
+- Toque em Verificar conexão. Isso só consulta o catálogo local. Toque em Testar NVIDIA e depois Testar OpenRouter para verificar respostas reais. Cada teste conta uma tentativa no orçamento.
+- Missão direta: escolha apenas NVIDIA ou apenas OpenRouter. Conselho: marque mais participantes e solicite cada contribuição. GPT e Claude: copiar briefing e importar respostas, sem API própria.
+- Se o Bridge reiniciar com o mesmo IP e certificado válido, o pareamento permanece. Se IP ou certificado mudar, importe a nova cópia. Em caso de exposição, encerre a ponte, execute RENOVAR_PAREAMENTO.cmd e vincule novamente.
+
+LIMITES E SEGURANÇA
+- 12 tentativas diárias combinadas no Bridge, máximo 10 OpenRouter, 4.800 caracteres por chamada, 600 tokens de saída solicitados, uma chamada por vez, sem novas tentativas automáticas ou fallback. A quota dos provedores/FCC é independente; consumo real pode variar. Nenhum envio de conversa completa ou projeto automaticamente.
+- Servidor HTTPS privado, IP numérico, certificado verificado por impressão digital, token aleatório; FCC permanece em 127.0.0.1. A configuração do proxy para outros clientes não é alterada. 
+- O arquivo de pareamento persistente e chave TLS ficam em %LOCALAPPDATA%\NexusBridge. Preserve a privacidade desse diretório. O arquivo de transferência deve ser apagado após uso.
+- A ponte não executa ferramentas, comandos, publicações ou pagamentos. Para desligar, Ctrl+C na janela. Para desconectar o VAIO, use Desvincular; revogue o token no PC com novo pareamento.
+- Testes automáticos usaram respostas fictícias claramente separadas de dados reais. Faça testes neutros no seu equipamento antes de enviar dados de projetos. Uso do provedor pode estar sujeito a termos e política de retenção de dados.
+
+V11 — CHAT E MASTERBRAIN
+Pare a ponte antiga com Ctrl+C, descompacte todos os arquivos V11 em uma pasta nova e execute INICIAR_NEXUS_BRIDGE.cmd. Preserve %LOCALAPPDATA%\NexusBridge (contém certificado, configuração e cota). Se não mudou IP/certificado, o pareamento atual pode ser reutilizado. Se foi enviado pelo Drive, remova a cópia e renove o pareamento com RENOVAR_PAREAMENTO.cmd; não compartilhe o JSON.
+Confirme SIM para configuração gratuita sem fallback, mantenha a porta FCC e modelo NVIDIA existentes. Uma pergunta adicional autoriza somente abrir Calculadora, Bloco de Notas, Explorador e criar fila de pedidos de agenda/tarefas. Enter deixa ações desabilitadas. Não abra portas na internet.
+No tablet, Chat > Conexão > Verificar. O Chat usa NVIDIA como padrão; lembre que qualquer resposta de modelo consome uma tentativa. A voz chama o mesmo chat, e o texto da resposta é exibido; a TTS depende da voz instalada no Android.
+Comandos: "abrir calculadora no PC", "abrir bloco de notas no PC", "abrir explorador no PC", "criar compromisso reunião amanhã às 14:30", "criar tarefa revisar campanha hoje", "resumo do dia". Ações exigem confirmação; pedidos de agenda/tarefa ficam pendentes até integração do Claude. Não há acesso irrestrito ao PC.
+Dashboard: o Claude deve escrever dashboard.json no diretório local da ponte seguindo INTEGRACAO_CLAUDE_MASTERBRAIN.md. Não há chamadas aos provedores para carregar o painel. A conta Google não está automaticamente conectada. 
+
+V12 — AGENTE DO TABLET
+Ao iniciar, a ponte pergunta quantas chamadas por dia o agente do tablet pode usar (cada comando usa de 2 a 10; 0 desativa; o valor fica salvo). O limite de 12 do modo antigo continua separado. Você também pode listar outros modelos do FCC para o agente; confirme antes que são gratuitos. As ferramentas rodam no tablet: a ponte só repassa texto aos modelos.

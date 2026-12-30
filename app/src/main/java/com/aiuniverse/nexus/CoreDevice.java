@@ -1,0 +1,185 @@
+package com.aiuniverse.nexus;
+
+import android.content.ContentResolver;
+import android.content.ContentUris;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.database.Cursor;
+import android.media.AudioManager;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
+import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Build;
+import android.os.StatFs;
+import android.provider.CalendarContract;
+import android.provider.Settings;
+import com.aiuniverse.nexus.core.Act;
+import com.aiuniverse.nexus.core.Core;
+import com.aiuniverse.nexus.core.Env;
+import com.aiuniverse.nexus.core.Speak;
+import com.aiuniverse.nexus.core.Store;
+import org.json.JSONObject;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+/** NEXUS Core on the real tablet. Old tools keep running in AgentTools; only what did not exist is done here. */
+final class CoreDevice implements Env {
+    /** Facts other parts of NEXUS can tell (providers, accounts, running work). Null when unknown. */
+    interface Facts { String get(String what); }
+    private static CoreDevice shared; private final Context app; private final AgentTools tools; private final AgentTools.Host host; final Core core; final com.aiuniverse.nexus.core.Sistema system; volatile Facts facts = w -> null;
+    private volatile long appsAt; private volatile List<String> labels = Collections.emptyList(), packages = Collections.emptyList();
+
+    static synchronized CoreDevice get(Context c, AgentTools t, AgentTools.Host h) { if (shared == null) shared = new CoreDevice(c.getApplicationContext(), t, h); return shared; }
+    private CoreDevice(Context c, AgentTools t, AgentTools.Host h) { app = c; tools = t; host = h; Files own = new Files(new File(c.getFilesDir(), "nexus_core")); core = new Core(this, own); system = new com.aiuniverse.nexus.core.Sistema(this, new SystemLink(app, t), own); core.learnField(system); core.learnField(new com.aiuniverse.nexus.core.Guia(this, new GuiaLink(app))); Lat.init(app); core.learnField(new com.aiuniverse.nexus.core.Velocidade(Lat::history, Lat.version())); }
+
+    /** @return null when the whole request must go to a model, as before. */
+    Core.Answer handle(String text, boolean canAsk, JSONObject heard) throws InterruptedException {
+        List<String> doubts = new ArrayList<>(); org.json.JSONArray d = heard == null ? null : heard.optJSONArray("doubts"); for (int i = 0; d != null && i < d.length(); i++) doubts.add(d.optString(i));
+        Core.Answer a = core.handle(text, canAsk, doubts); if (!a.handled) return null;
+        // One app that is not installed: the model may know another way, as it did before the core.
+        return canAsk && a.result != null && a.result.receipts.size() == 1 && a.result.receipts.get(0).text.startsWith("NAO_ENCONTRADO") ? null : a;
+    }
+
+    /** Tools that exist only here, as the models see them. */
+    static final String GUIDE = "\nbrilho{nivel:0-100|+|-|auto} brilho da tela\nbateria{}\nrede{} se há internet\narmazenamento{} espaço livre\ndispositivo{} dados do tablet\nabrir_config{tela:wifi|bluetooth|tela|som|bateria|armazenamento|aplicativos|geral}\ncompromisso{titulo,data,hora,lembrete?:minutos antes} cria na agenda com lembrete; prefira a agenda_criar quando houver lembrete\nprojetos{ver:ativos|pendencias|prioridades}\ncomparar_velocidade{} você ficou mais rápida que na versão anterior" + com.aiuniverse.nexus.core.Guia.GUIDE;
+    static boolean owns(String tool) { return (GUIDE + com.aiuniverse.nexus.core.Sistema.GUIDE).contains("\n" + tool + "{"); }
+    String fromModel(String tool, JSONObject args) throws InterruptedException { Act a = new Act(tool); for (java.util.Iterator<String> k = args.keys(); k.hasNext(); ) { String x = k.next(); a.args.put(x, args.optString(x)); } if (a.args.containsKey("nivel")) a.args.put("nivel", a.arg("nivel").replace("%", "").trim()); return core.fromModel(a); }
+
+    /** Buttons of the settings blocks. Runs outside the screen thread. */
+    void ui(String action, JSONObject m, boolean busy, java.util.function.BiConsumer<String,Object> send) {
+        String id = m.optString("id"), name = m.optString("name");
+        switch (action) {
+            case "core_projects": core.facts("projetos", m.optString("json")); return;
+            case "core_approve": core.evolution.approve(id); break;
+            case "core_reject": core.evolution.reject(id); break;
+            case "core_routine": core.routines.enable(name, m.optBoolean("on")); break;
+            case "core_routine_delete": core.routines.remove(name); break;
+            case "core_export": send.accept("core_export", core.memory.export(false)); return;
+            case "core_learn": { AiRouter r = host.router(); send.accept("notice", core.evolution.cycle(r.any() ? q -> r.chat(new org.json.JSONArray().put(new JSONObject().put("role", "user").put("content", q)), "rapida").text : null, busy)); break; }
+            default: break;
+        }
+        send.accept("core_panel", core.panel());
+    }
+
+    /* Env */
+    public LocalDateTime now() { return LocalDateTime.now(); }
+    /** The list of applications is kept for a minute: reading it from Android takes longer than understanding a sentence. */
+    private synchronized void loadApps() { if (System.currentTimeMillis() - appsAt < 60_000 && !labels.isEmpty()) return; List<String> l = new ArrayList<>(), p = new ArrayList<>(); for (Map.Entry<String,String> e : tools.apps().entrySet()) { p.add(e.getKey()); l.add(e.getValue()); } labels = l; packages = p; found.clear(); appsAt = System.currentTimeMillis(); }
+    void appsChanged() { appsAt = 0; }
+    public List<String> apps() { loadApps(); return labels; }
+    private final Map<String,String> found = new java.util.concurrent.ConcurrentHashMap<>();
+    public String app(String n) { loadApps(); String k = AgentLogic.norm(n), v = found.get(k); if (v == null) { v = lookup(n); if (found.size() > 300) found.clear(); found.put(k, v == null ? "" : v); } return v == null || v.isEmpty() ? null : v; }
+    private String lookup(String n) { List<String> l = labels; int i = AgentLogic.matchApp(n, l); if (i < 0) { List<String> w = new ArrayList<>(); for (String p : packages) w.add(p.replace('.', ' ')); i = AgentLogic.matchApp(n, w); } return i < 0 ? null : l.get(i); }
+    public String panel(String f) { return AgentLogic.panel(f); }
+    public Act known(String c) { AgentLogic.Command k = AgentLogic.local(c); if (k == null) return null; Act a = new Act(k.tool, k.args); if (a.args.remove("direto") != null) a.direct = true; return a; }
+    public boolean confirm(String t) throws InterruptedException { return host.confirm(t); }
+    public void progress(String t) { host.ui("agent_step", t); }
+    public long clock() { return android.os.SystemClock.elapsedRealtime(); }
+    public boolean allowed(String p) {
+        switch (p) {
+            case "brilho": return Settings.System.canWrite(app);
+            case "agenda": return tools.calendarAllowed();
+            case "arquivos": return AgentTools.filesAllowed();
+            case "controle_tela": return ScreenService.get() != null;
+            case "computador": { String v = facts.get("computador"); return v == null || !v.equals("0"); }
+            default: return true;
+        }
+    }
+    private static final List<String> OWN = java.util.Arrays.asList("brilho","bateria","rede","armazenamento","dispositivo","abrir_config","compromisso","projetos","capacidades","hora","comparar_velocidade");
+    public String probe(String w) {
+        try {
+            if (w.startsWith("tem:")) { String t = w.substring(4); if (OWN.contains(t) || GUIDE.contains("\n" + t + "{") || com.aiuniverse.nexus.core.Sistema.GUIDE.contains("\n" + t + "{") || AgentTools.GUIDE.contains(t + "{")) return "1"; for (Media.Cap c : Media.ALL) if (c.tool.startsWith(t + "{")) return "1"; return "0"; }
+            if (w.startsWith("conflito:")) return conflict(w.substring(9).split("\\|", -1)); if (w.startsWith("evento:")) return event(w.substring(7).split("\\|", 3)) > 0 ? "1" : "0";
+            switch (w) {
+                case "brilho": return String.valueOf(Speak.brightnessToPercent(Settings.System.getInt(app.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS)));
+                case "modo_brilho": return Settings.System.getInt(app.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE, 0) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC ? "auto" : "manual";
+                case "volume": { AudioManager m = app.getSystemService(AudioManager.class); int max = m.getStreamMaxVolume(AudioManager.STREAM_MUSIC); return max <= 0 ? null : String.valueOf(Math.round(m.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f / max)); }
+                case "bateria": { int v = app.getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY); return v < 0 || v > 100 ? null : String.valueOf(v); }
+                case "carregando": return app.getSystemService(BatteryManager.class).isCharging() ? "1" : "0";
+                case "rede": return network() == null ? "0" : "1";
+                case "app": { if (MainActivity.resumed) return "NEXUS"; ScreenService s = ScreenService.get(); if (s == null) return null; String p = s.currentPackage(); if (p == null || p.isEmpty()) return ""; loadApps(); int i = packages.indexOf(p); return i < 0 ? p : labels.get(i); }
+                case "espaco_app": return size(folder(app.getFilesDir().getParentFile()));
+                case "provedores": { org.json.JSONArray a = host.router().describe(); StringBuilder on = new StringBuilder(), off = new StringBuilder(); for (int i = 0; i < a.length(); i++) { JSONObject p = a.getJSONObject(i); if (!p.optBoolean("ready")) continue; StringBuilder b = p.optBoolean("on") ? on : off; b.append(b.length() == 0 ? "" : ", ").append(p.optString("name")); } return on.length() == 0 ? "Nenhuma inteligência externa está ligada." : "Ligadas: " + on + "." + (off.length() == 0 ? "" : " Desligadas: " + off + "."); }
+                case "depende:Gemini": return host.router().keyOf("gemini").isEmpty() ? "0" : "1";
+                case "depende:NVIDIA (teste)": return host.router().keyOf("nvidia").isEmpty() ? "0" : "1";
+                case "contas": { java.util.TreeSet<String> n = new java.util.TreeSet<>(); if (tools.calendarAllowed()) try (Cursor c = app.getContentResolver().query(CalendarContract.Calendars.CONTENT_URI, new String[]{CalendarContract.Calendars.ACCOUNT_NAME}, null, null, null)) { while (c != null && c.moveToNext()) if (!c.isNull(0)) n.add(c.getString(0)); } return (n.isEmpty() ? "Não vejo conta na agenda do tablet." : "Na agenda do tablet: " + String.join(", ", n) + ".") + " Inteligências: " + probe("provedores"); }
+                case "agora": return "Agora estou só respondendo você. No computador: " + tools.run("claude_status", new JSONObject());
+                default: return facts.get(w);
+            }
+        } catch (Exception e) { return null; }
+    }
+    public String run(Act a) throws Exception {
+        switch (a.tool) {
+            case "brilho": return brightness(a.arg("nivel"));
+            case "bateria": { String v = probe("bateria"); return v == null ? "Não consegui ler a bateria." : "Bateria em " + v + "%" + ("1".equals(probe("carregando")) ? ", carregando." : "."); }
+            case "rede": { String n = network(); return n == null ? "O tablet está sem internet." : "O tablet está com internet, por " + n + "."; }
+            case "armazenamento": { StatFs s = new StatFs(app.getFilesDir().getPath()); return "Há " + size(s.getAvailableBytes()) + " livres de " + size(s.getTotalBytes()) + "."; }
+            case "dispositivo": return Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + ". Brilho em " + probe("brilho") + "%, volume em " + probe("volume") + "%, bateria em " + probe("bateria") + "%.";
+            case "abrir_config": return settings(a.arg("tela"));
+            case "compromisso": return appointment(a);
+            case "agenda_listar": { LocalDate t = LocalDate.now(); String[] d = Speak.days(a.arg("de"), t); if (!a.arg("ate").isEmpty()) d[1] = a.arg("ate"); return Speak.agenda(tools.run("agenda_listar", new JSONObject().put("de", d[0]).put("ate", d[1])), d[0], d[1], t); }
+            case "clima": return Speak.weather(tools.run("clima", new JSONObject().put("cidade", a.arg("cidade"))), a.said.toLowerCase(java.util.Locale.ROOT).contains("amanh"));
+            case "projetos": return Speak.projects(core.memoryText("projetos"), a.arg("ver"), LocalDate.now());
+            case "desinstalar_app": case "instalar_app": appsChanged(); break;
+            default:
+        }
+        JSONObject o = new JSONObject(); for (Map.Entry<String,String> e : a.args.entrySet()) o.put(e.getKey(), e.getValue()); if (a.direct) o.put("direto", "true"); return tools.run(a.tool, o);
+    }
+
+    /* Tablet */
+    private String brightness(String n) {
+        ContentResolver r = app.getContentResolver(); if (!Settings.System.canWrite(app)) return "PERMISSAO: ative \"Alterar ajustes do sistema\" para o NEXUS.";
+        if (n.equals("auto") || n.equals("manual")) { boolean k = Settings.System.putInt(r, Settings.System.SCREEN_BRIGHTNESS_MODE, n.equals("auto") ? 1 : 0); return k ? "Brilho " + (n.equals("auto") ? "automático ligado." : "automático desligado.") : "O Android não permitiu mudar o brilho."; }
+        int p = Math.max(5, Math.min(100, Integer.parseInt(n))); boolean auto = "auto".equals(probe("modo_brilho")); if (auto) Settings.System.putInt(r, Settings.System.SCREEN_BRIGHTNESS_MODE, 0); // a fixed value only holds in manual mode
+        return Settings.System.putInt(r, Settings.System.SCREEN_BRIGHTNESS, Speak.brightnessToRaw(p)) ? "Brilho em " + p + "%." + (auto ? " Desliguei o brilho automático para manter esse valor." : "") + (Integer.parseInt(n) < 5 ? " Não baixo mais que isso para a tela não apagar." : "") : "O Android não permitiu mudar o brilho.";
+    }
+    private String network() {
+        ConnectivityManager c = app.getSystemService(ConnectivityManager.class); NetworkCapabilities n = c.getNetworkCapabilities(c.getActiveNetwork()); if (n == null || !n.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) || !n.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) return null;
+        return n.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? "Wi-Fi" : n.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? "dados móveis" : n.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ? "cabo" : "outra conexão";
+    }
+    private static final String[][] SCREENS = {{"wifi",Settings.ACTION_WIFI_SETTINGS},{"bluetooth",Settings.ACTION_BLUETOOTH_SETTINGS},{"tela",Settings.ACTION_DISPLAY_SETTINGS},{"brilho",Settings.ACTION_DISPLAY_SETTINGS},{"som",Settings.ACTION_SOUND_SETTINGS},{"bateria",Intent.ACTION_POWER_USAGE_SUMMARY},{"armazenamento",Settings.ACTION_INTERNAL_STORAGE_SETTINGS},{"aplicativos",Settings.ACTION_APPLICATION_SETTINGS},{"rede",Settings.ACTION_WIRELESS_SETTINGS},{"internet",Settings.ACTION_WIRELESS_SETTINGS},{"modo aviao",Settings.ACTION_AIRPLANE_MODE_SETTINGS},{"acessibilidade",Settings.ACTION_ACCESSIBILITY_SETTINGS},{"notificacoes","android.settings.NOTIFICATION_SETTINGS"},{"data",Settings.ACTION_DATE_SETTINGS},{"idioma",Settings.ACTION_LOCALE_SETTINGS},{"teclado",Settings.ACTION_INPUT_METHOD_SETTINGS},{"localizacao",Settings.ACTION_LOCATION_SOURCE_SETTINGS},{"seguranca",Settings.ACTION_SECURITY_SETTINGS},{"geral",Settings.ACTION_SETTINGS}};
+    private String settings(String which) {
+        for (String[] s : SCREENS) if (s[0].equals(which)) { for (String act : new String[]{s[1], Settings.ACTION_SETTINGS}) try { app.startActivity(new Intent(act).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return which.matches("wifi|bluetooth|localizacao") ? "Abri a tela. O Android só deixa você ligar ou desligar por lá." : "Abri as configurações."; } catch (Exception ignored) {} return "O Android não abriu as configurações."; }
+        return "Não encontrei essa tela de configurações.";
+    }
+
+    /* Agenda */
+    private static long at(String day, String time) { return LocalDateTime.of(LocalDate.parse(day), java.time.LocalTime.parse(time.length() == 4 ? "0" + time : time)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(); }
+    private Cursor instances(long a, long b, String... cols) { Uri.Builder u = CalendarContract.Instances.CONTENT_URI.buildUpon(); ContentUris.appendId(u, a); ContentUris.appendId(u, b); return app.getContentResolver().query(u.build(), cols, CalendarContract.Instances.VISIBLE + "=1", null, CalendarContract.Instances.BEGIN + " ASC"); }
+    /** Title of what already fills this time, or "". Whole-day entries do not count. */
+    private String conflict(String[] p) {
+        if (!tools.calendarAllowed() || p[1].isEmpty()) return ""; long a = at(p[0], p[1]), b = a + Math.max(5, Long.parseLong(p[2])) * 60_000L;
+        try (Cursor c = instances(a, b, CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY)) { while (c != null && c.moveToNext()) if (c.getInt(3) == 0 && c.getLong(1) < b && c.getLong(2) > a) return c.isNull(0) ? "um compromisso" : c.getString(0); } return "";
+    }
+    /** Id of the event with this day, time and title, read back from the calendar; 0 when it is not there. */
+    private long event(String[] p) {
+        LocalDate d = LocalDate.parse(p[0]); long a = d.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        try (Cursor c = instances(a, a + 86_399_000L, CalendarContract.Instances.EVENT_ID, CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.ALL_DAY)) { while (c != null && c.moveToNext()) if (p[2].equals(c.getString(1)) && (p[1].isEmpty() ? c.getInt(3) == 1 : Math.abs(c.getLong(2) - at(p[0], p[1])) < 60_000)) return c.getLong(0); } return 0;
+    }
+    private String appointment(Act a) throws Exception {
+        JSONObject o = new JSONObject(); for (Map.Entry<String,String> e : a.args.entrySet()) if (!e.getKey().equals("lembrete")) o.put(e.getKey(), e.getValue()); String r = tools.run("agenda_criar", o); if (!r.startsWith("Compromisso criado") || a.arg("lembrete").isEmpty()) return r;
+        long id = event(new String[]{a.arg("data"), a.arg("hora"), a.arg("titulo")}); if (id <= 0) return r + " Mas não consegui colocar o lembrete."; int min = Integer.parseInt(a.arg("lembrete")); ContentValues v = new ContentValues(); v.put(CalendarContract.Reminders.EVENT_ID, id); v.put(CalendarContract.Reminders.MINUTES, min); v.put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT);
+        return app.getContentResolver().insert(CalendarContract.Reminders.CONTENT_URI, v) == null ? r + " Mas o Android recusou o lembrete." : r + (min == 0 ? " Aviso na hora." : min % 60 == 0 ? " Aviso " + min / 60 + "h antes." : " Aviso " + min + " minutos antes.");
+    }
+
+    /* Files */
+    private static long folder(File f) { File[] l = f.listFiles(); if (l == null) return f.length(); long n = 0; for (File x : l) n += x.isDirectory() ? folder(x) : x.length(); return n; }
+    private static String size(long b) { return b >= 1L << 30 ? String.format(new java.util.Locale("pt", "BR"), "%.1f GB", b / (double) (1L << 30)) : Math.max(1, b >> 20) + " MB"; }
+    /** One private file per name, replaced only after the new one is whole on disk. */
+    static final class Files implements Store {
+        private final File dir; Files(File d) { dir = d; d.mkdirs(); }
+        public synchronized String read(String n) { File f = new File(dir, n + ".json"); if (!f.isFile() || f.length() > 60_000_000) return null; try (FileInputStream in = new FileInputStream(f)) { byte[] b = new byte[(int) f.length()]; int at = 0, k; while (at < b.length && (k = in.read(b, at, b.length - at)) > 0) at += k; return new String(b, 0, at, StandardCharsets.UTF_8); } catch (Exception e) { return null; } }
+        public synchronized void write(String n, String t) { File f = new File(dir, n + ".json"), w = new File(dir, n + ".novo"); if (t == null) { f.delete(); return; } try (FileOutputStream o = new FileOutputStream(w)) { o.write(t.getBytes(StandardCharsets.UTF_8)); if (!n.equals("saude") && !n.startsWith("tela.")) o.getFD().sync(); /* counts can be lost in a power cut; what was learned cannot */ } catch (Exception e) { w.delete(); return; } if (!w.renameTo(f)) w.delete(); }
+    }
+}

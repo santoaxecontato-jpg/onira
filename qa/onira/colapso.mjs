@@ -1,0 +1,63 @@
+// Neural Collapse and the fixed symbol on Chromium, with real fingers: follows, gives back, completes, keeps the page and costs no layout.
+import { spawn, spawnSync } from 'node:child_process';
+import { writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { resolve } from 'node:path';import { tmpdir } from 'node:os';import { pathToFileURL } from 'node:url';
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),chrome=['google-chrome','chromium','chromium-browser'].find(c=>spawnSync('which',[c]).status===0),profile=mkdtempSync(tmpdir()+'/colapso-'),port=9261;
+const proc=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});let code=0;
+try{
+ let tab;for(let i=0;i<600&&!tab;i++){try{tab=(await(await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(x=>x.type==='page')}catch{}if(!tab)await wait(100)}
+ const socket=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((r,j)=>{socket.onopen=r;socket.onerror=j});let id=0;const pending=new Map(),errors=[];
+ socket.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const c=pending.get(m.id);pending.delete(m.id);m.error?c[1](Error(m.error.message)):c[0](m.result)}else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description)};
+ const send=(method,params={})=>new Promise((r,j)=>{pending.set(++id,[r,j]);socket.send(JSON.stringify({id,method,params}))});
+ const run=async x=>{const o=await send('Runtime.evaluate',{expression:x,returnByValue:true,awaitPromise:true});if(o.exceptionDetails)throw Error(o.exceptionDetails.exception?.description);return o.result.value};
+ const ok=(c,m)=>{if(!c)throw Error('FAIL '+m);console.log('PASS',m)},until=async(x,m,n=80)=>{for(let i=0;i<n;i++){if(await run(x))return console.log('PASS',m);await wait(100)}throw Error('FAIL '+m)};
+ mkdirSync('qa-results',{recursive:true});const shot=async n=>writeFileSync('qa-results/colapso-'+n+'.png',Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
+ const url=pathToFileURL(resolve('app/src/main/assets/index.html')).href;
+ await send('Runtime.enable');await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+ const boot=async u=>{await send('Page.navigate',{url:u});await wait(600);await until("!!window.NXenergy&&document.querySelector('#planet').classList.contains('globe-ready')&&document.readyState==='complete'",'cena pronta')};
+ await boot(url);await run("(()=>{localStorage.setItem('nexus-wake','off');const ch=new MessageChannel();window.sent=[];window.native=(type,payload)=>ch.port1.postMessage(JSON.stringify({type,payload}));ch.port1.onmessage=e=>sent.push(JSON.parse(e.data));window.postMessage('NEXUS_CONNECT','*',[ch.port2])})()");await wait(300);
+ ok(await run("NXScene.stats().engine==='onira'&&!!document.querySelector('#oniState')"),'cena ONIRA ativa');
+ const core=()=>run('(()=>{const c=NXScene.core();return[c.x,c.y,c.r].map(v=>Math.round(v*10)/10).join()})()'),view=()=>run('NX.view');
+ // ---- the symbol has one place ----
+ const c0=await core(),cv0=await run('nxScene.style.width+nxScene.style.height+(nxScene.width/nxScene.height).toFixed(2)');ok(Math.abs(+c0.split(',')[0]-640)<1,'símbolo no centro');
+ const same=async m=>{await wait(700);const c=await core();ok(c===c0,m+' ('+c+')')};
+ await run("NXcards.push?0:0;native('tablet_note',{key:'k1',package:'com.spotify.music',app:'Spotify',title:'Tocando agora',text:'Uma música de exemplo',at:Date.now()})");await same('notificação do tablet não desloca o símbolo');
+ await run("NXcards.answer('pergunta','Resposta comprida de exemplo. '.repeat(20),'NEXUS',true)");await same('resposta não desloca');
+ await run("NX.caption('Legenda muito comprida que ocupa várias linhas na barra de baixo. '.repeat(5))");await same('legenda alta não desloca');
+ await run("native('agent_confirm',{id:'q',text:'Posso enviar esta mensagem de exemplo para o contato escolhido?'})");await same('pergunta de autorização não desloca');await run("native('agent_confirm_done','q')");
+ await run("NX.modal('Título','<p>texto</p>')");await same('janela não desloca');await run("modalBack.style.display='none'");await run("document.querySelector('#oniListBtn').click()");await same('lista aberta não desloca');await run("document.querySelector('#oniList header button').click()");
+ await run("cmdInput.focus()");await send('Emulation.setDeviceMetricsOverride',{width:1280,height:470,deviceScaleFactor:1,mobile:false});await wait(700);ok(await run('nxScene.style.width+nxScene.style.height+(nxScene.width/nxScene.height).toFixed(2)')===cv0,'teclado não redimensiona o desenho');await run("cmdInput.blur()");await send('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});await wait(900);await same('teclado fecha e nada mudou de lugar');
+ for(let i=0;i<9&&await run("!!document.querySelector('#nxCards .nx-float')");i++){await run("NXpinchClose(document.querySelector('#nxCards .nx-float'))");await wait(900)}
+ // ---- the page follows the fingers ----
+ const P=(x,y,d)=>[{x:x-d,y,id:1},{x:x+d,y,id:2}],touch=(type,pts)=>send('Input.dispatchTouchEvent',{type,touchPoints:pts}),X=640,Y=380;
+ const go=async v=>{await run(`NX.showView('${v}')`);await wait(1500)};
+ const slide=async(a,b,n=10,gap=18)=>{for(let i=1;i<=n;i++){await touch('touchMove',P(X,Y,a+(b-a)*i/n));await wait(gap)}};
+ const look=()=>run("(()=>{const e=document.querySelector('.workspace.active,.dashboard-view.active');if(!e)return null;const s=getComputedStyle(e),m=new DOMMatrix(s.transform);return{k:m.a,o:+s.opacity,f:NXfold.state}})()");
+ await go('settings');const errs0=errors.length;await run("settingsView.scrollTop=600");const top=await run('settingsView.scrollTop');ok(top>400,'ajustes rolados');
+ await touch('touchStart',P(X,Y,300));await slide(300,270,4);const a=await look();await slide(270,240,4);await wait(60);const b=await look();ok(a.k<1&&b.k<a.k&&b.o<a.o&&b.f&&!b.f.end,'a escala acompanha os dedos ('+a.k.toFixed(3)+' → '+b.k.toFixed(3)+')');
+ await slide(240,275,4);await wait(300);const back=await look();ok(back.k>b.k+.02,'abrir os dedos devolve no mesmo gesto ('+back.k.toFixed(3)+' '+JSON.stringify(back.f)+')');await touch('touchEnd',[]);await wait(600);
+ {const r=await look();ok(r.k===1&&r.o===1&&!r.f&&await view()==='settings'&&await run('settingsView.scrollTop')===top&&await run("settingsView.style.transform===''&&!document.body.classList.contains('nx-fold')"),'soltar antes do limite devolve a página inteira, na mesma altura')}
+ // the symbol belongs to the home: on a page there is only the sky, before the pinch and after one that was given up
+ const gem=async()=>{await run("settingsView.style.visibility='hidden'");await wait(150);const im=(await send('Page.captureScreenshot',{format:'png',clip:{x:560,y:215,width:160,height:160,scale:.25}})).data;await run("settingsView.style.visibility=''");return run(`(async()=>{const i=new Image();i.src='data:image/png;base64,${im}';await i.decode();const c=document.createElement('canvas');c.width=c.height=40;const g=c.getContext('2d');g.drawImage(i,0,0);const d=g.getImageData(0,0,40,40).data;let n=0;for(let k=0;k<d.length;k+=4)n+=(d[k]+d[k+1]+d[k+2])/3;return n/1600})()`)};
+ {await wait(300);const g=await gem();ok(g<22,'nas outras páginas o símbolo não aparece, nem depois de uma pinça desistida (luz '+g.toFixed(0)+')');await run("NX.showView('universe')");await wait(1700);const im=await gem();ok(im>45,'na tela inicial ele está lá (luz '+im.toFixed(0)+')');await go('settings');const h=await gem();ok(h<22,'e some de novo ao abrir uma página (luz '+h.toFixed(0)+')');await run('settingsView.scrollTop='+top)}
+ // past the limit it finishes alone, even with the fingers still down
+ const met=async()=>Object.fromEntries((await send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]));await send('Performance.enable');
+ await run("window.F=[];window.stopF=false;(function f(t){F.push(t);stopF||requestAnimationFrame(f)})(performance.now())");{const q=await met();await wait(400);const w=await met();console.log('INFO parado: '+(w.LayoutCount-q.LayoutCount)+' leiautes, '+(w.RecalcStyleCount-q.RecalcStyleCount)+' estilos em 0,4 s')}await touch('touchStart',P(X,Y,300));await slide(300,285,2);const m0=await met();await slide(285,222,8);const m1=await met();await slide(222,200,3);
+ let last=0,mono=true,seen=0,gone=0;const t0=Date.now();while(Date.now()-t0<1200){const s=await run("(()=>{const e=document.querySelector('#settingsView'),v=NX.view;return v==='settings'?new DOMMatrix(getComputedStyle(e).transform).a:-1})()");if(s<0){gone=Date.now()-t0;break}if(last&&s>last+.002)mono=false;last=s;seen++}
+ ok(gone>120&&gone<900&&mono&&await view()==='universe','passou do limite: conclui sozinha em um movimento só ('+gone+' ms, até escala '+last.toFixed(2)+')');await touch('touchEnd',[]);await run('stopF=true');
+ {const cost=((m1.LayoutDuration-m0.LayoutDuration)+(m1.RecalcStyleDuration-m0.RecalcStyleDuration))*1000/8;ok(cost<1.5,'estilo e medidas custam pouco por movimento ('+cost.toFixed(2)+' ms)')}
+ {const g=await run("(()=>{const d=F.slice(1).map((t,i)=>t-F[i]).sort((a,b)=>a-b);return{med:d[d.length>>1],p95:d[Math.floor(d.length*.95)],n:d.length}})()");console.log('INFO quadros no simulador: mediana '+g.med.toFixed(1)+' ms, 95% '+g.p95.toFixed(1)+' ms em '+g.n)}
+ await wait(500);ok(await core()===c0&&await run('nxScene.style.width+nxScene.style.height+(nxScene.width/nxScene.height).toFixed(2)')===cv0&&await run("(NXScene.lost||0)===0"),'símbolo no mesmo lugar, mesmo desenho, sem recriar a cena');await shot('fim');
+ await go('settings');ok(await run('settingsView.scrollTop')===top,'a página volta como estava');
+ // other gestures are still theirs
+ await touch('touchStart',P(X,Y,60));await slide(60,160,8);await touch('touchEnd',[]);await wait(400);ok(await view()==='settings'&&!(await look()).f,'abrir os dedos não recolhe a página');await run("NXexpand.open_&&NXexpand.close()");await wait(500);
+ await run("NX.modal('Título','<p>texto</p>')");await touch('touchStart',P(X,Y,250));await slide(250,130,8);await touch('touchEnd',[]);await wait(500);ok(await view()==='settings'&&await run("getComputedStyle(modalBack).display==='none'"),'com uma janela aberta a pinça fecha só a janela');
+ await wait(600);await touch('touchStart',P(X,Y,300));await slide(300,262,4);await touch('touchEnd',[{x:X-262,y:Y,id:1}]);await wait(500);ok(await view()==='settings'&&(await look()).k===1,'levantar um dedo no meio devolve a página');await touch('touchEnd',[]);
+ for(let i=0;i<6;i++){const v=['dashboard','calendar','missions'][i%3];await go(v);await touch('touchStart',P(X,Y,300));await slide(300,190,7,12);await touch('touchEnd',[]);await wait(900);if(await view()!=='universe')throw Error('FAIL '+v+' não recolheu');if(await core()!==c0)throw Error('FAIL símbolo mudou depois de '+v)}ok(true,'seis recolhimentos seguidos em páginas diferentes, símbolo sempre no lugar');
+ await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await run("NX.showView('settings')");await wait(700);await touch('touchStart',P(X,Y,300));await slide(300,190,7,12);await touch('touchEnd',[]);await wait(300);ok(await view()==='universe','com movimento reduzido fecha direto');
+ // the screen that stays on and the diary
+ await send('Emulation.setEmulatedMedia',{features:[]});await go('settings');await run("native('status',{perms:{},awake:true,awakeNow:true})");await run("[...document.querySelectorAll('#tBox button')][0].click()");await wait(100);ok(await run("sent.some(m=>m.action==='awake'&&m.on===false)"),'tela ativa pode ser desligada');
+ await run("[...document.querySelectorAll('#tBox button')][1].click()");await run("native('vigia',{events:[{at:Date.now(),title:'Tela apagou por falta de uso',why:'Suspensão normal do Android.',evidence:'Bateria 80%.',sure:true,bad:false}]})");await wait(150);ok(await run("tList.textContent.includes('Causa registrada')&&sent.some(m=>m.action==='vigia')"),'diário aparece com a certeza de cada causa');await run("tabletSet.scrollIntoView()");await shot('ajustes');
+ ok(errors.length===errs0,'sem erros de página '+errors.slice(errs0).join(' | '));console.log('COLAPSO_OK');
+}catch(e){console.error(e.message);code=1}finally{proc.kill();await wait(300);try{rmSync(profile,{recursive:true,force:true})}catch{}}
+process.exit(code);

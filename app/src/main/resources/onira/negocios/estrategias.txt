@@ -1,0 +1,12 @@
+# Estratégias: id | nome | serve para | condição (deve ser verdade antes) | como testar | indicador principal | proteção | risco
+conversao | melhorar a loja antes de comprar visita | e-commerce, digital | visitas existem e a conversão é baixa | uma mudança por vez no caminho da compra | conversao | ticket_medio, margem_contribuicao | mudar várias coisas juntas
+recompra | trazer de volta quem já comprou | e-commerce, varejo, dropshipping | há clientes com compra antiga e contato autorizado | mensagem individual para um grupo, outro sem mensagem | recompra | margem_contribuicao | parecer disparo em massa
+kit | vender kits | e-commerce, varejo | itens comprados juntos e margem conhecida | kit em um grupo de produtos por três semanas | ticket_medio | margem_contribuicao_pct | kit com desconto maior que a margem
+frete_minimo | frete grátis acima de um valor | e-commerce | frete médio e margem conhecidos | valor pouco acima do ticket atual | ticket_medio | margem_contribuicao | frete comer a margem
+preco | rever preço | todos | contribuição por produto conhecida | poucos itens, por período igual | margem_contribuicao | pedidos_validos | perder volume sem perceber
+canal_novo | testar um canal | todos | o canal atual está sob controle | verba pequena com data para parar | cac | margem_contribuicao | dividir atenção
+indicacao | pedir indicação | servicos, saas, agencia | clientes satisfeitos | pedir no momento da entrega | clientes_novos | satisfacao | recompensa cara
+retencao | segurar quem já paga | saas, agencia | há saída de clientes | contato antes do vencimento e nos primeiros dias | churn | horas_trabalhadas | tratar sintoma
+custo_fixo | cortar custo fixo | todos | lista de despesas em dia | cancelar um item por vez | margem_operacional | atraso | cortar o que sustenta a venda
+capacidade | abrir capacidade | todos | ocupação alta | aliviar a etapa mais lenta | ocupacao | atraso | contratar antes de organizar
+nicho | falar com um público só | todos | dado mostra um grupo melhor | página e anúncio só para ele | conversao | cac | encolher demais

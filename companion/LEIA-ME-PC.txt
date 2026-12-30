@@ -1,0 +1,21 @@
+NEXUS NO PC - Claude com a sua assinatura, comandado pelo tablet
+================================================================
+1. Se voce usa o Free Claude Code neste PC, rode USAR_CONTA_MAX.cmd e entre na sua conta Claude no Claude Code.
+2. Abra ABRIR_NEXUS_PC.cmd. Na primeira vez ele pergunta quais pastas de projeto o tablet pode usar.
+3. Rode PAREAR_TABLET.cmd (so na primeira vez, ou se o endereco do PC mudar).
+4. Deixe a janela do NEXUS minimizada enquanto quiser usar o Claude pelo tablet. O PC nao pode dormir.
+
+O QUE O CLAUDE PODE FAZER
+- Ler e alterar arquivos SOMENTE dentro das pastas que voce cadastrou.
+- Todo o resto espera o seu "Autorizar" no tablet: executar comandos, apagar, acessar a internet, usar conectores e ler fora da pasta.
+- Sem resposta em 55 minutos, a acao e recusada.
+
+CUSTO
+- Usa os limites do seu plano. Chaves de API sao retiradas antes de comecar.
+- Para sozinho se o Claude Code avisar que usaria chave de API ou uso extra pago.
+- Para garantia total, deixe o "uso extra" desligado em claude.ai, Configuracoes, Uso.
+
+SEGURANCA
+- So funciona na sua rede de casa. Nao abra portas no modem.
+- NEXUS_PAREAMENTO.json e a chave do seu PC: nao mande para ninguem.
+- O certificado vale 30 dias; depois disso o programa cria outro e pede novo pareamento.

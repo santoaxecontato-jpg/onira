@@ -1,0 +1,11 @@
+# Processos reutilizáveis: id | nome | quando | passos separados por ; | dono sugerido | aprovação necessária
+pre_lancamento | conferir campanha antes de lançar | até dois dias antes | conferir preço e desconto; calcular margem da oferta; conferir estoque; testar cupom; abrir cada link; comparar banner e criativo com a oferta; testar rastreamento; avisar o atendimento | marketing | publicar
+durante_campanha | acompanhar campanha no ar | uma vez por dia | estoque dos itens; erro de link; gasto contra o previsto; pedidos no sistema de vendas; dúvidas repetidas | marketing | mudar verba
+pos_campanha | encerrar campanha | no dia seguinte ao fim | tirar banner e anúncio; desligar cupom; conciliar pedidos; medir contribuição; registrar aprendizado | marketing | nenhuma
+fechamento_mes | fechar o mês | até o quinto dia útil | conciliar vendas e banco; lançar custos; separar fixo e variável; montar DRE gerencial; comparar com a meta; enviar ao contador | financeiro | nenhuma
+reposicao | repor estoque | semanal | ver itens A com cobertura menor que o prazo do fornecedor; calcular pedido; conferir caixa; pedir | operações | gasto
+cobranca | cobrar atrasados | semanal | listar por idade; contato educado no primeiro dia; propor data; registrar resposta | financeiro | enviar mensagem
+revisao_semanal | revisão da semana | segunda-feira | ver números; ver alertas; escolher três ações; definir dono e prazo; revisar as três anteriores | dono | nenhuma
+novo_fornecedor | avaliar fornecedor | quando depender de um só | pedir condições; amostra; prazo real; custo total; plano B | operações | contratar
+atendimento | responder contato novo | em todo contato | responder rápido; entender a necessidade; oferecer; combinar próximo passo; registrar motivo da perda | atendimento | nenhuma
+incidente | sistema ou site fora | na hora | confirmar por outro aparelho; pausar anúncio que leva à página; avisar clientes afetados; acionar suporte; registrar causa | tecnologia | pausar anúncio

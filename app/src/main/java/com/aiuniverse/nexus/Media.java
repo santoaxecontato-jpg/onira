@@ -1,0 +1,146 @@
+package com.aiuniverse.nexus;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.Base64;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.net.HttpURLConnection;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** What each AI service can do besides talking. A capability declares its service, limits and terms; the agent only sees those that are ready. */
+final class Media {
+    static final class Cap { final String id, name, provider, model, limit, terms, tool, docs;
+        Cap(String id, String name, String provider, String model, String limit, String terms, String tool, String docs) { this.id=id; this.name=name; this.provider=provider; this.model=model; this.limit=limit; this.terms=terms; this.tool=tool; this.docs=docs; } }
+    private static final String TRIAL = "Serviço de teste da NVIDIA: só para avaliação. Não use em posts, anúncios ou na loja, e não envie dados pessoais.";
+    private static final String GFREE = "No plano grátis o Google pode usar o conteúdo para melhorar os produtos. Não envie documentos sigilosos.";
+    static final Cap[] ALL = {
+        new Cap("imagem","Criar imagens","nvidia","black-forest-labs/flux.3-image-klein","Até 40 pedidos por minuto",TRIAL,"criar_imagem{descricao em inglês ou português, formato?:quadrada|horizontal|vertical} cria uma imagem por IA (teste pessoal)","https://build.nvidia.com/black-forest-labs/flux-3-image-klein"),
+        new Cap("video","Criar vídeos curtos","nvidia","nvidia/cosmos3-nano","Vídeos de até 8 segundos, com marca d'água digital",TRIAL,"criar_video{descricao detalhada em inglês, segundos?:2-8, formato?:horizontal|vertical, imagem?:caminho} cria um vídeo curto em segundo plano (teste pessoal)","https://build.nvidia.com/nvidia/cosmos3-nano"),
+        new Cap("arquivo","Entender foto, PDF, áudio e vídeo","gemini","Gemini Flash","Arquivos de até 14 MB",GFREE,"analisar_arquivo{caminho ou \"ultima foto\", pergunta} vê fotos, lê texto em imagens (OCR), PDFs longos, transcreve áudios e assiste vídeos do tablet","https://ai.google.dev/gemini-api/docs/pricing"),
+        new Cap("youtube","Assistir vídeos do YouTube","gemini","Gemini Flash","Até 8 horas de vídeo por dia, só vídeos públicos",GFREE,"analisar_youtube{url,pergunta} assiste e resume um vídeo público do YouTube","https://ai.google.dev/gemini-api/docs/video-understanding"),
+        new Cap("pesquisa","Pesquisar na internet","gemini","Busca do Google pelo Gemini","Compartilha o limite do Gemini",GFREE,"","https://ai.google.dev/gemini-api/docs/pricing"),
+        new Cap("transcricao","Transcrever voz e áudio","groq","whisper-large-v3-turbo","Cerca de 100 pedidos e 2 horas de áudio por dia em cada modelo","Também é o motor de voz mais preciso do NEXUS.","","https://console.groq.com/docs/rate-limits"),
+    };
+    private static final ExecutorService WORK = Executors.newFixedThreadPool(2);
+    private static final List<JSONObject> JOBS = new ArrayList<>();
+    private Media() {}
+
+    static boolean ready(AiRouter r, Cap c) { return r.on(c.provider) && !r.keyOf(c.provider).isEmpty(); }
+    static String guide(AiRouter r) { StringBuilder b = new StringBuilder(); for (Cap c : ALL) if (!c.tool.isEmpty() && ready(r, c)) b.append('\n').append(c.tool); return b.toString(); }
+    static JSONArray describe(Context c, AiRouter r) {
+        JSONArray a = new JSONArray(); android.content.SharedPreferences p = c.getSharedPreferences("nexus_media", Context.MODE_PRIVATE);
+        try { for (Cap x : ALL) a.put(new JSONObject().put("id", x.id).put("name", x.name).put("provider", AiRouter.title(x.provider)).put("model", x.model).put("limit", x.limit).put("terms", x.terms).put("docs", x.docs).put("ready", ready(r, x)).put("last", p.getString("last:" + x.id, ""))); } catch (Exception ignored) {} return a;
+    }
+    private static void note(Context c, String id, String what) { Usage.add(id.equals("imagem") || id.equals("video") ? "nvidia" : id.equals("transcricao") ? "groq" : "gemini", id.equals("transcricao") ? "voz" : id.equals("youtube") ? "video" : id, 0, 0, !what.startsWith("falhou")); c.getSharedPreferences("nexus_media", Context.MODE_PRIVATE).edit().putString("last:" + id, new java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.ROOT).format(new java.util.Date()) + " · " + what).apply(); }
+    static JSONArray jobs() { synchronized (JOBS) { return new JSONArray(JOBS); } }
+
+    private static Map<String,String> bearer(String key) { Map<String,String> h = new HashMap<>(); h.put("Authorization", "Bearer " + key); h.put("Accept", "application/json"); return h; }
+    private static File folder(String name) { File f = new File(android.os.Environment.getExternalStorageDirectory(), "NEXUS/" + name); f.mkdirs(); return f; }
+    private static String nameOf(String prompt, String ext) { String n = AgentLogic.norm(prompt).replace(' ', '-'); return (n.length() > 40 ? n.substring(0, 40) : n) + "-" + System.currentTimeMillis() % 1_000_000 + ext; }
+
+    /* NVIDIA answers at once or with a ticket to come back later; a result may also be a signed address, which never receives the key. */
+    private static JSONObject nvidia(String url, JSONObject body, String key) throws Exception {
+        Http.Response r = Http.request(url, bearer(key), body.toString(), 600_000, 60_000_000); long end = System.currentTimeMillis() + 900_000;
+        while (r.code == 202 && System.currentTimeMillis() < end) { String id = r.requestId; if (id == null || !id.matches("[A-Za-z0-9-]{10,80}")) throw new IllegalStateException("a NVIDIA aceitou o pedido, mas não informou como buscá-lo"); Thread.sleep(4000); r = Http.request("https://api.nvcf.nvidia.com/v2/nvcf/pexec/status/" + id, bearer(key), null, 120_000, 60_000_000); }
+        if (r.code == 302 && r.location != null && r.location.startsWith("https://")) r = Http.request(r.location, null, null, 120_000, 60_000_000);
+        if (r.code == 401 || r.code == 403) throw new IllegalStateException("sua chave da NVIDIA não tem acesso a este modelo; abra a página do modelo e aceite o uso");
+        if (r.code == 402 || r.code == 429) throw new IllegalStateException("limite gratuito da NVIDIA atingido; tente mais tarde");
+        if (r.code == 422) throw new IllegalStateException("o pedido foi recusado pelo filtro de conteúdo ou pelo formato");
+        if (r.code != 200) throw new IllegalStateException("a NVIDIA respondeu com erro " + r.code);
+        return new JSONObject(r.text());
+    }
+    static String image(Context c, AiRouter router, AgentTools.Host host, String prompt, String shape) throws Exception {
+        String s = AgentLogic.norm(shape); JSONObject b = new JSONObject().put("prompt", cut(prompt, 1900)).put("width", s.startsWith("horiz") ? 1344 : s.startsWith("vert") ? 768 : 1024).put("height", s.startsWith("horiz") ? 768 : s.startsWith("vert") ? 1344 : 1024).put("steps", 16);
+        JSONObject job = job("image", prompt); host.ui("media_jobs", jobs());
+        try {
+            JSONObject o; String key = router.keyOf("nvidia"), url = "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.3-image-klein";
+            try { o = nvidia(url, b, key); } catch (IllegalStateException e) { if (!String.valueOf(e.getMessage()).contains("formato") || s.isEmpty()) throw e; o = nvidia(url, b.put("width", 1024).put("height", 1024), key); }
+            JSONObject art = o.getJSONArray("artifacts").getJSONObject(0); if ("CONTENT_FILTERED".equals(art.optString("finishReason"))) throw new IllegalStateException("o filtro de conteúdo barrou a imagem; mude a descrição");
+            File f = new File(folder("Imagens"), nameOf(prompt, ".jpg")); byte[] data = Base64.decode(art.getString("base64"), Base64.DEFAULT); try (FileOutputStream w = new FileOutputStream(f)) { w.write(data); }
+            done(c, host, job, f, preview(data), "imagem"); return "Imagem pronta e salva em NEXUS/Imagens. Ela já aparece na tela. " + TRIAL;
+        } catch (Exception e) { fail(c, host, job, e, "imagem"); throw e; }
+    }
+    static String video(Context c, AiRouter router, AgentTools.Host host, String prompt, int seconds, String shape, File image) throws Exception {
+        synchronized (JOBS) { for (JSONObject j : JOBS) if ("video".equals(j.optString("kind")) && "run".equals(j.optString("state"))) return "Já há um vídeo em produção. Espere ele terminar."; }
+        int frames = Math.max(49, Math.min(193, seconds * 24 + 1));
+        JSONObject b = new JSONObject().put("model_mode", image == null ? "text2video" : "image2video").put("prompt", cut(prompt, 1900)).put("resolution", AgentLogic.norm(shape).startsWith("vert") ? "480_9_16" : "480_16_9").put("num_frames", frames).put("fps", 24);
+        if (image != null) b.put("input_reference", "data:image/jpeg;base64," + Base64.encodeToString(small(image, 1280), Base64.NO_WRAP));
+        JSONObject job = job("video", prompt); host.ui("media_jobs", jobs());
+        WORK.execute(() -> {
+            try { JSONObject o = nvidia("https://ai.api.nvidia.com/v1/cosmos/nvidia/cosmos3-nano", b, router.keyOf("nvidia"));
+                File f = new File(folder("Videos"), nameOf(prompt, ".mp4")); try (FileOutputStream w = new FileOutputStream(f)) { w.write(Base64.decode(o.getString("b64_video"), Base64.DEFAULT)); } done(c, host, job, f, "", "video"); }
+            catch (Exception e) { fail(c, host, job, e, "video"); }
+        });
+        return "Comecei o vídeo. Leva alguns minutos; deixe o NEXUS aberto que eu aviso quando ficar pronto. " + TRIAL;
+    }
+    private static JSONObject job(String kind, String prompt) throws Exception { JSONObject j = new JSONObject().put("id", UUID.randomUUID().toString().substring(0, 8)).put("kind", kind).put("prompt", cut(prompt, 140)).put("state", "run").put("at", System.currentTimeMillis()); synchronized (JOBS) { JOBS.add(j); while (JOBS.size() > 8) JOBS.remove(0); } return j; }
+    private static void done(Context c, AgentTools.Host host, JSONObject j, File f, String preview, String cap) throws Exception {
+        synchronized (JOBS) { j.put("state", "done").put("path", f.getPath()).put("where", "NEXUS/" + f.getParentFile().getName() + "/" + f.getName()).put("preview", preview).put("note", TRIAL); } note(c, cap, "funcionou"); host.ui("media_jobs", jobs()); tell(c, ("video".equals(cap) ? "Vídeo pronto: " : "Imagem pronta: ") + j.optString("prompt"));
+    }
+    private static void fail(Context c, AgentTools.Host host, JSONObject j, Exception e, String cap) { try { synchronized (JOBS) { j.put("state", "fail").put("error", AiRouter.safe(e)); } note(c, cap, "falhou: " + AiRouter.safe(e)); host.ui("media_jobs", jobs()); if ("video".equals(cap)) tell(c, "O vídeo não saiu: " + AiRouter.safe(e)); } catch (Exception ignored) {} }
+    private static void tell(Context c, String text) {
+        if (MainActivity.resumed) return; NotificationManager nm = c.getSystemService(NotificationManager.class); if (!nm.areNotificationsEnabled()) return;
+        nm.createNotificationChannel(new NotificationChannel("criacoes", "Imagens e vídeos", NotificationManager.IMPORTANCE_DEFAULT));
+        nm.notify(1230, new Notification.Builder(c, "criacoes").setSmallIcon(R.drawable.ic_nexus).setContentTitle("NEXUS").setContentText(text).setAutoCancel(true).setContentIntent(PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build());
+    }
+    private static String preview(byte[] jpg) { BitmapFactory.Options o = new BitmapFactory.Options(); o.inSampleSize = 2; Bitmap b = BitmapFactory.decodeByteArray(jpg, 0, jpg.length, o); if (b == null) return ""; java.io.ByteArrayOutputStream w = new java.io.ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.JPEG, 78, w); b.recycle(); return "data:image/jpeg;base64," + Base64.encodeToString(w.toByteArray(), Base64.NO_WRAP); }
+    private static byte[] small(File f, int max) throws Exception {
+        BitmapFactory.Options o = new BitmapFactory.Options(); o.inJustDecodeBounds = true; BitmapFactory.decodeFile(f.getPath(), o); int n = 1; while (Math.max(o.outWidth, o.outHeight) / (n * 2) >= max) n *= 2;
+        o = new BitmapFactory.Options(); o.inSampleSize = n; Bitmap b = BitmapFactory.decodeFile(f.getPath(), o); if (b == null) throw new IllegalArgumentException("Não consegui abrir a imagem."); java.io.ByteArrayOutputStream w = new java.io.ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.JPEG, 85, w); b.recycle(); return w.toByteArray();
+    }
+
+    /** Photo, PDF, sound or video from the tablet, read by Gemini with the person's own key. */
+    static String understand(Context c, AiRouter router, File f, String ask) throws Exception {
+        String type = FileShare.mime(f.getName()); if (f.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".opus")) type = "audio/ogg"; boolean image = type.startsWith("image/");
+        if (!image && !type.startsWith("audio/") && !type.startsWith("video/") && !type.equals("application/pdf")) return "Este tipo de arquivo não é visto por aqui. Use ler_arquivo para textos e planilhas.";
+        if (!image && f.length() > 14_000_000) return "O arquivo tem " + f.length() / 1_000_000 + " MB; o limite é 14 MB.";
+        byte[] data = image ? small(f, 1600) : Files.readAllBytes(f.toPath());
+        try { return ask(c, router, new JSONObject().put("inline_data", new JSONObject().put("mime_type", image ? "image/jpeg" : type).put("data", Base64.encodeToString(data, Base64.NO_WRAP))), ask, "arquivo"); }
+        catch (Exception e) { if (type.startsWith("audio/") && !router.keyOf("groq").isEmpty() && router.on("groq")) return "Transcrição: " + whisper(c, router.keyOf("groq"), f, type); throw e; }
+    }
+    static String youtube(Context c, AiRouter router, String url, String ask) throws Exception {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^https://(?:www\\.|m\\.)?(?:youtube\\.com/(?:watch\\?(?:.*&)?v=|shorts/|live/)|youtu\\.be/)([A-Za-z0-9_-]{11})").matcher(url.trim()); if (!m.find()) return "Mande o endereço do vídeo no YouTube.";
+        return ask(c, router, new JSONObject().put("file_data", new JSONObject().put("file_uri", "https://www.youtube.com/watch?v=" + m.group(1))), ask, "youtube");
+    }
+    private static String ask(Context c, AiRouter router, JSONObject part, String ask, String cap) throws Exception {
+        String key = router.keyOf("gemini"); Map<String,String> h = new HashMap<>(); h.put("x-goog-api-key", key); String last = "";
+        for (String model : new String[]{"gemini-flash-latest","gemini-flash-lite-latest"}) {
+            JSONObject b = new JSONObject().put("contents", new JSONArray().put(new JSONObject().put("role", "user").put("parts", new JSONArray().put(part).put(new JSONObject().put("text", "Responda em português do Brasil. " + ask))))).put("generationConfig", new JSONObject().put("maxOutputTokens", 4000));
+            Http.Response r = Http.request("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", h, b.toString(), 170_000, 2_000_000);
+            if (r.code == 200) {
+                StringBuilder t = new StringBuilder(); JSONArray k = new JSONObject(r.text()).optJSONArray("candidates"); JSONObject ct = k == null || k.length() == 0 ? null : k.getJSONObject(0).optJSONObject("content"); JSONArray ps = ct == null ? null : ct.optJSONArray("parts");
+                for (int i = 0; ps != null && i < ps.length(); i++) if (!ps.getJSONObject(i).optBoolean("thought")) t.append(ps.getJSONObject(i).optString("text"));
+                if (t.length() > 0) { note(c, cap, "funcionou"); return cut(t.toString(), 9000); } last = "o Gemini não devolveu texto";
+            } else last = r.code == 429 ? "limite gratuito do Gemini atingido" : r.code == 400 ? "o Gemini não aceitou este arquivo ou vídeo" : "o Gemini respondeu com erro " + r.code;
+        }
+        note(c, cap, "falhou: " + last); throw new IllegalStateException(last);
+    }
+    private static String whisper(Context c, String key, File f, String type) throws Exception {
+        String cut = "nexus" + UUID.randomUUID(); HttpURLConnection h = Http.open("https://api.groq.com/openai/v1/audio/transcriptions");
+        try { h.setConnectTimeout(8000); h.setReadTimeout(120_000); h.setRequestMethod("POST"); h.setDoOutput(true); h.setRequestProperty("Authorization", "Bearer " + key); h.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + cut);
+            try (java.io.OutputStream o = h.getOutputStream()) { o.write(("--" + cut + "\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-large-v3-turbo\r\n--" + cut + "\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\npt\r\n--" + cut + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio" + (type.contains("ogg") ? ".ogg" : type.contains("mpeg") ? ".mp3" : ".m4a") + "\"\r\nContent-Type: " + type + "\r\n\r\n").getBytes(StandardCharsets.UTF_8)); Files.copy(f.toPath(), o); o.write(("\r\n--" + cut + "--\r\n").getBytes(StandardCharsets.UTF_8)); }
+            if (h.getResponseCode() != 200) throw new IllegalStateException("a transcrição falhou (erro " + h.getResponseCode() + ")"); note(c, "transcricao", "funcionou"); return new JSONObject(new String(BridgeClient.readLimited(h.getInputStream(), 500_000), StandardCharsets.UTF_8)).optString("text");
+        } finally { h.disconnect(); }
+    }
+    static File newestPhoto() { File best = null; File[] roots = {new File(android.os.Environment.getExternalStorageDirectory(), "DCIM"), new File(android.os.Environment.getExternalStorageDirectory(), "Pictures")}; for (File r : roots) best = newest(r, best, 0); return best; }
+    private static File newest(File d, File best, int depth) { File[] fs = depth > 3 ? null : d.listFiles(); if (fs != null) for (File f : fs) { if (f.getName().startsWith(".")) continue; if (f.isDirectory()) best = newest(f, best, depth + 1); else if (f.getName().toLowerCase(java.util.Locale.ROOT).matches(".*\\.(jpe?g|png|webp)") && (best == null || f.lastModified() > best.lastModified())) best = f; } return best; }
+    private static String cut(String s, int n) { return s.length() > n ? s.substring(0, n) : s; }
+}
