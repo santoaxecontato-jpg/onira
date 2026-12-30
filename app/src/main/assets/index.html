@@ -494,6 +494,7 @@ body[data-screen="chat"] .cmd-caption:not(.soft){display:none}
  </section>
  <section class="workspace" id="appsView"><div class="panel-top"><h2>Aplicativos</h2><input class="field" id="appFilter" placeholder="Filtrar" autocomplete="off" aria-label="Filtrar aplicativos"></div><div class="app-grid" id="appGrid"></div></section>
 <section class="workspace" id="filesView"><div class="panel-top"><h2 id="filesTitle">Arquivos</h2><button class="btn" id="filesUp">↑ Pasta anterior</button><input class="field" id="fileFilter" placeholder="Buscar em todo o tablet" autocomplete="off" aria-label="Buscar arquivos"></div><div class="file-list" id="fileList"></div></section>
+<section class="workspace" id="financasView"></section>
 <section class="workspace" id="businessView"><div class="panel-top"><h2>Empresas</h2></div></section>
 <section class="workspace" id="settingsView"><div class="panel-top"><h2>Ajustes</h2></div>
 <div class="set"><h3>Permissões</h3><p>O NEXUS só consegue abrir e mexer no que você liberar aqui.</p><div id="permList"></div></div>
@@ -571,7 +572,7 @@ function openProjectPortal(name){
 }
 function renderDashboard(){ $('dashProjects').textContent=String(data.projects.length).padStart(2,'0');$('dashTasks').textContent=String(data.tasks.filter(t=>!t.done).length).padStart(2,'0');$('dashReports').textContent=String(data.reports.length).padStart(2,'0');$('dashProjectCards').innerHTML=data.projects.map(p=>`<div class="dash-project"><i class="p-${esc(p.color)}"></i><div>${esc(p.name)}<small>Projeto ativo no universo</small></div></div>`).join('');$('dashActivity').innerHTML=data.activity.slice(0,7).map(a=>`<div class="dash-activity">◌ ${esc(a)}</div>`).join('')||'<div class="dash-activity">Nenhuma atividade registrada ainda.</div>';}
 
-const VIEW_ALIAS={device:'apps',agenda:'calendar',painel:'dashboard',missoes:'missions',arquivos:'files',conversa:'chat',memoria:'memory',ajustes:'settings',marte:'universe',command:'calendar',integrations:'settings'};
+const VIEW_ALIAS={device:'apps',agenda:'calendar',painel:'dashboard',missoes:'missions',arquivos:'files',conversa:'chat',memoria:'memory',ajustes:'settings','finanças':'financas',marte:'universe',command:'calendar',integrations:'settings'};
 let planetHold=0;
 function showView(v,quiet=false){
  v=VIEW_ALIAS[v]||v;const from=activeView,moved=from!==v,wrap=$('planetWrap'),first=wrap.getBoundingClientRect();
@@ -1275,6 +1276,7 @@ window.NX={askLocal,processVoice,voiceMode,setVoiceMode,setTarget,targetLabel,ro
 <script src="onira-apresenta.js"></script>
 <script src="onira-business.js"></script>
 <script src="onira-vitrine.js"></script>
+<script src="onira-financas.js"></script>
 <script src="onira-sistema.js"></script>
 <script src="onira-tablet.js"></script>
 <script src="onira-conexao.js"></script>

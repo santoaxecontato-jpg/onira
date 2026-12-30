@@ -143,7 +143,7 @@ function syncActionStars(){
 }
 syncActionStars();
 /* stars for NEXUS pages and for the apps in use */
-const PAGES=[['calendar','Agenda','Seus compromissos do Google Agenda e as ações agendadas.'],['dashboard','Painel','Vendas, visitas, campanhas e as novidades que os agentes mandam.'],['missions','Missões','O que o Claude está fazendo no seu computador, com aprovações e resultados.'],['chat','Conversa','O histórico do que você pediu ao NEXUS.'],['apps','Aplicativos','Todos os apps do tablet, para abrir ou esconder.'],['files','Arquivos','Pastas e documentos guardados no tablet.'],['settings','Ajustes','Permissões, inteligências, voz e atualizações.']];
+const PAGES=[['calendar','Agenda','Seus compromissos do Google Agenda e as ações agendadas.'],['dashboard','Painel','Vendas, visitas, campanhas e as novidades que os agentes mandam.'],['missions','Missões','O que o Claude está fazendo no seu computador, com aprovações e resultados.'],['chat','Conversa','O histórico do que você pediu ao NEXUS.'],['apps','Aplicativos','Todos os apps do tablet, para abrir ou esconder.'],['financas','Finanças','Entradas, saídas, contas a receber e a pagar, extrato e relatório.'],['files','Arquivos','Pastas e documentos guardados no tablet.'],['settings','Ajustes','Permissões, inteligências, voz e atualizações.']];
 let running={granted:true,apps:[]};
 pageStars=PAGES.map((p,i)=>({a:.4+i*(6.2832/PAGES.length),r:1.8,dy:0,s:2.2,v:.03,c:[150,214,255],ph:i*1.7,tw:1,layer:2,flare:0,page:p,label:p[1]}));
 function syncAppStars(){const apps=running.apps||[];
