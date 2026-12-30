@@ -47,7 +47,8 @@ const CENTRE=HALVES.map(d=>{const p=outline(d,14);let a=0,x=0,y=0;p.forEach((q,i
    the wobbles have periods that do not divide one another, so no short cycle is seen. tau is the time of the orbit in seconds. */
 const TURN=6.283185307179586,wrap_=a=>a-TURN*Math.round(a/TURN),mul=(a,b)=>{const o=new Array(9);for(let c=0;c<3;c++)for(let r=0;r<3;r++)o[c*3+r]=a[r]*b[c*3]+a[3+r]*b[c*3+1]+a[6+r]*b[c*3+2];return o},
  apply=(m,x,y,z)=>[m[0]*x+m[3]*y+m[6]*z,m[1]*x+m[4]*y+m[7]*z,m[2]*x+m[5]*y+m[8]*z];
-const FREE_SIZE=.50,
+const PACE=2.6, // one turn in about ten seconds: seen from across the room, it moves
+ FREE_SIZE=.56,
  angle=t=>TURN/26*t+.22*Math.sin(.171*t)+.13*Math.sin(.293*t+1), // of the first half
  apart=t=>.30*Math.sin(.097*t+2)+.17*Math.sin(.233*t),           // how far the second one strays from the opposite side
  spin=(t,i)=>i?-TURN/53*t+.3*Math.sin(.127*t+4):TURN/41*t+.33*Math.sin(.113*t);
@@ -130,52 +131,24 @@ const VS_SOLID='precision highp float;'+SOLID;
 /* satin mineral on the front, graphite on the walls, and the light of the pupil leaking from the inside */
 const FS_LENS=HP+`varying vec3 N;varying vec3 P;varying float M;varying float Z;uniform vec3 eye;uniform vec4 k;
 void main(){float mt=M,al=1.;if(M>9.){float x=M-10.;mt=step(1.5,x);al=clamp(x-2.*mt,0.,1.);al=al*al*(3.-2.*al);}
- vec3 n=normalize(N);n=normalize(n+vec3(P.xy*.0052,0.)*smoothstep(.6,1.,n.z));vec3 r=reflect(vec3(0.,0.,-1.),n);float d=length(P.xy),near=exp(-max(0.,d-13.)*.062);
- float top=smoothstep(-.55,.95,r.y*.78-r.x*.38),sheen=exp(-pow((r.y*.8-r.x*.6+k.x*.55-.10)*2.1,2.)),low=smoothstep(.1,1.,-r.y+r.x*.3),fr=pow(1.-abs(n.z),2.2);
+ vec3 n=normalize(N);n=normalize(n+vec3(P.xy*.0052,0.)*smoothstep(.6,1.,n.z));vec3 r=vec3(2.*n.z*n.xy,2.*n.z*n.z-1.);float d=length(P.xy),nq=1.+max(0.,d-13.)*.036,near=1./(nq*nq);
+ float top=smoothstep(-.55,.95,r.y*.78-r.x*.38),sx=(r.y*.8-r.x*.6+k.x*.55-.10)*1.55,sq=1./(1.+sx*sx),sheen=sq*sq,low=smoothstep(.1,1.,-r.y+r.x*.3),fz=1.-abs(n.z),fr=fz*fz;
  vec3 mineral=mix(vec3(.50,.525,.57),vec3(.957,.961,.949),.30+.70*top)*(.80+.18*n.z)*(1.-.24*smoothstep(-44.,44.,P.x*.55-P.y))+vec3(.075,.075,.078)*sheen;
  vec3 graph=vec3(.070,.094,.137)+vec3(.20,.24,.31)*top*.62+vec3(.58,.62,.67)*sheen*.30+vec3(.24,.30,.39)*fr;
  float g=smoothstep(0.,1.,min(mt,1.));vec3 c=mix(mineral,graph,g);float in_=max(0.,dot(n.xy,-P.xy/max(d,1.)));
  c+=eye*(near*in_*.80*k.y+(mt>1.5?(.14+.95*near)*k.y:0.));c+=eye*near*.075*k.y*mix(1.,.6,g);c+=vec3(.72,.18,.15)*low*fr*.30;
- c*=1.+.11*k.w;c+=vec3(1.,.50,.36)*(fr*.40+in_*near*.18)*k.w;c=mix(c,1.-exp(-c*1.9),step(.001,k.w)*.35);gl_FragColor=vec4(min(c,1.)*k.z*al,k.z*al);}`;
-/* The star in the middle of the symbol. Two flat squares facing the screen, everything worked out on the card:
-   the core (a soft lozenge with living grain and a bright rim) and, added over it, the corona with its rays. The four long
-   rays leave from the four tips of the brand lozenge. All the movement is slow: nothing here changes more than once a second.
-   st is in units of the symbol. g = centre x, y (pixels, from the middle of the screen) and half side (x, y) */
-const VS_STARRY='precision highp float;attribute vec2 p;uniform vec4 box;uniform vec4 g;uniform vec2 half_;uniform float z;varying vec2 st;void main(){st=p*half_;gl_Position=vec4((p*g.zw+g.xy+box.zw)/box.xy*2.,z,1.);}';
-const CORE=13.6; // half diagonal of the core, in units
-const FS_CORE=HP+`varying vec2 st;uniform sampler2D n;uniform vec3 c1;uniform vec3 c2;uniform vec4 k;uniform vec4 w;uniform vec2 eye;
-void main(){vec2 q=st/eye;float m=mix(length(q),abs(q.x)+abs(q.y),.56),R=${CORE.toFixed(1)},e=m/R,al=1.-smoothstep(R-1.7,R+1.3,m);if(al<.02)discard;
- float mu=sqrt(max(0.,1.-min(1.,e*e)));vec2 uv=q/(R*(.75+.45*mu))*.37; // the grain is squeezed towards the edge, as on a sphere
- float a=texture2D(n,uv+w.xy).r,b=texture2D(n,uv*2.6+w.zw+a*.14).r,cell=a*.45+b*.55-.5;
- vec3 limb=mix(c2,c1,.35),c=mix(limb,c1*1.06,smoothstep(.1,.8,mu+cell*.7)); // fuller colour towards the limb
- c=mix(c,vec3(1.,.97,.90),clamp(smoothstep(.22,1.,mu)*.92+cell*.55,0.,.97)*(.90+.10*k.x));c*=1.+cell*(.62-.36*mu);
- float edge=smoothstep(R-3.2,R-.4,m);c=mix(c,mix(c1,vec3(1.),.30)*(1.02+cell*.9),edge*.75);c=mix(c,vec3(1.,.95,.91),k.y*.7);
- gl_FragColor=vec4(min(c*(.94+.16*k.x),1.)*al,al);}`;
-const HALO=54.; // half side of the corona, in units
-const FS_CORONA=HP+`varying vec2 st;uniform sampler2D n;uniform vec3 c1;uniform vec3 c2;uniform vec4 k;uniform vec4 w;uniform vec4 len;uniform vec2 eye;
-void main(){vec2 p=st,q=st/eye;float r=length(p),m=mix(length(q),abs(q.x)+abs(q.y),.56),out_=max(0.,m-${CORE.toFixed(1)}+.6),fade=1.-smoothstep(34.,${HALO.toFixed(1)},r);if(fade<=0.)discard;
- float a=atan(p.y,p.x)*.15915494,s1=texture2D(n,vec2(a*3.+w.x,r*.008-w.y)).r,s2=texture2D(n,vec2(a*8.-w.z,r*.012-w.y*1.7)).r,tongue=max(0.,s1*1.3+s2*.9-.78);
- float cor=exp(-out_*.34)*.66+exp(-out_*.105)*(.06+tongue*.80); // tight glow, then streamers of uneven length
- vec2 ab=abs(p);vec2 L=vec2(p.x>0.?len.y:len.w,p.y>0.?len.x:len.z); // rays: north, east, south, west
- vec2 wid=.30+ab*.006+2.6*exp(-ab*.105);vec2 along=max(vec2(0.),1.-ab/L);
- float main_=exp(-p.y*p.y/(wid.x*wid.x))*pow(along.x,1.35)+exp(-p.x*p.x/(wid.y*wid.y))*pow(along.y,1.35);
- vec2 d=vec2(p.x+p.y,p.y-p.x)*.7071,ad=abs(d);float minor=(exp(-d.y*d.y/.42)*max(0.,1.-ad.x/25.)+exp(-d.x*d.x/.42)*max(0.,1.-ad.y/25.))*(.35+s1);
- vec3 col=mix(c1,c2,smoothstep(10.,34.,r));vec3 c=col*cor*.74+mix(col,vec3(1.,.97,.93),exp(-r*.065))*(main_*(1.15+.35*(s2-.5))+minor*.24);
- c*=k.x*fade*smoothstep(${CORE.toFixed(1)}-3.2,${CORE.toFixed(1)}+.6,m);float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));gl_FragColor=vec4(max(c+(g-.5)/255.*step(.004,fade),0.),0.);}`;
-/* one small repeating noise for the grain and the streamers: worked out once, read two times per point */
-function noise(n=128){let seed=7411;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},lat=[16,32,64].map(m=>({m,v:Float32Array.from({length:m*m},rnd)})),out=new Uint8Array(n*n),ease=t=>t*t*(3-2*t);
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){let sum=0,amp=.6;for(const{m,v}of lat){const fx=x/n*m,fy=y/n*m,ix=fx|0,iy=fy|0,tx=ease(fx-ix),ty=ease(fy-iy),at=(a,b)=>v[(b%m)*m+a%m];sum+=amp*((at(ix,iy)*(1-tx)+at(ix+1,iy)*tx)*(1-ty)+(at(ix,iy+1)*(1-tx)+at(ix+1,iy+1)*tx)*ty);amp*=.5}out[y*n+x]=Math.max(0,Math.min(255,((sum/1.05-.5)*1.5+.5)*255))}return out}
-
-/* the symbol is drawn larger in its own small canvas and reduced: smooth edges only where the eye looks */
-const FS_BLIT=HP+'varying vec2 st;uniform sampler2D m;uniform vec2 z;uniform float a;void main(){vec4 c=texture2D(m,(st*.5+.5)*z)*a;float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));gl_FragColor=vec4(c.rgb+(g-.5)/255.*c.a,c.a);}';
+ c*=1.+.11*k.w;c+=vec3(1.,.50,.36)*(fr*.40+in_*near*.18)*k.w;if(k.w>.001)c=mix(c,1.-exp(-c*1.9),.35);gl_FragColor=vec4(min(c,1.)*k.z*al,k.z*al);}`;
+/* the sky, its stars and the ambient net are painted once and shown again as one picture while the home screen is calm */
+const FS_BLIT=HP+'varying vec2 st;uniform sampler2D m;void main(){gl_FragColor=vec4(texture2D(m,st).rgb,1.);}';
 const VS_GLOW='precision highp float;attribute vec2 p;uniform vec4 box;uniform vec4 g;varying vec2 st;void main(){st=p;gl_Position=vec4((p*g.zw+g.xy+box.zw)/box.xy*2.,0.,1.);}';
 const FS_GLOW=HP+'varying vec2 st;uniform vec4 c;void main(){float r=length(st);float a=pow(max(0.,1.-r),2.4)*c.a;gl_FragColor=vec4(c.rgb*a,0.);}';
 
 /* ONI Voice: while the voice chat is on, the symbol itself shines, as the planet did: a little brighter while it listens, more
    while it speaks, with a warm light that hugs its outline. d is the distance to the official outline, worked out once. */
-const FS_AURA=HP+`varying vec2 st;uniform sampler2D m;uniform vec4 k;void main(){float d=texture2D(m,st*.5+.5).r*60.,far=1.-smoothstep(.70,.98,length(st));
- vec3 c=vec3(1.,.84,.73)*exp(-d*d*.22)*.34+vec3(1.,.50,.36)*exp(-d*.24)*.27*k.y+vec3(.80,.20,.14)*exp(-d*.080)*.21*k.y;c*=k.x*far;float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));gl_FragColor=vec4(max(c+(g-.5)/200.*k.x,0.),0.);}`;
+const FS_AURA=HP+`varying vec2 st;uniform sampler2D m;uniform vec4 k;void main(){vec3 c=texture2D(m,st*.5+.5).rgb*k.x;float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));gl_FragColor=vec4(max(c+(g-.5)/200.*k.x,0.),0.);}`;
 const AURA=78; // half side of the light, in units of the symbol
+function auraLight(n=128){const f=outlineField(n),o=new Uint8Array(n*n*4);for(let i=0;i<n*n;i++){const d=f[i]/255*60,x=(i%n+.5)/n*2-1,y=((i/n|0)+.5)/n*2-1,t=Math.max(0,Math.min(1,(Math.hypot(x,y)-.70)/.28)),far=1-t*t*(3-2*t),a=Math.exp(-d*d*.22)*.34,b=Math.exp(-d*.24)*.27,c=Math.exp(-d*.08)*.21;
+ [a+b+c*.8,a*.84+b*.5+c*.2,a*.73+b*.36+c*.14].forEach((v,k)=>o[i*4+k]=Math.min(255,v*far*255));o[i*4+3]=255}return o}
 function outlineField(n=128){const L=HALVES.map(d=>outline(d,4)),out=new Uint8Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const px=((x+.5)/n*2-1)*AURA,py=((y+.5)/n*2-1)*AURA;let m=1e9,inside=false;for(const p of L)for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[j],b=p[i],ex=b[0]-a[0],ey=b[1]-a[1],t=Math.max(0,Math.min(1,((px-a[0])*ex+(py-a[1])*ey)/(ex*ex+ey*ey))),dx=px-a[0]-ex*t,dy=py-a[1]-ey*t;m=Math.min(m,dx*dx+dy*dy);if((a[1]>py)!==(b[1]>py)&&px<ex*(py-a[1])/ey+a[0])inside=!inside}
  out[y*n+x]=inside?0:Math.min(255,Math.sqrt(m)/60*255)}return out}
 
@@ -190,16 +163,16 @@ const S={rest:{t:'Disponível',i:'◇',glow:.62,flow:.07,net:.78,gap:0,eye:.94},
  learn:{t:'Aprendizado registrado',i:'✦',c:hex('#c2b6ff'),glow:1.2,flow:.5,net:1.2,gap:1.6,eye:1.05},wait:{t:'Aguardando você',i:'?',c:hex('#f7c76a'),glow:1.1,flow:.05,net:.85,gap:.8,eye:1.1},
  done:{t:'Concluído',i:'✓',c:hex('#65d9ad'),glow:1.45,flow:.3,net:1.15,gap:1.2,eye:1.1},fail:{t:'Falhou',i:'!',c:hex('#ff9f9f'),glow:.9,flow:.03,net:.75,gap:.3,eye:.74}};
 
-/* quality ladder. The symbol, the filaments and the names keep the sharpness for as long as possible: what goes first is
-   the amount of ambient net (n), then the oversampling of the symbol (s), and the resolution (r) only at the end */
-const LEVELS=[{r:2,s:2,n:1},{r:1.5,s:2,n:1},{r:1.5,s:1.6,n:.72},{r:1.5,s:1.35,n:.5},{r:1.25,s:1.35,n:.42},{r:1,s:1.5,n:.36},{r:.75,s:1.7,n:.3}],DUST=1500,CLUSTERS={project:[-.68,.46,.30],ai:[.62,.52,.34],auto:[-.70,-.42,.34],time:[.70,-.46,.36],app:[-.06,-.60,.60],alert:[-.04,.66,.56],info:[.44,.02,.74],cmd:[-.74,.03,.42]};
+/* quality ladder: resolution, and how much of the ambient net is painted. With the background painted once, a frame costs little,
+   so the first steps are the sharp ones */
+const LEVELS=[{r:2,n:1},{r:1.5,n:1},{r:1.25,n:.85},{r:1,n:.7},{r:.85,n:.5},{r:.7,n:.4}],DUST=1500,CLUSTERS={project:[-.68,.46,.30],ai:[.62,.52,.34],auto:[-.70,-.42,.34],time:[.70,-.46,.36],app:[-.06,-.60,.60],alert:[-.04,.66,.56],info:[.44,.02,.74],cmd:[-.74,.03,.42]};
 const TITLE={project:'PROJETOS',ai:'INTELIGÊNCIAS',auto:'AUTOMAÇÕES',time:'AGENDA',app:'APLICATIVOS',alert:'ATENÇÃO',info:'CONCLUÍDAS',cmd:'COMANDOS'};
 
 window.NXScene=(()=>{
  let gl=null,canvas,wrap,planet,NX,P={},buf={},atlasT=null,ready=false,ok=false;
- let surf=[],order=new Map(),links=0,ambient={},ambFull=0,texts=0,sup=null,inst=null,field=null,grain=null,atlasQ=0;
+ let surf=[],order=new Map(),links=0,ambient={},ambFull=0,texts=0,back=null,inst=null,field=null,star=null,atlasQ=0,made=0,draws=0,lastDraws=0,netT=0,netOff=0,painted=false;
  let cool=0,coolT=0; // green and blue of the star while she thinks or works
- let raf=0,last=0,T=0,flow=0,vs=16.7,active=true,mode='auto',level=2,div=1,touchAt=0,still=false;
+ let raf=0,last=0,T=0,flow=0,vs=16.7,active=true,mode='auto',level=1,div=1,touchAt=0,still=false;
  let win=[],slow=0,good=0,retry=0,patience=30000,js=0,jsN=0,frames=0,fpsAt=0,fps=0,gpuMs=null,q=null,query=null,startAt=0,bench=null;
  let open=0,openTo=0,openV=0,pinch=null,rip=[0,0,-9,0],region=null,regionAt=0,cam={x:0,y:0,z:1,tx:0,ty:0,tz:1,until:0},bgOnly=false,par=[0,0],peek=-1; // peek: how much of the home shows behind a page being pinched away, 0..1; -1 when no page is
  let lookX=0,lookY=0,lookTX=0,lookTY=0,focX=0,focY=0,focTX=0,focTY=0,focUntil=0,blink=0,blinkAt=2.2,blinkT=-1,twice=false,flash=0,flashEnd=0;
@@ -211,7 +184,7 @@ window.NXScene=(()=>{
  const make=(data,use=gl.STATIC_DRAW)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,use);return b};
  /* n strips of the shared template, 'size' floats of instance data each */
  function strips(tpl,verts,data,size,count){if(!count)return;const X=inst,F=gl.FLOAT,m=size/(size===2?2:4),per=size===2?2:4;gl.bindBuffer(gl.ARRAY_BUFFER,tpl);attr([[2,0]],8);for(let i=1;i<=m;i++)gl.enableVertexAttribArray(i);on=m+1;gl.bindBuffer(gl.ARRAY_BUFFER,data);for(let i=0;i<m;i++){gl.vertexAttribPointer(i+1,per,F,false,size*4,i*16);X.vertexAttribDivisorANGLE(i+1,1)}
-  X.drawArraysInstancedANGLE(gl.TRIANGLE_STRIP,0,verts,count);for(let i=1;i<=m;i++)X.vertexAttribDivisorANGLE(i,0)}
+  draws++;X.drawArraysInstancedANGLE(gl.TRIANGLE_STRIP,0,verts,count);for(let i=1;i<=m;i++)X.vertexAttribDivisorANGLE(i,0)}
  const strip=n=>{const v=[];for(let i=0;i<=n;i++)v.push(i/n,-1,i/n,1);return new Float32Array(v)};
  let on=0;function attr(list,stride){const n=list.length;for(let i=n;i<on;i++)gl.disableVertexAttribArray(i);for(let i=on;i<n;i++)gl.enableVertexAttribArray(i);on=n;list.forEach(([size,o],i)=>gl.vertexAttribPointer(i,size,gl.FLOAT,false,stride,o))}
 
@@ -240,19 +213,22 @@ window.NXScene=(()=>{
   ready=false;const NU=['rot','box','ext','tm','rip','opn','side'];
   inst=gl.getExtension('ANGLE_instanced_arrays');if(!inst)throw Error('sem instanciamento');
   P={sky:prog(VS_QUAD,FS_SKY,['p'],['v','u']),star:prog(VS_STAR,FS_STAR,['s','o'],['v','u']),dust:prog(VS_DUST,FS_DUST,['a','b'],NU),line:prog(VS_LINE,FS_LINE,['s0','a','b','k','c'],NU.concat('flow')),node:prog(VS_NODE,FS_NODE,['a','d','c'],NU),text:prog(VS_TEXT,FS_TEXT,['a','o','c','l'],NU.concat('atlas')),
-   lens:prog(VS_SOLID,FS_LENS,['p','n','m'],['rm','box','mv','sc','eye','k']),core:prog(VS_STARRY,FS_CORE,['p'],['box','g','half_','z','n','c1','c2','k','w','eye']),corona:prog(VS_STARRY,FS_CORONA,['p'],['box','g','half_','z','n','c1','c2','k','w','len','eye']),glow:prog(VS_GLOW,FS_GLOW,['p'],['box','g','c']),aura:prog(VS_GLOW,FS_AURA,['p'],['box','g','m','k']),blit:prog(VS_GLOW,FS_BLIT,['p'],['box','g','m','z','a'])};
+   lens:prog(VS_SOLID,FS_LENS,['p','n','m'],['rm','box','mv','sc','eye','k']),glow:prog(VS_GLOW,FS_GLOW,['p'],['box','g','c']),aura:prog(VS_GLOW,FS_AURA,['p'],['box','g','m','k']),blit:prog(VS_QUAD,FS_BLIT,['p'],['m'])};
   const L=lens();if(!ambient.dust)net();
   buf={quad:make(new Float32Array([-1,-1,1,-1,-1,1,1,1])),dust:make(ambient.dust),line:make(ambient.line),half:L.map(x=>({b:make(x),n:x.length/7})),strip:make(strip(SEG)),node:gl.createBuffer(),link:gl.createBuffer(),text:gl.createBuffer()};
   buf.stars=make(starfield());
-  grain=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,grain);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,128,128,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,noise());param();gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
-  field=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,field);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,128,128,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,outlineField());param();
-  atlasT=null;sup=null;kept.size=-1;atlasQ=0;q=gl.getExtension('EXT_disjoint_timer_query');query=null;gl.enable(gl.BLEND);pack();
-  ready=true;planet.classList.add('globe-ready');wake();
+  field=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,field);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,auraLight());param();
+  star=window.ONIRAstar?ONIRAstar.build(gl,prog,make):null;on=8; // the star's own mesh and pictures, also made once; every attribute is set again from here
+  attr([],0);
+  atlasT=null;back=null;atlasQ=0;q=gl.getExtension('EXT_disjoint_timer_query');query=null;gl.enable(gl.BLEND);pack();
+  count();ready=true;planet.classList.add('globe-ready');wake();
  }
- /* the private canvas of the symbol: grows when it needs to and is never reallocated while the symbol only moves */
- function stage(w,h){if(sup&&sup.w>=w&&sup.h>=h)return;const W=Math.ceil(Math.max(w,sup?sup.w:0)/64)*64,H=Math.ceil(Math.max(h,sup?sup.h:0)/64)*64;if(sup){gl.deleteTexture(sup.t);gl.deleteRenderbuffer(sup.d);gl.deleteFramebuffer(sup.f)}
-  sup={w:W,h:H,t:gl.createTexture(),d:gl.createRenderbuffer(),f:gl.createFramebuffer()};gl.bindTexture(gl.TEXTURE_2D,sup.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);param();gl.bindRenderbuffer(gl.RENDERBUFFER,sup.d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,W,H);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,sup.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sup.t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,sup.d)}
+/* what the card receives after the start: the fluidity test watches that nothing is made again on each frame */
+ function count(){if(gl.counted)return;gl.counted=true;for(const f of['texImage2D','bufferData'])if(gl[f]){const o=gl[f].bind(gl);gl[f]=(...a)=>{made++;return o(...a)}}const d=gl.drawArrays.bind(gl);gl.drawArrays=(...a)=>{draws++;d(...a)}}
+ /* the picture of the background: the same size as the canvas, painted only when something in it changes */
+ function canvasOf(W,H){if(back&&back.w===W&&back.h===H)return;if(back){gl.deleteTexture(back.t);gl.deleteFramebuffer(back.f)}
+  back={w:W,h:H,key:'',t:gl.createTexture(),f:gl.createFramebuffer()};gl.bindTexture(gl.TEXTURE_2D,back.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);param();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,back.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,back.t,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
  const param=()=>{const t=gl.TEXTURE_2D;gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(t,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)};
 
  /* ---------- functional synapses ---------- */
@@ -302,7 +278,7 @@ window.NXScene=(()=>{
  function core(){const e=ease(open),h=home.W&&home.W!==boxW?{x:boxW/2,y:want.y,r:Math.min(home.r,want.w*.8,want.h*.8)}:home;return{x:mixTo(h.x,fr.x,e),y:mixTo(h.y,fr.y,e),r:h.r,e}}
  const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 
- const tier=()=>LEVELS[mode==='low'?5:mode==='high'?0:level],scale=()=>Math.min(window.devicePixelRatio||1,tier().r);
+ const tier=()=>LEVELS[mode==='low'?3:mode==='high'?0:level],scale=()=>Math.min(window.devicePixelRatio||1,tier().r);
  const matrix=(yaw,pitch,roll=0)=>{const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),cr=Math.cos(roll),sr=Math.sin(roll);
   const a=[cy,sp*sy,-cp*sy,0,cp,sp,sy,-sp*cy,cp*cy]; // columns of Rx(pitch)*Ry(yaw)
   return roll?[a[0]*cr-a[1]*sr,a[0]*sr+a[1]*cr,a[2],a[3]*cr-a[4]*sr,a[3]*sr+a[4]*cr,a[5],a[6]*cr-a[7]*sr,a[6]*sr+a[7]*cr,a[8]]:a};
@@ -317,12 +293,12 @@ window.NXScene=(()=>{
  function moor(dt){
   dock.calm=busyNow()?0:dock.calm+dt;
   if(dock.forced!==null){dock.d=dock.forced;dock.v=0;return}
-  if(still||mode==='low'){closed();return}
+  if(still){closed();return}
   const to=dock.calm>=CALM?1:0;
   if(to!==dock.to){dock.to=to;
    if(!to&&dock.d>.999){dock.off+=TURN*Math.round((angle(dock.tau)-dock.off-Math.PI)/TURN);for(const i of[0,1])dock.roll[i]+=TURN*Math.round((spin(dock.tau,i)-dock.roll[i])/TURN)} // closing from a full orbit: count the angles the short way
    if(to&&dock.d<.001){dock.off=angle(dock.tau)-Math.PI;for(const i of[0,1])dock.roll[i]=spin(dock.tau,i)}} // leaving the closed logo: the orbit starts exactly where the halves are
-  dock.tau+=dt;const w=to?3.4:6.4,x=dock.d-to,e=Math.exp(-w*dt),c=(dock.v+w*x)*dt;dock.d=to+(x+c)*e;dock.v=(dock.v-w*c)*e;
+  dock.tau+=dt*PACE;const w=to?3.4:6.4,x=dock.d-to,e=Math.exp(-w*dt),c=(dock.v+w*x)*dt;dock.d=to+(x+c)*e;dock.v=(dock.v-w*c)*e;
   if(Math.abs(dock.d-to)<.0008&&Math.abs(dock.v)<.004){dock.d=to;dock.v=0}
  }
  const half=(i,d=dock.d,tau=dock.tau,q=angle(tau)-dock.off-Math.PI,roll=spin(tau,i)-dock.roll[i])=>orbit(i,tau,d,q,roll);
@@ -331,61 +307,55 @@ window.NXScene=(()=>{
  function draw(t,o){
   const k=scale(),W=Math.round(boxW*k),H=Math.round(boxH*k);if(!W||!H)return;if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
   const ink=Math.min(3,Math.max(2,Math.ceil((window.devicePixelRatio||1)*2)/1));if(atlasQ!==ink&&!bgOnly)atlas(ink); // names in at least double size, whatever the resolution of the scene
-  const time=t/1000,Qt=tier(),few=Qt.n<.45,c=core(),e=c.e,cx=(c.x-boxW/2)*k,cy=(boxH/2-c.y)*k;let timing=false;
+  const time=t/1000,Qt=tier(),c=core(),e=c.e,cx=(c.x-boxW/2)*k,cy=(boxH/2-c.y)*k;let timing=false;
   if(q&&!query&&frames%30===0){query=q.createQueryEXT();q.beginQueryEXT(q.TIME_ELAPSED_EXT,query);timing=true}
-  // the sky of the universe, with its stars
-  gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.activeTexture(gl.TEXTURE0);gl.viewport(0,0,W,H);gl.depthMask(true);gl.clearColor(.004,.012,.035,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  const seen=peek<0?1:peek,home=bgOnly?0:seen,px=still?0:par[0],py=still?0:par[1];
-  gl.useProgram(P.sky.p);gl.uniform4f(P.sky.u.v,boxW,boxH,k,0);gl.uniform4f(P.sky.u.u,home,0,px*home,py*home);gl.bindBuffer(gl.ARRAY_BUFFER,buf.quad);attr([[2,0]],8);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(P.star.p);gl.uniform4f(P.star.u.v,boxW,boxH,k,0);gl.uniform4f(P.star.u.u,0,0,px*home,py*home);gl.bindBuffer(gl.ARRAY_BUFFER,buf.stars);attr([[4,0],[1,16]],20);gl.drawArrays(gl.POINTS,0,340);
-  gl.enable(gl.BLEND);if(bgOnly||boxH<430){if(timing)q.endQueryEXT(q.TIME_ELAPSED_EXT);return} // keyboard open: there is no room for the symbol, only the living background stays
-  // neural universe
+  gl.activeTexture(gl.TEXTURE0);const seen=peek<0?1:peek,home=bgOnly?0:seen,px=still?0:par[0],py=still?0:par[1],room=!bgOnly&&boxH>=430;
   const s=S[stateNow],R=c.r*k,w=mixTo(Math.min(c.r*1.72,Math.sqrt(Math.max(3600,(boxW/2-46)**2-(c.r*1.1)**2))),fr.w*.88,e)*k,h=mixTo(c.r*.98,fr.h*.80,e)*k,y=o.yaw%6.2831853,zoom=mixTo(1,cam.z,e)*(1+(o.zoom-1)*.5),ox=cx+cam.x*k*e,oy=cy+cam.y*k*e,sideX=e>.96?0:R*1.10*(1-e);
-  const set=(p,vis,line)=>{gl.useProgram(p.p);const u=p.u;gl.uniform4f(u.rot,Math.cos(y),Math.sin(y),Math.cos(o.pitch),Math.sin(o.pitch));gl.uniform4f(u.box,W,H,ox,oy);gl.uniform4f(u.ext,w,h,mixTo(.62,.95,e),zoom);gl.uniform4f(u.tm,T,time,k,0);gl.uniform4f(u.rip,(rip[0]-boxW/2)*k,(boxH/2-rip[1])*k,rip[2],rip[3]);gl.uniform4f(u.opn,e,vis,cur.net,line);gl.uniform2f(u.side,sideX,(fr.x+fr.w-boxW/2)*k)};
-  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);const quiet=1-shine*.15;
-  if(peek<0){set(P.line,.20,cur.net*quiet);gl.uniform1f(P.line.u.flow,flow%1000);strips(buf.strip,SEG*2+2,buf.line,16,Math.floor(ambFull*Qt.n*mixTo(.55,1,e)));
-  if(links){set(P.line,.62,1.25*quiet);gl.uniform1f(P.line.u.flow,flow%1000);strips(buf.strip,SEG*2+2,buf.link,16,links)}
-  set(P.dust,.34,1);gl.bindBuffer(gl.ARRAY_BUFFER,buf.dust);attr([[4,0],[4,16]],32);gl.drawArrays(gl.POINTS,0,Math.floor(DUST*(.25+.75*Qt.n)*mixTo(.6,1,e)));
+  const set=(p,vis,line,far)=>{gl.useProgram(p.p);const u=p.u,a=far?y+netOff:y;gl.uniform4f(u.rot,Math.cos(a),Math.sin(a),Math.cos(o.pitch),Math.sin(o.pitch));gl.uniform4f(u.box,W,H,ox,oy);gl.uniform4f(u.ext,w,h,mixTo(.62,.95,e),zoom);gl.uniform4f(u.tm,far?netT:T,time,k,0);gl.uniform4f(u.rip,(rip[0]-boxW/2)*k,(boxH/2-rip[1])*k,rip[2],rip[3]);gl.uniform4f(u.opn,e,vis,cur.net,line);gl.uniform2f(u.side,sideX,(fr.x+fr.w-boxW/2)*k)};
+  const quiet=1-shine*.15;
+  // sky, stars and the ambient net. At home and calm they are painted once and shown as one picture; a finger turning
+  // the symbol moves the symbol and the synapses, never this picture. It comes alive to open the net and for the ripple of a touch
+  const sky=()=>{gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(P.sky.p);gl.uniform4f(P.sky.u.v,boxW,boxH,k,0);gl.uniform4f(P.sky.u.u,home,0,px*home,py*home);gl.bindBuffer(gl.ARRAY_BUFFER,buf.quad);attr([[2,0]],8);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(P.star.p);gl.uniform4f(P.star.u.v,boxW,boxH,k,0);gl.uniform4f(P.star.u.u,0,0,px*home,py*home);gl.bindBuffer(gl.ARRAY_BUFFER,buf.stars);attr([[4,0],[1,16]],20);gl.drawArrays(gl.POINTS,0,340);
+   if(!room||peek>=0)return;set(P.line,.20,.78*quiet,1);gl.uniform1f(P.line.u.flow,flow%1000);strips(buf.strip,SEG*2+2,buf.line,16,Math.floor(ambFull*Qt.n*mixTo(.55,1,e)));
+   set(P.dust,.34,1,1);gl.bindBuffer(gl.ARRAY_BUFFER,buf.dust);attr([[4,0],[4,16]],32);gl.drawArrays(gl.POINTS,0,Math.floor(DUST*(.25+.75*Qt.n)*mixTo(.6,1,e)))};
+  gl.viewport(0,0,W,H);gl.depthMask(true);gl.disable(gl.SCISSOR_TEST);
+  painted=room&&peek<0&&e<.002&&!pinch&&time-rip[2]>1.6&&cur.net>.5;
+  if(painted){canvasOf(W,H);const key=[Qt.n,boxW,boxH,c.x|0,c.y|0,c.r|0].join();
+   if(back.key!==key){back.key=key;back.yaw=y+netOff;gl.bindFramebuffer(gl.FRAMEBUFFER,back.f);gl.viewport(0,0,W,H);sky();gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+   netOff=wrap_(back.yaw-y); // the real net goes on from where the picture shows it
+   gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(P.blit.p);gl.bindTexture(gl.TEXTURE_2D,back.t);gl.uniform1i(P.blit.u.m,0);gl.bindBuffer(gl.ARRAY_BUFFER,buf.quad);attr([[2,0]],8);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+  else{if(back)back.key='';gl.clearColor(.004,.012,.035,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);sky()}
+  gl.enable(gl.BLEND);if(bgOnly||boxH<430){if(timing)q.endQueryEXT(q.TIME_ELAPSED_EXT);return} // keyboard open: there is no room for the symbol, only the living background stays
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  if(peek<0){if(links){set(P.line,.62,1.25*quiet);gl.uniform1f(P.line.u.flow,flow%1000);strips(buf.strip,SEG*2+2,buf.link,16,links)}
   if(surf.length){set(P.node,1,1);gl.bindBuffer(gl.ARRAY_BUFFER,buf.node);attr([[4,0],[4,16],[4,32]],48);gl.drawArrays(gl.POINTS,0,surf.length)}}
   // the eye: spectrum by default, functional colour while an important state lasts
   const u=T/34,a=spectrum(u),b=spectrum(u+.09),wave_=.5+.5*Math.sin(coolT*TURN*.32),wave2=.5+.5*Math.sin(coolT*TURN*.32-1.5);
   const c1=a.map((x,i)=>mixTo(mixTo(x,tint[i],tintK),mixTo(GREEN[i],BLUE[i],wave_),cool)),c2=b.map((x,i)=>mixTo(mixTo(x,tint[i]*.78,tintK),mixTo(GREEN[i],BLUE[i],wave2)*.72,cool));
-  const small=mixTo(1,.40,e),unit=R/50*small,shut=still?0:blink,open_=cur.eye*(1+.025*Math.sin(T*.9)+.018*Math.sin(T*2.3)),gy=Math.max(.045,(1-shut)*open_),gx=open_*(1+shut*.16);
-  const bx=cx+focX*unit*1.5,by=cy+focY*unit*1.5,lit=shine*(.94+.06*Math.sin(T*1.7))+level_*.55,glow=(cur.glow*(1+flash*.9)+lit*.55)*seen;
+  const small=mixTo(1,.40,e),unit=R/50*small,shut=still?0:blink;
+  const lit=shine*(.94+.06*Math.sin(T*1.7))+level_*.55,glow=(cur.glow*(1+flash*.9)+lit*.55)*seen;
   // the warm light around the symbol; it turns with it and gives way to the pupil when the net is open
   const halo=lit*(1-clamp(e*3,0,1))*(1-dock.d)*seen;if(halo>.004){gl.useProgram(P.aura.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,field);const U=P.aura.u;gl.uniform1i(U.m,0);gl.uniform4f(U.box,W,H,cx,cy);gl.uniform4f(U.g,0,0,R/50*AURA*Math.cos(lookX),R/50*AURA*Math.cos(lookY));gl.uniform4f(U.k,halo,.7+.5*lit,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,buf.quad);attr([[2,0]],8);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
-  gl.useProgram(P.glow.p);gl.bindBuffer(gl.ARRAY_BUFFER,buf.quad);attr([[2,0]],8);gl.uniform4f(P.glow.u.box,W,H,bx,by);gl.blendFunc(gl.ONE,gl.ONE);
-  gl.uniform4f(P.glow.u.g,0,0,unit*mixTo(40,64,e),unit*mixTo(40,64,e));gl.uniform4f(P.glow.u.c,...c1,.20*glow);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   // the star and the two halves of the lens: closed they are the logo, loose they go round the star; open, a door into the net
   const solid=[[3,0],[3,12],[1,24]],fade=1-clamp((e-.42)/.40,0,1),br=still?0:Math.sin(T*.55)*.35,d=dock.d;
-  const pulse=1+cool*(.20+.20*Math.sin(coolT*TURN*.32+1)),ray=(f,ph)=>mixTo(36,50,.5+.5*Math.sin(T*f+ph))*(1+.10*cool+.12*flash)*mixTo(1,.8,e);
-  const starry=(p,BW,BH,EX,EY,z,half_,depth,power)=>{gl.useProgram(p.p);const U=p.u;gl.uniform4f(U.box,BW,BH,EX,EY);gl.uniform4f(U.g,0,0,half_*unit*z,half_*unit*z);gl.uniform2f(U.half_,half_,half_);gl.uniform1f(U.z,depth);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,grain);gl.uniform1i(U.n,0);gl.uniform3fv(U.c1,c1);gl.uniform3fv(U.c2,c2);
-   gl.uniform4f(U.k,power,shut,unit*z,0);gl.uniform4f(U.w,(T*.011)%1,(T*.017)%1,(.37-T*.013)%1,(.71+T*.009)%1);gl.uniform2f(U.eye,gx,mixTo(1,gy,.45)); // the star narrows like an eye, without closing to a line
-   if(U.len)gl.uniform4f(U.len,ray(.37,0),ray(.29,2.1),ray(.43,4),ray(.23,1.2));gl.bindBuffer(gl.ARRAY_BUFFER,buf.quad);attr([[2,0]],8);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)};
-  const sun=(BW,BH,EX,EY,z)=>{gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);starry(P.core,BW,BH,EX,EY,z,CORE*1.3,-.0024,clamp((glow*.55+flash*.4)*pulse,0,1.3))};
-  const corona=(BW,BH,EX,EY,z,depth)=>{gl.blendFunc(gl.ONE,gl.ONE);starry(P.corona,BW,BH,EX,EY,z,HALO,depth,(.56+.36*Math.min(1.3,glow))*pulse*seen*mixTo(1,.55,e)*(1-.6*shut))};
+  const pulse=1+cool*(.16+.18*Math.sin(coolT*TURN*.32+1)),turn=matrix(lookX,lookY);
+  // the star turns with the finger and the sway exactly like the halves: it is the heart of the same body
+  const sun=pass=>star&&ONIRAstar.draw(gl,star,attr,{box:[W,H,cx,cy],scale:unit,rm:turn,spin:T*.22,T,c1,c2,power:(.62+.34*Math.min(1.4,glow)+flash*.3)*pulse*seen,blink:shut,size:.92*(1+.05*(cur.eye-1)+.02*Math.sin(T*.9))*pulse**.35,alpha:seen,pass});
   const body=(BW,BH,X,Y,z)=>{ // the halves; z: how many times larger it is being drawn
    if(fade<=.004)return;gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(P.lens.p);const U=P.lens.u;gl.uniform4f(U.box,BW,BH,X,Y);gl.uniform3fv(U.eye,c1.map((x,i)=>mixTo([1,.36,.27][i],x,Math.min(1,.14+tintK*.8+cool*.7))));gl.uniform4f(U.k,lookX*1.6+Math.sin(T*.21)*.3,(.62+glow*.5*pulse)*(1-.45*d),fade,lit);
    for(const i of[0,1]){const side=i?1:-1,g=cur.gap+Math.max(0,br)+e*46,h=half(i),L=matrix(lookX+side*e*1.05,lookY+side*e*.10),R=d>0?mul(L,matrix(h.yaw,h.pitch,h.roll)):L,
      at=apply(L,h.p[0],h.p[1],h.p[2]),mid=apply(R,h.c[0]*h.s,h.c[1]*h.s,0),k=1-d;
     gl.uniform3f(U.sc,h.s,h.s,h.s);gl.uniformMatrix3fv(U.rm,false,R);gl.uniform4f(U.mv,at[0]-mid[0]+side*g*.90*k,at[1]-mid[1]+side*-g*.42*k,at[2]-mid[2]+e*150,R50*z);gl.bindBuffer(gl.ARRAY_BUFFER,buf.half[i].b);attr(solid,28);gl.drawArrays(gl.TRIANGLES,0,buf.half[i].n)}};
-  const R50=R/50,EX=bx,EY=by;
-  // closed, calm and at its place: the white halves are kept in a private canvas, larger, and only the star is drawn live
-  if(d<.001&&(e<.02||e>.84)){const z=Qt.s,hw=R*1.10,fw=Math.ceil(hw*2*z),fh=Math.ceil(hw*1.72*z);const calm=!NX.orbit.touching&&!pinch&&level_<.02&&Math.abs(lookTX)+Math.abs(lookTY)<.02,size=fw*8192+fh;
-   if(fade>.004&&(!calm||size!==kept.size||t-kept.at>(kept.warm>4?Qt.n>.6?62:115:0))){kept.warm=size===kept.size?kept.warm+1:0;kept.size=size;kept.at=t;stage(fw,fh);gl.bindFramebuffer(gl.FRAMEBUFFER,sup.f);gl.viewport(0,0,fw,fh);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);body(fw,fh,0,0,z);gl.disable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H)}
-   corona(W,H,EX,EY,1,0);sun(W,H,EX,EY,1);
-   if(fade>.004){gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(P.blit.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sup.t);const U=P.blit.u;gl.uniform1i(U.m,0);gl.uniform1f(U.a,seen);gl.uniform4f(U.box,W,H,cx,cy);gl.uniform4f(U.g,0,0,fw/z/2,fh/z/2);gl.uniform2f(U.z,fw/sup.w,fh/sup.h);gl.bindBuffer(gl.ARRAY_BUFFER,buf.quad);attr([[2,0]],8);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
-  // moving: straight on the screen, with depth, so a half passes in front of the star and behind it
-  else{kept.size=-1;gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);sun(W,H,EX,EY,1);body(W,H,cx,cy,1);gl.depthMask(false);corona(W,H,EX,EY,1,mixTo(.024,-.0036,d));gl.depthMask(true)}
-  gl.disable(gl.DEPTH_TEST);gl.useProgram(P.glow.p);gl.bindBuffer(gl.ARRAY_BUFFER,buf.quad);attr([[2,0]],8);gl.blendFunc(gl.ONE,gl.ONE);gl.uniform4f(P.glow.u.box,W,H,bx,by);
-  gl.uniform4f(P.glow.u.g,0,0,unit*24,unit*24);gl.uniform4f(P.glow.u.c,...c1,(.10*glow+.20*flash)*(1-.6*d));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-  if(shut>.25&&peek<0){gl.uniform4f(P.glow.u.g,0,0,unit*25,unit*2.2);gl.uniform4f(P.glow.u.c,1,.93,.88,.8*shut);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+  const R50=R/50;
+  // one body: core, halves and light in the same space, with depth, so a half passes in front of the star and behind it
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);sun('core');body(W,H,cx,cy,1);gl.depthMask(false);sun('light');gl.depthMask(true);gl.disable(gl.DEPTH_TEST);
   if(texts&&peek<0){set(P.text,1,1);gl.uniform1i(P.text.u.atlas,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atlasT);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindBuffer(gl.ARRAY_BUFFER,buf.text);attr([[4,0],[4,16],[4,32],[1,48]],52);gl.drawArrays(gl.TRIANGLES,0,texts)}
-  last_={ox,oy,w,h,side:sideX,zoom,k,y,p:o.pitch,e,z:mixTo(.62,.95,e)};
+  lastDraws=draws;draws=0;last_={ox,oy,w,h,side:sideX,zoom,k,y,p:o.pitch,e,z:mixTo(.62,.95,e)};
   if(timing)q.endQueryEXT(q.TIME_ELAPSED_EXT);
   else if(query&&q.getQueryObjectEXT(query,q.QUERY_RESULT_AVAILABLE_EXT)){if(!gl.getParameter(q.GPU_DISJOINT_EXT))gpuMs=q.getQueryObjectEXT(query,q.QUERY_RESULT_EXT)/1e6;q.deleteQueryEXT(query);query=null}
  }
- let last_=null;const kept={size:-1,at:0,warm:0};
+ let last_=null;
 
  /* ---------- state machine: only what the app confirms ---------- */
  function derive(t){
@@ -403,7 +373,7 @@ window.NXScene=(()=>{
   if(pinch)open=mixTo(open,openTo,1-Math.exp(-16*dt));else if(still){open=openTo;openV=0}else{const w=3.7;openV+=(w*w*(openTo-open)-2*w*openV)*dt;open=clamp(open+openV*dt,-.02,1.02);if(Math.abs(openTo-open)<.0006&&Math.abs(openV)<.002){open=openTo;openV=0}}
   // look: follows the finger, drifts at rest and always comes back to the approved front view
   const sway=still?0:1;const drag=NX.orbit.touching&&!pinch;if(!drag){lookTX*=Math.exp(-1.5*dt);lookTY*=Math.exp(-1.5*dt)}
-  const wx=lookTX+sway*.17*Math.sin(T*.31),wy=lookTY+sway*.09*Math.sin(T*.23+1.2),kl=still?1:1-Math.exp(-(drag?18:5)*dt);lookX=mixTo(lookX,wx,kl);lookY=mixTo(lookY,wy,kl);
+  const wx=lookTX+sway*.26*Math.sin(T*.52),wy=lookTY+sway*.13*Math.sin(T*.37+1.2),kl=still?1:1-Math.exp(-(drag?18:5)*dt);lookX=mixTo(lookX,wx,kl);lookY=mixTo(lookY,wy,kl);
   if(t>focUntil&&!still){focUntil=t+1400+Math.random()*3200;focTX=(Math.random()-.5)*.7;focTY=(Math.random()-.5)*.4}const kf=1-Math.exp(-7*dt);focX=mixTo(focX,still?0:focTX,kf);focY=mixTo(focY,still?0:focTY,kf);
   if(!still){if(blinkT<0&&T>blinkAt){blinkT=0;twice=Math.random()<.16}if(blinkT>=0){blinkT+=dt;const d=.30,x=blinkT/d;blink=x<.38?ease(x/.38):x<.52?1:1-ease((x-.52)/.48);if(x>=1){blink=0;blinkT=-1;blinkAt=T+(twice?.12:(st==='listen'||st==='wait'?3.6:2.6)+Math.random()*4.2);}}}else blink=0;
   flash*=Math.exp(-2.6*dt);
@@ -425,18 +395,18 @@ window.NXScene=(()=>{
   if(mid>target*1.5||avg>target*1.3){good=0;const far=mid>target*3?3:mid>target*1.9?2:0;if(far||++slow>=2){slow=0;retry=t+patience;patience=Math.min(6e5,patience*2);if(level<LEVELS.length-1)setLevel(Math.min(LEVELS.length-1,level+(far||1)));else if(div<2)div=2}}
   else{slow=0;if(++good>=10&&t>retry&&(level>1||div>1)){good=0;if(div>1)div=1;else setLevel(level-1)}}
  }
- const saved=()=>{try{const l=localStorage.getItem('onira-nitidez');return l!==null&&LEVELS[+l]?Math.min(+l,4):2}catch(_){return 2}};
- function setLevel(n){level=n;try{localStorage.setItem('onira-nitidez',String(n))}catch(_){}}
+ const saved=()=>{try{const l=localStorage.getItem('onira-nitidez-2');return l!==null&&LEVELS[+l]?Math.min(+l,3):1}catch(_){return 1}};
+ function setLevel(n){level=n;try{localStorage.setItem('onira-nitidez-2',String(n))}catch(_){}}
  function tick(t){
   raf=0;if(!active||document.hidden||!ok||gl.isContextLost()||!ready){last=0;return}
   if(NX.view!=='universe'){closed()}
   if(NX.view!=='universe'&&peek<0){last=0;if(!bgOnly){bgOnly=true;draw(t,NX.orbit)}return}bgOnly=false;
-  const o=NX.orbit,busy=o.busy||NX.talk||NX.speaking||NX.pending||pinch||Math.abs(openTo-open)>.002||shine>.02,idle=mode==='low'||(!bench&&t-touchAt>25000&&!busy),loose=dock.d>.001&&dock.to===1&&!bench&&!o.touching&&!busy,d=loose?Math.max(div,2):busy&&div<2&&mode!=='low'?1:Math.max(div,idle&&!o.touching?2:1); // loose at rest: the orbit is slow, 30 frames are enough
+  const o=NX.orbit,busy=o.busy||NX.talk||NX.speaking||NX.pending||pinch||Math.abs(openTo-open)>.002||shine>.02,idle=mode==='low'||(!bench&&t-touchAt>120000&&!busy),d=busy&&div<2&&mode!=='low'?1:Math.max(div,idle&&!o.touching?2:1);
   if(last&&t-last<(d-.45)*vs){raf=requestAnimationFrame(tick);return}
   const iv=last?t-last:0;last=t;if(iv>4&&iv<vs*1.4)vs+=(clampv(iv)-vs)*.02;
-  const a=now(),dt=iv?Math.min(.05,iv/1000):1/60;NX.stepMars(t,dt);const s=NX.orbit;still=s.paused;if(!still)T+=dt;
+  const a=now(),dt=iv?Math.min(.12,iv/1000):1/60;NX.stepMars(t,dt);const s=NX.orbit;still=s.paused;if(!still){T+=dt;if(!painted){netT+=dt;netOff*=Math.exp(-1.6*dt)}}
   step(t,dt,iv?Math.min(.5,iv/1000):dt);moor(iv?Math.min(.5,iv/1000):dt);draw(t,s);const w=now()-a;js+=w;jsN++;frames++;
-  if(iv){if(d===1||div===2)adapt(iv,t);else if(loose&&!idle)adapt(iv/2,t);if(bench)bench.push([iv,w,gpuMs])}
+  if(iv){if(d===1||div===2)adapt(iv,t);if(bench)bench.push([iv,w,gpuMs])}
   if(t-fpsAt>1000){fps=fpsAt?Math.round(frames*10000/(t-fpsAt))/10:0;fpsAt=t;frames=0;js=jsN?js/jsN:0;api.jsMs=js;js=0;jsN=0}
   if(still&&!s.moving&&!s.touching&&!busy&&flash<.02&&flashEnd<t/1000&&t-rip[2]*1000>1600&&tintK<.02){setTimeout(wake,500);return}
   raf=requestAnimationFrame(tick);
@@ -500,9 +470,9 @@ window.NXScene=(()=>{
   setMode(m){mode=m;div=1;slow=good=retry=0;patience=30000;win=[];if(m==='auto')level=saved();wake()},
   reset(){lookTX=lookTY=0;api.setOpen(false)},
   region(){return region},core(){const c=core();return{x:c.x,y:c.y,r:c.r,e:c.e}},
-  stats(){const e=gl&&gl.getExtension('WEBGL_debug_renderer_info');return{engine:'onira',fps,js:Math.round(api.jsMs*100)/100,gpu:gpuMs===null?null:Math.round(gpuMs*10)/10,scale:Math.round(scale()*100)/100,level,mode,div,symbol:Math.round(scale()*tier().s*100)/100,width:canvas.width,height:canvas.height,points:surf.length,state:stateNow,gpuName:e?String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)):''}},
+  stats(){const e=gl&&gl.getExtension('WEBGL_debug_renderer_info');return{engine:'onira',fps,js:Math.round(api.jsMs*100)/100,gpu:gpuMs===null?null:Math.round(gpuMs*10)/10,scale:Math.round(scale()*100)/100,level,mode,div,symbol:Math.round(scale()*100)/100,width:canvas.width,height:canvas.height,points:surf.length,state:stateNow,gpuName:e?String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)):''}},
   bench(on_){if(on_){bench=[];return}const b=bench||[];bench=null;return b},
-  _lab:{halves:HALVES,outline,get dock(){return dock.d},get loose(){return dock.to===1},get calm(){return dock.calm},get cool(){return cool},centres:CENTRE,
+  _lab:{halves:HALVES,outline,cost(){return{baked:painted,uploads:made,draws:lastDraws}},get dock(){return dock.d},get loose(){return dock.to===1},get calm(){return dock.calm},get cool(){return cool},centres:CENTRE,
    get colour(){const a=spectrum(T/34),w=.5+.5*Math.sin(coolT*TURN*.32);return a.map((x,i)=>mixTo(mixTo(x,tint[i],tintK),mixTo(GREEN[i],BLUE[i],w),cool))},
    /* where each half is now: centre, size and own turn, in units of the symbol, before the tilt given by the finger */
    get halvesNow(){return[0,1].map(i=>half(i))},
