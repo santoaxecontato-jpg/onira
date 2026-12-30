@@ -11,7 +11,7 @@ Novo:
 - **Enquadramento:** `free()` mede barra, comando, cards e lista e escolhe o maior retângulo livre.
 
 ## Regras
-- Espectro só na pupila. Brilho interno é Ember. Estado importante assume a cor e depois devolve.
+- Espectro só na pupila (a estrela). Brilho interno é Ember. Estado importante assume a cor e depois devolve. Exceção pedida pelo Lucca: pensando ou executando, a estrela oscila entre verde e azul.
 - Todo estado tem texto e sinal em `#oniState`.
 - Losango com aro é tocável. Ponto redondo é ambiente. Não misture.
 - Impulso forte só em relação confirmada pelos dados.
@@ -61,3 +61,15 @@ Transição gestual de referência. Vale para toda página nova.
 Vale só para a tela inicial. Nas outras páginas ele não aparece; a única exceção é durante a pinça que recolhe a página, enquanto a tela inicial é revelada (confirmado pelo Lucca em 29/12/2026).
 
 Centro da tela inicial, calculado do tamanho da tela e da barra em repouso (`--h0`, `--bar0`). Notificação, resposta, card, janela, lista, legenda alta e teclado passam por cima; nenhum entra na conta (`free()` e `measure()` em `onira-scene.js`). O teclado também não redimensiona o desenho. Camadas: fundo e símbolo (`#nxScene`), interface, cards e avisos (`#nxCards`), janelas.
+
+## Estrela e metades soltas (30/12/2026, pedido do Lucca)
+**Estrela.** O losango virou uma estrela calculada na placa, em dois quadrados de frente para a tela: núcleo (losango macio, granulação viva, borda acesa) e coroa somada por cima, com quatro feixes longos saindo das pontas do losango da marca e quatro curtos. Um ruído de 128×128, feito na abertura, serve para a granulação e as labaredas. Nada muda mais de uma vez por segundo (feixes abaixo de 0,1 Hz): não crie cintilação, por causa de fotossensibilidade. A piscada da ONI continua, como um estreitar da estrela.
+**Cor.** Em repouso, o espectro da marca. Pensando ou executando (`think`, `run`), verde e azul a 0,32 Hz, entrando e saindo com suavidade; as paredes internas acompanham.
+**Metades.** A profundidade caiu para um terço (±2,8 unidades); de frente, os vetores oficiais não mudaram. Em repouso, depois de 2,5 s de calma, cada metade sai para a sua órbita: plano inclinado próprio, giro próprio, metade do tamanho. As duas têm a mesma velocidade média e ficam perto de lados opostos, por isso não se encontram; as perturbações têm períodos que não se dividem, então não se vê um ciclo. Com profundidade de verdade: passam na frente e atrás da estrela.
+**Fechado sempre que:** microfone ouvindo, conversa por voz, pensando, executando, falando, pedindo autorização, sinais de estado (feito, falhou, aprendizado), dedo arrastando (12 px ou mais), pinça, rede aberta, Neural Collapse, fora da tela inicial, movimento reduzido e modo Econômico. A escuta que só espera o nome "ONI" não fecha.
+**Transição.** Mola sem ricochete (cerca de 0,8 s para fechar, 1,5 s para soltar), que parte de onde estiver. Ângulos contados pelo caminho curto; ao soltar, a órbita começa exatamente onde as metades estão. Elas primeiro se afastam e só depois giram sobre si.
+**Custo.** Fechado e calmo, as metades continuam no desenho guardado e só a estrela é desenhada ao vivo. Solto, tudo vai direto para a tela, com profundidade, sem a cópia ampliada, a 30 quadros em repouso. Sem dedo e sem atividade, portanto, o aparelho desenha menos quadros que antes nos primeiros 25 s. A granulação e a coroa são o custo novo: **falta medir no VAIO TL10**.
+**Testes.** `qa/onira/smoke.mjs` amostra uma hora de órbita (folga entre as metades, limites do quadro, frente e trás), a transição sem pulo, a cor ao pensar e a legenda "Pensando…". No laboratório: `NXScene._pose({dock:0..1,tau:segundos})` congela um instante.
+
+## Legenda "Pensando…"
+Aparece assim que o pedido sai (voz, texto, Claude ou ação no PC), dá lugar ao passo real, à resposta, ao erro ou a "Parei.", e volta depois de um sim a um pedido de autorização. A frase dita continua na conversa.

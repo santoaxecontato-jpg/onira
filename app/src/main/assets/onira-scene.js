@@ -12,7 +12,6 @@ window.ONIRA=true;document.documentElement.classList.add('onira');
 /* ---------- official geometry: the outlines of ONIRA_isotipo, never redrawn by hand ---------- */
 const HALVES=['M 42 12 C 34.666667 12 29 14.666667 25 20 L 4 50 L 25 80 C 27.708372 83.611162 31.183368 85.996039 35.419922 87.162109 L 42.5 73 L 42 73 C 39.333333 73 37.333333 72.333333 36 71 L 21 50 L 36 29 C 37.333333 27.666667 39.333333 27 42 27 L 48.5 27 L 56 12 L 42 12 z',
  'M 64.580078 12.837891 L 57.5 27 L 58 27 C 60.666667 27 62.666667 27.666667 64 29 L 79 50 L 64 71 C 62.666667 72.333333 60.666667 73 58 73 L 51.5 73 L 44 88 L 58 88 C 65.333333 88 71 85.333333 75 80 L 96 50 L 75 20 C 72.291628 16.388838 68.816632 14.003961 64.580078 12.837891 z'];
-const PUPIL=14; // half diagonal of the lozenge, M50 36 64 50 50 64 36 50Z
 function outline(d,steps=7){const t=d.match(/[MCLz]|-?[\d.]+/g),out=[];let i=0,c='',x=0,y=0;const n=()=>parseFloat(t[i++]);
  while(i<t.length){if(/[MCLz]/.test(t[i]))c=t[i++];if(c==='z')break;
   if(c==='C'){const a=n(),b=n(),e=n(),f=n(),g=n(),h=n();for(let k=1;k<=steps;k++){const s=k/steps,u=1-s;out.push([u*u*u*x+3*u*u*s*a+3*u*s*s*e+s*s*s*g,u*u*u*y+3*u*u*s*b+3*u*s*s*f+s*s*s*h])}x=g;y=h}
@@ -38,10 +37,29 @@ function shell(p,z0,z1,bevel,mat,v,rings=4){const N=p.length,top=inset(p,bevel),
 /* smooth edges without multisampling (it tripled the cost of the frame): a hair of the outline fades to nothing.
    material = 10 + 2 x material + opacity */
 function fringe(p,z,mat,v){const o=inset(p,-.24),N=p.length;for(let i=0;i<N;i++){const a=p[i],b=p[(i+1)%N],c=o[i],d=o[(i+1)%N],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=[(b[1]-a[1])/l*.7071,(a[0]-b[0])/l*.7071,.7071],q=[[...a,z,...n,10.999+2*mat],[...b,z,...n,10.999+2*mat],[...c,z,...n,10+2*mat],[...d,z,...n,10+2*mat]];for(const k of[0,2,1,1,2,3])v.push(...q[k])}}
-function lens(){return HALVES.map(d=>{const p=outline(d,14),v=[];shell(p,2.6,8.4,1.5,0,v,5);shell(inset(p,1.7),-2.4,2.6,.01,2,v,1);shell(p,-8.4,-2.4,.7,1,v,2);fringe(p,-8.4,1,v);fringe(p,-3,1,v);fringe(p,2.6,1,v);fringe(p,6.9,1,v);return new Float32Array(v)})}
-function gem(){const v=[],R=PUPIL,c=[[0,R],[-R,0],[0,-R],[R,0]];for(let i=0;i<4;i++){const a=c[i],b=c[(i+1)%4];for(const s of[1,-1]){const z=s*7.5,q=s>0?[a,b]:[b,a],e=[q[1][0]-q[0][0],q[1][1]-q[0][1],0],f=[-q[0][0],-q[0][1],z];let n=[e[1]*f[2],-e[0]*f[2],e[0]*f[1]-e[1]*f[0]];const l=Math.hypot(...n);n=n.map(x=>x/l);
-  v.push(q[0][0],q[0][1],0,...n,1,q[1][0],q[1][1],0,...n,1,0,0,z,...n,0)}}
- const out=c.map(p=>p.map(x=>x*1.03));for(let i=0;i<4;i++){const j=(i+1)%4,n=[(c[i][0]+c[j][0])/R*.5,(c[i][1]+c[j][1])/R*.5,.7071],q=[[...c[i],0,...n,1],[...c[j],0,...n,1],[...out[i],0,...n,2],[...out[j],0,...n,2]];for(const k of[0,2,1,1,2,3])v.push(...q[k])}return new Float32Array(v)}
+/* a third of the first depth: seen from the front the halves are the same, seen from the side they are a thin blade */
+function lens(){return HALVES.map(d=>{const p=outline(d,14),v=[];shell(p,.9,2.8,1.1,0,v,5);shell(inset(p,1.3),-.8,.9,.01,2,v,1);shell(p,-2.8,-.8,.35,1,v,2);fringe(p,-2.8,1,v);fringe(p,-1.1,1,v);fringe(p,.9,1,v);fringe(p,1.7,1,v);return new Float32Array(v)})}
+/* centre of area of each half: where it spins and what goes round the star when it is loose */
+const CENTRE=HALVES.map(d=>{const p=outline(d,14);let a=0,x=0,y=0;p.forEach((q,i)=>{const r=p[(i+1)%p.length],c=q[0]*r[1]-r[0]*q[1];a+=c;x+=(q[0]+r[0])*c;y+=(q[1]+r[1])*c});return[x/(3*a),y/(3*a)]});
+
+/* ---------- the orbit of the loose halves ----------
+   Each half has its own tilted orbit. The two share the mean speed and stay near opposite sides, so they can never meet;
+   the wobbles have periods that do not divide one another, so no short cycle is seen. tau is the time of the orbit in seconds. */
+const TURN=6.283185307179586,wrap_=a=>a-TURN*Math.round(a/TURN),mul=(a,b)=>{const o=new Array(9);for(let c=0;c<3;c++)for(let r=0;r<3;r++)o[c*3+r]=a[r]*b[c*3]+a[3+r]*b[c*3+1]+a[6+r]*b[c*3+2];return o},
+ apply=(m,x,y,z)=>[m[0]*x+m[3]*y+m[6]*z,m[1]*x+m[4]*y+m[7]*z,m[2]*x+m[5]*y+m[8]*z];
+const FREE_SIZE=.50,
+ angle=t=>TURN/26*t+.22*Math.sin(.171*t)+.13*Math.sin(.293*t+1), // of the first half
+ apart=t=>.30*Math.sin(.097*t+2)+.17*Math.sin(.233*t),           // how far the second one strays from the opposite side
+ spin=(t,i)=>i?-TURN/53*t+.3*Math.sin(.127*t+4):TURN/41*t+.33*Math.sin(.113*t);
+/* where half i is, in units of the symbol, with d from 0 (the closed logo) to 1 (loose). q and r are its angle and its spin,
+   already counted from the closed position, so that closing and opening always take the short way */
+function orbit(i,tau,d,q,roll){
+ const c=CENTRE[i],th=(i?0:Math.PI)+(q+(i?apart(tau):0))*d,away=d*(2-d),turn=d*d, // they draw apart first and only then start turning on themselves
+  rad=Math.abs(c[0])+((i?44:40)+2.5*Math.sin(.149*tau+i*3)-Math.abs(c[0]))*away,
+  inc=((i?.33:.42)+.07*Math.sin(.071*tau+i*2.2))*d,gam=((i?-.15:.19)+.07*Math.sin(.059*tau+i*4))*d,
+  x=rad*Math.cos(th),y=-rad*Math.sin(th)*Math.sin(inc),z=rad*Math.sin(th)*Math.cos(inc),cg=Math.cos(gam),sg=Math.sin(gam);
+ return{p:[x*cg-y*sg,x*sg+y*cg+c[1]*(1-d),z],c,s:1+(FREE_SIZE-1)*d,
+  yaw:(.72*Math.sin(.19*tau+i*2.6)+.18*Math.sin(.41*tau+i))*turn,pitch:.42*Math.sin(.23*tau+1+i*3.1)*turn,roll:roll*turn}}
 
 /* ---------- shaders ---------- */
 const HP='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
@@ -119,9 +137,35 @@ void main(){float mt=M,al=1.;if(M>9.){float x=M-10.;mt=step(1.5,x);al=clamp(x-2.
  float g=smoothstep(0.,1.,min(mt,1.));vec3 c=mix(mineral,graph,g);float in_=max(0.,dot(n.xy,-P.xy/max(d,1.)));
  c+=eye*(near*in_*.80*k.y+(mt>1.5?(.14+.95*near)*k.y:0.));c+=eye*near*.075*k.y*mix(1.,.6,g);c+=vec3(.72,.18,.15)*low*fr*.30;
  c*=1.+.11*k.w;c+=vec3(1.,.50,.36)*(fr*.40+in_*near*.18)*k.w;c=mix(c,1.-exp(-c*1.9),step(.001,k.w)*.35);gl_FragColor=vec4(min(c,1.)*k.z*al,k.z*al);}`;
-const FS_EYE=HP+`varying vec3 N;varying vec3 P;varying float M;varying float Z;uniform vec3 c1;uniform vec3 c2;uniform vec4 k;
-void main(){vec3 n=normalize(N);float f=.5+.5*dot(n,normalize(vec3(-.5,.7,.5))),e=min(M,1.),al=clamp(2.-M,0.,1.);vec3 c=mix(c2,c1,f)*(.66+.42*f);c=mix(c,vec3(1.,.985,.96),pow(1.-e,2.2)*(.35+.42*k.x));c+=mix(c1,vec3(1.),.4)*smoothstep(.90,1.,e)*.30;
- c=mix(c,vec3(1.,.95,.91),k.y*.75);gl_FragColor=vec4(min(c*(.86+.22*k.x),1.)*al,al);}`;
+/* The star in the middle of the symbol. Two flat squares facing the screen, everything worked out on the card:
+   the core (a soft lozenge with living grain and a bright rim) and, added over it, the corona with its rays. The four long
+   rays leave from the four tips of the brand lozenge. All the movement is slow: nothing here changes more than once a second.
+   st is in units of the symbol. g = centre x, y (pixels, from the middle of the screen) and half side (x, y) */
+const VS_STARRY='precision highp float;attribute vec2 p;uniform vec4 box;uniform vec4 g;uniform vec2 half_;uniform float z;varying vec2 st;void main(){st=p*half_;gl_Position=vec4((p*g.zw+g.xy+box.zw)/box.xy*2.,z,1.);}';
+const CORE=13.6; // half diagonal of the core, in units
+const FS_CORE=HP+`varying vec2 st;uniform sampler2D n;uniform vec3 c1;uniform vec3 c2;uniform vec4 k;uniform vec4 w;uniform vec2 eye;
+void main(){vec2 q=st/eye;float m=mix(length(q),abs(q.x)+abs(q.y),.56),R=${CORE.toFixed(1)},e=m/R,al=1.-smoothstep(R-1.7,R+1.3,m);if(al<.02)discard;
+ float mu=sqrt(max(0.,1.-min(1.,e*e)));vec2 uv=q/(R*(.75+.45*mu))*.37; // the grain is squeezed towards the edge, as on a sphere
+ float a=texture2D(n,uv+w.xy).r,b=texture2D(n,uv*2.6+w.zw+a*.14).r,cell=a*.45+b*.55-.5;
+ vec3 limb=mix(c2,c1,.35),c=mix(limb,c1*1.06,smoothstep(.1,.8,mu+cell*.7)); // fuller colour towards the limb
+ c=mix(c,vec3(1.,.97,.90),clamp(smoothstep(.22,1.,mu)*.92+cell*.55,0.,.97)*(.90+.10*k.x));c*=1.+cell*(.62-.36*mu);
+ float edge=smoothstep(R-3.2,R-.4,m);c=mix(c,mix(c1,vec3(1.),.30)*(1.02+cell*.9),edge*.75);c=mix(c,vec3(1.,.95,.91),k.y*.7);
+ gl_FragColor=vec4(min(c*(.94+.16*k.x),1.)*al,al);}`;
+const HALO=54.; // half side of the corona, in units
+const FS_CORONA=HP+`varying vec2 st;uniform sampler2D n;uniform vec3 c1;uniform vec3 c2;uniform vec4 k;uniform vec4 w;uniform vec4 len;uniform vec2 eye;
+void main(){vec2 p=st,q=st/eye;float r=length(p),m=mix(length(q),abs(q.x)+abs(q.y),.56),out_=max(0.,m-${CORE.toFixed(1)}+.6),fade=1.-smoothstep(34.,${HALO.toFixed(1)},r);if(fade<=0.)discard;
+ float a=atan(p.y,p.x)*.15915494,s1=texture2D(n,vec2(a*3.+w.x,r*.008-w.y)).r,s2=texture2D(n,vec2(a*8.-w.z,r*.012-w.y*1.7)).r,tongue=max(0.,s1*1.3+s2*.9-.78);
+ float cor=exp(-out_*.34)*.66+exp(-out_*.105)*(.06+tongue*.80); // tight glow, then streamers of uneven length
+ vec2 ab=abs(p);vec2 L=vec2(p.x>0.?len.y:len.w,p.y>0.?len.x:len.z); // rays: north, east, south, west
+ vec2 wid=.30+ab*.006+2.6*exp(-ab*.105);vec2 along=max(vec2(0.),1.-ab/L);
+ float main_=exp(-p.y*p.y/(wid.x*wid.x))*pow(along.x,1.35)+exp(-p.x*p.x/(wid.y*wid.y))*pow(along.y,1.35);
+ vec2 d=vec2(p.x+p.y,p.y-p.x)*.7071,ad=abs(d);float minor=(exp(-d.y*d.y/.42)*max(0.,1.-ad.x/25.)+exp(-d.x*d.x/.42)*max(0.,1.-ad.y/25.))*(.35+s1);
+ vec3 col=mix(c1,c2,smoothstep(10.,34.,r));vec3 c=col*cor*.74+mix(col,vec3(1.,.97,.93),exp(-r*.065))*(main_*(1.15+.35*(s2-.5))+minor*.24);
+ c*=k.x*fade*smoothstep(${CORE.toFixed(1)}-3.2,${CORE.toFixed(1)}+.6,m);float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));gl_FragColor=vec4(max(c+(g-.5)/255.*step(.004,fade),0.),0.);}`;
+/* one small repeating noise for the grain and the streamers: worked out once, read two times per point */
+function noise(n=128){let seed=7411;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},lat=[16,32,64].map(m=>({m,v:Float32Array.from({length:m*m},rnd)})),out=new Uint8Array(n*n),ease=t=>t*t*(3-2*t);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){let sum=0,amp=.6;for(const{m,v}of lat){const fx=x/n*m,fy=y/n*m,ix=fx|0,iy=fy|0,tx=ease(fx-ix),ty=ease(fy-iy),at=(a,b)=>v[(b%m)*m+a%m];sum+=amp*((at(ix,iy)*(1-tx)+at(ix+1,iy)*tx)*(1-ty)+(at(ix,iy+1)*(1-tx)+at(ix+1,iy+1)*tx)*ty);amp*=.5}out[y*n+x]=Math.max(0,Math.min(255,((sum/1.05-.5)*1.5+.5)*255))}return out}
+
 /* the symbol is drawn larger in its own small canvas and reduced: smooth edges only where the eye looks */
 const FS_BLIT=HP+'varying vec2 st;uniform sampler2D m;uniform vec2 z;uniform float a;void main(){vec4 c=texture2D(m,(st*.5+.5)*z)*a;float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));gl_FragColor=vec4(c.rgb+(g-.5)/255.*c.a,c.a);}';
 const VS_GLOW='precision highp float;attribute vec2 p;uniform vec4 box;uniform vec4 g;varying vec2 st;void main(){st=p;gl_Position=vec4((p*g.zw+g.xy+box.zw)/box.xy*2.,0.,1.);}';
@@ -136,7 +180,7 @@ function outlineField(n=128){const L=HALVES.map(d=>outline(d,4)),out=new Uint8Ar
  out[y*n+x]=inside?0:Math.min(255,Math.sqrt(m)/60*255)}return out}
 
 /* ---------- colour and state ---------- */
-const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),GREEN=hex('#2fe79a'),BLUE=hex('#3a93ff');
 const SPECTRUM=['#ff6b57','#ee4f4b','#ff9550','#f7cf6a','#65d9ad','#6fdbe4','#74aefc','#a493fb','#ec7cc3'].map(hex);
 const spectrum=u=>{u=(u%1+1)%1*SPECTRUM.length;const i=Math.floor(u),f=u-i,s=f*f*(3-2*f),a=SPECTRUM[i],b=SPECTRUM[(i+1)%SPECTRUM.length];return a.map((x,k)=>Math.sqrt(x*x*(1-s)+b[k]*b[k]*s))};
 /* c: priority colour (null = continuous spectrum) · glow, flow of the pulses, brightness of the net, opening of the lens, eye */
@@ -153,7 +197,8 @@ const TITLE={project:'PROJETOS',ai:'INTELIGÊNCIAS',auto:'AUTOMAÇÕES',time:'AG
 
 window.NXScene=(()=>{
  let gl=null,canvas,wrap,planet,NX,P={},buf={},atlasT=null,ready=false,ok=false;
- let surf=[],order=new Map(),links=0,ambient={},ambFull=0,texts=0,sup=null,inst=null,field=null,atlasQ=0;
+ let surf=[],order=new Map(),links=0,ambient={},ambFull=0,texts=0,sup=null,inst=null,field=null,grain=null,atlasQ=0;
+ let cool=0,coolT=0; // green and blue of the star while she thinks or works
  let raf=0,last=0,T=0,flow=0,vs=16.7,active=true,mode='auto',level=2,div=1,touchAt=0,still=false;
  let win=[],slow=0,good=0,retry=0,patience=30000,js=0,jsN=0,frames=0,fpsAt=0,fps=0,gpuMs=null,q=null,query=null,startAt=0,bench=null;
  let open=0,openTo=0,openV=0,pinch=null,rip=[0,0,-9,0],region=null,regionAt=0,cam={x:0,y:0,z:1,tx:0,ty:0,tz:1,until:0},bgOnly=false,par=[0,0],peek=-1; // peek: how much of the home shows behind a page being pinched away, 0..1; -1 when no page is
@@ -195,10 +240,11 @@ window.NXScene=(()=>{
   ready=false;const NU=['rot','box','ext','tm','rip','opn','side'];
   inst=gl.getExtension('ANGLE_instanced_arrays');if(!inst)throw Error('sem instanciamento');
   P={sky:prog(VS_QUAD,FS_SKY,['p'],['v','u']),star:prog(VS_STAR,FS_STAR,['s','o'],['v','u']),dust:prog(VS_DUST,FS_DUST,['a','b'],NU),line:prog(VS_LINE,FS_LINE,['s0','a','b','k','c'],NU.concat('flow')),node:prog(VS_NODE,FS_NODE,['a','d','c'],NU),text:prog(VS_TEXT,FS_TEXT,['a','o','c','l'],NU.concat('atlas')),
-   lens:prog(VS_SOLID,FS_LENS,['p','n','m'],['rm','box','mv','sc','eye','k']),eye:prog(VS_SOLID,FS_EYE,['p','n','m'],['rm','box','mv','sc','c1','c2','k']),glow:prog(VS_GLOW,FS_GLOW,['p'],['box','g','c']),aura:prog(VS_GLOW,FS_AURA,['p'],['box','g','m','k']),blit:prog(VS_GLOW,FS_BLIT,['p'],['box','g','m','z','a'])};
-  const L=lens(),G=gem();if(!ambient.dust)net();
-  buf={quad:make(new Float32Array([-1,-1,1,-1,-1,1,1,1])),dust:make(ambient.dust),line:make(ambient.line),half:L.map(x=>({b:make(x),n:x.length/7})),gem:make(G),gemN:G.length/7,strip:make(strip(SEG)),node:gl.createBuffer(),link:gl.createBuffer(),text:gl.createBuffer()};
+   lens:prog(VS_SOLID,FS_LENS,['p','n','m'],['rm','box','mv','sc','eye','k']),core:prog(VS_STARRY,FS_CORE,['p'],['box','g','half_','z','n','c1','c2','k','w','eye']),corona:prog(VS_STARRY,FS_CORONA,['p'],['box','g','half_','z','n','c1','c2','k','w','len','eye']),glow:prog(VS_GLOW,FS_GLOW,['p'],['box','g','c']),aura:prog(VS_GLOW,FS_AURA,['p'],['box','g','m','k']),blit:prog(VS_GLOW,FS_BLIT,['p'],['box','g','m','z','a'])};
+  const L=lens();if(!ambient.dust)net();
+  buf={quad:make(new Float32Array([-1,-1,1,-1,-1,1,1,1])),dust:make(ambient.dust),line:make(ambient.line),half:L.map(x=>({b:make(x),n:x.length/7})),strip:make(strip(SEG)),node:gl.createBuffer(),link:gl.createBuffer(),text:gl.createBuffer()};
   buf.stars=make(starfield());
+  grain=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,grain);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,128,128,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,noise());param();gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
   field=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,field);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,128,128,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,outlineField());param();
   atlasT=null;sup=null;kept.size=-1;atlasQ=0;q=gl.getExtension('EXT_disjoint_timer_query');query=null;gl.enable(gl.BLEND);pack();
   ready=true;planet.classList.add('globe-ready');wake();
@@ -261,6 +307,27 @@ window.NXScene=(()=>{
   const a=[cy,sp*sy,-cp*sy,0,cp,sp,sy,-sp*cy,cp*cy]; // columns of Rx(pitch)*Ry(yaw)
   return roll?[a[0]*cr-a[1]*sr,a[0]*sr+a[1]*cr,a[2],a[3]*cr-a[4]*sr,a[3]*sr+a[4]*cr,a[5],a[6]*cr-a[7]*sr,a[6]*sr+a[7]*cr,a[8]]:a};
 
+ /* ---------- closed or loose ----------
+    d goes from 0 (the closed logo) to 1 (loose in orbit) on a critically damped spring, from wherever it is now, so turning
+    back in the middle never jumps. Loose only at rest, after a moment of calm; anything she does closes it. */
+ const dock={d:0,v:0,to:0,calm:0,tau:0,off:0,roll:[0,0],forced:null};
+ const CALM=2.5;
+ function busyNow(){const n=window.NX||{};return!!(NX.listening&&!n.waiting||NX.talk||NX.speaking||NX.pending||n.asking||pinch||openTo>.01||open>.02||peek>=0||held()||!/^(rest|awake|listen)$/.test(stateNow))}
+ function closed(){dock.d=dock.v=dock.calm=0;dock.to=0}
+ function moor(dt){
+  dock.calm=busyNow()?0:dock.calm+dt;
+  if(dock.forced!==null){dock.d=dock.forced;dock.v=0;return}
+  if(still||mode==='low'){closed();return}
+  const to=dock.calm>=CALM?1:0;
+  if(to!==dock.to){dock.to=to;
+   if(!to&&dock.d>.999){dock.off+=TURN*Math.round((angle(dock.tau)-dock.off-Math.PI)/TURN);for(const i of[0,1])dock.roll[i]+=TURN*Math.round((spin(dock.tau,i)-dock.roll[i])/TURN)} // closing from a full orbit: count the angles the short way
+   if(to&&dock.d<.001){dock.off=angle(dock.tau)-Math.PI;for(const i of[0,1])dock.roll[i]=spin(dock.tau,i)}} // leaving the closed logo: the orbit starts exactly where the halves are
+  dock.tau+=dt;const w=to?3.4:6.4,x=dock.d-to,e=Math.exp(-w*dt),c=(dock.v+w*x)*dt;dock.d=to+(x+c)*e;dock.v=(dock.v-w*c)*e;
+  if(Math.abs(dock.d-to)<.0008&&Math.abs(dock.v)<.004){dock.d=to;dock.v=0}
+ }
+ const half=(i,d=dock.d,tau=dock.tau,q=angle(tau)-dock.off-Math.PI,roll=spin(tau,i)-dock.roll[i])=>orbit(i,tau,d,q,roll);
+ let held=()=>false; // a finger dragging the symbol (set by the touch handlers)
+
  function draw(t,o){
   const k=scale(),W=Math.round(boxW*k),H=Math.round(boxH*k);if(!W||!H)return;if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
   const ink=Math.min(3,Math.max(2,Math.ceil((window.devicePixelRatio||1)*2)/1));if(atlasQ!==ink&&!bgOnly)atlas(ink); // names in at least double size, whatever the resolution of the scene
@@ -281,29 +348,37 @@ window.NXScene=(()=>{
   set(P.dust,.34,1);gl.bindBuffer(gl.ARRAY_BUFFER,buf.dust);attr([[4,0],[4,16]],32);gl.drawArrays(gl.POINTS,0,Math.floor(DUST*(.25+.75*Qt.n)*mixTo(.6,1,e)));
   if(surf.length){set(P.node,1,1);gl.bindBuffer(gl.ARRAY_BUFFER,buf.node);attr([[4,0],[4,16],[4,32]],48);gl.drawArrays(gl.POINTS,0,surf.length)}}
   // the eye: spectrum by default, functional colour while an important state lasts
-  const u=T/34,a=spectrum(u),b=spectrum(u+.09),c1=a.map((x,i)=>mixTo(x,tint[i],tintK)),c2=b.map((x,i)=>mixTo(x,tint[i]*.78,tintK));
+  const u=T/34,a=spectrum(u),b=spectrum(u+.09),wave_=.5+.5*Math.sin(coolT*TURN*.32),wave2=.5+.5*Math.sin(coolT*TURN*.32-1.5);
+  const c1=a.map((x,i)=>mixTo(mixTo(x,tint[i],tintK),mixTo(GREEN[i],BLUE[i],wave_),cool)),c2=b.map((x,i)=>mixTo(mixTo(x,tint[i]*.78,tintK),mixTo(GREEN[i],BLUE[i],wave2)*.72,cool));
   const small=mixTo(1,.40,e),unit=R/50*small,shut=still?0:blink,open_=cur.eye*(1+.025*Math.sin(T*.9)+.018*Math.sin(T*2.3)),gy=Math.max(.045,(1-shut)*open_),gx=open_*(1+shut*.16);
   const bx=cx+focX*unit*1.5,by=cy+focY*unit*1.5,lit=shine*(.94+.06*Math.sin(T*1.7))+level_*.55,glow=(cur.glow*(1+flash*.9)+lit*.55)*seen;
   // the warm light around the symbol; it turns with it and gives way to the pupil when the net is open
-  const halo=lit*(1-clamp(e*3,0,1))*seen;if(halo>.004){gl.useProgram(P.aura.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,field);const U=P.aura.u;gl.uniform1i(U.m,0);gl.uniform4f(U.box,W,H,cx,cy);gl.uniform4f(U.g,0,0,R/50*AURA*Math.cos(lookX),R/50*AURA*Math.cos(lookY));gl.uniform4f(U.k,halo,.7+.5*lit,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,buf.quad);attr([[2,0]],8);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+  const halo=lit*(1-clamp(e*3,0,1))*(1-dock.d)*seen;if(halo>.004){gl.useProgram(P.aura.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,field);const U=P.aura.u;gl.uniform1i(U.m,0);gl.uniform4f(U.box,W,H,cx,cy);gl.uniform4f(U.g,0,0,R/50*AURA*Math.cos(lookX),R/50*AURA*Math.cos(lookY));gl.uniform4f(U.k,halo,.7+.5*lit,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,buf.quad);attr([[2,0]],8);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
   gl.useProgram(P.glow.p);gl.bindBuffer(gl.ARRAY_BUFFER,buf.quad);attr([[2,0]],8);gl.uniform4f(P.glow.u.box,W,H,bx,by);gl.blendFunc(gl.ONE,gl.ONE);
   gl.uniform4f(P.glow.u.g,0,0,unit*mixTo(40,64,e),unit*mixTo(40,64,e));gl.uniform4f(P.glow.u.c,...c1,.20*glow);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-  // lens: two halves that open like a door into the net
-  const solid=[[3,0],[3,12],[1,24]],fade=1-clamp((e-.42)/.40,0,1),br=still?0:Math.sin(T*.55)*.35;
-  const body=(BW,BH,X,Y,EX,EY,z)=>{ // z: how many times larger it is being drawn
-   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-   if(fade>.004){gl.useProgram(P.lens.p);const U=P.lens.u;gl.uniform4f(U.box,BW,BH,X,Y);gl.uniform3f(U.sc,1,1,1);gl.uniform3fv(U.eye,c1.map((x,i)=>mixTo([1,.36,.27][i],x,.14+tintK*.8)));gl.uniform4f(U.k,lookX*1.6+Math.sin(T*.21)*.3,.62+glow*.5,fade,lit);
-    for(const i of[0,1]){const side=i?1:-1,g=cur.gap+Math.max(0,br)+e*46;gl.uniformMatrix3fv(U.rm,false,matrix(lookX+side*e*1.05,lookY+side*e*.10));gl.uniform4f(U.mv,side*g*.90,side*-g*.42,e*150,R/50*z);gl.bindBuffer(gl.ARRAY_BUFFER,buf.half[i].b);attr(solid,28);gl.drawArrays(gl.TRIANGLES,0,buf.half[i].n)}}
-   gl.useProgram(P.eye.p);const U=P.eye.u;gl.uniform4f(U.box,BW,BH,EX,EY);gl.uniformMatrix3fv(U.rm,false,matrix(lookX*1.12+focX*.10,lookY*1.12-focY*.10));gl.uniform4f(U.mv,0,0,1.5,unit*z);gl.uniform3f(U.sc,gx,gy,1);gl.uniform3fv(U.c1,c1);gl.uniform3fv(U.c2,c2);gl.uniform4f(U.k,clamp(glow*.6+flash*.4,0,1.2),shut,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,buf.gem);attr(solid,28);gl.drawArrays(gl.TRIANGLES,0,buf.gemN);
-   gl.disable(gl.DEPTH_TEST)};
-  // still or turning, the symbol goes through its private canvas; while it opens, it is too close to need it
-  if(e<.02||e>.84){const half=e>.5?unit*20:R*1.10,z=Qt.s,fw=Math.ceil(half*2*z),fh=Math.ceil(half*(e>.5?2:1.72)*z);const calm=!NX.orbit.touching&&!pinch&&blink===0&&flash<.02&&level_<.02&&Math.abs(lookTX)+Math.abs(lookTY)<.02,size=fw*8192+fh+(e>.5?.5:0);
-   // it drifts less than a tenth of a pixel per frame when nobody touches it: the drawing is kept and refreshed 15 to 20 times a second
-   if(!calm||size!==kept.size||t-kept.at>(kept.warm>4?Qt.n>.6?62:115:0)){kept.warm=size===kept.size?kept.warm+1:0;kept.size=size;kept.at=t;stage(fw,fh);gl.bindFramebuffer(gl.FRAMEBUFFER,sup.f);gl.viewport(0,0,fw,fh);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);body(fw,fh,0,0,(bx-cx)*z,(by-cy)*z,z);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H)}
-   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(P.blit.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sup.t);const U=P.blit.u;gl.uniform1i(U.m,0);gl.uniform1f(U.a,seen);gl.uniform4f(U.box,W,H,cx,cy);gl.uniform4f(U.g,0,0,fw/z/2,fh/z/2);gl.uniform2f(U.z,fw/sup.w,fh/sup.h);gl.bindBuffer(gl.ARRAY_BUFFER,buf.quad);attr([[2,0]],8);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
-  else body(W,H,cx,cy,bx,by,1);
+  // the star and the two halves of the lens: closed they are the logo, loose they go round the star; open, a door into the net
+  const solid=[[3,0],[3,12],[1,24]],fade=1-clamp((e-.42)/.40,0,1),br=still?0:Math.sin(T*.55)*.35,d=dock.d;
+  const pulse=1+cool*(.20+.20*Math.sin(coolT*TURN*.32+1)),ray=(f,ph)=>mixTo(36,50,.5+.5*Math.sin(T*f+ph))*(1+.10*cool+.12*flash)*mixTo(1,.8,e);
+  const starry=(p,BW,BH,EX,EY,z,half_,depth,power)=>{gl.useProgram(p.p);const U=p.u;gl.uniform4f(U.box,BW,BH,EX,EY);gl.uniform4f(U.g,0,0,half_*unit*z,half_*unit*z);gl.uniform2f(U.half_,half_,half_);gl.uniform1f(U.z,depth);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,grain);gl.uniform1i(U.n,0);gl.uniform3fv(U.c1,c1);gl.uniform3fv(U.c2,c2);
+   gl.uniform4f(U.k,power,shut,unit*z,0);gl.uniform4f(U.w,(T*.011)%1,(T*.017)%1,(.37-T*.013)%1,(.71+T*.009)%1);gl.uniform2f(U.eye,gx,mixTo(1,gy,.45)); // the star narrows like an eye, without closing to a line
+   if(U.len)gl.uniform4f(U.len,ray(.37,0),ray(.29,2.1),ray(.43,4),ray(.23,1.2));gl.bindBuffer(gl.ARRAY_BUFFER,buf.quad);attr([[2,0]],8);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)};
+  const sun=(BW,BH,EX,EY,z)=>{gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);starry(P.core,BW,BH,EX,EY,z,CORE*1.3,-.0024,clamp((glow*.55+flash*.4)*pulse,0,1.3))};
+  const corona=(BW,BH,EX,EY,z,depth)=>{gl.blendFunc(gl.ONE,gl.ONE);starry(P.corona,BW,BH,EX,EY,z,HALO,depth,(.56+.36*Math.min(1.3,glow))*pulse*seen*mixTo(1,.55,e)*(1-.6*shut))};
+  const body=(BW,BH,X,Y,z)=>{ // the halves; z: how many times larger it is being drawn
+   if(fade<=.004)return;gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(P.lens.p);const U=P.lens.u;gl.uniform4f(U.box,BW,BH,X,Y);gl.uniform3fv(U.eye,c1.map((x,i)=>mixTo([1,.36,.27][i],x,Math.min(1,.14+tintK*.8+cool*.7))));gl.uniform4f(U.k,lookX*1.6+Math.sin(T*.21)*.3,(.62+glow*.5*pulse)*(1-.45*d),fade,lit);
+   for(const i of[0,1]){const side=i?1:-1,g=cur.gap+Math.max(0,br)+e*46,h=half(i),L=matrix(lookX+side*e*1.05,lookY+side*e*.10),R=d>0?mul(L,matrix(h.yaw,h.pitch,h.roll)):L,
+     at=apply(L,h.p[0],h.p[1],h.p[2]),mid=apply(R,h.c[0]*h.s,h.c[1]*h.s,0),k=1-d;
+    gl.uniform3f(U.sc,h.s,h.s,h.s);gl.uniformMatrix3fv(U.rm,false,R);gl.uniform4f(U.mv,at[0]-mid[0]+side*g*.90*k,at[1]-mid[1]+side*-g*.42*k,at[2]-mid[2]+e*150,R50*z);gl.bindBuffer(gl.ARRAY_BUFFER,buf.half[i].b);attr(solid,28);gl.drawArrays(gl.TRIANGLES,0,buf.half[i].n)}};
+  const R50=R/50,EX=bx,EY=by;
+  // closed, calm and at its place: the white halves are kept in a private canvas, larger, and only the star is drawn live
+  if(d<.001&&(e<.02||e>.84)){const z=Qt.s,hw=R*1.10,fw=Math.ceil(hw*2*z),fh=Math.ceil(hw*1.72*z);const calm=!NX.orbit.touching&&!pinch&&level_<.02&&Math.abs(lookTX)+Math.abs(lookTY)<.02,size=fw*8192+fh;
+   if(fade>.004&&(!calm||size!==kept.size||t-kept.at>(kept.warm>4?Qt.n>.6?62:115:0))){kept.warm=size===kept.size?kept.warm+1:0;kept.size=size;kept.at=t;stage(fw,fh);gl.bindFramebuffer(gl.FRAMEBUFFER,sup.f);gl.viewport(0,0,fw,fh);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);body(fw,fh,0,0,z);gl.disable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H)}
+   corona(W,H,EX,EY,1,0);sun(W,H,EX,EY,1);
+   if(fade>.004){gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(P.blit.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sup.t);const U=P.blit.u;gl.uniform1i(U.m,0);gl.uniform1f(U.a,seen);gl.uniform4f(U.box,W,H,cx,cy);gl.uniform4f(U.g,0,0,fw/z/2,fh/z/2);gl.uniform2f(U.z,fw/sup.w,fh/sup.h);gl.bindBuffer(gl.ARRAY_BUFFER,buf.quad);attr([[2,0]],8);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
+  // moving: straight on the screen, with depth, so a half passes in front of the star and behind it
+  else{kept.size=-1;gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);sun(W,H,EX,EY,1);body(W,H,cx,cy,1);gl.depthMask(false);corona(W,H,EX,EY,1,mixTo(.024,-.0036,d));gl.depthMask(true)}
   gl.disable(gl.DEPTH_TEST);gl.useProgram(P.glow.p);gl.bindBuffer(gl.ARRAY_BUFFER,buf.quad);attr([[2,0]],8);gl.blendFunc(gl.ONE,gl.ONE);gl.uniform4f(P.glow.u.box,W,H,bx,by);
-  gl.uniform4f(P.glow.u.g,0,0,unit*24,unit*24);gl.uniform4f(P.glow.u.c,...c1,.16*glow+.25*flash);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  gl.uniform4f(P.glow.u.g,0,0,unit*24,unit*24);gl.uniform4f(P.glow.u.c,...c1,(.10*glow+.20*flash)*(1-.6*d));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   if(shut>.25&&peek<0){gl.uniform4f(P.glow.u.g,0,0,unit*25,unit*2.2);gl.uniform4f(P.glow.u.c,1,.93,.88,.8*shut);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
   if(texts&&peek<0){set(P.text,1,1);gl.uniform1i(P.text.u.atlas,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atlasT);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindBuffer(gl.ARRAY_BUFFER,buf.text);attr([[4,0],[4,16],[4,32],[1,48]],52);gl.drawArrays(gl.TRIANGLES,0,texts)}
   last_={ox,oy,w,h,side:sideX,zoom,k,y,p:o.pitch,e,z:mixTo(.62,.95,e)};
@@ -332,6 +407,8 @@ window.NXScene=(()=>{
   if(t>focUntil&&!still){focUntil=t+1400+Math.random()*3200;focTX=(Math.random()-.5)*.7;focTY=(Math.random()-.5)*.4}const kf=1-Math.exp(-7*dt);focX=mixTo(focX,still?0:focTX,kf);focY=mixTo(focY,still?0:focTY,kf);
   if(!still){if(blinkT<0&&T>blinkAt){blinkT=0;twice=Math.random()<.16}if(blinkT>=0){blinkT+=dt;const d=.30,x=blinkT/d;blink=x<.38?ease(x/.38):x<.52?1:1-ease((x-.52)/.48);if(x>=1){blink=0;blinkT=-1;blinkAt=T+(twice?.12:(st==='listen'||st==='wait'?3.6:2.6)+Math.random()*4.2);}}}else blink=0;
   flash*=Math.exp(-2.6*dt);
+  // green and blue while she thinks or works; comes and goes softly, at about one beat every three seconds
+  const thinking=st==='think'||st==='run';cool=mixTo(cool,thinking?1:0,still?1:1-Math.exp(-4*real));if(cool<.003)cool=0;if(cool&&!still)coolT+=real;else if(!cool)coolT=0;
   // planet's own levels: 22% brighter with the voice chat on, 36% while it speaks
   const want_=NX.speaking?1:NX.listening||NX.talk?.62:0;shine=mixTo(shine,want_,1-Math.exp(-5*dt));if(shine<.004)shine=0;
   const v=heard(t);level_=mixTo(level_,v,1-Math.exp(-(v>level_?14:6)*dt));
@@ -352,13 +429,14 @@ window.NXScene=(()=>{
  function setLevel(n){level=n;try{localStorage.setItem('onira-nitidez',String(n))}catch(_){}}
  function tick(t){
   raf=0;if(!active||document.hidden||!ok||gl.isContextLost()||!ready){last=0;return}
+  if(NX.view!=='universe'){closed()}
   if(NX.view!=='universe'&&peek<0){last=0;if(!bgOnly){bgOnly=true;draw(t,NX.orbit)}return}bgOnly=false;
-  const o=NX.orbit,busy=o.busy||NX.talk||NX.speaking||NX.pending||pinch||Math.abs(openTo-open)>.002||shine>.02,idle=mode==='low'||(!bench&&t-touchAt>25000&&!busy),d=busy&&div<2&&mode!=='low'?1:Math.max(div,idle&&!o.touching?2:1);
+  const o=NX.orbit,busy=o.busy||NX.talk||NX.speaking||NX.pending||pinch||Math.abs(openTo-open)>.002||shine>.02,idle=mode==='low'||(!bench&&t-touchAt>25000&&!busy),loose=dock.d>.001&&dock.to===1&&!bench&&!o.touching&&!busy,d=loose?Math.max(div,2):busy&&div<2&&mode!=='low'?1:Math.max(div,idle&&!o.touching?2:1); // loose at rest: the orbit is slow, 30 frames are enough
   if(last&&t-last<(d-.45)*vs){raf=requestAnimationFrame(tick);return}
   const iv=last?t-last:0;last=t;if(iv>4&&iv<vs*1.4)vs+=(clampv(iv)-vs)*.02;
   const a=now(),dt=iv?Math.min(.05,iv/1000):1/60;NX.stepMars(t,dt);const s=NX.orbit;still=s.paused;if(!still)T+=dt;
-  step(t,dt,iv?Math.min(.5,iv/1000):dt);draw(t,s);const w=now()-a;js+=w;jsN++;frames++;
-  if(iv){if(d===1||div===2)adapt(iv,t);if(bench)bench.push([iv,w,gpuMs])}
+  step(t,dt,iv?Math.min(.5,iv/1000):dt);moor(iv?Math.min(.5,iv/1000):dt);draw(t,s);const w=now()-a;js+=w;jsN++;frames++;
+  if(iv){if(d===1||div===2)adapt(iv,t);else if(loose&&!idle)adapt(iv/2,t);if(bench)bench.push([iv,w,gpuMs])}
   if(t-fpsAt>1000){fps=fpsAt?Math.round(frames*10000/(t-fpsAt))/10:0;fpsAt=t;frames=0;js=jsN?js/jsN:0;api.jsMs=js;js=0;jsN=0}
   if(still&&!s.moving&&!s.touching&&!busy&&flash<.02&&flashEnd<t/1000&&t-rip[2]*1000>1600&&tintK<.02){setTimeout(wake,500);return}
   raf=requestAnimationFrame(tick);
@@ -367,12 +445,12 @@ window.NXScene=(()=>{
 
  /* ---------- touch ---------- */
  function touches(){
-  const pts=new Map();let drag=null;const mine=e=>NX.view==='universe'&&e.target.closest&&e.target.closest('#universeView')&&!e.target.closest('button,a,input,textarea,select');
-  document.addEventListener('pointerdown',e=>{touchAt=now();wake();if(!mine(e))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.max(24,Math.hypot(a.x-b.x,a.y-b.y)),o:open,dir:0};drag=null}else drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:now()}},{passive:true,capture:true});
+  const pts=new Map();let drag=null;held=()=>!!drag&&drag.moved;const mine=e=>NX.view==='universe'&&e.target.closest&&e.target.closest('#universeView')&&!e.target.closest('button,a,input,textarea,select');
+  document.addEventListener('pointerdown',e=>{touchAt=now();wake();if(!mine(e))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.max(24,Math.hypot(a.x-b.x,a.y-b.y)),o:open,dir:0};drag=null}else drag={moved:false,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:now()}},{passive:true,capture:true});
   document.addEventListener('pointermove',e=>{if(NX.view==='universe'&&!still){const a=(e.clientX/innerWidth-.5)*-10,b=(e.clientY/innerHeight-.5)*-8;if(Math.abs(a-par[0])+Math.abs(b-par[1])>.1){par=[a,b];wake()}}if(e.pointerType==='mouse'&&!pts.size&&NX.view==='universe'){const c=core();focTX=clamp((e.clientX-c.x)/420,-1,1);focTY=clamp((c.y-e.clientY)/320,-1,1);focUntil=now()+1500}
    if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});touchAt=now();
    if(pinch&&pts.size===2){const[a,b]=[...pts.values()],n=clamp(pinch.o+Math.log2(Math.max(24,Math.hypot(a.x-b.x,a.y-b.y))/pinch.d)*.92,0,1);if(Math.abs(n-openTo)>.002)pinch.dir=n-openTo;openTo=n}
-   else if(drag&&pts.size===1){const c=core();lookTX=clamp(lookTX+(e.clientX-drag.x)*.0062,-1.25,1.25);lookTY=clamp(lookTY+(e.clientY-drag.y)*.0050,-.85,.85);drag.x=e.clientX;drag.y=e.clientY;focTX=clamp((e.clientX-c.x)/260,-1,1);focTY=clamp((c.y-e.clientY)/260,-1,1);focUntil=now()+900}},{passive:true,capture:true});
+   else if(drag&&pts.size===1){const c=core();if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>=12)drag.moved=true;lookTX=clamp(lookTX+(e.clientX-drag.x)*.0062,-1.25,1.25);lookTY=clamp(lookTY+(e.clientY-drag.y)*.0050,-.85,.85);drag.x=e.clientX;drag.y=e.clientY;focTX=clamp((e.clientX-c.x)/260,-1,1);focTY=clamp((c.y-e.clientY)/260,-1,1);focUntil=now()+900}},{passive:true,capture:true});
   const end=e=>{if(!pts.delete(e.pointerId))return;if(pinch&&pts.size<2){const n=pinch.o<.5?openTo>.26:openTo>.80;pinch=null;api.setOpen(n)}
    if(drag&&e.type==='pointerup'&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<12&&now()-drag.t<600)tap(e.clientX,e.clientY);drag=null};
   document.addEventListener('pointerup',end,{passive:true,capture:true});document.addEventListener('pointercancel',end,{passive:true,capture:true});
@@ -423,9 +501,14 @@ window.NXScene=(()=>{
   region(){return region},core(){const c=core();return{x:c.x,y:c.y,r:c.r,e:c.e}},
   stats(){const e=gl&&gl.getExtension('WEBGL_debug_renderer_info');return{engine:'onira',fps,js:Math.round(api.jsMs*100)/100,gpu:gpuMs===null?null:Math.round(gpuMs*10)/10,scale:Math.round(scale()*100)/100,level,mode,div,symbol:Math.round(scale()*tier().s*100)/100,width:canvas.width,height:canvas.height,points:surf.length,state:stateNow,gpuName:e?String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)):''}},
   bench(on_){if(on_){bench=[];return}const b=bench||[];bench=null;return b},
-  _lab:{halves:HALVES,outline,get blink(){return blink},get eye(){return spectrum(T/34)},get shine(){return shine},get frame(){return{x:fr.x,y:fr.y,w:fr.w,h:fr.h}},get still(){return still},feed(iv,t){adapt(iv,t);return level}},
+  _lab:{halves:HALVES,outline,get dock(){return dock.d},get loose(){return dock.to===1},get calm(){return dock.calm},get cool(){return cool},centres:CENTRE,
+   get colour(){const a=spectrum(T/34),w=.5+.5*Math.sin(coolT*TURN*.32);return a.map((x,i)=>mixTo(mixTo(x,tint[i],tintK),mixTo(GREEN[i],BLUE[i],w),cool))},
+   /* where each half is now: centre, size and own turn, in units of the symbol, before the tilt given by the finger */
+   get halvesNow(){return[0,1].map(i=>half(i))},
+   /* the same for any moment of the orbit, for the numeric test: no state is touched */
+   at(tau,d){return[0,1].map(i=>{const h=orbit(i,tau,d,wrap_(angle(tau)-Math.PI),wrap_(spin(tau,i)));return{...h,m:matrix(h.yaw,h.pitch,h.roll)}})},get blink(){return blink},get eye(){return spectrum(T/34)},get shine(){return shine},get frame(){return{x:fr.x,y:fr.y,w:fr.w,h:fr.h}},get still(){return still},feed(iv,t){adapt(iv,t);return level}},
   /* quality lab only: freezes the scene in a known moment */
-  _pose(p){if(p.T!==undefined)T=p.T;if(p.open!==undefined){open=openTo=p.open;openV=0;document.body.classList.toggle('oni-open',p.open>.5)}if(p.blink!==undefined){blink=p.blink;blinkT=-1;blinkAt=T+99}if(p.look){lookX=lookTX=p.look[0];lookY=lookTY=p.look[1]}wake()}
+  _pose(p){if(p.T!==undefined)T=p.T;if(p.open!==undefined){open=openTo=p.open;openV=0;document.body.classList.toggle('oni-open',p.open>.5)}if(p.blink!==undefined){blink=p.blink;blinkT=-1;blinkAt=T+99}if(p.look){lookX=lookTX=p.look[0];lookY=lookTY=p.look[1]}if(p.dock!==undefined){dock.forced=p.dock;if(p.dock!==null){dock.d=p.dock;dock.to=p.dock>.5?1:0}}if(p.tau!==undefined){dock.tau=p.tau;dock.off=angle(p.tau)-Math.PI-wrap_(angle(p.tau)-Math.PI);for(const i of[0,1])dock.roll[i]=spin(p.tau,i)-wrap_(spin(p.tau,i))}wake()}
  };
  return api;
 })();

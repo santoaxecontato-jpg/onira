@@ -1057,11 +1057,13 @@ function actionSend(c,action,params,voice){
  if(!confirm('Autorizar '+actionLabels[action]+detail+'?'))return localReply(c,'Ação cancelada.',voice);
  const id=uid();pendingAction={id,chat:c.id,voice};
  if(!nativeSend('bridge_action',{action_id:action,params,request_id:id})){pendingAction=null;return localReply(c,'Ponte Android indisponível.',voice)}
- renderDirect();
+ renderDirect();thinking();
 }
 const actionLabels={open_calculator:'abrir Calculadora no PC',open_notepad:'abrir Bloco de Notas no PC',open_explorer:'abrir Explorador no PC',calendar_create:'enfileirar criação de compromisso na agenda Google',task_create:'enfileirar criação de tarefa para o MasterBrain'};
 let agentPending=null,talk=false,silence=0,speaking=false,confirmId=null,filePath='',fileUp='',aiState={providers:[]},tabletCalendar={ok:false,items:[]},agentNote='';
 const plain=t=>String(t??'').replace(/\*\*|__|`|^#+\s/gm,'');
+/* While an answer is on the way the caption says so, until a real step, the answer, a question or an error takes its place. */
+const thinking=()=>caption('Pensando…',true);
 function caption(t,soft=false){const c=$('caption');c.textContent=plain(t);c.classList.toggle('soft',soft);measureBar()}
 function measureBar(){document.documentElement.style.setProperty('--h',innerHeight+'px');document.body.style.setProperty('--bar',$('cmd').offsetHeight+'px');drawMars()}
 function submitDirect(text,voice=false,heard=null){
@@ -1078,7 +1080,7 @@ function submitDirect(text,voice=false,heard=null){
  const history=c.messages.slice(0,-1).slice(-8).map(m=>({role:m.role,text:m.text})),notes=data.memories.filter(m=>m.source==='Agente').slice(0,20).map(m=>'- '+m.title+': '+m.text).join('\n'),id=uid();
  const ask={request_id:id,text:t,history,notes,voice,target,chat:c.id,heard:heard?{conf:heard.conf,alts:heard.alts,doubts:heard.doubts}:undefined};agentPending={id,chat:c.id,voice,text:t,ask,did:0,at:Date.now()};Talk.go('SUBMITTING');
  if(!nativeSend('agent_run',ask)){agentPending=null;Talk.go('IDLE');return localReply(c,'Abra o NEXUS no tablet para eu agir. Aqui é só uma prévia.',voice)}
- $('app').classList.add('processing');renderDirect();syncButtons();watchSend(id);
+ $('app').classList.add('processing');renderDirect();syncButtons();thinking();watchSend(id);
 }
 /* Nothing said is lost between hearing and sending: without the receipt the same request goes again (Android runs each one once), and after that the text returns to the field. */
 let again=0,voiceFails=0,silentSince=0,spokeAt=0,speakWatch=0;
@@ -1135,10 +1137,10 @@ function setTarget(t){const c=currentChat()||getChat(t==='claude'?'Conversa com 
 function mindOf(q){const m=q.match(/^(?:(?:oni|onira|nexus|claude),? )?(?:(?:eu )?(?:quero|queria) )?(?:(?:mudar?|muda|trocar?|ativar?|ative|usar?|use|falar?|fale|conversar?|passar?|passe|chamar?|chame|voltar?|volte|modo)(?: (?:para|pra|pro|com|modo|modelo|chat|voz|o|a|ao))* )(claude|onira|oni)$/);return m?(m[1]==='claude'?'claude':''):null}
 function targetLabel(){const t=currentChat()?currentChat().target||'':data.mind||'';document.body.dataset.mind=t;if($('mindChip')){const n={claude:'Claude',conselho:'Conselho'}[t]||'ONI';$('mindChip').textContent=n;$('mindChip').setAttribute('aria-label','Quem responde: '+n+'. Toque para trocar.')}document.querySelectorAll('[data-target]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.target===t)));$('cmdInput').placeholder=t==='claude'?'Fale ou escreva para o Claude':t==='conselho'?'Pergunte ao Conselho':'Fale ou escreva o que você quer fazer'}
 function askLocal(text,yesLabel,noLabel,yes,no,voice=false){if(confirmId)return false;localAsk={yes,no,voice};$('askText').textContent=text;$('askYes').textContent=yesLabel;$('askNo').textContent=noLabel;$('ask').hidden=false;measureBar();return true}
-function answerAsk(yes){if(localAsk){const a=localAsk;closeAsk();(yes?a.yes:a.no)?.(false);return}if(!confirmId)return;nativeSend('agent_confirm_reply',{id:confirmId,yes});closeAsk()}
+function answerAsk(yes){if(localAsk){const a=localAsk;closeAsk();(yes?a.yes:a.no)?.(false);return}if(!confirmId)return;nativeSend('agent_confirm_reply',{id:confirmId,yes});closeAsk();if(agentPending)thinking()}
 function closeAsk(){confirmId=null;localAsk=null;$('askYes').textContent='Autorizar';$('askNo').textContent='Não';$('ask').hidden=true;measureBar()}
 function agentEvent(type,v){
- if(type==='agent_step'){caption(v,true);return true}
+ if(type==='agent_step'){if(v)caption(v,true);else thinking();return true}
  if(type==='agent_partial'){if(agentPending&&agentPending.id===v.request_id)caption(plain(v.text).slice(-260),true);return true}
  if(type==='ai_bench'){agentNote=String(v);renderSettings();return true}
  if(type==='agent_confirm'){closeAsk();confirmId=v.id;$('askText').textContent=v.text;$('ask').hidden=false;measureBar();if(talk||agentPending?.voice)nativeSend('speak',{text:v.text+' Posso?'});return true}
@@ -1160,7 +1162,7 @@ function agentEvent(type,v){
   if(talk&&!document.hidden&&(confirmId||!agentPending&&(listenNext||localAsk?.voice||voiceMode()==='cont'))){listenNext=false;relisten(350)}
   else if(talk&&!agentPending){talk=false;silence=0;caption(wakeOn()?'Diga “ONI” quando precisar.':'Toque no microfone para outro pedido.',true)}return true}
  if(type==='voice_partial'){const t=String(v?.text??v);if(!t)return true;if(window.NXvoice&&NXvoice.partial(v))return true;caption(t.length>260?'…'+t.slice(-260):t,true);return true}
- if(type==='voice_silence'){resetNativeVoice();if(!silentSince)silentSince=Date.now();if(talk&&(voiceMode()==='cont'?Date.now()-silentSince<quietLimit()&&++silence<12:++silence<2))relisten(voiceMode()==='cont'?250:0);else{silentSince=0;const was=talk;if(was&&voiceMode()==='cont'){Talk.go('SESSION_ENDED');Talk.go('IDLE')}talk=false;silence=0;caption('Toque no microfone para continuar.',true)}return true}
+ if(type==='voice_silence'){resetNativeVoice();if(!silentSince)silentSince=Date.now();if(talk&&(voiceMode()==='cont'?Date.now()-silentSince<quietLimit()&&++silence<12:++silence<2))relisten(voiceMode()==='cont'?250:0);else{silentSince=0;const was=talk;if(was&&voiceMode()==='cont'){Talk.go('SESSION_ENDED');Talk.go('IDLE')}talk=false;silence=0;if(agentPending&&!confirmId)thinking();else caption('Toque no microfone para continuar.',true)}return true}
  if(type==='mind'){if((v||'')!==(document.body.dataset.mind||'')&&document.body.dataset.mind!=='conselho')setTarget(v||'');return true}
  if(type==='resumed'){if(agentPending)nativeSend('agent_sync',{request_id:agentPending.id});if(talk&&spokeAt&&Date.now()-spokeAt>300000)talk=false;if(talk&&!agentPending&&!speaking)relisten(700);if(activeView==='settings')nativeSend('ai_list');loadCalendar();return true}
  if(type==='panel'){showView(v);return true}
