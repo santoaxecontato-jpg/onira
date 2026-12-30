@@ -23,7 +23,7 @@ public final class Anexo {
         if (sheet.equals("vendas")) { f.kind = Kind.VENDAS; return f; } if (sheet.equals("produtos")) { f.kind = Kind.PRODUTOS; return f; } if (sheet.equals("extrato")) { f.kind = Kind.EXTRATO; return f; }
         long[] bar = barcode(t, today);
         boolean statement = has(k, "\\bextrato\\b|saldo (?:anterior|inicial|final|do dia)|<stmttrn>|movimentac(?:ao|oes) da conta|lancamentos do periodo");
-        if (moves >= 2 && statement || moves >= 6 && moves * 3 >= k.lines().filter(x -> !x.trim().isEmpty()).count() && !has(k, "contrato|clausula|boleto|danfe")) { f.kind = Kind.EXTRATO; return f; }
+        if (moves >= 2 && statement || moves >= 6 && moves * 3 >= rows(k) && !has(k, "contrato|clausula|boleto|danfe")) { f.kind = Kind.EXTRATO; return f; }
         if (bar != null) { f.kind = Kind.BOLETO; f.value = bar[0]; f.day = bar[1] == 0 ? due(k, today) : LocalDate.ofEpochDay(bar[1]); if (f.value == 0) f.value = total(k); f.typed = true; f.who = payee(t); return f; }
         boolean receipt = has(k, "comprovante|(?:pix|transferencia|pagamento) (?:realizad|enviad|efetuad|conclu|recebid|agendad)|voce (?:pagou|transferiu|enviou|recebeu)|id da transacao|codigo de autenticacao|autenticacao bancaria");
         if (receipt && total(k) > 0) { f.kind = Kind.COMPROVANTE; f.value = total(k); f.day = date(k, today); f.who = payee(t); f.type = has(k, "voce recebeu|(?:pix|transferencia) recebid") ? "entrada" : "saida"; return f; }
@@ -32,6 +32,7 @@ public final class Anexo {
         f.kind = image && letters(t) < 120 ? Kind.FOTO : letters(t) > 0 ? Kind.DOCUMENTO : image ? Kind.FOTO : Kind.OUTRO; return f;
     }
     private static boolean has(String k, String re) { return Pattern.compile(re).matcher(k).find(); }
+    private static int rows(String k) { int n = 0; for (String x : k.split("\n")) if (!x.trim().isEmpty()) n++; return n; }
     private static int letters(String t) { int n = 0; for (int i = 0; i < t.length(); i++) if (Character.isLetter(t.charAt(i))) n++; return n; }
 
     /* ---------- what does the person want ---------- */

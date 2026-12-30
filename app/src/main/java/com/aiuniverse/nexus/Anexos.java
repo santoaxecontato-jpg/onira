@@ -266,7 +266,7 @@ final class Anexos {
         if (!e.confirm("Guardar em " + c.name() + "? " + i.table.summary)) return "Certo, não guardei."; homeless = null; return "Guardado em " + c.name() + ". " + BusinessLink.get(app).keep(i.table, c).replace("SEM_DADOS: ", "");
     }
     private String store(Item i) throws IOException {
-        if (!Environment.isExternalStorageManager()) return "Para guardar no tablet, ative o acesso aos arquivos em Ajustes."; File d = new File(Environment.getExternalStorageDirectory(), "NEXUS/Anexos"); d.mkdirs();
+        if (!AgentTools.filesAllowed()) return "Para guardar no tablet, ative o acesso aos arquivos em Ajustes."; File d = new File(Environment.getExternalStorageDirectory(), "NEXUS/Anexos"); d.mkdirs();
         String n = i.name; int dot = n.lastIndexOf('.'), k = 2; File f = new File(d, n); while (f.exists()) f = new File(d, (dot > 0 ? n.substring(0, dot) : n) + " (" + k++ + ")" + (dot > 0 ? n.substring(dot) : "")); Files.copy(i.file.toPath(), f.toPath()); return "Guardei " + f.getName() + " na pasta NEXUS, Anexos.";
     }
 }

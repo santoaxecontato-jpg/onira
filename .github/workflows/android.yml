@@ -70,6 +70,9 @@ jobs:
           bash qa/router/run.sh
       - name: Build and lint
         run: gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug
+      - name: Every lint error
+        if: failure()
+        run: grep -h " Error:" app/build/intermediates/lint_intermediate_text_report/*/*/*.txt || true
       - name: Signed build with a throwaway key
         run: |
           keytool -genkeypair -storetype PKCS12 -keystore /tmp/t.p12 -storepass temporaria -alias nexus -keyalg RSA -keysize 2048 -validity 30 -dname CN=teste
