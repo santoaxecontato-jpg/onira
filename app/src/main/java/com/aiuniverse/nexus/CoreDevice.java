@@ -1,5 +1,7 @@
 package com.aiuniverse.nexus;
 
+import android.app.SearchManager;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
@@ -7,15 +9,23 @@ import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.media.AudioManager;
+import android.media.MediaMetadata;
+import android.media.session.MediaController;
+import android.media.session.MediaSessionManager;
+import android.media.session.PlaybackState;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.StatFs;
 import android.provider.CalendarContract;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import com.aiuniverse.nexus.core.Act;
+import com.aiuniverse.nexus.core.Comandos;
+import com.aiuniverse.nexus.core.Json;
 import com.aiuniverse.nexus.core.Core;
 import com.aiuniverse.nexus.core.Env;
 import com.aiuniverse.nexus.core.Speak;
@@ -30,18 +40,96 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 /** NEXUS Core on the real tablet. Old tools keep running in AgentTools; only what did not exist is done here. */
 final class CoreDevice implements Env {
     /** Facts other parts of NEXUS can tell (providers, accounts, running work). Null when unknown. */
     interface Facts { String get(String what); }
-    private static CoreDevice shared; private final Context app; private final AgentTools tools; private final AgentTools.Host host; final Core core; final com.aiuniverse.nexus.core.Sistema system; volatile Facts facts = w -> null;
+    private static CoreDevice shared; private final Context app; private final AgentTools tools; private final AgentTools.Host host; final Core core; final com.aiuniverse.nexus.core.Sistema system; final Comandos comandos; volatile Facts facts = w -> null;
     private volatile long appsAt; private volatile List<String> labels = Collections.emptyList(), packages = Collections.emptyList();
 
     static synchronized CoreDevice get(Context c, AgentTools t, AgentTools.Host h) { if (shared == null) shared = new CoreDevice(c.getApplicationContext(), t, h); return shared; }
-    private CoreDevice(Context c, AgentTools t, AgentTools.Host h) { app = c; tools = t; host = h; Files own = new Files(new File(c.getFilesDir(), "nexus_core")); core = new Core(this, own); system = new com.aiuniverse.nexus.core.Sistema(this, new SystemLink(app, t), own); core.learnField(system); core.learnField(new com.aiuniverse.nexus.core.Agendadas(this, Sched.book(app, () -> host.ui("sched_changed", "")), ZoneId.systemDefault())); core.learnField(new com.aiuniverse.nexus.core.Guia(this, new GuiaLink(app))); Lat.init(app); core.learnField(new com.aiuniverse.nexus.core.Velocidade(Lat::history, Lat.version())); }
+    private CoreDevice(Context c, AgentTools t, AgentTools.Host h) { app = c; tools = t; host = h; Files own = new Files(new File(c.getFilesDir(), "nexus_core")); core = new Core(this, own); system = new com.aiuniverse.nexus.core.Sistema(this, new SystemLink(app, t), own); core.learnField(system); core.learnField(new com.aiuniverse.nexus.core.Agendadas(this, Sched.book(app, () -> host.ui("sched_changed", "")), ZoneId.systemDefault())); core.learnField(new com.aiuniverse.nexus.core.Guia(this, new GuiaLink(app))); Lat.init(app); core.learnField(new com.aiuniverse.nexus.core.Velocidade(Lat::history, Lat.version())); comandos = new Comandos(this, own, new Shop()); comandos.attach(core); }
+
+    /** What the person's commands need from this tablet. Nothing here turns anything on. */
+    private final class Shop implements Comandos.Device {
+        private static final String SPOTIFY = "com.spotify.music";
+        private MediaController spotify() {
+            try { for (MediaController c : app.getSystemService(MediaSessionManager.class).getActiveSessions(new ComponentName(app, Avisos.class))) if (SPOTIFY.equals(c.getPackageName())) return c; }
+            catch (SecurityException e) { /* without "Acesso às notificações" the player cannot be seen */ }
+            return null;
+        }
+        private boolean playing(MediaController c) { PlaybackState p = c == null ? null : c.getPlaybackState(); return p != null && p.getState() == PlaybackState.STATE_PLAYING; }
+        private String track(MediaController c, String key) { MediaMetadata m = c == null ? null : c.getMetadata(); String v = m == null ? null : m.getString(key); return v == null ? "" : v; }
+        private boolean open(Intent i) { try { app.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; } catch (Exception e) { return false; } }
+        /** Official ways only: the player's own media session, or Android's "play from search" and the playlist's address. */
+        public Comandos.Musica tocar(String name, String link) throws Exception {
+            Comandos.Musica m = new Comandos.Musica(); m.voltou = true;
+            if (app.getPackageManager().getLaunchIntentForPackage(SPOTIFY) == null) return m; m.instalado = true;
+            AudioManager audio = app.getSystemService(AudioManager.class); boolean heard = audio.isMusicActive(), opened = false; String uri = Comandos.uri(link);
+            MediaController c = spotify(); boolean before = playing(c); String was = track(c, MediaMetadata.METADATA_KEY_TITLE);
+            Bundle extra = new Bundle(); extra.putString(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/playlist"); extra.putString("android.intent.extra.playlist", name); extra.putString(SearchManager.QUERY, name);
+            try {
+                if (c != null) { if (uri.isEmpty()) c.getTransportControls().playFromSearch(name, extra); else c.getTransportControls().playFromUri(Uri.parse(uri), null); m.pedido = true; }
+                else {
+                    Intent go = uri.isEmpty() ? new Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).putExtras(extra) : new Intent(Intent.ACTION_VIEW, Uri.parse(uri));
+                    m.pedido = opened = open(go.setPackage(SPOTIFY)) || open(new Intent(Intent.ACTION_VIEW, Uri.parse(uri.isEmpty() ? "spotify:search:" + Uri.encode(name) : uri)).setPackage(SPOTIFY));
+                }
+                if (!m.pedido) return m;
+                boolean asked = c != null;
+                for (int i = 0; i < 16; i++) {
+                    Thread.sleep(500); c = spotify();
+                    // Opening a playlist's address does not always start it: once the player answers, it is asked to.
+                    if (!asked && c != null && i >= 4 && !playing(c) && !uri.isEmpty()) { c.getTransportControls().playFromUri(Uri.parse(uri), null); asked = true; }
+                    if (playing(c) && (!before || !was.equals(track(c, MediaMetadata.METADATA_KEY_TITLE)))) break;
+                }
+                if (c != null) { m.doSpotify = true; m.tocando = playing(c); m.titulo = track(c, MediaMetadata.METADATA_KEY_TITLE); m.artista = track(c, MediaMetadata.METADATA_KEY_ARTIST); m.mudou = !before || !was.equals(m.titulo); }
+                else { m.tocando = !heard && audio.isMusicActive(); }
+                return m;
+            } finally { if (opened) m.voltou = back(); } // also when the person presses stop
+        }
+        /** ONIRA comes back to the front so it can go on talking. Android may refuse; then the person is told. */
+        private boolean back() {
+            boolean stop = Thread.interrupted(), here = false;
+            try { app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+                Thread.sleep(400); for (int i = 0; i < 20 && !MainActivity.resumed; i++) Thread.sleep(100); here = MainActivity.resumed;
+            } catch (InterruptedException e) { stop = true; } catch (Exception e) { ErrLog.add("voltar para a ONIRA", e); }
+            if (stop) Thread.currentThread().interrupt(); return here;
+        }
+        public Map<String,Object> painel() {
+            Feed.report(app); // asks for the newest files and waits a little; the last good copy stays without internet
+            org.json.JSONObject w = Feed.cached(app), s = w == null ? null : w.optJSONObject("snapshot");
+            return s == null || "—".equals(s.optString("updated_at")) ? null : Json.object(s.toString());
+        }
+        public List<Object> mundo() throws Exception {
+            Vitrine.speak(app, "news"); // fetches first when what is stored is old
+            CompletableFuture<String> got = new CompletableFuture<>(); Vitrine.get(app, false, o -> got.complete(o.toString()));
+            return Json.list(Json.object(got.get(20, TimeUnit.SECONDS)).get("items"));
+        }
+        public List<Map<String,Object>> agenda(String from, String to) throws Exception {
+            if (!tools.calendarAllowed()) throw new IllegalStateException("falta a permissão da agenda");
+            ZoneId z = ZoneId.systemDefault(); long a = LocalDate.parse(from).atStartOfDay(z).toInstant().toEpochMilli(), b = LocalDate.parse(to).plusDays(1).atStartOfDay(z).toInstant().toEpochMilli() - 1;
+            List<Map<String,Object>> out = new ArrayList<>();
+            try (Cursor c = instances(a, b, CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.ALL_DAY)) {
+                if (c == null) throw new IllegalStateException("a agenda não respondeu");
+                while (c.moveToNext() && out.size() < 40) { boolean all = c.getInt(2) == 1; java.time.ZonedDateTime t = java.time.Instant.ofEpochMilli(c.getLong(1)).atZone(all ? java.time.ZoneOffset.UTC : z); // whole days are kept in UTC by Android
+                    Map<String,Object> e = new LinkedHashMap<>(); e.put("titulo", c.isNull(0) ? "Compromisso" : c.getString(0)); e.put("data", t.toLocalDate().toString()); e.put("hora", all ? "" : String.format(java.util.Locale.ROOT, "%02d:%02d", t.getHour(), t.getMinute())); out.add(e); }
+            }
+            return out;
+        }
+        public List<Map<String,Object>> avisos() {
+            if (!Avisos.allowed(app)) throw new IllegalStateException("o acesso às notificações está desligado");
+            return notes;
+        }
+        public Map<String,Object> whatsapp() { Map<String,Object> m = new LinkedHashMap<>(); m.put("ligado", ZapLink.on(app)); m.put("resumo", ZapLink.status(app)); return m; }
+    }
+    /** What the screen received from Avisos, which already leaves banks and password apps out. In memory only. */
+    private volatile List<Map<String,Object>> notes = Collections.emptyList();
 
     /** @return null when the whole request must go to a model, as before. */
     Core.Answer handle(String text, boolean canAsk, JSONObject heard) throws InterruptedException {
@@ -66,6 +154,12 @@ final class CoreDevice implements Env {
             case "core_routine": core.routines.enable(name, m.optBoolean("on")); break;
             case "core_routine_delete": core.routines.remove(name); break;
             case "core_export": send.accept("core_export", core.memory.export(false)); return;
+            case "core_notes": { List<Map<String,Object>> l = new ArrayList<>(); org.json.JSONArray a = m.optJSONArray("items"); for (int i = 0; a != null && i < a.length() && i < 60; i++) { Map<String,Object> x = a.optJSONObject(i) == null ? null : Json.object(a.optJSONObject(i).toString()); if (x != null) l.add(x); } notes = l; return; }
+            case "core_comandos": send.accept("core_comandos", comandos.painelJson()); return;
+            case "core_comando_salvar": {
+                String said = ""; try { if (m.has("playlist") || m.has("link")) said = comandos.ajustar(m.optString("playlist"), m.optString("link").trim().isEmpty() && m.has("link") ? "-" : m.optString("link")); if (!m.optString("frase").trim().isEmpty()) said = core.teach(name, m.optString("frase").trim(), true); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                send.accept("notice", said); send.accept("core_comandos", comandos.painelJson()); return; }
+            case "core_tarefa": send.accept("notice", comandos.marcar(id, m.optString("op")).replaceFirst("^SEM_DADOS: ", "")); send.accept("core_comandos", comandos.painelJson()); return;
             case "core_learn": { AiRouter r = host.router(); send.accept("notice", core.evolution.cycle(r.any() ? q -> r.chat(new org.json.JSONArray().put(new JSONObject().put("role", "user").put("content", q)), "rapida").text : null, busy)); break; }
             default: break;
         }

@@ -2,9 +2,9 @@
 (()=>{
 'use strict';
 const NX=window.NX,UI=window.NXui;if(!NX||!UI)return;const {esc,push,hooks}=UI,$=id=>document.getElementById(id);
-const CATS=[['project','Projetos','#3fe6ff'],['ai','Inteligências e agentes','#b57bff'],['auto','Automações','#46e896'],['time','Agenda e tarefas','#ffcb5c'],['app','Aplicativos e ferramentas','#4d9bff'],['alert','Alertas e aprovações','#ff5a4f'],['info','Concluídas e avisos','#eef6ff']];
+const CATS=[['project','Projetos','#3fe6ff'],['ai','Inteligências e agentes','#b57bff'],['auto','Automações','#46e896'],['time','Agenda e tarefas','#ffcb5c'],['app','Aplicativos e ferramentas','#4d9bff'],['alert','Alertas e aprovações','#ff5a4f'],['info','Concluídas e avisos','#eef6ff'],['cmd','Comandos','#2fe0b8']];
 /* ONIRA: the same categories in the functional palette of the brand */
-if(window.ONIRA)['#8cc4ff','#ff6b57','#c2b6ff','#f7c76a','#b9c6d6','#ff9f9f','#65d9ad'].forEach((c,i)=>CATS[i][2]=c);
+if(window.ONIRA)['#8cc4ff','#ff6b57','#c2b6ff','#f7c76a','#b9c6d6','#ff9f9f','#65d9ad','#5ee0c1'].forEach((c,i)=>CATS[i][2]=c);
 let colors={};try{colors=JSON.parse(localStorage.getItem('nx-colors')||'{}')||{}}catch(_){}
 const color=k=>/^#[0-9a-f]{6}$/i.test(colors[k]||'')?colors[k]:CATS.find(c=>c[0]===k)[2],rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 /* 64 evenly spread places; each activity keeps its place while it exists */
@@ -27,6 +27,8 @@ function mediaCard(m){const n=document.createElement('div');if(m.preview){const 
 function collect(){
  const out=[],add=(cat,key,label,live,open,o={})=>out.push({cat,key:cat+':'+key,label:String(label||'').slice(0,60),live,open,...o});
  const M=window.NXmissions?.state,miss=M?.missions||[],now=Date.now(),S=NX.snapshot||{};
+ // the person's commands (onira-comandos.js), first so they are never cut off
+ for(const c of window.NXcomandos?.list||[])add('cmd',c.id,c.nome,c.tipo==='whatsapp'&&c.ativa?.55:c.ativa?.3:.05,()=>NXcomandos.open(c.id),{show:true,s:3.6});
  // projects registered on the PC
  for(const p of(M?.projects||[]).slice(0,10)){const run=miss.filter(m=>m.project===p.name&&['running','waiting','queued'].includes(m.status)),last=miss.find(m=>m.project===p.name);
   add('project',p.id,p.name,run.length?1:.15,()=>card('Projeto no computador',p.name,(run.length?run.length+(run.length===1?' missão em andamento.':' missões em andamento.'):'Nenhuma missão em andamento.')+(last?'\nÚltima: '+last.title+'.':''),[{label:'Abrir missões',primary:true,fn:()=>NX.showView('missions')}],run.length?'run':'info'),{show:run.length>0})}
@@ -58,10 +60,13 @@ function sync(){
  const list=collect().slice(0,60),used=new Set();for(const p of list){const i=seat.get(p.key);if(i!==undefined)used.has(i)?seat.delete(p.key):used.add(i)}used.clear();
  const keep=list.filter(p=>seat.has(p.key)),fresh=list.filter(p=>!seat.has(p.key));let names=0;
  points=keep.concat(fresh).map(p=>({...p,d:place(p.key,used),c:rgb(color(p.cat)),s:p.s||(p.live>.5?3.8:3.1),ph:hash(p.key)%628/100}));
- for(const p of points.slice().sort((a,b)=>b.live-a.live))p.show=!!p.show&&names++<12;
+ for(const p of points.slice().sort((a,b)=>(b.cat==='cmd')-(a.cat==='cmd')||b.live-a.live))p.show=!!p.show&&names++<12;
  for(const k of[...seat.keys()])if(!points.some(p=>p.key===k))seat.delete(k);
- if(UI.scene)UI.scene.setSurface(points);
+ draw();
 }
+/* A scene that has no place for the group "cmd" yet draws the commands with the automations, keeping their colour and names. */
+function draw(){
+ if(!UI.scene)return;const own=(UI.scene.groups||[]).includes('cmd'),list=points.map(p=>own||p.cat!=='cmd'?p:{...p,cat:'auto'});UI.scene.setSurface(list);list.forEach((c,i)=>{if(c!==points[i])points[i].d=c.d})}
 window.NXenergy={sync,get points(){return points},face(key,now){const p=points.find(p=>p.key===key);if(p)NX.orbitHost.look(p.d,now);return !!p}};
 /* colors */
 (()=>{const more=$('moreSlot')?.closest('.set');if(!more)return;const b=document.createElement('div');b.className='set';b.innerHTML='<h3>Pontos de energia</h3><p>Cada cor é um tipo de atividade na superfície do planeta. O brilho pulsa quando algo está acontecendo agora.</p>'+CATS.map(c=>`<div class="set-row"><div><b>${esc(c[1])}</b><small data-n="${c[0]}"></small></div><input type="color" data-c="${c[0]}" value="${color(c[0])}" aria-label="Cor de ${esc(c[1])}" style="width:52px;height:40px;border:0;background:none"></div>`).join('')+'<button class="btn" id="nxColors">Voltar às cores originais</button>';
