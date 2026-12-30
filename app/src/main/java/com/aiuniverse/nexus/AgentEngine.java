@@ -87,14 +87,14 @@ final class AgentEngine implements AgentTools.Host {
         AgentLogic.Command direct = null;
         boolean claude = target.startsWith("claude");
         // In a Claude chat the simple orders of the tablet still cost nothing: the core does them; everything else is for Claude.
-        if (claude) try { CoreDevice own = CoreDevice.get(app, tools, this); com.aiuniverse.nexus.core.Reading r = own.core.interpreter.read(text); if (!r.toAi && r.question.isEmpty() && r.acts.size() > 0 && heardWell(heard)) { com.aiuniverse.nexus.core.Core.Answer did = own.handle(text, true, heard); if (did != null && did.forAi.isEmpty() && !did.text.isEmpty()) { out.put("text", did.text).put("provider", "NEXUS").put("model", ""); return; } } } catch (InterruptedException e) { throw e; } catch (Throwable e) { ErrLog.add("núcleo", e); }
+        if (claude) try { CoreDevice own = CoreDevice.get(app, tools, this); com.aiuniverse.nexus.core.Reading r = own.core.interpreter.read(text); if (!r.toAi && r.question.isEmpty() && r.acts.size() > 0 && heardWell(heard)) { com.aiuniverse.nexus.core.Core.Answer did = own.handle(text, true, heard); if (did != null && did.forAi.isEmpty() && !did.text.isEmpty()) { out.put("text", did.text).put("provider", "NEXUS").put("model", "").put("private", kept(did)); return; } } } catch (InterruptedException e) { throw e; } catch (Throwable e) { ErrLog.add("núcleo", e); }
         if (target.isEmpty()) {
             // A failure inside the core never silences NEXUS: the request goes on to the models as before.
             com.aiuniverse.nexus.core.Core.Answer did = null; CoreDevice own = null;
             try { own = CoreDevice.get(app, tools, this); did = own.handle(text, router.any(), heard); } catch (InterruptedException e) { throw e; } catch (Throwable e) { ErrLog.add("núcleo", e); did = null; }
-            if (did != null && did.forAi.isEmpty()) { out.put("text", did.text.isEmpty() ? "Pronto." : did.text).put("provider", "NEXUS").put("model", ""); return; }
+            if (did != null && did.forAi.isEmpty()) { out.put("text", did.text.isEmpty() ? "Pronto." : did.text).put("provider", "NEXUS").put("model", "").put("private", kept(did)); return; }
             if (did == null) { if (own != null) try { own.core.wentToAi(text); } catch (Throwable e) { ErrLog.add("núcleo", e); } }
-            else { out.put("core_text", did.text); text = did.forAi + "\n\n(O NEXUS já fez a outra parte do pedido; não repita. Dados:\n" + did.done + ")"; }
+            else { out.put("core_text", did.text); text = did.forAi + "\n\n(O NEXUS já fez a outra parte do pedido; não repita. Dados:\n" + (kept(did) ? "lançamento nas finanças, que não saem do tablet" : did.done) + ")"; if (kept(did)) out.put("private", true); }
         }
         if (claude) {
             ClaudeMode mode = new ClaudeMode(line == null ? ClaudeMode.bridge(app) : line, new ClaudeMode.Hands() {
@@ -164,6 +164,8 @@ final class AgentEngine implements AgentTools.Host {
         return result;
     }
     /** The device test puts a simulated PC here. */ volatile ClaudeMode.Line line;
+    /** Money matters stay on the tablet: an answer made with them never goes back to a model as conversation. */
+    private static boolean kept(com.aiuniverse.nexus.core.Core.Answer a) { if (a == null || a.result == null) return false; for (com.aiuniverse.nexus.core.Receipt r : a.result.receipts) if (r.act.tool.startsWith("fin_") || r.act.tool.equals("tarefas_recomendadas")) return true; return false; }
     static boolean asksAction(String t) { String n = AgentLogic.norm(t); return !n.matches(".*\\b(?:textos?|poema|historia|legenda|ideias?|roteiro|post|resumo|plano|receita|explica\\w*|o que e|como)\\b.*") && n.matches("(?:claude )?(?:por favor )?(?:abr|fech|lig|deslig|ativ|desativ|mud|aument|abaix|diminu|instal|exclu|desinstal|copi|mov|renome|toc|paus|grav|cri|agend|coloc|coloqu|mand|envi|tir|remov|procur|mostr)\\w*\\b.*"); }
     private static boolean heardWell(JSONObject h) { return h == null || h.optInt("conf", 100) >= 60; }
     /** The conversation so far, for a Claude that was not in it yet. */

@@ -305,7 +305,7 @@ public final class Fin implements Specialty {
         return out;
     }
     private static Map<String,Object> numbers(Contas.Sum s) {
-        Map<String,Object> m = new LinkedHashMap<>(); m.put("recebido", s.recebido); m.put("a_receber", s.aReceber); m.put("pago", s.pago); m.put("a_pagar", s.aPagar); m.put("resultado", s.lucro()); m.put("faturamento", s.faturamento); m.put("outras_receitas", s.outras); m.put("custos", s.custos); m.put("pessoal", s.pessoal); m.put("lucro", s.lucro()); m.put("sobra_caixa", s.recebido - s.pago); m.put("a_receber_total", s.aReceberTotal); m.put("a_pagar_total", s.aPagarTotal); m.put("atrasado_receber", s.atrasadoReceber); m.put("atrasado_pagar", s.atrasadoPagar); m.put("repetidas_fora_da_soma", s.retido); return m;
+        Map<String,Object> m = new LinkedHashMap<>(); m.put("recebido", s.recebido); m.put("a_receber", s.aReceber); m.put("pago", s.pago); m.put("a_pagar", s.aPagar); m.put("resultado", s.lucro()); m.put("faturamento", s.faturamento); m.put("outras_receitas", s.outras); m.put("custos", s.custos); m.put("pessoal", s.pessoal); m.put("lucro", s.lucro()); m.put("sobra_caixa", s.recebido - s.pago); m.put("a_receber_total", s.aReceberTotal); m.put("a_pagar_total", s.aPagarTotal); m.put("atrasado_receber", s.atrasadoReceber); m.put("atrasado_pagar", s.atrasadoPagar); m.put("repetidas_fora_da_soma", s.retido); m.put("repetidas_quantas", (long) s.nRetido); return m;
     }
 
     /** The month compared with the one before. */

@@ -39,6 +39,7 @@ public final class Avisos extends NotificationListenerService {
     @Override public void onNotificationPosted(StatusBarNotification n, RankingMap rank) {
         try {
             ZapLink.seen(this, n); // Comando WhatsApp: does nothing while it is off.
+            FinLink.pix(this, n); // Finanças: finished Pix of the apps the person marked, only while turned on. It does not change what is shown here.
             JSONObject o = read(n); if (o == null) return; if (Vitrine.hints(n.getPackageName())) Vitrine.hint(o); boolean media = o.optBoolean("media"); Ranking r = new Ranking();
             if (!media && rank != null && rank.getRanking(n.getKey(), r) && r.getImportance() < NotificationManager.IMPORTANCE_DEFAULT) return; // the person silenced it in Android
             String face = o.optString("title") + "\n" + o.optString("text"), key = media ? "media:" + n.getPackageName() : n.getKey();
@@ -49,6 +50,12 @@ public final class Avisos extends NotificationListenerService {
     }
     /** Already dealt with somewhere else: it is not news any more. */
     @Override public void onNotificationRemoved(StatusBarNotification n) { ZapLink.gone(n); synchronized (WAITING) { WAITING.remove(n.getKey()); } synchronized (SHOWN) { SHOWN.remove(n.getKey()); } Vitrine.forget(n.getKey()); }
+    /** What is in the notification shade now, with the same limits of what the screen shows: no bank, no password app, no code. Kept nowhere. */
+    static java.util.List<java.util.Map<String,Object>> active() {
+        java.util.List<java.util.Map<String,Object>> l = new java.util.ArrayList<>(); Avisos a = live; if (a == null) return l;
+        try { StatusBarNotification[] all = a.getActiveNotifications(); for (int i = 0; all != null && i < all.length && l.size() < 40; i++) { JSONObject o = a.read(all[i]); if (o == null || o.optBoolean("media")) continue; o.remove("icon"); java.util.Map<String,Object> m = com.aiuniverse.nexus.core.Json.object(o.toString()); if (m != null) l.add(m); } } catch (Exception e) { ErrLog.add("notificações", e); }
+        return l;
+    }
     static JSONArray waiting() { synchronized (WAITING) { JSONArray a = new JSONArray(); for (JSONObject o : WAITING.values()) a.put(o); WAITING.clear(); return a; } }
 
     /** Null when it is not something to show. */

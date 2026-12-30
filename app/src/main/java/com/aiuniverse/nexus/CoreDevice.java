@@ -50,11 +50,13 @@ import java.util.concurrent.TimeUnit;
 final class CoreDevice implements Env {
     /** Facts other parts of NEXUS can tell (providers, accounts, running work). Null when unknown. */
     interface Facts { String get(String what); }
-    private static CoreDevice shared; private final Context app; private final AgentTools tools; private final AgentTools.Host host; final Core core; final com.aiuniverse.nexus.core.Sistema system; final Comandos comandos; volatile Facts facts = w -> null;
+    private static CoreDevice shared; private final Context app; private final AgentTools tools; private final AgentTools.Host host; final Core core; final com.aiuniverse.nexus.core.Sistema system; final Comandos comandos; final com.aiuniverse.nexus.core.fin.Fin fin; volatile Facts facts = w -> null;
     private volatile long appsAt; private volatile List<String> labels = Collections.emptyList(), packages = Collections.emptyList();
 
     static synchronized CoreDevice get(Context c, AgentTools t, AgentTools.Host h) { if (shared == null) shared = new CoreDevice(c.getApplicationContext(), t, h); return shared; }
-    private CoreDevice(Context c, AgentTools t, AgentTools.Host h) { app = c; tools = t; host = h; Files own = new Files(new File(c.getFilesDir(), "nexus_core")); core = new Core(this, own); system = new com.aiuniverse.nexus.core.Sistema(this, new SystemLink(app, t), own); core.learnField(system); core.learnField(new com.aiuniverse.nexus.core.Agendadas(this, Sched.book(app, () -> host.ui("sched_changed", "")), ZoneId.systemDefault())); core.learnField(new com.aiuniverse.nexus.core.Guia(this, new GuiaLink(app))); Lat.init(app); core.learnField(new com.aiuniverse.nexus.core.Velocidade(Lat::history, Lat.version())); comandos = new Comandos(this, own, new Shop()); comandos.attach(core); }
+    private CoreDevice(Context c, AgentTools t, AgentTools.Host h) { app = c; tools = t; host = h; Files own = new Files(new File(c.getFilesDir(), "nexus_core")); core = new Core(this, own); system = new com.aiuniverse.nexus.core.Sistema(this, new SystemLink(app, t), own); core.learnField(system); core.learnField(new com.aiuniverse.nexus.core.Agendadas(this, Sched.book(app, () -> host.ui("sched_changed", "")), ZoneId.systemDefault())); core.learnField(new com.aiuniverse.nexus.core.Guia(this, new GuiaLink(app))); Lat.init(app); core.learnField(new com.aiuniverse.nexus.core.Velocidade(Lat::history, Lat.version())); fin = FinLink.book(app); if (fin != null) core.learnField(fin); comandos = new Comandos(this, own, new Shop()); comandos.attach(core); if (fin != null) comandos.contas = this::bills; }
+    /** Bills of Finanças for the list of tasks: what is due soon or late. What others owe is for the person to charge, so it stays in Finanças. */
+    private List<Map<String,Object>> bills() { List<Map<String,Object>> l = new ArrayList<>(); for (Object o : fin.due(3)) { Map<String,Object> b = Json.map(o), x = new LinkedHashMap<>(); if (!"saida".equals(Json.str(b.get("tipo")))) continue; x.put("titulo", Json.str(b.get("titulo")).replaceFirst("^Pagar ", "")); x.put("vencimento", b.get("vence")); x.put("centavos", b.get("valor")); x.put("paga", false); l.add(x); } return l; }
 
     /** What the person's commands need from this tablet. Nothing here turns anything on. */
     private final class Shop implements Comandos.Device {
@@ -124,7 +126,7 @@ final class CoreDevice implements Env {
         }
         public List<Map<String,Object>> avisos() {
             if (!Avisos.allowed(app)) throw new IllegalStateException("o acesso às notificações está desligado");
-            return notes;
+            List<Map<String,Object>> on = Avisos.active(); return on.isEmpty() ? notes : on;
         }
         public Map<String,Object> whatsapp() { Map<String,Object> m = new LinkedHashMap<>(); m.put("ligado", ZapLink.on(app)); m.put("resumo", ZapLink.status(app)); return m; }
     }
