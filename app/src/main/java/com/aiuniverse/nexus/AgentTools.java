@@ -280,7 +280,7 @@ final class AgentTools {
     private String panel(String name) {
         String p = AgentLogic.panel(AgentLogic.norm(name)); if (p == null) return "Painel inexistente.";
         if (!MainActivity.resumed) start(new Intent(app, MainActivity.class));
-        host.ui("panel", p); return "marte".equals(p) ? "De volta ao Nexus." : "Painel " + p + " aberto.";
+        host.ui("panel", p); return "marte".equals(p) ? "De volta ao Nexus." : "Painel " + ("financas".equals(p) ? "finanças" : p) + " aberto.";
     }
 
     /* Applications */

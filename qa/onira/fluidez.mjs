@@ -12,7 +12,7 @@ let fails=0;const ok=(c,m)=>{console.log(c?'PASS':'FAIL',m);if(!c)fails++;return
 const HOOKS=`(()=>{const q=window.__q={up:0,draw:0,only:false};const P=WebGLRenderingContext.prototype;
 let tex=null;{const b=P.bindTexture,f=P.framebufferTexture2D;P.bindTexture=function(t,x){tex=x;return b.call(this,t,x)};P.framebufferTexture2D=function(...a){if(a[3])a[3].__fbo=1;return f.apply(this,a)}}
 for(const k of['texImage2D','texSubImage2D','bufferData','bufferSubData']){const d=P[k];P[k]=function(...a){q.up++;return d.apply(this,a)}}
-for(const k of['drawArrays','drawElements']){const d=P[k];P[k]=function(...a){q.draw++;const n=k==='drawArrays'?a[2]:a[1];if(q.only&&!(a[0]===4&&n>=300)&&!(n===4&&tex&&tex.__fbo))return;return d.apply(this,a)}}
+for(const k of['drawArrays','drawElements']){const d=P[k];P[k]=function(...a){q.draw++;const n=k==='drawArrays'?a[2]:a[1];if(q.only&&!(a[0]===4&&n>=300))return;return d.apply(this,a)}}
 const G=P.getExtension;P.getExtension=function(n){const e=G.call(this,n);if(e&&e.drawArraysInstancedANGLE&&!e.__q){e.__q=1;for(const k of['drawArraysInstancedANGLE','drawElementsInstancedANGLE']){const d=e[k].bind(e);e[k]=(...a)=>{q.draw++;if(!q.only)d(...a)}}}return e}})()`;
 try{
  let tab;for(let i=0;i<600&&!tab;i++){try{tab=(await(await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(x=>x.type==='page')}catch{}if(!tab)await wait(100)}

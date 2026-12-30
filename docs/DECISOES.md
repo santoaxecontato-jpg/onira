@@ -83,3 +83,4 @@
   - Pix por notificação: exceção pedida por ele à regra dos bancos. Desligado de fábrica, só nos aplicativos marcados, só a frase de Pix concluído. As telas dos bancos continuam proibidas.
   - Compromisso de cobrança leva nome e valor para a agenda, que sincroniza com a conta Google dele.
   - PDF lido no próprio tablet com pdfbox-android (Apache 2.0). Documento escaneado não é lido.
+- 30/12/2026 (pedidos do Lucca, 14h49 e 15h13, ramo `nexus-22`): o símbolo é um só corpo 3D (estrela em malha com textura pronta, metades e luz no mesmo espaço e com profundidade). Céu, estrelas e rede ambiente são pintados uma vez e reaproveitados; nada é enviado à placa a cada quadro. A volta leva cerca de 10 segundos no relógio real, em qualquer velocidade de quadros, e o modo econômico também gira. A estrela ficou menor. Finanças ganhou botão na barra da tela inicial e atende por voz. Falta medir no VAIO.

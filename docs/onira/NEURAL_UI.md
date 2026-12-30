@@ -71,5 +71,12 @@ Centro da tela inicial, calculado do tamanho da tela e da barra em repouso (`--h
 **Custo.** Fechado e calmo, as metades continuam no desenho guardado e só a estrela é desenhada ao vivo. Solto, tudo vai direto para a tela, com profundidade, sem a cópia ampliada, a 30 quadros em repouso. Sem dedo e sem atividade, portanto, o aparelho desenha menos quadros que antes nos primeiros 25 s. A granulação e a coroa são o custo novo: **falta medir no VAIO TL10**.
 **Testes.** `qa/onira/smoke.mjs` amostra uma hora de órbita (folga entre as metades, limites do quadro, frente e trás), a transição sem pulo, a cor ao pensar e a legenda "Pensando…". No laboratório: `NXScene._pose({dock:0..1,tau:segundos})` congela um instante.
 
+## Um só corpo 3D (30/12/2026, tarde)
+
+- `onira-star.js` monta a estrela como malha; `onira-scene.js` desenha estrela, metades e luz na mesma câmera, com profundidade. Não volte a usar estrela plana por cima ou por baixo.
+- O fundo é pintado uma vez numa textura e só refeito quando muda tamanho, qualidade ou centro. Em repouso: zero envios à placa e cerca de 9 desenhos por quadro.
+- O movimento segue o relógio, não a contagem de quadros. Volta de cerca de 10 s, também no modo econômico.
+- Guarda: `node qa/onira/fluidez.mjs` (movimento, custo, voz, tela, quadros).
+
 ## Legenda "Pensando…"
 Aparece assim que o pedido sai (voz, texto, Claude ou ação no PC), dá lugar ao passo real, à resposta, ao erro ou a "Parei.", e volta depois de um sim a um pedido de autorização. A frase dita continua na conversa.

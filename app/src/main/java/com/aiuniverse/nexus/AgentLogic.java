@@ -137,6 +137,7 @@ final class AgentLogic {
         if (is(q, "(a |o |meu |os )?(painel|dashboard|painel executivo|resultados|vendas)")) return "painel";
         if (is(q, "(a |o |meus |os |as )?(apps|aplicativos|programas)")) return "apps";
         if (is(q, "(a |o |meus |os |as |minhas )?(arquivos|pastas|documentos do tablet|gerenciador de arquivos)")) return "arquivos";
+        if (is(q, "(as |a |o |minhas |meu )?(?:(?:painel|aba|tela|planilha|area) (?:de |das |do )?)?(financas|financeiro)")) return "financas";
         if (is(q, "(a |o )?(chat|conversa|historico)")) return "conversa";
         if (is(q, "(a |minha )?(memoria|memorias)")) return "memoria";
         if (is(q, "(as |minhas )?(missoes|missao)( do claude)?")) return "missoes";
