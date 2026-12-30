@@ -16,10 +16,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     env:
-      NEXUS_BUILD: ${{ github.run_number }}
       # The Android emulator is half of each run. It always runs on main and by hand (Run workflow); on other branches only when the commit message says [android].
       ANDROID_TEST: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[android]')) && '1' || '0' }}
     steps:
+      - name: Version number
+        # This repository started at run 1; the tablet already has 12.0.2xx from the private one. Versions keep going up from 12.0.301.
+        run: echo "NEXUS_BUILD=$((GITHUB_RUN_NUMBER + 200))" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
@@ -111,10 +113,12 @@ jobs:
     permissions:
       contents: write
     env:
-      NEXUS_BUILD: ${{ github.run_number }}
       NEXUS_SIGNING: ${{ secrets.NEXUS_SIGNING }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      - name: Version number
+        # This repository started at run 1; the tablet already has 12.0.2xx from the private one. Versions keep going up from 12.0.301.
+        run: echo "NEXUS_BUILD=$((GITHUB_RUN_NUMBER + 200))" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
