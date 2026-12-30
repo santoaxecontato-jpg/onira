@@ -72,7 +72,8 @@ public final class AgentDeviceTest extends Instrumentation {
     private String settingsLog() throws Exception { StringBuilder b = new StringBuilder(); for (String l : out("logcat -d -t 2500").split("\n")) if (l.matches("(?i).*(START u0|Background activity|ActivityTaskManager|DevelopmentSettings|com.android.settings).*") && !l.contains("nexus_fake")) b.append(l.length() > 230 ? l.substring(18, 230) : l).append(" ~ "); return b.length() > 1000 ? b.substring(b.length() - 1000) : b.toString(); }
     private static void is(boolean b, String m) { if (!b) throw new AssertionError(m); }
     private JSONObject ask(String text) throws Exception { reply = null; is(e.run("t" + SystemClock.uptimeMillis(), text, new JSONArray(), "", false), "agente ocupado"); await("resposta a: " + text, 140, () -> reply != null); return reply; }
-    private void home() throws Exception { getTargetContext().startActivity(new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); await("NEXUS na tela", 30, () -> MainActivity.resumed); }
+    private void home() throws Exception { getTargetContext().startActivity(new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); long[] since = {0}; // in front and settled: right after leaving another app Android can still pause it once more
+        await("NEXUS na tela", 30, () -> { if (!MainActivity.resumed) since[0] = 0; else if (since[0] == 0) since[0] = SystemClock.uptimeMillis(); return since[0] > 0 && SystemClock.uptimeMillis() - since[0] > 1200; }); }
 
     private int brightness() throws Exception { return android.provider.Settings.System.getInt(getTargetContext().getContentResolver(), android.provider.Settings.System.SCREEN_BRIGHTNESS); }
     /** NEXUS Core on a real Android: no model may be called here. */
