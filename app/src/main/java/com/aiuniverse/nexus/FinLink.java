@@ -377,7 +377,7 @@ final class FinLink {
     String statement(String name, String text, AgentEngine e) throws Exception {
         if (fin == null) return "Não consegui abrir os dados de Finanças. Nada foi apagado."; Map<String,Object> p; synchronized (fin) { p = fin.preview(name, text); }
         List<Object> rows = Json.list(p.get("linhas")), pick = new ArrayList<>(); if (rows.isEmpty()) return "É um extrato, mas não consegui separar os lançamentos. Baixe em OFX ou CSV no aplicativo do banco."; int had = 0, doubt = 0;
-        for (Object o : rows) { Map<String,Object> r = Json.map(o); if (Boolean.TRUE.equals(r.get("ja_importada"))) had++; else if (r.get("possivel_repetida") != null || !Boolean.TRUE.equals(r.get("certeza"))) doubt++; else pick.add(r.get("i")); }
+        for (Object o : rows) { Map<String,Object> r = Json.map(o); if (Boolean.TRUE.equals(r.get("ja_importada"))) had++; else if (r.get("possivel_repetida") != null || !Json.str(r.get("certeza")).matches("certa|provável")) doubt++; else pick.add(r.get("i")); }
         tell(op("previa").put("nome", name).put("abrir", true).put("data", json(p)));
         long[] s = sums(rows, true); String all = head(p) + ": " + rows.size() + " lançamentos"; if (s[2] == 0) return all + ". Todos já estavam em Finanças; não lancei nada de novo.";
         String sum = all + ". Entraram " + com.aiuniverse.nexus.core.Anexo.money(s[0]) + " e saíram " + com.aiuniverse.nexus.core.Anexo.money(s[1]) + (had > 0 ? "; " + had + " já estavam lá" : "") + ".", see = " Abri em Finanças para você conferir";

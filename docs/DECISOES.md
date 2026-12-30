@@ -88,5 +88,5 @@
 - 30/12/2026 (pedido do Lucca, 19h09, ramo `nexus-anexos`): anexos ao lado do botão de enviar. Detalhes em docs/ANEXOS.md.
   - O arquivo é lido no tablet primeiro, inclusive foto e PDF escaneado (ML Kit, modelo dentro do aplicativo, sem custo). Muda a regra anterior, de que documento escaneado não era lido.
   - Extrato bancário nunca vai para uma IA, nem para responder pergunta: a conta é feita no tablet.
-  - Nada entra em Finanças ou Empresas sem um sim; um sim só vale para o extrato inteiro quando todas as linhas foram lidas com certeza.
+  - Nada entra em Finanças ou Empresas sem um sim; um sim só vale para o extrato inteiro quando nenhuma linha ficou em dúvida entre entrada e saída; as duvidosas ou parecidas com outras ficam de fora.
   - Anexo comum: uma autorização para usar a IA em nuvem, que pode ser retirada no menu do anexo. Com dado pessoal ou de dinheiro: pergunta a cada vez.
