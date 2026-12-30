@@ -2,7 +2,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';import { tmpdir } from 'node:os';import { pathToFileURL } from 'node:url';
-const wait=ms=>new Promise(r=>setTimeout(r,ms)),chrome=['google-chrome','chromium','chromium-browser'].find(c=>spawnSync('which',[c]).status===0),profile=mkdtempSync(tmpdir()+'/corta-'),port=9267;
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),chrome=['google-chrome','chromium','chromium-browser'].find(c=>spawnSync('which',[c]).status===0),profile=mkdtempSync(tmpdir()+'/corta-'),port=+(process.env.QA_PORT||9267);
 const proc=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});let code=0,count=0;
 const ROBOT=`(()=>{const ch=new MessageChannel(),R=window.R={sent:[],runs:[],says:[],hear:[],dropAck:0,mute:false,slow:40,talkMs:60,answer:t=>'Resposta para '+t,late:0,starts:0};
 const emit=(type,payload,turn)=>ch.port1.postMessage(JSON.stringify(turn?{type,payload,turn}:{type,payload}));R.emit=emit;let live=0,speaking=0,job=null;

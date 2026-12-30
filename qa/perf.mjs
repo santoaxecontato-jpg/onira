@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 const dir=process.argv[2]||'app/src/main/assets',label=process.argv[3]||'run',query=process.argv[4]||'';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const chrome=['google-chrome','chromium','chromium-browser'].find(c=>spawnSync('which',[c]).status===0);
-const profile=mkdtempSync(tmpdir()+'/nexus-perf-'),port=9241;
+const profile=mkdtempSync(tmpdir()+'/nexus-perf-'),port=+(process.env.QA_PORT||9241);
 const proc=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
 const cpu=()=>{const hz=100;let t=0;for(const p of execSync(`pgrep -f ${profile}`).toString().trim().split('\n'))try{const s=execSync(`cat /proc/${p}/stat 2>/dev/null`).toString().split(') ')[1].split(' ');t+=(+s[11]+ +s[12])/hz}catch{}return t};
 try{

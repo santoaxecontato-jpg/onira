@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 const args=process.argv.slice(2),LIST=args[0]==='--inventario',ASSETS=LIST?args[1]:'app/src/main/assets',OUT='qa/ajustes-inventario.json';
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),chrome=['google-chrome','chromium','chromium-browser'].find(c=>spawnSync('which',[c]).status===0);if(!chrome)throw Error('No Chromium');
-const profile=mkdtempSync(tmpdir()+'/onira-aj-'),port=9257,proc=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+const profile=mkdtempSync(tmpdir()+'/onira-aj-'),port=+(process.env.QA_PORT||9257),proc=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
 let socket;const errors=[];
 
 /* What the tablet would answer, with every optional block filled in, so that every control exists. */

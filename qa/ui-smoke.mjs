@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const chrome=['google-chrome','chromium','chromium-browser'].find(c=>spawnSync('which',[c]).status===0);
 if(!chrome)throw Error('No Chromium');
-const profile=mkdtempSync(tmpdir()+'/nexus-qa-'),port=9239;
+const profile=mkdtempSync(tmpdir()+'/nexus-qa-'),port=+(process.env.QA_PORT||9239);
 const proc=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
 let socket;const errors=[];
 try{

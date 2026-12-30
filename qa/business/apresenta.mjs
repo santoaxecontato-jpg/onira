@@ -3,7 +3,7 @@
 import {spawn,spawnSync} from 'node:child_process';import {writeFileSync,mkdirSync,mkdtempSync,rmSync,readFileSync} from 'node:fs';import {resolve} from 'node:path';import {tmpdir} from 'node:os';import {pathToFileURL} from 'node:url';
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),chrome=['google-chrome','chromium','chromium-browser'].find(c=>spawnSync('which',[c]).status===0);if(!chrome)throw Error('No Chromium');
 const D=JSON.parse(readFileSync('onira-business/prototipo/telas-ficticias.json','utf8')),out=process.argv[2];if(out)mkdirSync(out,{recursive:true});
-const profile=mkdtempSync(tmpdir()+'/onira-ap-'),port=9243,proc=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});let socket;const errors=[];
+const profile=mkdtempSync(tmpdir()+'/onira-ap-'),port=+(process.env.QA_PORT||9243),proc=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});let socket;const errors=[];
 try{
  let tab;for(let i=0;i<150&&!tab;i++){try{tab=(await(await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(x=>x.type==='page')}catch{}if(!tab)await wait(100)}
  socket=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((r,j)=>{socket.onopen=r;socket.onerror=j});let id=0;const pending=new Map();
