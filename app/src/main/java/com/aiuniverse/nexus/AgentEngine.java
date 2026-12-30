@@ -41,6 +41,7 @@ final class AgentEngine implements AgentTools.Host {
     /** @param target "claude" or "conselho" send the text straight there; empty lets NEXUS decide. @param heard doubts of the voice recognition. */
     private volatile int number, begun; private volatile boolean stopping;
     boolean run(String id, String text, JSONArray history, String notes, boolean voice, String target, JSONObject heard) { return run(id, text, history, notes, voice, target, heard, "", null); }
+    boolean run(String id, String text, JSONArray history, String notes, boolean voice, String target, JSONObject heard, String chat) { return run(id, text, history, notes, voice, target, heard, chat, null); }
     /** @param chat which conversation of the screen this belongs to. @param files what was attached beside the send button. */
     synchronized boolean run(String id, String text, JSONArray history, String notes, boolean voice, String target, JSONObject heard, String chat, JSONArray files) {
         if (text == null || text.trim().isEmpty()) return false;
