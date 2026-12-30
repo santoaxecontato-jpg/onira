@@ -1077,7 +1077,7 @@ function submitDirect(text,voice=false,heard=null){
  const c=getChat(t);const target=chatTarget(c);writeChat(c,'user',t,'Você',heard&&heard.raw&&normalize(heard.raw)!==q?{raw:heard.raw}:{});caption(t,true);
  for(const [regex,action] of [[/^(abrir|abra|abre) (a )?calculadora no (pc|computador)$/,'open_calculator'],[/^(abrir|abra|abre) (o )?bloco de notas no (pc|computador)$/,'open_notepad'],[/^(abrir|abra|abre) (o )?explorador( de arquivos)? no (pc|computador)$/,'open_explorer']])if(regex.test(q))return actionSend(c,action,{},voice);
  if(snapshot&&/^(resumo( do dia)?|atualizacoes|notificacoes|como estao as vendas|vendas de hoje)$/.test(q))return localReply(c,brief(),voice);
- const history=c.messages.slice(0,-1).slice(-8).map(m=>({role:m.role,text:m.text})),notes=data.memories.filter(m=>m.source==='Agente').slice(0,20).map(m=>'- '+m.title+': '+m.text).join('\n'),id=uid();
+ const history=c.messages.slice(0,-1).filter(m=>!m.priv).slice(-8).map(m=>({role:m.role,text:m.text})),notes=data.memories.filter(m=>m.source==='Agente').slice(0,20).map(m=>'- '+m.title+': '+m.text).join('\n'),id=uid();
  const ask={request_id:id,text:t,history,notes,voice,target,chat:c.id,heard:heard?{conf:heard.conf,alts:heard.alts,doubts:heard.doubts}:undefined};agentPending={id,chat:c.id,voice,text:t,ask,did:0,at:Date.now()};Talk.go('SUBMITTING');
  if(!nativeSend('agent_run',ask)){agentPending=null;Talk.go('IDLE');return localReply(c,'Abra o NEXUS no tablet para eu agir. Aqui é só uma prévia.',voice)}
  $('app').classList.add('processing');renderDirect();syncButtons();thinking();watchSend(id);
@@ -1151,7 +1151,8 @@ function agentEvent(type,v){
   if(v.refused){keepText(p.text);Talk.go('ERROR')}else Talk.go(p.voice&&nativePort?'RESPONDING':Talk.state==='SPEAKING'?'SPEAKING':'IDLE');
   if(p.voice){clearTimeout(speakWatch);if(!speaking)speakWatch=setTimeout(()=>{if(!speaking&&!agentPending){track('speak_done','');agentEvent('speak_done','')}},9000)}
   if(window.NXlast)NXlast(v);
-  const c=data.directChats.find(x=>x.id===p.chat);if(c)writeChat(c,'assistant',plain(v.text),v.provider||'NEXUS',{model:v.model||'',voices:v.provider==='Conselho'&&council?council.voices:undefined});council=null;caption(v.text);
+  const c=data.directChats.find(x=>x.id===p.chat);if(c&&v.private){const u=c.messages.filter(x=>x.role==='user').slice(-1)[0];if(u)u.priv=1} // money stays on the tablet: neither the request nor the answer goes along with a later question
+  if(c)writeChat(c,'assistant',plain(v.text),v.provider||'NEXUS',{priv:v.private?1:undefined,model:v.model||'',voices:v.provider==='Conselho'&&council?council.voices:undefined});council=null;caption(v.text);
   window.NXcards&&NXcards.answer(c?((c.messages.filter(x=>x.role==='user').slice(-1)[0]||{}).text||''):'',plain(v.text),v.provider||'NEXUS',v.ok!==false);lastSaid=plain(v.text);lastHeard.t='';if(!p.voice&&!v.aloud&&$('directRead').checked)speak(plain(v.text));syncButtons();return true}
  if(type==='speak_cut'){hearAgain('nome');return true}
  if(type==='speak_start'){speaking=true;$('app').classList.add('speaking');return true}

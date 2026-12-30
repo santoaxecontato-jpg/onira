@@ -42,6 +42,30 @@ public final class AgentDeviceTest extends Instrumentation {
     private static Bundle words(String t) { Bundle b = new Bundle(); b.putStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION, new ArrayList<>(Collections.singletonList(t))); return b; }
     interface Step { void run() throws Exception; }
     /** Independent parts: one that fails does not hide the next, and says what the app recorded. */
+    private void abrirLoja() throws Exception {
+        if (getTargetContext().getPackageManager().getLaunchIntentForPackage("com.spotify.music") != null) { log.append("\nINFO abrir loja: há Spotify, não testado"); return; }
+        home(); JSONObject r = ask("abrir loja"); String t = r.optString("text"); is("NEXUS".equals(r.optString("provider")), r.toString());
+        is(t.contains("Não há Spotify neste tablet") && t.contains("Notícias do ") && t.contains("Tarefas recomendadas") && t.contains("No fim: "), t); pass("abrir loja sem Spotify segue os outros passos");
+    }
+    private void financas() throws Exception {
+        android.content.Context c = getTargetContext(); com.aiuniverse.nexus.core.fin.Fin fin = CoreDevice.get(c, e.tools, e).fin; is(fin != null, "o livro abre"); e.llm = (m, k) -> { throw new IllegalStateException("Finanças não usa modelo"); };
+        ContentValues v = new ContentValues(); v.put(CalendarContract.Calendars.ACCOUNT_NAME, "fin"); v.put(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL); v.put(CalendarContract.Calendars.NAME, "fin"); v.put(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, "fin"); v.put(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, CalendarContract.Calendars.CAL_ACCESS_OWNER); v.put(CalendarContract.Calendars.OWNER_ACCOUNT, "fin"); v.put(CalendarContract.Calendars.VISIBLE, 1); v.put(CalendarContract.Calendars.IS_PRIMARY, 1);
+        Uri calendar = c.getContentResolver().insert(CalendarContract.Calendars.CONTENT_URI.buildUpon().appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true").appendQueryParameter(CalendarContract.Calendars.ACCOUNT_NAME, "fin").appendQueryParameter(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL).build(), v); is(calendar != null, "agenda de teste");
+        java.time.LocalDate today = java.time.LocalDate.now(); String day = today.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        android.graphics.pdf.PdfDocument doc = new android.graphics.pdf.PdfDocument(); android.graphics.pdf.PdfDocument.Page page = doc.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, 1).create()); android.graphics.Paint paint = new android.graphics.Paint(); paint.setTextSize(12);
+        String[][] lines = {{"Data", "Lancamento", "Valor (R$)"}, {day, "Pix recebido Sicrano Modelo", "45,00"}, {day, "Conta de luz Companhia Exemplo", "-180,00"}};
+        for (int i = 0; i < lines.length; i++) { float y = 60 + 20 * i; page.getCanvas().drawText(lines[i][0], 40, y, paint); page.getCanvas().drawText(lines[i][1], 140, y, paint); page.getCanvas().drawText(lines[i][2], 440, y, paint); }
+        doc.finishPage(page); java.io.ByteArrayOutputStream pdf = new java.io.ByteArrayOutputStream(); doc.writeTo(pdf); doc.close();
+        PdfText.Result read = PdfText.read(c, pdf.toByteArray(), ""); is(read.ok(), "PDF: " + read.problem);
+        java.util.Map<String,Object> preview = fin.preview("extrato.pdf", read.text); java.util.List<Object> rows = com.aiuniverse.nexus.core.Json.list(preview.get("linhas")); is(rows.size() == 2, "prévia: " + rows + " de " + read.text);
+        is(com.aiuniverse.nexus.core.Json.num(com.aiuniverse.nexus.core.Json.map(rows.get(0)).get("valor")) == 4500, "valor lido: " + rows);
+        java.util.Map<String,Object> saved = fin.commit(com.aiuniverse.nexus.core.Json.str(preview.get("id")), null); is(com.aiuniverse.nexus.core.Json.num(saved.get("gravadas")) == 2, "lançar: " + saved);
+        JSONObject r = ask("fiz uma venda de 500 reais pro Fulano Teste, 40% agora e 60% em 15 dias"); is(r.optString("text").contains("R$ 300,00") && r.optBoolean("private"), r.toString());
+        long from = today.plusDays(15).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(); int found = 0;
+        try (android.database.Cursor q = c.getContentResolver().query(CalendarContract.Events.CONTENT_URI, new String[]{CalendarContract.Events.TITLE}, CalendarContract.Events.DTSTART + ">=? AND " + CalendarContract.Events.DTSTART + "<? AND " + CalendarContract.Events.DELETED + "=0", new String[]{String.valueOf(from), String.valueOf(from + 86_400_000L)}, null)) { while (q != null && q.moveToNext()) if (q.getString(0).contains("Fulano Teste") && q.getString(0).contains("300,00")) found++; }
+        is(found == 1, "compromisso com nome e valor em 15 dias: " + found);
+        fin.undo(); fin.undo(); pass("Finanças: PDF lido, prévia, lançamento e venda falada na agenda");
+    }
     private void block(String name, List<String> late, Step s) { try { approve = true; s.run(); } catch (Throwable z) { late.add(name + ": " + z); List<String> l = ErrLog.lines(); log.append("\nFAIL ").append(name).append(' ').append(z).append(" | registro: ").append(String.join(" # ", l.subList(Math.max(0, l.size() - 4), l.size()))); approve = true; } }
     private void shell(String c) throws Exception { try (java.io.InputStream i = new android.os.ParcelFileDescriptor.AutoCloseInputStream(getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c))) { while (i.read() != -1) { } } }
     private String out(String c) throws Exception { try (java.io.InputStream i = new android.os.ParcelFileDescriptor.AutoCloseInputStream(getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c))) { java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream(); byte[] x = new byte[8192]; for (int n; (n = i.read(x)) > 0; ) b.write(x, 0, n); return b.toString("UTF-8"); } }
@@ -179,6 +203,7 @@ public final class AgentDeviceTest extends Instrumentation {
 
         // ONIRA about herself: a spoken change goes through the button of the real page and is read again.
         home(); approve = true; e.llm = (k1, k2) -> { throw new IllegalStateException("não deveria usar IA"); }; SystemLink sys = new SystemLink(getTargetContext(), e.tools); await("a tela descreve seus ajustes", 30, () -> sys.settings().size() >= 8);
+        block("finanças", late, this::financas); block("abrir loja", late, this::abrirLoja);
         block("ajustes", late, () -> {
             String w0 = ask("desligue o som das notificações").optString("text"); is(w0.contains("Conferi"), w0 + " · lido como " + CoreDevice.get(getTargetContext(), e.tools, e).core.interpreter.read("desligue o som das notificações").acts + " · catálogo " + sys.settings()); String[] plop = {""}; MainActivity page = MainActivity.live; runOnMainSync(() -> page.js("String(NXplop.on)", x -> plop[0] = x)); await("ajuste lido na página", 5, () -> plop[0].contains("false")); ask("ligue o som das notificações"); pass("ajuste da própria ONIRA muda por voz, com autorização, e é conferido na tela");
             String dg = ask("por que você está lenta?").optString("text"); is(dg.contains("Medi agora") && dg.contains("memória livre"), dg); pass("diagnóstico com números reais: " + dg); String rk = ask("tem algum risco no tablet?").optString("text"); is(rk.contains("Play Store"), rk); pass("sinais de risco com evidência: " + rk);

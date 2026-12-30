@@ -102,7 +102,7 @@ public final class VoiceChat extends Service implements Mouth.Owner {
             default:
         }
     }
-    private void answered(JSONObject out) { pending = ""; if (state == State.OFF) return; String t = out.optString("text"); push("assistant", t); lastUse = System.currentTimeMillis(); closing = false; written(t); mouth.finish(this, t); }
+    private void answered(JSONObject out) { pending = ""; if (state == State.OFF) return; String t = out.optString("text"); if (!out.optBoolean("private")) push("assistant", t); else if (history.length() > 0) history.remove(history.length() - 1); /* money stays on the tablet */ lastUse = System.currentTimeMillis(); closing = false; written(t); mouth.finish(this, t); }
     private void say(String t, boolean end) { closing = end; written(t); mouth.speak(this, t); }
     /** Without a voice installed the answer is still read on the screen. */
     private void written(String t) { ScreenService s = ScreenService.get(); if (!mouth.ready() && s != null && !MainActivity.resumed && !t.isEmpty()) s.note(t.length() > 420 ? t.substring(0, 420) + "…" : t, "", null); }

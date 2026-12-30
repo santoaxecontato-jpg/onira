@@ -40,6 +40,7 @@ jobs:
           java -cp /tmp/logic com.aiuniverse.nexus.LogicTest
           bash qa/business/run.sh
           node qa/business/conector.mjs
+          bash qa/fin/run.sh
       - name: NEXUS Core
         run: |
           bash qa/core/run.sh
@@ -56,6 +57,8 @@ jobs:
         run: |
           node qa/onira/smoke.mjs
           node qa/onira/vitrine.mjs
+          node qa/onira/comandos.mjs
+          node qa/fin-tela/tela.mjs
           node qa/onira/colapso.mjs
           node qa/voz/interrupcao.mjs
           mkdir -p /tmp/env && javac -encoding UTF-8 -d /tmp/env app/src/main/java/com/aiuniverse/nexus/VoiceEnvelope.java qa/onira/EnvelopeTest.java && java -cp /tmp/env com.aiuniverse.nexus.EnvelopeTest

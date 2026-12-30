@@ -192,8 +192,8 @@ const S={rest:{t:'Disponível',i:'◇',glow:.62,flow:.07,net:.78,gap:0,eye:.94},
 
 /* quality ladder. The symbol, the filaments and the names keep the sharpness for as long as possible: what goes first is
    the amount of ambient net (n), then the oversampling of the symbol (s), and the resolution (r) only at the end */
-const LEVELS=[{r:2,s:2,n:1},{r:1.5,s:2,n:1},{r:1.5,s:1.6,n:.72},{r:1.5,s:1.35,n:.5},{r:1.25,s:1.35,n:.42},{r:1,s:1.5,n:.36},{r:.75,s:1.7,n:.3}],DUST=1500,CLUSTERS={project:[-.68,.46,.30],ai:[.62,.52,.34],auto:[-.70,-.42,.34],time:[.70,-.46,.36],app:[-.06,-.60,.60],alert:[-.04,.66,.56],info:[.44,.02,.74]};
-const TITLE={project:'PROJETOS',ai:'INTELIGÊNCIAS',auto:'AUTOMAÇÕES',time:'AGENDA',app:'APLICATIVOS',alert:'ATENÇÃO',info:'CONCLUÍDAS'};
+const LEVELS=[{r:2,s:2,n:1},{r:1.5,s:2,n:1},{r:1.5,s:1.6,n:.72},{r:1.5,s:1.35,n:.5},{r:1.25,s:1.35,n:.42},{r:1,s:1.5,n:.36},{r:.75,s:1.7,n:.3}],DUST=1500,CLUSTERS={project:[-.68,.46,.30],ai:[.62,.52,.34],auto:[-.70,-.42,.34],time:[.70,-.46,.36],app:[-.06,-.60,.60],alert:[-.04,.66,.56],info:[.44,.02,.74],cmd:[-.74,.03,.42]};
+const TITLE={project:'PROJETOS',ai:'INTELIGÊNCIAS',auto:'AUTOMAÇÕES',time:'AGENDA',app:'APLICATIVOS',alert:'ATENÇÃO',info:'CONCLUÍDAS',cmd:'COMANDOS'};
 
 window.NXScene=(()=>{
  let gl=null,canvas,wrap,planet,NX,P={},buf={},atlasT=null,ready=false,ok=false;
@@ -480,6 +480,7 @@ window.NXScene=(()=>{
   /* the home behind a page that is being pinched away: v from 0 to 1, or -1 when the page is whole again or gone */
   peek(v){const was=peek;peek=v<0?-1:clamp(v,0,1);if(was<0!==peek<0){bgOnly=false;last=0;if(peek<0&&NX.view==='universe')cur.net=0}if(peek!==was)wake()},
   setStars(){},setLive(){},placed(){return[]},
+  groups:Object.keys(CLUSTERS),
   setSurface(list){const sig=JSON.stringify(list.map(s=>[s.key,s.c,s.live,s.show&&s.label,s.s,s.label]));const same=sig===api._sig,old=new Map(surf.map(s=>[s.key,s]));api._sig=sig;settle(list);for(const s of list){const o=old.get(s.key);if(o)s.end=o.end}surf=list; /* the list is renewed every few seconds: the new objects always receive their place, even when nothing visible changed */
    if(same)return false;if(gl&&buf.node)pack();wake();return true},
   /* where each synapse is on the screen: worked out only when somebody touches */

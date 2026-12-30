@@ -75,3 +75,11 @@
   - Apresentação para cliente nunca mostra custo, margem, lucro nem caixa.
   - Voltar para versão anterior a esta: pausar antes as ações semanais e mensais, que as antigas leem como diárias.
 - 30/12/2026 (pedido do Lucca, franquia do GitHub esgotada em 3 dias): CI econômico. Documento sozinho não roda testes; envio novo no mesmo ramo cancela a rodada anterior; o Android emulado (metade do tempo) roda sempre na `main`, à mão, ou com `[android]` na mensagem. Detalhes em docs/ENTREGA.md.
+- 30/12/2026 (pedidos do Lucca, 12h27):
+  - Símbolo: o losango vira estrela; as metades, com um terço da profundidade, orbitam soltas só no repouso e fecham o logo em qualquer atividade. Verde e azul ao pensar ou executar. A marca (ícone, abertura, assinatura) não muda.
+  - "Pensando…" aparece na legenda da barra de comando assim que o pedido sai.
+  - Comandos na rede neural: só os que ele pediu ou ensinou. "Abrir loja" vem pronto e é editável. Nada liga o Comando WhatsApp sozinho.
+  - Finanças: livro próprio, cifrado no tablet, sem IA em nenhuma conta. Pergunta e resposta com dinheiro ficam fora do histórico mandado às IAs. Lançamento manual nunca é fundido nem apagado sozinho; repetição só é apontada.
+  - Pix por notificação: exceção pedida por ele à regra dos bancos. Desligado de fábrica, só nos aplicativos marcados, só a frase de Pix concluído. As telas dos bancos continuam proibidas.
+  - Compromisso de cobrança leva nome e valor para a agenda, que sincroniza com a conta Google dele.
+  - PDF lido no próprio tablet com pdfbox-android (Apache 2.0). Documento escaneado não é lido.
