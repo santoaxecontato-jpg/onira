@@ -3,7 +3,7 @@
 (()=>{
 'use strict';
 const NX=window.NX,UI=window.NXui,$=id=>document.getElementById(id);if(!NX||!UI||window.NXcomandos)return;const {esc,hooks}=UI;
-let data={comandos:[],tarefas:{stamp:'',itens:[],falhas:[],categorias:[]}},seen=null,answered=false,showing='',ran=false,timer=0;
+let data={comandos:[],tarefas:{stamp:'',itens:[],falhas:[],categorias:[]}},seen=null,answered=false,showing='',ran=false,timer=0,greeted=false,routines;
 const css=document.createElement('style');
 css.textContent='.cm-p{margin:0 0 10px;line-height:1.45}.cm-st{display:inline-block;border:1px solid #53789660;border-radius:99px;padding:3px 11px;font-size:13px;margin-bottom:10px}.cm-st.on{color:#35d99b}.cm-st.off{color:#ffb48a}.cm-ol{margin:0 0 10px;padding-left:22px;line-height:1.6}.cm-small{color:#a4b7c8;font-size:13px}.cm-f{display:block;margin:10px 0 4px;font-size:13px;color:#a4b7c8}.cm-i{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid #53789660;background:#0006;color:inherit;font:inherit;padding:10px 12px}.cm-g{margin:14px 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8cc4ff}.cm-g.u{color:#ff9f9f}.cm-t{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #53789630}.cm-t>div{flex:1;min-width:0}.cm-t b{display:block;font-weight:600}.cm-t small{display:block;color:#a4b7c8;font-size:12.5px;overflow-wrap:anywhere}.cm-t .btn{flex:none;min-height:44px}#oniItems .cm-list h3{--c:#5ee0c1}#oniItems .cm-list button{--c:#5ee0c1}';
 document.head.append(css);
@@ -73,8 +73,8 @@ hooks.push((type,v)=>{
  if(type==='tablet_note'){note(v);shareNotes()}
  else if(type==='tablet_notes'){(Array.isArray(v)?v:[]).forEach(note);shareNotes()}
  else if(type==='agent_reply'){answered=true;if(ran){ran=false;if(v&&!v.aloud&&!$('directRead')?.checked&&v.text)NX.speak(v.text)}clearTimeout(timer);timer=setTimeout(ask,150)}
- else if(type==='status'||type==='resumed'){clearTimeout(timer);timer=setTimeout(ask,200)}
- else if(type==='core_panel'){clearTimeout(timer);timer=setTimeout(ask,200)} /* a routine was switched or deleted in Ajustes */
+ else if(type==='resumed'||type==='status'&&!greeted){greeted=true;clearTimeout(timer);timer=setTimeout(ask,200)}
+ else if(type==='core_panel'){let r;try{r=JSON.stringify((typeof v==='string'?JSON.parse(v):v)?.rotinas)}catch(_){}if(r!==routines){routines=r;clearTimeout(timer);timer=setTimeout(ask,200)}} /* a routine was switched or deleted in Ajustes */
  return false});
 
 window.NXcomandos={open,tasks,ask,get list(){return data.comandos},get data(){return data}};
