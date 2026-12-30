@@ -1,0 +1,22 @@
+{
+ "comentario": "Editável. Faixas: [receita de 12 meses até (reais), alíquota nominal em centésimos de ponto percentual, parcela a deduzir (reais)]. MEI em centavos, limite em reais.",
+ "consultado_em": "2026-12-30",
+ "fontes": [
+  {"o_que": "Anexo I, 2018 a 2026 (LC 123, redação da LC 155/2016)", "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp155.htm"},
+  {"o_que": "Anexo I, 2027 e 2028 (Resolução CGSN 196/2026, reforma tributária; cópia do DOU em site de terceiro)", "url": "https://atlaspublico.com.br/regulacao/dou/resolucao-cgsn-n-196-de-16-de-novembro-de-2026-938589"},
+  {"o_que": "Vencimento no dia 20 do mês seguinte", "url": "https://www.gov.br/pt-br/servicos/declarar-apuracoes-mensais-do-simples-nacional"},
+  {"o_que": "Salário mínimo 2027, R$ 1.743,00 (Decreto 13.219/2026)", "url": "https://portaldalegislacao.presidencia.gov.br/ccivil_03/_ato2023-2026/2026/decreto/d13219.htm"},
+  {"o_que": "Limite do MEI 2027 e 2028 (LC 238/2026)", "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp238.htm"},
+  {"o_que": "CBS e IBS fixos do MEI em 2027 e 2028 (LC 214/2025, Anexo XXIII; site de terceiro)", "url": "https://www.normaslegais.com.br/legislacao/anexos-xxi-a-xxiii-lc-214.htm"},
+  {"o_que": "Valores do MEI 2026 e composição 2027 (site de terceiro, confira o boleto no PGMEI)", "url": "https://blog.esimplesauditoria.com.br/das-mei-2027/"}
+ ],
+ "vencimento_dia": 20,
+ "anexo1": [
+  {"de": "2018-01", "ate": "2026-12", "faixas": [[180000,400,0],[360000,730,5940],[720000,950,13860],[1800000,1070,22500],[3600000,1430,87300],[4800000,1900,378000]]},
+  {"de": "2027-01", "ate": "2028-12", "faixas": [[180000,400,0],[360000,730,5940],[720000,950,13860],[1800000,1070,22500],[3600000,1430,87300],[4800000,1890,378000]]}
+ ],
+ "mei": [
+  {"de": "2026-01", "ate": "2026-12", "inss": 8105, "comercio": 100, "servico": 500, "sempre": 0, "limite": 81000},
+  {"de": "2027-01", "ate": "2027-12", "inss": 8715, "comercio": 100, "servico": 500, "sempre": 100, "limite": 110000}
+ ]
+}
