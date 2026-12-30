@@ -1,0 +1,8 @@
+package com.tom_roush.pdfbox.text;
+public class PDFTextStripper {
+    public PDFTextStripper() throws java.io.IOException {}
+    public void setSortByPosition(boolean b) {}
+    public void setStartPage(int p) {}
+    public void setEndPage(int p) {}
+    public String getText(com.tom_roush.pdfbox.pdmodel.PDDocument d) throws java.io.IOException { return ""; }
+}
