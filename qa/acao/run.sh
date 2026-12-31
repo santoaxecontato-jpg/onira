@@ -10,3 +10,4 @@ R="java -ea -Dstdout.encoding=UTF-8 -cp $O"
 $R InterpretaTest
 $R eventosTest
 $R TelaTest
+$R com.aiuniverse.nexus.core.acao.PonteTest
