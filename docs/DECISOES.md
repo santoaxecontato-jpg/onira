@@ -126,6 +126,8 @@ Pedido do Lucca, para testar o conhecimento da ONIRA sem consultar nada externo.
 - 31/12/2026 (pedido do Lucca, 15h31, ramo `nexus-25`):
   - Vídeo por pedido: "reproduza o vídeo…", "que vídeos eu tenho", "feche o vídeo" são entendidos sem IA (`core/Assistir`) e tocam no reprodutor próprio (ferramenta `reproduzir_video`, também oferecida às IAs). Antes só tocava ao encostar no arquivo, e nada dizia a ela que sabia tocar. YouTube segue no aplicativo dele.
   - Esperar pelo nome da assistente não pausa mais o vídeo; quando ela fala, o vídeo pausa e continua depois.
+  - Regra do Lucca (15h56): todo pedido passa primeiro pela inteligência própria; outra IA só recebe o que ela não consegue mesmo fazer. Instalar, desinstalar, abrir e fechar aplicativo são sempre dela (`core/Aplicativos`), em qualquer jeito de falar, e um aplicativo que não está instalado não vai mais para uma IA. Falta o nome: ela pergunta e entende a resposta. Vale também dentro de um chat do Claude, mesmo com a fala ouvida com baixa confiança; excluir continua pedindo o sim.
+  - Fechar (`fechar_app`): o Android não deixa um aplicativo encerrar outro. Ela pausa o que ele tocava e volta para a OFOM. Nenhuma permissão nova.
   - O comando "Academia" passa a ligar o modo só base (30 minutos, ou uma pergunta: "academia: …"). Antes a estrela só mostrava exemplos. Um comando criado pela pessoa com esse nome vale mais.
 
 ## 31/12/2026: OFOM e FOM

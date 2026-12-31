@@ -69,6 +69,11 @@ final class CoreDevice implements Env {
     /** Bills of Finanças for the list of tasks: what is due soon or late. What others owe is for the person to charge, so it stays in Finanças. */
     private List<Map<String,Object>> bills() { List<Map<String,Object>> l = new ArrayList<>(); for (Object o : fin.due(3)) { Map<String,Object> b = Json.map(o), x = new LinkedHashMap<>(); if (!"saida".equals(Json.str(b.get("tipo")))) continue; x.put("titulo", Json.str(b.get("titulo")).replaceFirst("^Pagar ", "")); x.put("vencimento", b.get("vence")); x.put("centavos", b.get("valor")); x.put("paga", false); l.add(x); } return l; }
 
+    /** Pauses what an application is playing; every one when pkg is empty. Needs "Acesso às notificações", and without it nothing happens. */
+    static void quiet(Context app, String pkg) {
+        try { for (MediaController c : app.getSystemService(MediaSessionManager.class).getActiveSessions(new ComponentName(app, Avisos.class))) { PlaybackState p = c.getPlaybackState(); if ((pkg.isEmpty() || pkg.equals(c.getPackageName())) && p != null && p.getState() == PlaybackState.STATE_PLAYING) c.getTransportControls().pause(); } }
+        catch (SecurityException e) { /* not allowed: it stays as it is */ }
+    }
     /** What the person's commands need from this tablet. Nothing here turns anything on. */
     private final class Shop implements Comandos.Device {
         private static final String SPOTIFY = "com.spotify.music";
@@ -151,8 +156,7 @@ final class CoreDevice implements Env {
         List<String> doubts = new ArrayList<>(); org.json.JSONArray d = heard == null ? null : heard.optJSONArray("doubts"); for (int i = 0; d != null && i < d.length(); i++) doubts.add(d.optString(i));
         Core.Answer a = core.handle(text, canAsk, doubts, agendado); if (!a.handled) return null;
         if (a.soBase) return a; // "só a minha base": nothing goes to a model, whatever happened
-        // One app that is not installed: the model may know another way, as it did before the core.
-        return canAsk && a.result != null && a.result.receipts.size() == 1 && a.result.receipts.get(0).text.startsWith("NAO_ENCONTRADO") ? null : a;
+        return canAsk && Core.talvezIa(text, a) ? null : a;
     }
 
     /** Tools that exist only here, as the models see them. */

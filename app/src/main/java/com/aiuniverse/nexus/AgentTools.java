@@ -54,7 +54,7 @@ final class AgentTools {
 
     static final String GUIDE =
         "painel{nome:agenda|painel|missoes|apps|arquivos|conversa|memoria|ajustes|marte} mostra um painel do NEXUS\n" +
-        "abrir_app{nome} abre qualquer aplicativo instalado\nlistar_apps{}\ninstalar_app{nome} abre a Play Store para instalar\ndesinstalar_app{nome} exclui um aplicativo (o próprio NEXUS pede confirmação)\nabrir_link{url} abre endereço https no app certo (YouTube: https://www.youtube.com/results?search_query=..., Maps: https://www.google.com/maps/search/...)\n" +
+        "abrir_app{nome} abre qualquer aplicativo instalado\nfechar_app{nome?:todos} sai do aplicativo e volta para a OFOM\nlistar_apps{}\ninstalar_app{nome} abre a Play Store para instalar\ndesinstalar_app{nome} exclui um aplicativo (o próprio NEXUS pede confirmação)\nabrir_link{url} abre endereço https no app certo (YouTube: https://www.youtube.com/results?search_query=..., Maps: https://www.google.com/maps/search/...)\n" +
         "pesquisar_web{consulta}\nler_pagina{url} lê o texto de uma página\nclima{cidade}\n" +
         "ler_tela{} lista os elementos numerados do app aberto\ntocar{id,segurar?:true}\ndigitar{id,texto,enter?:true}\nrolar{direcao:baixo|cima}\ntecla{nome:voltar|inicio|recentes|notificacoes}\nesperar{segundos}\n" +
         "listar_arquivos{pasta} pasta relativa ao armazenamento, ex. Download\nbuscar_arquivos{nome}\nler_arquivo{caminho} texto, csv, docx, xlsx, pptx\nescrever_arquivo{caminho,texto}\nmover_arquivo{de,para} também renomeia\ncopiar_arquivo{de,para}\narquivos_grandes{} os maiores do tablet\narquivos_repetidos{} cópias iguais\nexcluir_arquivo{caminho} vai para a lixeira do NEXUS\nabrir_arquivo{caminho}\nreproduzir_video{nome?,onde?:camera|tela|baixados|criados,ultimo?:sim,url?} toca na tela da OFOM um vídeo do tablet, ou um link https direto de vídeo; sem nada, lista os vídeos. Você consegue reproduzir vídeos: use isto. YouTube continua em abrir_link\n" +
@@ -90,6 +90,7 @@ final class AgentTools {
         switch (tool) {
             case "painel": return "Abrindo " + a.optString("nome");
             case "abrir_app": return "Abrindo " + a.optString("nome");
+            case "fechar_app": return "Fechando " + (a.optString("nome").isEmpty() ? "o aplicativo" : a.optString("nome"));
             case "ler_painel": return "Lendo o painel";
             case "relatorio_dia": return "Buscando e-mails e avisos";
             case "diario_tablet": return "Lendo o diário do tablet";
@@ -132,6 +133,7 @@ final class AgentTools {
         switch (tool) {
             case "painel": return panel(a.optString("nome"));
             case "abrir_app": return openApp(a.optString("nome"));
+            case "fechar_app": return closeApp(a.optString("nome").trim());
             case "ler_painel": return Feed.speakable(app);
             case "relatorio_dia": return Feed.report(app);
             case "diario_tablet": return Vigia.speak(app);
@@ -278,7 +280,7 @@ final class AgentTools {
     }
     private String install(String name) {
         String q = android.net.Uri.encode(name.trim());
-        if (start(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://search?q=" + q + "&c=apps")).setPackage("com.android.vending"))) return "Abri a busca da Play Store por \"" + name + "\". Leia a tela, toque no aplicativo certo e depois em Instalar.";
+        if (start(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://search?q=" + q + "&c=apps")).setPackage("com.android.vending"))) return "Abri a busca da Play Store por \"" + name + "\". Falta tocar no aplicativo certo e em Instalar.";
         return start(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/search?q=" + q + "&c=apps"))) ? "Abri a Play Store no navegador." : "A Play Store não abriu.";
     }
     private static String ok(boolean b, String yes, String no) { return b ? yes : no; }
@@ -297,12 +299,25 @@ final class AgentTools {
             if (r.activityInfo != null && !r.activityInfo.packageName.equals(app.getPackageName())) m.putIfAbsent(r.activityInfo.packageName, r.loadLabel(pm).toString());
         return m;
     }
+    /** Android gives no application the power to end another: this leaves it, comes back here and stops what it was playing. */
+    private String closeApp(String name) throws Exception {
+        boolean all = name.isEmpty() || AgentLogic.norm(name).equals("todos"); String pkg = "", label = "";
+        if (!all) {
+            Map<String,String> m = apps(); List<String> pkgs = new ArrayList<>(m.keySet()), names = new ArrayList<>(); for (String p : pkgs) names.add(m.get(p));
+            int i = AgentLogic.matchApp(name, names); if (i < 0) i = AgentLogic.matchApp(name, packageWords(pkgs)); if (i < 0) return "NAO_ENCONTRADO: não há aplicativo chamado \"" + name + "\" neste tablet.";
+            pkg = pkgs.get(i); label = names.get(i);
+        }
+        if (name.isEmpty()) { ScreenService s = ScreenService.get(); if (s != null) pkg = String.valueOf(s.currentPackage()); }
+        CoreDevice.quiet(app, pkg); boolean away = !MainActivity.resumed;
+        if (away) { start(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); for (int t = 0; t < 4000 && !MainActivity.resumed; t += 100) Thread.sleep(100); if (!MainActivity.resumed) return "O Android não me deixou voltar para a frente. Deslize de baixo para cima para sair" + (label.isEmpty() ? "." : " do " + label + "."); }
+        return label.isEmpty() ? "Pronto, saí dos aplicativos. Só a OFOM está na tela." : "Fechei " + label + (away ? " e voltei para a OFOM." : ". Ele não está mais na tela nem tocando.");
+    }
     String openApp(String name) {
         Map<String,String> all = apps(); List<String> pkgs = new ArrayList<>(all.keySet()), names = new ArrayList<>();
         for (String p : pkgs) names.add(all.get(p));
         int i = AgentLogic.matchApp(name, names);
         if (i < 0) i = AgentLogic.matchApp(name, packageWords(pkgs));
-        if (i < 0) return "NAO_ENCONTRADO: não há aplicativo chamado \"" + name + "\" neste tablet.";
+        if (i < 0) return "NAO_ENCONTRADO: não há aplicativo chamado \"" + name + "\" neste tablet. Para instalar, diga: instale " + name + ".";
         Intent go = app.getPackageManager().getLaunchIntentForPackage(pkgs.get(i));
         return go != null && start(go) ? "Abri " + names.get(i) + "." : "O Android não permitiu abrir " + names.get(i) + ".";
     }

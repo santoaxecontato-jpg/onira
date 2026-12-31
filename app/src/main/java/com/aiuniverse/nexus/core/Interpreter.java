@@ -26,7 +26,7 @@ public final class Interpreter {
     /** Asked only when no rule understood, before a model is called: what she knows about herself. */ public Specialty last;
     private Act field(String s, boolean whole) { for (Specialty f : fields) { Act a = f.read(s, whole); if (a != null) return a; } return null; }
 
-    private final Env env; private Act lastAdjust; private long lastAt = -1; private List<Act> lastPlan;
+    private final Env env; private String espera, esperou; private long esperaAt; private Act lastAdjust; private long lastAt = -1; private List<Act> lastPlan;
     public Interpreter(Env e) { env = e; }
     /** Called after a plan ran, so "mais um pouco" and "de novo" know what they refer to. */
     public void remember(List<Act> done) { lastPlan = new ArrayList<>(done); lastAt = env.clock(); for (Act a : done) if (a.tool.equals("brilho") || a.tool.equals("volume")) lastAdjust = a; }
@@ -102,6 +102,13 @@ public final class Interpreter {
         String name = routine.apply(key); if (name != null) { r.routine = name; return r; }
         // Before courtesy is cut off: in "boa noite, OFOM" the greeting is all there is. A routine with that name still wins.
         { Act a = Conversa.talk(s); if (a != null) { name = routine.apply(Conversa.bare(s)); if (name != null) { r.routine = name; return r; } a.said = s; r.acts.add(a); return r; } }
+        // Applications are hers (core/Aplicativos), before any other reading. The name may come in the next sentence.
+        { Aplicativos.Lido p = Text.is(key, ".*\\b(?:claude|conselho)\\b.*") && !Text.is(key, ".*\\b(?:abr|fech|instal|desinstal)\\w* (?:o |a )?(?:app |aplicativo )?(?:do |da )?claude") ? null : Aplicativos.ler(s, env::app, env::panel);
+          if (p != null && !p.falta.isEmpty()) { espera = p.falta; esperaAt = env.clock(); esperou = null; r.question = p.pergunta(); return r; }
+          if (p != null) { espera = null; for (Act a : p.acts) { a.said = p.acts.size() == 1 ? bare : a.arg("nome"); r.acts.add(a); } return r; }
+          if (espera != null) { boolean mine = env.clock() - esperaAt < 90_000 && (esperou == null || esperou.equals(s)); String n = Aplicativos.nome(Text.fold(bare));
+            if (mine && !n.isEmpty() && n.split(" ").length <= 4 && !Text.is(n, "(?:nenhum|nada|deix|esquec|cancel|nao|para|pare)\\w*\\b.*") && (env.app(n) != null || Aplicativos.famoso(n) || one(bare) == null)) { esperou = s; String w = env.app(n); Act a = new Act(espera, "nome", w == null ? n : w); a.said = bare; r.acts.add(a); return r; }
+            espera = null; } }
         // Context: repeat, undo, a bit more.
         if (Text.is(key, "(?:(?:faca|faz|fazer|executa|execute|repete|repita|repetir) )?(?:(?:isso|tudo) )?(?:de novo|novamente|outra vez)|repita|repete|repetir") && fresh() && lastPlan != null) { for (Act a : lastPlan) r.acts.add(a.copy()); return r; }
         if (Text.is(key, "(?:mais|menos|aumenta|aumente|diminui|diminua|abaixa|baixa|sobe)(?: mais)?(?: um)?(?: pouco| pouquinho)?(?: mais)?|(?:so )?(?:um )?(?:pouco|pouquinho) (?:mais|menos)") && lastAdjust != null && fresh()) {

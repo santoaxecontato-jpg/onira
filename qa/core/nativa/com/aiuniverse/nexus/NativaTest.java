@@ -42,9 +42,9 @@ public final class NativaTest {
         core.notes("- Lembrete: preciso comprar velas\n- Lembrete: a senha do cadeado é a data do aniversário\n- Lembrete: a cliente Marta prefere entrega à tarde");
     }
     /** What happened to one request, in the words of AgentEngine.work: "IA" when an outside model gets it (whole or a part). */
-    static String outcome(Core.Answer a, boolean canAsk) {
+    static String outcome(String said, Core.Answer a, boolean canAsk) {
         if (!a.handled) return "IA"; if (!a.forAi.isEmpty()) return "IA(parte)";
-        if (canAsk && a.result != null && a.result.receipts.size() == 1 && a.result.receipts.get(0).text.startsWith("NAO_ENCONTRADO")) return "IA"; // CoreDevice.handle
+        if (canAsk && Core.talvezIa(said, a)) return "IA"; // CoreDevice.handle
         if (a.result == null || a.result.receipts.isEmpty()) return a.reading != null && !a.reading.question.isEmpty() ? "?" : "*";
         StringBuilder t = new StringBuilder(); for (Receipt r : a.result.receipts) t.append(t.length() == 0 ? "" : ",").append(r.act.tool); return t.toString();
     }
@@ -68,7 +68,7 @@ public final class NativaTest {
             for (String[] p : all) {
                 b.clock += 400_000; b.net.clear(); long t0 = System.nanoTime(); Core.Answer a = core.handle(p[2], true); long ms = (System.nanoTime() - t0) / 1_000_000; worst = Math.max(worst, ms);
                 boolean known = p[1].endsWith("!"); String want = known ? p[1].substring(0, p[1].length() - 1) : p[1];
-                String got = outcome(a, true); boolean good = fits(want, got); int[] c = cat.computeIfAbsent(p[0], k -> new int[3]); c[0]++;
+                String got = outcome(p[2], a, true); boolean good = fits(want, got); int[] c = cat.computeIfAbsent(p[0], k -> new int[3]); c[0]++;
                 if (known && !good) { if (!offline) { outros++; bad.add("· defeito conhecido de outra frente [" + p[0] + "] " + p[2] + " → " + got); } else if (want.equals("IA")) claro++; c[1]++; }
                 else if (!offline) {
                     if (good) c[1]++; else if (got.startsWith("IA")) { sem++; c[2]++; bad.add("✗ vai à IA sem precisar [" + p[0] + "] " + p[2] + "  (queria " + p[1] + ")"); } else if (want.equals("IA")) { tomada++; bad.add("✗ tomou frase da IA [" + p[0] + "] " + p[2] + " → " + got); } else { errada++; bad.add("✗ ferramenta errada [" + p[0] + "] " + p[2] + " → " + got + "  (queria " + p[1] + ")"); }

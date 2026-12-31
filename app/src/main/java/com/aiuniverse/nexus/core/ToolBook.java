@@ -39,6 +39,7 @@ public final class ToolBook {
         "abrir_config|Tablet|Abre uma tela das configurações do Android|Administração|abra as configurações de wifi|tela|||nenhuma|troca a tela|1|nunca|a tela abriu|envio|repete tela",
         "tecla|Tablet|Voltar, início, recentes e notificações|Navegação|voltar|nome|||controle de tela para agir em outro aplicativo|troca a tela|1|nunca|o Android aceitou a tecla|envio|tela",
         "abrir_app|Aplicativos|Abre um aplicativo instalado|Navegação|abra o YouTube|nome|||aplicativo instalado|troca a tela|1|nunca|o aplicativo está na frente|app|repete tela",
+        "fechar_app|Aplicativos|Sai de um aplicativo e volta para a OFOM|Navegação|feche o YouTube|nome?|||nenhuma|troca a tela e pausa o que ele tocava|1|nunca|a OFOM está na frente|texto|repete tela",
         "listar_apps|Aplicativos|Lista os aplicativos instalados|Informação|quais aplicativos tenho||||nenhuma|nenhum|0|nunca|lista lida do Android|leitura|repete paralelo fala",
         "instalar_app|Aplicativos|Abre a Play Store no aplicativo pedido|Instalação|instale o Waze|nome||internet|Play Store|abre a loja; quem instala é a pessoa|2|ferramenta|a loja abriu|envio|tela",
         "desinstalar_app|Aplicativos|Pede ao Android para excluir um aplicativo|Limpeza|desinstale o TikTok|nome|||aplicativo instalado e que não seja banco ou senha|apaga o aplicativo e os dados dele|3|ferramenta|o aplicativo não está mais na lista|sem_app|tela",

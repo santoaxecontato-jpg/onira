@@ -15,7 +15,7 @@ final class ToolCall {
     private ToolCall(String t, JSONObject a) { tool = t; args = a; }
 
     /** name, then the argument a lone value belongs to. */
-    private static final String[][] KNOWN = {{"painel","nome"},{"abrir_app","nome"},{"listar_apps"},{"instalar_app","nome"},{"desinstalar_app","nome"},{"abrir_link","url"},{"pesquisar_web","consulta"},{"ler_pagina","url"},{"clima","cidade"},{"ler_tela"},{"tocar","id"},{"digitar"},{"rolar","direcao"},{"tecla","nome"},{"esperar","segundos"},
+    private static final String[][] KNOWN = {{"painel","nome"},{"abrir_app","nome"},{"fechar_app","nome"},{"listar_apps"},{"instalar_app","nome"},{"desinstalar_app","nome"},{"abrir_link","url"},{"pesquisar_web","consulta"},{"ler_pagina","url"},{"clima","cidade"},{"ler_tela"},{"tocar","id"},{"digitar"},{"rolar","direcao"},{"tecla","nome"},{"esperar","segundos"},
         {"listar_arquivos","pasta"},{"buscar_arquivos","nome"},{"ler_arquivo","caminho"},{"escrever_arquivo"},{"mover_arquivo"},{"excluir_arquivo","caminho"},{"abrir_arquivo","caminho"},{"reproduzir_video","nome"},{"agenda_listar"},{"agenda_criar"},{"alarme","hora"},{"temporizador","minutos"},{"volume","nivel"},{"midia","acao"},{"hora"},{"ler_painel"},{"relatorio_dia"},{"diario_tablet"},{"dicas","sobre"},{"vitrine","tipo"},{"lembrar","texto"},{"tarefa_criar","titulo"},{"agendar"},
         {"claude_app","pergunta"},{"claude_missao","texto"},{"claude_status"},{"criar_imagem","descricao"},{"criar_video","descricao"},{"analisar_arquivo"},{"analisar_youtube"},{"conselho","pergunta"},{"corrigir_palavra"}};
     private static final Set<String> NAMES = new HashSet<>(); private static final String ANY; private static final Pattern CALL;

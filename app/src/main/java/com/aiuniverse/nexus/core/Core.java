@@ -133,6 +133,12 @@ public final class Core {
     private String daArea() {
         switch (academia instanceof Conhecido ? ((Conhecido) academia).area() : "") { case "tributario": return "Da minha área tributária"; case "trabalhista": return "Da minha área de trabalho e RH"; case "cfo": return "Da minha área de finanças"; case "conhecimento": return "Do meu conhecimento de gestão"; case "academia": return "Dos meus limites"; default: return "Da minha academia de negócios"; }
     }
+    /** The only answer of hers that still goes on to a model: something asked to be opened that is not an application here ("abra a planilha de vendas").
+     *  An application is hers, installed or not, and so is everything else she did, tried or explained. */
+    public static boolean talvezIa(String said, Answer a) {
+        if (a.soBase || a.result == null || a.result.receipts.size() != 1) return false; Receipt r = a.result.receipts.get(0);
+        return r.text.startsWith("NAO_ENCONTRADO") && r.act.tool.equals("abrir_app") && !Aplicativos.certo(said, r.act.arg("nome"));
+    }
     private static String origem(List<Act> plan) {
         String t = plan.get(0).tool; ToolBook.Tool c = ToolBook.get(t);
         if (t.equals("manual") || t.equals("capacidades")) return "Do meu manual";
