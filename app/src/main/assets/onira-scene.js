@@ -495,7 +495,7 @@ window.NXScene=(()=>{
  const saved=()=>{try{const l=localStorage.getItem('onira-nitidez-2');return l!==null&&LEVELS[+l]?Math.min(+l,3):1}catch(_){return 1}};
  function setLevel(n){level=n;try{localStorage.setItem('onira-nitidez-2',String(n))}catch(_){}}
  function tick(t){
-  raf=0;if(!active||document.hidden||!ok||gl.isContextLost()||!ready){last=0;return}
+  raf=0;if(!active||covered||document.hidden||!ok||gl.isContextLost()||!ready){last=0;return}
   if(NX.view!=='universe'){closed()}
   if(NX.view!=='universe'&&peek<0){last=0;if(!bgOnly){bgOnly=true;draw(t,NX.orbit)}return}bgOnly=false;
   // the net open and calm (no finger for 3 s, camera still): 30 frames are enough for the slow pulses, and the card gets half the work
@@ -510,7 +510,8 @@ window.NXScene=(()=>{
   if(still&&!s.moving&&!s.touching&&!busy&&flash<.02&&flashEnd<t/1000&&t-rip[2]*1000>1600&&tintK<.02){setTimeout(wake,500);return}
   raf=requestAnimationFrame(tick);
  }
- function wake(){if(ok&&active&&!raf&&!document.hidden)raf=requestAnimationFrame(tick)}
+ let covered=false; /* something opaque fills the screen (the video player): nothing is drawn */
+ function wake(){if(ok&&active&&!covered&&!raf&&!document.hidden)raf=requestAnimationFrame(tick)}
 
  /* ---------- touch ----------
     Home: opening the fingers opens the net. Inside the net: opening the fingers zooms in, closing them zooms out; one finger pans
@@ -557,7 +558,7 @@ window.NXScene=(()=>{
 
  const api={
   jsMs:0,step:'',states:S,
-  get active(){return ok&&active},get open(){return openTo>.5},get openness(){return open},get state(){return stateNow},get voiceData(){return level_},
+  get active(){return ok&&active},cover(v){covered=!!v;if(!covered){last=0;bgOnly=false;wake()}},get open(){return openTo>.5},get openness(){return open},get state(){return stateNow},get voiceData(){return level_},
   start(o){
    NX=o.host;wrap=o.wrap;planet=o.planet;canvas=document.createElement('canvas');canvas.id='nxScene';canvas.className='oni-scene';canvas.setAttribute('aria-hidden','true');
    try{gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:true,stencil:false,preserveDrawingBuffer:false,powerPreference:'high-performance'})}catch(_){}

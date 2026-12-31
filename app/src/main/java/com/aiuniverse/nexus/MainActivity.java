@@ -123,7 +123,7 @@ public final class MainActivity extends Activity {
                 if (req.isForMainFrame() && PAGE.equals(req.getUrl().toString())) {
                     try {
                         Map<String,String> headers = new HashMap<>();
-                        headers.put("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; frame-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
+                        headers.put("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline' 'self'; media-src 'self' blob: https:; img-src data: blob:; font-src data:; frame-src 'none'; connect-src https:; object-src 'none'; base-uri 'none'; form-action 'none'");
                         headers.put("X-Content-Type-Options", "nosniff");
                         headers.put("Referrer-Policy", "no-referrer");
                         return new WebResourceResponse("text/html", "UTF-8", 200, "OK",
@@ -139,6 +139,17 @@ public final class MainActivity extends Activity {
                         catch (Exception ignored) { return blocked(); }
                     }
                 }
+                // The player's libraries, unchanged copies packaged in the APK (docs/onira/TERCEIROS.md).
+                if (!req.isForMainFrame() && url.startsWith(ORIGIN + "/assets/vendor/")) {
+                    String name = url.substring((ORIGIN + "/assets/").length());
+                    if (name.matches("vendor/[a-z0-9][a-z0-9.-]*/[a-z0-9][a-z0-9.-]*\\.(js|css)")) {
+                        try { return new WebResourceResponse(name.endsWith(".css") ? "text/css" : "application/javascript", "UTF-8", getAssets().open(name)); }
+                        catch (Exception ignored) { return blocked(); }
+                    }
+                }
+                // A file the person chose to watch, and the one server of the link on screen (Videos).
+                if (!req.isForMainFrame() && url.startsWith(ORIGIN + "/video/")) { WebResourceResponse r = Videos.serve(req); return r != null ? r : blocked(); }
+                if (!req.isForMainFrame() && Videos.allows(req)) return null;
                 // Data/blob images are confined by the local CSP.
                 String scheme = req.getUrl().getScheme();
                 if (!req.isForMainFrame() && ("data".equals(scheme) || "blob".equals(scheme))) return null;
@@ -201,6 +212,7 @@ public final class MainActivity extends Activity {
         web.postWebMessage(new WebMessage("NEXUS_CONNECT", new WebMessagePort[]{channel[1]}), Uri.parse(ORIGIN));
     }
     private void closePort() {
+        Videos.close();
         if (port != null) { try { port.close(); } catch (Exception ignored) {} port = null; }
     }
     /** Used by the device test only: the same screen the person sees, inside this process. */
@@ -256,7 +268,9 @@ public final class MainActivity extends Activity {
             case "camera": startSafe(new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); break;
             case "wifi": startSafe(new Intent(Settings.ACTION_WIFI_SETTINGS)); break;
             case "browser": openUrl("https://www.google.com/"); break;
-            case "open_url": openUrl(m.optString("url")); break;
+            case "open_url": { String u = m.optString("url"); JSONObject v = com.aiuniverse.nexus.core.VideoLink.video(com.aiuniverse.nexus.core.VideoLink.path(u)) ? Videos.link(u) : null; if (v != null) send("video_open", v); else openUrl(u); break; }
+            case "video_close": Videos.close(); break;
+            case "video_fora": { Videos.One v = Videos.one(m.optString("id")); if (v == null) { openUrl(m.optString("url")); break; } Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(FileShare.share(v.file), v.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); try { startActivity(i); } catch (ActivityNotFoundException | SecurityException e) { send("notice", "Nenhum app instalado abre esse tipo de arquivo."); } break; }
             case "set_visible": setVisible(m.optString("package"), m.optBoolean("visible")); break;
             case "open_app": openApp(m.optString("package")); break;
             case "claude": { String id = m.optString("id"); JSONObject body = m.optJSONObject("body"); if (body == null) break;
@@ -289,7 +303,7 @@ public final class MainActivity extends Activity {
             case "ai_test": { String id = m.optString("id"); aux.execute(() -> { String r = agent.router().test(id); runOnUiThread(() -> { send("ai_test", r); sendAi(); }); }); break; }
             case "permission": permission(m.optString("which")); break;
             case "files": files(m.optString("path"), m.optString("query")); break;
-            case "file_open": { String f = m.optString("path"); aux.execute(() -> { String r; try { r = agent.tools.openFile(agent.tools.path(f)); } catch (Exception e) { r = e.getMessage(); } String x = r; runOnUiThread(() -> send("notice", x)); }); break; }
+            case "file_open": { String f = m.optString("path"); aux.execute(() -> { String r; try { java.io.File file = agent.tools.path(f); if (file.isFile() && com.aiuniverse.nexus.core.VideoLink.video(file.getName())) { JSONObject v = Videos.offer(file, file.getName(), ""); runOnUiThread(() -> send("video_open", v)); return; } r = agent.tools.openFile(file); } catch (Exception e) { r = e.getMessage(); } String x = r; runOnUiThread(() -> send("notice", x)); }); break; }
             case "calendar": calendar(m.optLong("from"), m.optLong("to")); break;
             case "calendar_add": { JSONObject a = new JSONObject().put("titulo", m.optString("title")).put("data", m.optString("date")).put("hora", m.optString("time")); aux.execute(() -> { String r; try { r = agent.tools.run("agenda_criar", a); } catch (Exception e) { r = e.getMessage(); } String x = r; runOnUiThread(() -> send("notice", x)); }); break; }
             case "update_check": Updater.check(getApplicationContext(), true, null); break;
@@ -661,7 +675,7 @@ public final class MainActivity extends Activity {
         if (web!=null) { sendStatus(); sendAi(); bridge.dashboard(); feed(false); send("resumed",""); if (VoiceChat.moved) { VoiceChat.moved = false; send("mind", VoiceChat.mind(this)); } }
         Intent ask = Updater.pendingScreen; if (ask != null) { Updater.pendingScreen = null; startSafe(ask); }
     }
-    @Override protected void onPause() { resumed = false; Vigia.mark("fundo", ""); web.removeCallbacks(pulse); Avisos.front(false); VoiceChat.appShown(false); stopVoice(true); super.onPause(); }
+    @Override protected void onPause() { resumed = false; send("video_pause", ""); Vigia.mark("fundo", ""); web.removeCallbacks(pulse); Avisos.front(false); VoiceChat.appShown(false); stopVoice(true); super.onPause(); }
     @Override protected void onStop() { super.onStop(); Updater.installIfIdle(getApplicationContext()); }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent); touched(intent);
