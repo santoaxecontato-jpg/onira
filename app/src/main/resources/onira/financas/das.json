@@ -1,7 +1,8 @@
 {
  "comentario": "Editável. Faixas: [receita de 12 meses até (reais), alíquota nominal em centésimos de ponto percentual, parcela a deduzir (reais)]. MEI em centavos, limite em reais.",
- "consultado_em": "2026-12-30",
+ "consultado_em": "2026-12-31",
  "fontes": [
+  {"o_que": "Jan e fev de 2027 seguem as tabelas de 2026; CBS e IBS no Simples só a partir de março de 2027 (Resolução CGSN 200/2026). A notícia não fala do DAS do MEI: confira o boleto no PGMEI.", "url": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/simples-nacional-mudancas-na-tributacao-decorrentes-da-reforma-tributaria-ficam-para-marco-de-2027"},
   {"o_que": "Anexo I, 2018 a 2026 (LC 123, redação da LC 155/2016)", "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp155.htm"},
   {"o_que": "Anexo I, 2027 e 2028 (Resolução CGSN 196/2026, reforma tributária; cópia do DOU em site de terceiro)", "url": "https://atlaspublico.com.br/regulacao/dou/resolucao-cgsn-n-196-de-16-de-novembro-de-2026-938589"},
   {"o_que": "Vencimento no dia 20 do mês seguinte", "url": "https://www.gov.br/pt-br/servicos/declarar-apuracoes-mensais-do-simples-nacional"},
@@ -12,11 +13,12 @@
  ],
  "vencimento_dia": 20,
  "anexo1": [
-  {"de": "2018-01", "ate": "2026-12", "faixas": [[180000,400,0],[360000,730,5940],[720000,950,13860],[1800000,1070,22500],[3600000,1430,87300],[4800000,1900,378000]]},
-  {"de": "2027-01", "ate": "2028-12", "faixas": [[180000,400,0],[360000,730,5940],[720000,950,13860],[1800000,1070,22500],[3600000,1430,87300],[4800000,1890,378000]]}
+  {"de": "2018-01", "ate": "2027-02", "faixas": [[180000,400,0],[360000,730,5940],[720000,950,13860],[1800000,1070,22500],[3600000,1430,87300],[4800000,1900,378000]]},
+  {"de": "2027-03", "ate": "2028-12", "faixas": [[180000,400,0],[360000,730,5940],[720000,950,13860],[1800000,1070,22500],[3600000,1430,87300],[4800000,1890,378000]]}
  ],
  "mei": [
   {"de": "2026-01", "ate": "2026-12", "inss": 8105, "comercio": 100, "servico": 500, "sempre": 0, "limite": 81000},
-  {"de": "2027-01", "ate": "2027-12", "inss": 8715, "comercio": 100, "servico": 500, "sempre": 100, "limite": 110000}
+  {"de": "2027-01", "ate": "2027-02", "inss": 8715, "comercio": 100, "servico": 500, "sempre": 0, "limite": 110000},
+  {"de": "2027-03", "ate": "2027-12", "inss": 8715, "comercio": 100, "servico": 500, "sempre": 100, "limite": 110000}
  ]
 }
