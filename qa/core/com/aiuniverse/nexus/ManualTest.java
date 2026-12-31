@@ -20,6 +20,8 @@ public final class ManualTest {
         own("você sabe abrir o youtube?", "Consigo"); ok(b.ran.isEmpty(), "perguntar não executa"); System.out.println("PASS manual, ferramentas e jeitos de perguntar");
         // the state is read now, never promised
         b.state.put("rede", "0"); own("para que serve o conselho de ias", "sem internet"); b.state.put("rede", "1"); own("como crio uma imagem com você", "NVIDIA");
+        // a name the manual would recognise is still free for a command of the person
+        fresh(); own("crie o comando botão flutuante: abaixe o brilho", "salvo"); own("botão flutuante", "Brilho em"); fresh();
         int right = 0, wrong = 0; List<String> all = lines("jeitos.txt"), kept = lines("reserva.txt"), out = lines("fora.txt"); c.handle("crie o comando abrir loja: abaixe o brilho, volume 30", true);
         for (String t : all) if (!c.interpreter.read(t).toAi) right++; ok(right >= all.size() - 3, "jeitos conhecidos: " + right + " de " + all.size());
         int k = 0; for (String t : kept) { if (!c.interpreter.read(t).toAi) k++; } for (String t : out) if (!c.interpreter.read(t).toAi) { wrong++; System.out.println("  tomou para si: " + t); } ok(wrong == 0, "assuntos de fora tomados: " + wrong);

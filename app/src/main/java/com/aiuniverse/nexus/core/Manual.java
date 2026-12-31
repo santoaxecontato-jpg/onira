@@ -29,7 +29,7 @@ public final class Manual implements Specialty {
 
     /* ---- the files, read once and only when first needed ---- */
     static final class Base { final Map<String,Topic> topics = new LinkedHashMap<>(), tools = new LinkedHashMap<>(); final Map<String,Topic> names = new HashMap<>(); final List<Way> ways = new ArrayList<>(); final Map<String,Integer> seen = new HashMap<>(); int phrases; }
-    private Base base() { Base b = base; if (b == null) synchronized (this) { if ((b = base) == null) base = b = load(); } return b; }
+    private Base base() { Base b = base; if (b == null) synchronized (this) { if ((b = base) == null) { try { b = load(); } catch (IllegalStateException e) { b = new Base(); /* without the files she only knows less; the request goes on */ } base = b; } } return b; }
     private static List<String[]> file(String name, int columns) {
         List<String[]> out = new ArrayList<>();
         try (InputStream in = Manual.class.getResourceAsStream("/onira/manual/" + name + ".tsv")) {

@@ -72,7 +72,7 @@ public final class Core {
         if (Text.key(body).matches(".*\\bcomando (?:do )?whats.*")) return "Não salvei: o Comando WhatsApp só liga quando você manda, nunca dentro de outro comando.";
         Reading steps = interpreter.read(body), alone = interpreter.read(name);
         // "abrir loja" reads as "open the app called loja": with no such app it is free to be a command's name.
-        boolean free = alone.acts.size() > 0; for (Act a : alone.acts) free &= Conversa.is(a) || a.tool.equals("abrir_app") && env.app(a.arg("nome")) == null; if (free || Routines.name(name).equals(Comandos.ABRIR_LOJA)) alone = new Reading(); // the person asked for this name, even where "loja" is also an app
+        boolean free = alone.acts.size() > 0; for (Act a : alone.acts) free &= Conversa.is(a) || a.tool.equals("manual") || a.tool.equals("abrir_app") && env.app(a.arg("nome")) == null; if (free || Routines.name(name).equals(Comandos.ABRIR_LOJA)) alone = new Reading(); // the person asked for this name, even where "loja" is also an app
         if (!steps.operational() && steps.teach.isEmpty()) {
             List<String> no = new ArrayList<>(); for (String p : body.split("\\s*[,;]\\s*|\\s+e\\s+|\\s+depois\\s+")) if (!p.trim().isEmpty() && !interpreter.read(p).operational()) no.add(p.trim());
             boolean risky = Text.key(String.join(" ", no)).matches(".*\\b(?:envi\\w+|mand\\w+|compr\\w+|pag\\w+|pix|apag\\w+|exclu\\w+|delet\\w+|instal\\w+|desinstal\\w+|whats\\w*)\\b.*");
