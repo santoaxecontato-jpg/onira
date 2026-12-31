@@ -41,11 +41,11 @@ final class Wake {
     /** With only the name and [unk] the detector fires on ordinary talk. These everyday and similar-sounding words give the rest of the speech somewhere to go
      *  (lab of 29/12/2026: 45 of 48 calls heard, none false in 120 other sentences; without them, 84 false). */
     private static final String REST = "néctar anexos anexo complexo sexo texas jesus neles eles nesses necessário máximo méxico conexão conexões reflexo nessas nós deus meus seus teus nesse é nas nos mas mais menos anos mesmo mesmos nele negócios nervos ônibus perplexo desde dez três esses elas venus vênus pneus ateus céus museus réus de a o que e do em da para não um uma com no se na por os eu como as dos foi ao me você ser seu sua tem são das ou à ele muito isso já também quando está meu pelo ela vai só dia pela sobre bem até pode pessoas te ter tudo ainda aqui fazer minha todos quem sem agora entre era assim depois este onde vou brasil mundo estão esse tempo vida essa há porque tenho casa nada the ver melhor bom foram sempre ano grande esta vez aos apenas coisa sou suas dois nunca todo quero mim parte outros hoje sei tão então nem nossa faz cidade qual às quer estou trabalho durante estado forma novo pra seja dias maior outro primeiro será cada lá qualquer sim acho alguém antes coisas nome";
-    /** "Oni" is not in this model's vocabulary; these are the words it writes when someone says it.
-     *  Lab of 29/12/2026 (qa/voz/nome.py): 58 of 60 calls heard when the request comes in the same breath, 3 false in 118 other sentences, but only 5 of 36 when the name is said alone.
-     *  The transcription that follows must contain the name too, so a false alarm here does nothing. */
-    private static final String[] NAMES = {"omni", "home"};
-    private static final String CLOSE = "ônibus onde ontem hoje homem homens onça tony toni rony sony johnny ione tome some como nome fome uni une unir único minha mini menino ele ali aqui daí oi olá ou ok ano ani anne bom som tom com dono sono cone fone";
+    /** "Fom" is written "fon" or "fome" by this model.
+     *  Lab of 31/12/2026 (qa/voz/nome_fom.py): 119 of 120 calls heard when something is said with the name ("Fom, abre a agenda", "Ei, Fom"), 6 of 24 when it is said alone, and 4 false in 118 other sentences,
+     *  all of them "estou com fome": the screen drops that one after the transcription (HUNGRY in index.html). With "fon" only: 0 false, but 101 of 144. */
+    private static final String[] NAMES = {"fon", "fome"};
+    private static final String CLOSE = "ônibus onde ontem hoje homem homens onça tony toni rony sony johnny ione tome some como nome uni une unir único minha mini menino ele ali aqui daí oi olá ou ok ano ani anne bom som tom com dono sono cone fone home omni foi fomos fonte fundo forma foto fogo fora vão funk";
     static boolean named(String t) { t = " " + t + " "; for (String n : NAMES) if (t.contains(" " + n + " ")) return true; return false; }
     static final String WORDS = "[\"" + String.join("\", \"", NAMES) + "\", \"" + String.join("\", \"", new java.util.LinkedHashSet<>(java.util.Arrays.asList((REST + " " + CLOSE).split(" ")))) + "\", \"[unk]\"]";
     synchronized void reset() throws Exception { hits = 0; if (name == null) name = new Recognizer(model(), VoiceLogic.RATE, WORDS); else name.reset(); }
