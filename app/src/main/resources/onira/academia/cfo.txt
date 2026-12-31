@@ -1,0 +1,164 @@
+# CFO: conceitos que a biblioteca de indicadores (onira/negocios/indicadores.txt) não cobre. 16 campos por cartão, um por linha.
+# Prática de gestão: não é norma legal nem parecer contábil. "tambem" são os jeitos de perguntar.
+@ margem_markup
+tambem: margem e markup, markup e margem, margem x markup, diferenca entre margem e markup, diferenca entre markup e margem
+definicao: Margem é a parte do preço que sobra; markup é quanto o preço fica acima do custo.
+finalidade: não confundir as duas na hora de formar preço.
+aplicacoes: tabela de preços, promoções, negociação com fornecedor.
+contexto: comércio, indústria e serviços com custo por unidade.
+prerequisitos: custo e preço da mesma unidade.
+regras: margem fica abaixo de 100%; markup pode passar de 100%.
+formulas: margem = markup / (1 + markup); markup = margem / (1 - margem).
+procedimentos: calcular o custo completo, escolher a margem, converter em markup ou em preço.
+exemplos: custo R$ 50 e preço R$ 100 é markup de 100% e margem de 50%.
+excecoes: custo zero não tem markup.
+erros: aplicar 30% sobre o custo achando que sobra 30% do preço (sobra 23,08%).
+criterios: decidir pela margem, que paga custos fixos e lucro.
+fontes: matemática comercial; prática de gestão, não é norma.
+data: 2026-12-31
+limitacoes: não inclui impostos e taxas se eles não entrarem na conta.
+testes: markup 100% = margem 50%; margem 30% = markup 42,86%.
+@ markup_divisor
+tambem: markup divisor, markup multiplicador, formar preco com impostos, preco com taxas
+definicao: Markup divisor é formar o preço dividindo o custo pelo que sobra depois de impostos, taxas e margem.
+finalidade: achar o preço que paga o que é percentual sobre a venda.
+aplicacoes: loja, marketplace, venda no cartão.
+contexto: quando imposto, comissão e taxa incidem sobre o preço.
+prerequisitos: custo por unidade, percentuais sobre o preço e margem desejada.
+regras: a soma dos percentuais e da margem precisa ser menor que 100%.
+formulas: preço = custo / (1 - impostos - taxas - margem).
+procedimentos: somar custo, frete e embalagem; somar percentuais; dividir; conferir refazendo a conta a partir do preço.
+exemplos: custo R$ 30, 6% de imposto, 14% de taxas e 20% de margem dão R$ 30 / 0,60 = R$ 50.
+excecoes: tarifa fixa por venda entra no custo, não no percentual.
+erros: somar os percentuais ao custo em vez de dividir.
+criterios: comparar o preço mínimo com o preço que o cliente aceita.
+fontes: contabilidade de custos; prática de gestão, não é norma.
+data: 2026-12-31
+limitacoes: a alíquota certa é do contador; muda com regime e faixa.
+testes: 30 / (1 - 0,06 - 0,14 - 0,20) = 50,00.
+@ dre
+tambem: dre, demonstracao do resultado, demonstracao de resultado
+definicao: DRE é o resultado do período: da receita até o lucro, tirando um grupo de custo por vez.
+finalidade: ver onde o dinheiro fica pelo caminho.
+aplicacoes: fechamento do mês, comparação com orçamento, análise horizontal e vertical.
+contexto: regime de competência: conta a venda no mês em que aconteceu, recebida ou não.
+prerequisitos: vendas, custos e despesas do mesmo período.
+regras: separar o que varia com a venda do que é fixo; retirada do dono precisa aparecer.
+formulas: receita líquida - custo das mercadorias = lucro bruto; menos variáveis = contribuição; menos fixos = EBITDA; menos depreciação, juros e impostos = lucro líquido.
+procedimentos: lançar tudo, classificar, fechar o mês e comparar com o anterior.
+exemplos: receita 100 mil, custo 40 mil, variáveis 10 mil e fixos 30 mil dão EBITDA de 20 mil.
+excecoes: a DRE legal de sociedades tem ordem própria na lei.
+erros: misturar conta pessoal com a da empresa; confundir lucro com caixa.
+criterios: atacar primeiro a maior linha que dá para mudar.
+fontes: Lei 6.404/1976, art. 187 (planalto.gov.br, conferido em 2026-12-31) para a demonstração legal; a gerencial é prática de gestão.
+data: 2026-12-31
+limitacoes: DRE gerencial não substitui a escrituração do contador.
+testes: exemplo acima fecha em 20 mil.
+@ ebitda
+tambem: ebitda, lajida
+definicao: EBITDA é o lucro antes de juros, impostos sobre o lucro, depreciação e amortização.
+finalidade: olhar o resultado da operação sem o efeito de dívida e de desgaste de bens.
+aplicacoes: comparar períodos e medir quanto a dívida pesa.
+contexto: análise gerencial.
+prerequisitos: DRE do período.
+regras: partir do lucro operacional e somar depreciação e amortização.
+formulas: EBITDA = lucro operacional + depreciação + amortização.
+procedimentos: fechar a DRE e somar de volta o que não saiu do caixa.
+exemplos: lucro operacional 15 mil e depreciação 5 mil dão EBITDA de 20 mil.
+excecoes: empresa sem bens depreciáveis tem EBITDA igual ao lucro operacional.
+erros: tratar EBITDA como dinheiro disponível.
+criterios: olhar sempre junto do fluxo de caixa e da dívida.
+fontes: prática de análise financeira, não é norma.
+data: 2026-12-31
+limitacoes: ignora compra de equipamento, capital de giro, juros e impostos.
+testes: 15 mil + 5 mil = 20 mil.
+@ fluxo_projetado
+tambem: fluxo de caixa, fluxo de caixa projetado, projecao de caixa, regime de caixa e competencia
+definicao: Fluxo de caixa projetado é o saldo que deve existir nas próximas datas, somando o que entra e tirando o que sai.
+finalidade: ver o aperto antes de ele chegar.
+aplicacoes: decidir compra, parcelamento, contratação e crédito.
+contexto: regime de caixa: conta o dinheiro no dia em que entra ou sai.
+prerequisitos: saldo de hoje, contas a receber e a pagar com datas.
+regras: olhar o menor saldo do caminho, não só o final.
+formulas: saldo futuro = saldo + recebimentos - pagamentos.
+procedimentos: listar por data, somar em ordem, revisar toda semana.
+exemplos: saldo 10 mil, entra 20 mil e sai 25 mil por mês: 5 mil, zero e -5 mil em 30, 60 e 90 dias.
+excecoes: venda sazonal pede projeção mês a mês, não média.
+erros: contar venda a prazo como dinheiro em caixa.
+criterios: saldo negativo pede ação antes da data.
+fontes: administração financeira; prática de gestão, não é norma.
+data: 2026-12-31
+limitacoes: é projeção: atraso e imprevisto mudam.
+testes: exemplo acima.
+@ ciclo_financeiro
+tambem: ciclo financeiro, ciclo de caixa, ciclo operacional, prazo medio, pmr, pmp, pme
+definicao: Ciclo financeiro é quantos dias o dinheiro fica fora do caixa entre pagar o fornecedor e receber do cliente.
+finalidade: saber quanto capital de giro o negócio exige.
+aplicacoes: negociar prazos, dimensionar estoque, decidir parcelamento.
+contexto: quem compra e revende, ou produz.
+prerequisitos: contas a receber, estoque, contas a pagar, receita, custo e compras do período.
+regras: ciclo operacional = PME + PMR; ciclo financeiro = ciclo operacional - PMP.
+formulas: PMR = a receber / receita x dias; PME = estoque / CMV x dias; PMP = a pagar / compras x dias.
+procedimentos: usar saldos médios do mesmo período.
+exemplos: PME 45, PMR 30 e PMP 25 dão ciclo financeiro de 50 dias.
+excecoes: ciclo negativo acontece quando se recebe antes de pagar.
+erros: misturar saldo de um mês com venda de outro.
+criterios: encurtar o ciclo antes de buscar empréstimo.
+fontes: administração financeira; prática de gestão, não é norma.
+data: 2026-12-31
+limitacoes: média esconde cliente e produto fora da curva.
+testes: 45 + 30 - 25 = 50.
+@ curva_abc
+tambem: curva abc, analise abc, classificacao abc
+definicao: Curva ABC separa os itens pelo peso no total: poucos fazem a maior parte.
+finalidade: dar atenção ao que pesa.
+aplicacoes: estoque, compras, clientes, despesas.
+contexto: muitos itens e pouco tempo.
+prerequisitos: valor de cada item no mesmo período.
+regras: ordenar do maior para o menor; A até 80% acumulado, B até 95%, C o resto.
+formulas: parte = valor do item / total; acumulado = soma das partes em ordem.
+procedimentos: listar, ordenar, acumular, classificar, revisar todo mês.
+exemplos: 700, 200, 60 e 40 dão A, A, B e C.
+excecoes: item C pode ser essencial (puxa venda ou não pode faltar).
+erros: classificar por faturamento e concluir que é o que dá lucro.
+criterios: nunca deixar faltar A; comprar C com cuidado.
+fontes: princípio de Pareto aplicado à gestão de estoque; não é norma.
+data: 2026-12-31
+limitacoes: os cortes 80 e 95 são convenção.
+testes: exemplo acima.
+@ endividamento
+tambem: endividamento, divida liquida, liquidez
+definicao: Endividamento mostra quanto da empresa é pago com dinheiro de terceiros e se ela aguenta pagar.
+finalidade: medir o risco antes de tomar mais crédito.
+aplicacoes: empréstimo, antecipação de recebíveis, investimento.
+contexto: balanço, DRE e parcelas.
+prerequisitos: dívidas, caixa, ativo e EBITDA.
+regras: não há um limite bom para todo negócio.
+formulas: endividamento geral = passivo exigível / ativo total; dívida líquida / EBITDA; parcelas / receita; liquidez corrente = ativo circulante / passivo circulante.
+procedimentos: listar cada dívida com taxa, prazo e garantia.
+exemplos: passivo 60 mil e ativo 100 mil dão 60%.
+excecoes: EBITDA negativo não permite a relação com a dívida.
+erros: esquecer parcelamento de imposto e limite de cartão.
+criterios: comparar o custo do crédito com o retorno do que ele financia.
+fontes: análise de balanços; prática de gestão, não é norma.
+data: 2026-12-31
+limitacoes: decisão de crédito pede o contador.
+testes: 60/100 = 60%.
+@ separacao
+tambem: pro labore, distribuicao de lucros, separar financas pessoais, misturar conta pessoal
+definicao: Pró-labore é o pagamento pelo trabalho do dono; distribuição de lucros é a parte do resultado que sobrou.
+finalidade: saber se o negócio se paga sozinho.
+aplicacoes: orçamento, DRE, caixa.
+contexto: pequenas empresas em que o dono usa a mesma conta.
+prerequisitos: conta da empresa separada.
+regras: pró-labore entra como custo fixo; lucro só se distribui quando existe.
+formulas: resultado = receita - custos, já com o pró-labore.
+procedimentos: fixar um valor mensal, pagar por transferência e registrar.
+exemplos: empresa que deixa 8 mil antes de pagar o dono, com pró-labore de 6 mil, tem 2 mil de resultado.
+excecoes: regras de imposto sobre pró-labore e lucros dependem do regime e mudam; confirmar com o contador.
+erros: pagar conta de casa pelo caixa da empresa.
+criterios: reinvestir ou distribuir olhando o caixa projetado.
+fontes: prática de gestão; a parte tributária é com a área tributária e o contador.
+data: 2026-12-31
+limitacoes: não informa alíquota nem isenção.
+testes: 8 mil - 6 mil = 2 mil.
