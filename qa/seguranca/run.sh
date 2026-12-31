@@ -8,7 +8,11 @@ GITLEAKS=v8.30.1; SEMGREP=1.190.0; RULES=58d30412abfcfc47500ad2c6ffd5915741b1891
 
 # ---- Gitleaks: the Go checksum database confirms the version is the one published ----
 if [ -n "${SO_SEMGREP:-}" ]; then echo "INFO Gitleaks não rodou aqui (SO_SEMGREP)"; elif ! command -v gitleaks >/dev/null; then GOBIN="$T" go install "github.com/zricethezav/gitleaks/v8@$GITLEAKS"; PATH="$T:$PATH"; fi
-if [ -z "${SO_SEMGREP:-}" ]; then gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1 . && echo "PASS Gitleaks: nenhuma chave ou senha no histórico"; fi
+if [ -z "${SO_SEMGREP:-}" ]; then
+  # Each finding shows file, line, commit and rule, with the value hidden (--redact).
+  gitleaks git --config .gitleaks.toml --redact --verbose --no-banner --exit-code 1 .
+  echo "PASS Gitleaks: nenhuma chave ou senha no histórico"
+fi
 
 # ---- Semgrep with the official rules at a fixed commit (Semgrep Rules License: internal use) ----
 command -v semgrep >/dev/null || pip install -q "semgrep==$SEMGREP"
