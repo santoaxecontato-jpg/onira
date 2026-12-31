@@ -23,6 +23,7 @@ public final class Chegada {
         for (Object x : Json.list(o.get("notifications"))) {
             Map<String,Object> n = Json.map(x); String id = texto(n, "id"), titulo = texto(n, "title"), corpo = texto(n, "text"), de = texto(n, "source");
             if (id.isEmpty() || titulo.isEmpty() && corpo.isEmpty()) continue;
+            if (!texto(n, "recado").isEmpty()) continue; // o pedido estruturado já tem o card dele (Respostas)
             boolean agente = "agente".equals(texto(n, "canal")), correio = Text.key(de).matches(".*\\b(?:gmail|e ?mails?|outlook)\\b.*");
             Central.Recebido r = new Central.Recebido(correio ? "email" : agente ? "agente" : "painel", de, titulo.isEmpty() ? corpo : corpo.isEmpty() ? titulo : titulo + (titulo.matches(".*[.!?…:]$") ? " " : ". ") + corpo);
             r.idOrigem = id; r.remetenteConferido = !correio;
