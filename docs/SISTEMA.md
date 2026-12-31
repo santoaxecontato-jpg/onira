@@ -86,10 +86,10 @@ Quando uma IA resolve um pedido usando só ferramentas nativas e todas dão cert
 |---|---|---|---|---|---|---|---|
 | Comandos programados, Abrir loja | criar_comando, mudar_comando, abrir_loja | "crie o comando…", o nome | notificações (Spotify), agenda | sim; notícias do mundo usam a última cópia | não | grátis | ComandosTest, NativaTest |
 | Tarefas recomendadas | tarefas_recomendadas (nova) | "tarefas recomendadas", "marque a tarefa 2 como feita" | agenda, notificações | sim | não | grátis | ComandosTest |
-| Finanças | financas, lancar_venda, lancar_gasto, quem_deve, das, pix, extrato | "gastei 50 no mercado", "quanto eu gastei" | arquivos cifrados | sim | não | grátis | ContaFinTest, NativaTest |
-| Open Finance e Google só leitura | open_finance, contas_google | "atualiza o extrato do banco" (pede sim) | chave da pessoa | não, e não avisa antes de tentar (achado) | não | conforme o provedor | Fontes nos testes do Business |
+| Finanças | financas, lancar_venda, lancar_gasto, quem_deve, das, pix, extrato | "gastei 50 no mercado", "quanto eu gastei" | arquivos cifrados | sim | não | grátis | qa/fin (ContaFinTest), NativaTest |
+| Open Finance e Google só leitura | open_finance, contas_google | "atualiza o extrato do banco" (pede sim) | chave da pessoa | não, e não avisa antes de tentar (achado) | não | conforme o provedor | só TogetherTest (registro); leitura real do banco não testada aqui |
 | Anexos | anexos, ler_pdf | botão de anexo | arquivos | sim | não | grátis | AnexoTest |
-| Manual próprio | 75 assuntos | perguntas sobre ela | nenhuma | sim | não | grátis | ManualTest |
+| Manual próprio | 73 assuntos | perguntas sobre ela | nenhuma | sim | não | grátis | ManualTest |
 | Volumes separados | volumes (nova) | "volume do alarme em 50", "silencia as notificações" | Não perturbe pode bloquear | sim | não | grátis | NativaTest; agora a IA de fora também pode chamar (`CoreDevice.GUIDE`) |
 | Inteligência própria (conversa, contas, medidas) | nucleo, contas_rapidas (nova) | frase inteira | nenhuma | sim | não | grátis | ConversaTest, NativaTest |
 | Guia do Android | guia_android (nova) | "onde fica…", "me leva até…" | controle de tela só para mudar | sim | não | grátis | GuiaTest |
