@@ -188,11 +188,11 @@ public final class AcoesFala implements Specialty {
         if (Seguranca.suspeito(e.alertas)) return "aviso suspeito de " + quem(i) + ": não clique nem responda" + emp;
         switch (i.tema) {
             case Central.AUTORIZACAO: return quem(i) + " aguarda sua autorização" + (e.projeto.isEmpty() ? "" : " no projeto " + e.projeto) + emp;
-            case Central.RECLAMACAO: return quem(i) + " reclamou: \"" + trecho(e.resumo) + "\"" + emp;
+            case Central.RECLAMACAO: return quem(i) + (Central.reservado(i) ? " fez uma reclamação" : " reclamou: \"" + trecho(e.resumo) + "\"") + emp;
             case Central.ORCAMENTO: return (i.etapa.equals("enviado") ? "orçamento de " + quem(i) + " enviado, aguardando resposta" : i.etapa.equals("aprovado") ? quem(i) + " aprovou o orçamento; falta registrar o pedido" : quem(i) + " pediu orçamento") + emp;
             case Central.FINANCEIRO: return "cobrança de " + quem(i) + (e.prazo.isEmpty() ? "" : ", vence em " + Central.dia(e.prazo)) + emp;
             case Central.ATENDIMENTO: return quem(i) + " espera resposta" + emp;
-            default: return (e.remetente.isEmpty() ? "" : e.remetente + ": ") + trecho(e.resumo) + prazo + emp;
+            default: return Central.reservado(i) ? curto(i) + prazo : (e.remetente.isEmpty() ? "" : e.remetente + ": ") + trecho(e.resumo) + prazo + emp;
         }
     }
     private static String curto(Central.Item i) { String s = Central.titulo(i); return Character.toLowerCase(s.charAt(0)) + s.substring(1); }
@@ -204,7 +204,7 @@ public final class AcoesFala implements Specialty {
         StringBuilder b = new StringBuilder(Central.titulo(i)).append(". ");
         if (Seguranca.suspeito(i.e.alertas)) b.append("Alerta: ").append(String.join("; ", i.e.alertas)).append(". ").append(i.e.sugestao);
         else {
-            b.append(i.e.resumo).append(i.e.resumo.matches(".*[.!?…]$") ? " " : ". ").append("Prioridade ").append(Prioridade.palavra(i.e.prioridade)).append(", ").append(Central.nome(i.e.estado)).append(". ");
+            b.append(Central.reservado(i) ? "O texto do aviso você vê no aplicativo de origem" : i.e.resumo).append(!Central.reservado(i) && i.e.resumo.matches(".*[.!?…]$") ? " " : ". ").append("Prioridade ").append(Prioridade.palavra(i.e.prioridade)).append(", ").append(Central.nome(i.e.estado)).append(". ");
             if (!i.e.prazo.isEmpty()) b.append("Prazo ").append(Central.dia(i.e.prazo)).append(". ");
             if (i.tema.equals(Central.AUTORIZACAO)) b.append("Se autorizar: ").append(central.efeito(i.e.id, true)).append(". Se negar: ").append(central.efeito(i.e.id, false)); else b.append("Sugestão: ").append(i.e.sugestao);
             if (!i.e.alertas.isEmpty()) b.append(" Atenção: ").append(String.join("; ", i.e.alertas)).append('.');

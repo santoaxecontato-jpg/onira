@@ -100,3 +100,10 @@
 
 ## 31/12/2026: rede sem a confirmação do Android conta como conectada
 Na base-347 a ONIRA passou a recusar na hora os pedidos que precisam de IA quando o Android dizia "sem internet". Ela usava o selo VALIDATED do Android, que algumas redes Wi-Fi nunca recebem mesmo navegando normalmente, e o Lucca recebeu "sem internet" com internet funcionando. Agora só conta como sem internet quando não há rede nenhuma; se a rede existe mas não foi confirmada, ela tenta, e a falha real é tratada pela troca inteligente (Smart Fallback).
+
+## 31/12/2026, 10h45: notificações nas Ações recomendadas, sem o texto
+Pedido do Lucca: "pode sim, gravar em disco o remetente, o assunto, o prazo e o estado das mensagens do WhatsApp e das notificações, sem o texto, para elas entrarem nas Ações recomendadas. Só verifique se está em armazenamento infinito e se isso não vai sobrecarregar o aparelho, se for uma informação que possa se livrar faça uma limpeza após certo limite de dados ou prazo".
+- Guarda: remetente, assunto classificado, prazo, estado, datas, identificadores e as decisões dele. Nunca o texto.
+- Não era infinito: a Central já tinha teto de 200 cards, mas sem prazo. Agora os avisos do tablet têm teto próprio de 150 cards e 64 KB, saem 30 dias depois de encerrados (90 se abertos e parados) e a limpeza roda ao gravar. Detalhes em docs/SEGURANCA.md.
+- Só entra mensagem comercial que pede algo, de aplicativos de mensagem e e-mail; em notícia e propaganda o título é o próprio conteúdo.
+- Medido na JVM (não é o tablet): 10.000 avisos simulados deixam o arquivo em 56 KB, cerca de 2 ms por aviso.
