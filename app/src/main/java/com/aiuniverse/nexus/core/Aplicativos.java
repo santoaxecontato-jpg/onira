@@ -26,6 +26,7 @@ public final class Aplicativos {
         ABRE = Pattern.compile("^(?:abr(?:a|e|ir|i|indo)|inici(?:a|e|ar)|abra-me)\\b *"),
         ABRE_TALVEZ = Pattern.compile("^(?:entr(?:a|e|ar)(?: (?:em|n[oa]))?|v(?:ai|a|amos)(?: (?:pr[oa]|para(?: [oa])?|n[oa]))|ir (?:pr[oa]|para(?: [oa])?)|acess(?:a|e|ar)|execut(?:a|e|ar)|rod(?:a|e|ar)|lanc(?:a|ar)|lance|cham(?:a|e|ar)|mostr(?:a|e|ar)|volt(?:a|e|ar) (?:pr[oa]|para(?: [oa])?)|troc(?:a|ar|que)(?: d[oa] .{2,25}?)? (?:pr[oa]|para(?: [oa])?|pel[oa])|mud(?:a|e|ar)(?: d[oa] .{2,25}?)? (?:pr[oa]|para(?: [oa])?))\\b *"),
         FECHA = Pattern.compile("^(?:fech(?:a|e|ar|ando|em)|encerr(?:a|e|ar)|finaliz(?:a|e|ar)|mat(?:a|e|ar)|minimiz(?:a|e|ar)|sai(?:a|r)?(?= d[oae])|par(?:a|e|ar)(?: de usar)?(?= (?:o |a )?" + APP + "))\\b *");
+    private static final Pattern OUTRA_ORDEM = Pattern.compile("(?:,| e| depois) (?:(?:e|depois|entao|me) )*(?:tir[ae]|faz|faca|bat[ae]|mostr[ae]|coloc[ao]|coloque|bot[ae]|deix[ae]|pesquis[ae]|procur[ae]|busque|toqu?[ec]a?|cli(?:ca|que)|mand[ae]|envi[ae]|escrev[ae]|digit[ae]|rol[ae]|desca|desce|aument[ae]|diminu[ai]|abaix[ae]|paus[ae]|ligu?[ea]|deslig(?:a|ue)|leia|le|compartilh[ae]|captur[ae]|grav[ae]|bloque(?:ia|ie)|trav[ae]|limp[ae]|copi[ae]|volt[ae]|diga|crie|cria)\\b");
     private static final Pattern NOUN = Pattern.compile("(?:^| )" + APP + "(?= |$)");
     private static final Pattern INICIO = Pattern.compile("^(?:(?:ai|la|aqui|logo|pra mim|para mim|por favor|agora|[oa]s?|um|uma|uns|umas|esse|este|esses|estes|essa|aquele|aquela|d[oae]s?|n[oa]|" + APP + "|chamad[oa]s?|de nome|com (?:o )?nome(?: de)?|(?:que )?se chama|do tipo)(?:[, ]+|$))"),
         FIM = Pattern.compile("(?:^|[, ]+)(?:(?:d[oe]|n[oe]|deste|desse|neste|nesse|em|para o|pro)(?: meu| nosso)? (?:tablet|aparelho|celular|android|dispositivo)|(?:n[ao]|d[ao]|pel[ao]) (?:play ?store|google play|loja(?: de aplicativos)?|loja do google)|pra mim|para mim|pra gente|por favor|por gentileza|agora(?: mesmo)?|daqui|aqui|ai|hoje|de novo|novamente|rapid\\w+|logo|ta|ok|fom|fon|oni|onira|que esta(?: aberto| aberta| na tela| rodando)?|aberto|obrigad[oa])$");
@@ -68,6 +69,8 @@ public final class Aplicativos {
         String rest = f.substring(end).trim();
         // "Instale o Canva e abra": opening comes by itself in the store.
         if (tool.equals("instalar_app")) rest = rest.replaceFirst("[, ]+(?:e |depois |e depois |e ja )(?:abr\\w+|inici\\w+)(?: (?:ele|ela|o app|o aplicativo))?$", "");
+        // "Abra o Spotify e tire um print": the second part is another order, not the end of the name. The reader of several orders takes it.
+        if (app.apply(nome(rest)) == null && OUTRA_ORDEM.matcher(rest).find()) return false;
         String nome = nome(rest); String achado = nome.isEmpty() ? null : app.apply(nome);
         if (achado == null && !nome.isEmpty()) { // several, or more than one order
             Matcher c = Pattern.compile("(?:\\s*,\\s*(?:e )?|\\s+e (?:depois |tambem |entao )?|\\s+depois )").matcher(rest);

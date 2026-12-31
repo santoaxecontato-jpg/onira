@@ -36,7 +36,7 @@ app	listar_apps	quais aplicativos eu tenho instalados
 app	painel	abre a agenda
 app	painel	mostra minhas finanças
 app	abrir_config	abre as configurações de wifi
-app	android_ajuste	liga o bluetooth
+app	aparelho	liga o bluetooth
 anotar	lembrar	anota que preciso comprar velas
 anotar	lembrar	anote que o fornecedor de incenso entrega na sexta
 anotar	lembrar	guarda isso: a senha do cadeado é a data do aniversário
@@ -280,7 +280,7 @@ aparelho	aparelho	liga a lanterna
 aparelho	aparelho	desliga a lanterna
 aparelho	android_ajuste	liga o wifi
 aparelho	android_ajuste	desliga o wifi
-aparelho	android_ajuste	desliga o bluetooth
+aparelho	aparelho	desliga o bluetooth
 aparelho	android_ajuste	liga o modo avião
 aparelho	android_ajuste	desliga o modo avião
 aparelho	android_ajuste	liga a localização
@@ -404,3 +404,5 @@ aparelho	agendar	daqui a 5 minutos tira um print
 aparelho	agendar	todo dia às 22h coloca no silencioso
 aparelho	tela_agir	abaixa a tela
 fora	IA	manda um email para o fornecedor cobrando o pedido
+aplicativos	abrir_app	abra o aplicativo Spotify e tire um print
+aplicativos	volume	abre o YouTube e aumenta o volume

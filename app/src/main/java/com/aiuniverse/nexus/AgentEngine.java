@@ -150,7 +150,9 @@ final class AgentEngine implements AgentTools.Host {
         boolean soBase; try { soBase = agendado ? SoBase.ler(text).pede : CoreDevice.get(app, tools, this).core.soBaseVale(text); } catch (Throwable e) { ErrLog.add("só base", e); soBase = SoBase.ler(text).pede; }
         if (soBase) { soBase(text, notes, out, heard, files); return; }
         // A file first: what it is decides where it goes. Its content travels apart from the request, always as data.
-        String more = Anexos.get(app).turn(text, files, this, out); if (more != null && more.isEmpty()) return; boolean filed = more != null; if (more == null) more = "";
+        // "Mostre o print", "procure o arquivo contrato": an order about the tablet is not about a file sent to the chat before.
+        boolean tablet = false; if (files == null || files.length() == 0) try { tablet = com.aiuniverse.nexus.core.AcoesTablet.ler(text, CoreDevice.get(app, tools, this)) != null; } catch (Throwable e) { ErrLog.add("ação do tablet", e); }
+        String more = tablet ? null : Anexos.get(app).turn(text, files, this, out); if (more != null && more.isEmpty()) return; boolean filed = more != null; if (more == null) more = "";
         // Comando WhatsApp: on, off and summary are the tablet's own, without any model.
         String zap = filed ? null : ZapLink.voice(app, text); if (zap != null) { out.put("text", zap).put("provider", "NEXUS").put("model", ""); return; }
         // NEXUS Core first: what it understands runs without a model. Direct talks with Claude or the council skip it.

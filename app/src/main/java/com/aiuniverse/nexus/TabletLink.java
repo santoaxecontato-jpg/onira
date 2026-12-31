@@ -54,7 +54,12 @@ final class TabletLink implements AcoesTablet.Port {
     private final Context app; private final AgentTools tools; private final AgentTools.Host host;
     TabletLink(Context c, AgentTools t, AgentTools.Host h) { app = c.getApplicationContext(); tools = t; host = h; }
 
+    /** A refusal or a missing permission is said plainly, never as a failure. */
     @Override public String faz(Act a) throws Exception {
+        String r; try { r = faz1(a); } catch (AgentTools.Denied e) { return NO + "Certo, não fiz."; } catch (IllegalStateException | SecurityException | IllegalArgumentException e) { r = e.getMessage() == null ? NO + "O Android não deixou." : e.getMessage().startsWith("PERMISSAO: ") ? e.getMessage() : NO + e.getMessage(); }
+        return r.startsWith("PERMISSAO: ") ? NO + Character.toUpperCase(r.charAt(11)) + r.substring(12) : r;
+    }
+    private String faz1(Act a) throws Exception {
         String op = a.arg("acao"), v = a.arg("valor");
         switch (a.tool) {
             case "aparelho": return aparelho(op, v, model(a));
@@ -85,6 +90,7 @@ final class TabletLink implements AcoesTablet.Port {
             case "fechar_avisos": return touch().global("fechar") ? "Fechei a barra." : NO + "Não consegui fechar a barra.";
             case "dividir_tela": return touch().global("dividir") ? "Pedi a tela dividida. Escolha o outro aplicativo ao lado. Se nada mudou, o aplicativo aberto não aceita dividir a tela." : NO + "Este aplicativo não aceita dividir a tela.";
             case "lanterna": return torch(!v.startsWith("des"));
+            case "bluetooth": return bluetooth(!v.startsWith("des"));
             case "silencioso": case "vibrar": case "som_normal": return ringer(op);
             case "nao_perturbe": return quiet(!v.startsWith("des"));
             case "tempo_tela": return timeout(v);
@@ -116,6 +122,12 @@ final class TabletLink implements AcoesTablet.Port {
     private String torch(boolean on) throws Exception {
         CameraManager c = app.getSystemService(CameraManager.class); String id = null; for (String x : c.getCameraIdList()) if (Boolean.TRUE.equals(c.getCameraCharacteristics(x).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))) { id = x; break; }
         if (id == null) return NO + "Este tablet não tem luz de flash, então não há lanterna."; c.setTorchMode(id, on); return on ? "Lanterna acesa." : "Lanterna apagada.";
+    }
+    private String bluetooth(boolean on) throws Exception {
+        if (!app.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH)) return NO + "Este tablet não tem Bluetooth."; java.util.function.BooleanSupplier is = () -> Settings.Global.getInt(app.getContentResolver(), "bluetooth_on", 0) != 0; String word = on ? "ligado" : "desligado";
+        if (is.getAsBoolean() == on) return "O Bluetooth já está " + word + "."; ScreenService s = ScreenService.get();
+        if (s != null) { s.global("rapidos"); boolean hit = false; for (int i = 0; i < 8 && !hit; i++) { Thread.sleep(700); hit = s.tile("(?i)bluetooth\\b.*"); if (!hit && i == 4) s.swipe(true); } boolean ok = hit && wait(8000, () -> is.getAsBoolean() == on); s.global("fechar"); if (ok) return "Bluetooth " + word + "."; }
+        return start(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) ? NO + "Não consegui mudar o Bluetooth sozinha. Abri a tela: toque na chave." : NO + "Não consegui mudar o Bluetooth.";
     }
     private static final String DND = "PERMISSAO: para silenciar o tablet, ative “OFOM · notificações” em Ajustes, Permissões.";
     private String ringer(String op) {
@@ -189,7 +201,7 @@ final class TabletLink implements AcoesTablet.Port {
             case "rolar": return s.scroll(!text.equals("cima")) ? "Rolei a tela." : NO + (text.equals("cima") ? "Já está no começo, ou esta tela não rola." : "Já está no fim, ou esta tela não rola.");
             case "deslizar": return s.swipe(!text.equals("direita")) ? "Passei a tela." : NO + "O gesto não funcionou.";
             case "ler": { StringBuilder b = new StringBuilder(); String raw = s.read(); if (!raw.startsWith("App: ")) return NO + raw; for (String l : raw.split("\n")) { Matcher m = LINE.matcher(l); if (!m.matches() || m.group(2).equals("senha") || m.group(3).startsWith("(") || m.group(3).trim().isEmpty()) continue; if (b.length() > 900) { b.append(" E continua."); break; } if (b.indexOf(m.group(3)) < 0) b.append(b.length() == 0 ? "" : ". ").append(m.group(3).trim()); } return b.length() == 0 ? NO + "Não há texto que eu consiga ler nesta tela." : "Na tela: " + b; }
-            case "tocar": case "segurar": { int id = 0; for (int i = 0; i < 4 && (id = label(s, text)) == 0 && s.scroll(true); i++) Thread.sleep(700); if (id == 0) return NO + "Não achei \"" + text + "\" nesta tela."; return tools.tap(id, op.equals("segurar")); }
+            case "tocar": case "segurar": { int id = 0; for (int i = 0; i < 4 && (id = label(s, text)) == 0 && s.scroll(true); i++) Thread.sleep(700); if (id == 0) return NO + "Não achei \"" + text + "\" nesta tela."; return tools.tap(id, op.equals("segurar"), !model); }
             case "escrever": { int id = s.focused(); if (id == 0) { int n = 0; for (String l : s.read().split("\n")) { Matcher m = LINE.matcher(l); if (m.matches() && m.group(2).equals("campo")) { n++; id = Integer.parseInt(m.group(1)); } } if (n == 0) return NO + "Não há campo de texto nesta tela."; if (n > 1) return NO + "Há mais de um campo. Toque no campo certo e peça de novo."; } return tools.type(id, text, false); }
             case "colar": return s.paste() ? "Colei no campo." : NO + "Toque no campo de texto e peça de novo.";
             case "enter": { if ((model || AgentLogic.alwaysAsk(pkg)) && !host.confirm("Confirmar com Enter no aplicativo aberto?")) throw new AgentTools.Denied(); return s.enter() ? "Apertei Enter." : NO + "Não há campo com o cursor."; }

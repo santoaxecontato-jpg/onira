@@ -104,6 +104,12 @@ public final class ScreenService extends AccessibilityService {
         return n;
     }
     synchronized String label(int id) { node(id); return labels.get(id - 1); }
+    /** Touching here turns something on or off: the element, or a switch inside it. */
+    synchronized boolean toggles(int id) { return checkable(node(id), 0); }
+    private static boolean checkable(AccessibilityNodeInfo n, int depth) { if (n == null || depth > 6) return false; if (n.isCheckable()) return true; for (int i = 0; i < n.getChildCount(); i++) if (checkable(n.getChild(i), depth + 1)) return true; return false; }
+    /** Touches one button of the quick settings by its name. What else is written there is never read out nor kept. */
+    synchronized boolean tile(String regex) { AccessibilityNodeInfo r = getRootInActiveWindow(), n = r == null || !"com.android.systemui".contentEquals(String.valueOf(r.getPackageName())) ? null : tile(r, regex, 0); for (AccessibilityNodeInfo t = n; t != null; t = t.getParent()) if (t.isClickable()) return t.performAction(AccessibilityNodeInfo.ACTION_CLICK); return false; }
+    private static AccessibilityNodeInfo tile(AccessibilityNodeInfo n, String regex, int depth) { if (n == null || depth > 40) return null; if (n.isVisibleToUser() && own(n).matches(regex)) return n; for (int i = 0; i < n.getChildCount(); i++) { AccessibilityNodeInfo c = tile(n.getChild(i), regex, depth + 1); if (c != null) return c; } return null; }
     synchronized String screenPackage() { return nodesPackage; }
     synchronized boolean isSearch(int id) {
         AccessibilityNodeInfo n = node(id);

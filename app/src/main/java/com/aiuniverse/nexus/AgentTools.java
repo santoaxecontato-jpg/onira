@@ -377,11 +377,14 @@ final class AgentTools {
         return s;
     }
     String readScreen() { sawPrivate = true; sawOutside = true; return screen().read(); }
-    String tap(int id, boolean hold) throws Exception {
+    String tap(int id, boolean hold) throws Exception { return tap(id, hold, false); }
+    /** @param told the person said this very label: that is the yes, except for what is sensitive, changes a switch of Android or belongs to an application that always asks. */
+    String tap(int id, boolean hold, boolean told) throws Exception {
         ScreenService s = screen(); String label = s.label(id), pkg = s.screenPackage();
         if (Protegido.is(app, s.currentPackage())) return "Tela protegida.";
         boolean approved = pkg.contains("packageinstaller") && System.currentTimeMillis() < uninstallUntil;
         boolean ask = !approved && (hold || label.isEmpty() || label.startsWith("(") || AgentLogic.sensitive(label) || pkg.contains("settings") || AgentLogic.alwaysAsk(pkg));
+        if (told && !approved) ask = label.isEmpty() || AgentLogic.sensitive(label) || AgentLogic.alwaysAsk(pkg) || pkg.contains("packageinstaller") || pkg.contains("permissioncontroller") || pkg.contains("settings") && s.toggles(id);
         if (ask && !host.confirm((hold ? "Segurar" : "Tocar em") + " \"" + (label.isEmpty() ? "botão sem nome" : label) + "\" no app " + appName(pkg) + "?")) throw new Denied();
         return ok(s.tap(id, hold), "Toquei em \"" + label + "\".", "O toque não funcionou.");
     }
@@ -393,10 +396,12 @@ final class AgentTools {
         return ok(s.type(id, text, enter), "Digitei o texto" + (enter ? " e confirmei." : "."), "O campo não aceitou o texto.");
     }
     private String appName(String pkg) { String n = apps().get(pkg); return n == null ? pkg : n; }
-    private String key(String k) {
+    private String key(String k) throws InterruptedException {
         if ("inicio".equals(k) && ScreenService.get() == null) return ok(start(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)), "Tela inicial.", "Não consegui ir ao início.");
         if ("voltar".equals(k) && MainActivity.resumed) { host.ui("panel", "marte"); return "De volta ao Nexus."; }
-        return ok(screen().key(k), "Feito.", "Tecla desconhecida.");
+        ScreenService s = screen(); boolean was = MainActivity.resumed, done = s.key(k);
+        if (done && was && "recentes".equals(k)) { for (int i = 0; i < 40 && MainActivity.resumed; i++) { Thread.sleep(100); if (i == 20) s.key(k); } if (MainActivity.resumed) return "O Android não abriu os aplicativos recentes."; }
+        return ok(done, "Feito.", "Tecla desconhecida.");
     }
 
     /* Files */
