@@ -1,4 +1,4 @@
-// The company screen, its charts and the presentation inside ONIRA, in Chromium, with a pretend Android and invented companies.
+// The company screen, its charts and the presentation inside OFOM, in Chromium, with a pretend Android and invented companies.
 // node qa/business/apresenta.mjs [folder for the pictures]
 import {spawn,spawnSync} from 'node:child_process';import {writeFileSync,mkdirSync,mkdtempSync,rmSync,readFileSync} from 'node:fs';import {resolve} from 'node:path';import {tmpdir} from 'node:os';import {pathToFileURL} from 'node:url';
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),chrome=['google-chrome','chromium','chromium-browser'].find(c=>spawnSync('which',[c]).status===0);if(!chrome)throw Error('No Chromium');
@@ -45,7 +45,7 @@ try{
  ok(!bad.length,'destaque sempre no indicador da frase '+JSON.stringify(bad.slice(0,3)));
 
  // interruptions
- await show('executivo');await click('.oa button','Narrar');await native('speak_start','');const c0=await count('speak');await native('speak_cut','nome');await native('speak_done','');ok(await count('speak')===c0&&(await text('.oa .sub1')).includes('Pausada'),'chamar a ONIRA pausa, e o fim da voz não passa a tela');
+ await show('executivo');await click('.oa button','Narrar');await native('speak_start','');const c0=await count('speak');await native('speak_cut','nome');await native('speak_done','');ok(await count('speak')===c0&&(await text('.oa .sub1')).includes('Pausada'),'chamar a OFOM pausa, e o fim da voz não passa a tela');
  await click('.oa button','Narrar');await native('speak_done','');await wait(300);ok(await count('speak')===c0+1,'fim atrasado, sem começo, não pula frase');await native('speak_start','');await click('.oa button','Pausar');ok((await last('speak_stop')).end===true,'pausar cala a voz');const c1=await count('speak');await native('speak_done','');await wait(200);ok(await count('speak')===c1,'pausada, não volta a falar');
  await click('.oa button','Narrar');await native('speak_done','');await wait(1700);const s1=await text('.oa .sub1');await until(async()=>(await text('.oa .sub1'))!==s1,'sem voz no tablet, segue pelo tempo de leitura');
  await native('agent_confirm',{id:'c9',text:'Pergunta de teste?'});ok(await run("!document.querySelector('.oa')"),'pergunta de confirmação fecha a apresentação para ser vista');await native('agent_confirm_done','c9');

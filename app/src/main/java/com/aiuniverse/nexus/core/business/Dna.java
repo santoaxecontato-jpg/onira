@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/** The DNA page of one company: every basic answer in one place, what ONIRA concludes from it without any AI, and the public part that may go along with a request to write something.
+/** The DNA page of one company: every basic answer in one place, what OFOM concludes from it without any AI, and the public part that may go along with a request to write something.
  *  Each conclusion says which answer it came from. What is not written is said as missing, never supposed. */
 public final class Dna {
     private Dna() {}

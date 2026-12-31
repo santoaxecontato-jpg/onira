@@ -8,7 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Presentation of one company: a list of screens and, on each, the sentences ONIRA says and what lights up while she says them.
+/** Presentation of one company: a list of screens and, on each, the sentences OFOM says and what lights up while she says them.
  *  A screen without data does not exist: the presentation shrinks and tells, at the end, what was left out. */
 final class Deck {
     /** model | name | indicators, up to six | screens in order */

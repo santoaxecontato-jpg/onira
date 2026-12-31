@@ -25,7 +25,7 @@ public final class Core {
     }
     /** Plugs a field of knowledge into this same mind. */
     public void learnField(Specialty f) { ToolBook.add(f.tools()); interpreter.fields.add(f); runner.fields.add(f); evolution.fields.add(f); }
-    /** What the person asked ONIRA to write down, read back without a model. */
+    /** What the person asked OFOM to write down, read back without a model. */
     private final Anotacoes anotacoes = new Anotacoes();
     /** The notes the screen sends with each request ("- título: texto" per line). Kept in memory only; null leaves the last ones. */
     public void notes(String text) { anotacoes.set(text); }
@@ -52,7 +52,7 @@ public final class Core {
         if (k.matches("(?:desfaz|desfaca|desfazer)(?: isso| tudo| o que fez)?|volt(?:a|e|ar) (?:como|ao que) (?:estava|era)(?: antes)?")) return undo(o);
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(apag|exclu|remov|delet|desativ|ativ|reativ|deslig)\\w* (?:a |o |minha |meu )?(rotina|comando) (.{3,40})$").matcher(k);
         if (m.find()) { String what = m.group(2), n = m.group(3); boolean cmd = what.equals("comando"), off = m.group(1).matches("desativ|deslig"), kill = m.group(1).matches("apag|exclu|remov|delet"), ok;
-            if (reserved(n)) { o.handled = true; o.text = "\"" + n + "\" é um comando fixo da ONIRA: não dá para excluir nem desligar por aqui. O Comando WhatsApp se desliga dizendo \"parar comando WhatsApp\"."; return o; }
+            if (reserved(n)) { o.handled = true; o.text = "\"" + n + "\" é um comando fixo da OFOM: não dá para excluir nem desligar por aqui. O Comando WhatsApp se desliga dizendo \"parar comando WhatsApp\"."; return o; }
             if (!kill && !off && routines.find(n) != null) ok = false; else { if (kill && !env.confirm("Excluir " + (cmd ? "o comando" : "a rotina") + " \"" + n + "\"?")) { o.handled = true; o.text = cmd ? "Mantive o comando." : "Mantive a rotina."; return o; } ok = kill ? routines.remove(n) : routines.enable(n, !off); if (!ok) { o.handled = true; o.text = "Não achei " + (cmd ? "o comando" : "a rotina") + " \"" + n + "\"."; return o; } }
             if (ok) { o.handled = true; o.text = (cmd ? "Comando " : "Rotina ") + (kill ? "excluíd" : off ? "desativad" : "ativad") + (cmd ? "o" : "a") + ": " + n + "."; return o; } }
         String tell = explain(k); if (tell != null) { o.handled = true; o.text = tell; return o; }
@@ -91,7 +91,7 @@ public final class Core {
     /** Saves a command from the person's own sentence, spoken or typed on the screen. A name starting with "+" adds steps to an existing one. */
     public String teach(String name, String body, boolean command) throws InterruptedException {
         boolean add = name.startsWith("+"); if (add) name = name.substring(1); String what = command ? "Comando" : "Rotina";
-        if (reserved(name)) return "\"" + name + "\" é um comando fixo da ONIRA. Escolha outro nome.";
+        if (reserved(name)) return "\"" + name + "\" é um comando fixo da OFOM. Escolha outro nome.";
         if (add) { String old = routines.sentence(name); if (old == null) return "Não achei o comando \"" + name + "\"."; body = old + ", " + body; }
         if (Text.key(body).matches(".*\\bcomando (?:do )?whats.*")) return "Não salvei: o Comando WhatsApp só liga quando você manda, nunca dentro de outro comando.";
         Reading steps = interpreter.read(body), alone = interpreter.read(name);

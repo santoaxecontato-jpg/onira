@@ -12,7 +12,7 @@ public final class CriacaoTest {
     static Fallback.Opcao op(String id, String nome, Catalogo.Classe c, boolean ready) { Fallback.Opcao o = new Fallback.Opcao(id, nome, c, "imagem-gerar"); o.pronta = ready; if (!ready) o.falta = "falta conectar " + nome + " em Ajustes"; return o; }
     public static void main(String[] x) throws Exception {
         // The request: none of these depends on a model finding the tool.
-        String[][] yes = {{"faça uma imagem de um gato de chapéu", "criar_imagem", "um gato de chapéu"}, {"ONIRA, gere uma imagem de uma vela aromática.", "criar_imagem", "uma vela aromática"},
+        String[][] yes = {{"faça uma imagem de um gato de chapéu", "criar_imagem", "um gato de chapéu"}, {"OFOM, gere uma imagem de uma vela aromática.", "criar_imagem", "uma vela aromática"},
             {"me faz um desenho de uma casa na praia", "criar_imagem", "desenho: uma casa na praia"}, {"desenhe um dragão azul", "criar_imagem", "um dragão azul"},
             {"quero uma imagem de um pôr do sol horizontal", "criar_imagem", "um pôr do sol"}, {"você pode criar uma arte para a Santo Axé?", "criar_imagem", "arte: para a Santo Axé"},
             {"crie um vídeo de ondas no mar", "criar_video", "ondas no mar"}, {"faça um vídeo de 6 segundos vertical de uma vela acesa", "criar_video", "uma vela acesa"}};

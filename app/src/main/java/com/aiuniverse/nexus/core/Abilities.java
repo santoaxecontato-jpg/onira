@@ -15,7 +15,7 @@ public final class Abilities {
         {"offline", "(?:o que|quais (?:operacoes|tarefas|coisas|comandos)?).*\\b(?:sem (?:ia|internet|inteligencia|ajuda)|sozinho|offline)\\b.*"},
         {"gratis", ".*\\b(?:gratuit[ao]s?|de graca|gratis)\\b.*(?:\\?|$)"},
         {"apps", "(?:quais|que) (?:aplicativos|apps|programas) (?:voce )?(?:consegue |pode |sabe )?(?:controla\\w*|abr\\w+|oper\\w+|us\\w+).*"},
-        {"limites", "(?:quais (?:sao )?|qual )?(?:as )?(?:suas )?(?:limitacoes|limitacao|limites)(?: d[oa] (?:nexus|oni|onira))?|o que (?:voce )?(?:nao|ainda nao) (?:consegue|sabe|pode)(?: fazer)?"},
+        {"limites", "(?:quais (?:sao )?|qual )?(?:as )?(?:suas )?(?:limitacoes|limitacao|limites)(?: d[oa] (?:nexus|fom|fon|ofom|oni|onira))?|o que (?:voce )?(?:nao|ainda nao) (?:consegue|sabe|pode)(?: fazer)?"},
         {"permissoes", "(?:quais|que) permiss\\w+ (?:estao |esta )?falta\\w*.*|(?:falta|faltam) (?:alguma |quais )?permiss\\w+.*|quais (?:sao )?(?:as )?(?:suas )?permiss\\w+.*"},
         {"falha", "por ?que (?:a |essa |esta |aquela |sua |o )?(?:ultima |determinada )?(?:tarefa|acao|comando|isso|pedido)?(?: nao)? ?(?:falhou|deu errado|deu certo|funcionou).*|o que deu errado.*"},
         {"provedores", "(?:quais|que) (?:sao )?(?:os |as )?(?:provedores|inteligencias|ias)(?: artificiais)? (?:estao |voce )?(?:disponive\\w+|ligad\\w+|conectad\\w+|usa|tem|funcionando).*"},
@@ -24,12 +24,12 @@ public final class Abilities {
         {"funcionando", "(?:quais|que) ferramentas (?:estao |esta )?(?:funcionando|ativas|disponiveis|ok).*"},
         {"agora", "o que (?:voce )?(?:esta )?(?:executando|fazendo)(?: agora| neste momento)?|(?:quais|que) (?:tarefas|processos) (?:estao )?(?:em segundo plano|rodando|em execucao).*"},
         {"aprendeu", "(?:quais|que|o que)(?: foram)?(?: as)?(?: suas)?(?: novas| ultimas)?(?: habilidades| melhorias| voce)* ?(?:voce )?(?:aprendeu|melhorou|adquiriu)?.*(?:aprendeu|melhorias|habilidades novas|novas habilidades|adquiridas).*"},
-        {"espaco", "quanto (?:de )?(?:armazenamento|espaco|memoria) (?:voce|[oa] (?:nexus|oni|onira)) (?:esta )?(?:usa|usando|utiliza|utilizando|ocupa|ocupando).*"},
-        {"consumo", "quanto (?:voce |[oa] (?:nexus|oni|onira) )(?:esta )?(?:consum\\w+|gast\\w+).*|quanto (?:esta )?(?:consum\\w+|gasta)\\b.*|qual (?:e )?(?:o )?(?:seu )?consumo.*"},
+        {"espaco", "quanto (?:de )?(?:armazenamento|espaco|memoria) (?:voce|[oa] (?:nexus|fom|fon|ofom|oni|onira)) (?:esta )?(?:usa|usando|utiliza|utilizando|ocupa|ocupando).*"},
+        {"consumo", "quanto (?:voce |[oa] (?:nexus|fom|fon|ofom|oni|onira) )(?:esta )?(?:consum\\w+|gast\\w+).*|quanto (?:esta )?(?:consum\\w+|gasta)\\b.*|qual (?:e )?(?:o )?(?:seu )?consumo.*"},
         {"rotinas", "(?:quais|list\\w+|mostr\\w+)(?: sao)?(?: as)?(?: minhas)? rotinas(?: .*)?"},
-        {"tudo", "o que (?:e que )?(?:voce )?(?:consegue|sabe|pode|faz)(?: fazer)?(?: por mim| pra mim)?|(?:quais (?:sao )?)?(?:as )?(?:suas )?(?:capacidades|habilidades|funcoes)(?: d[oa] (?:nexus|oni|onira))?|me ajuda|ajuda"}
+        {"tudo", "o que (?:e que )?(?:voce )?(?:consegue|sabe|pode|faz)(?: fazer)?(?: por mim| pra mim)?|(?:quais (?:sao )?)?(?:as )?(?:suas )?(?:capacidades|habilidades|funcoes)(?: d[oa] (?:nexus|fom|fon|ofom|oni|onira))?|me ajuda|ajuda"}
     };
-    static String topic(String key) { String k = key.replaceFirst("^(?:ok |ei |oi )?(?:oni|onira|nexus) ", ""); if (k.length() > 110) return ""; for (String[] q : QUESTIONS) if (k.matches(q[1])) { if (q[0].equals("gratis") && !k.matches(".*\\b(?:operacoes|voce|nexus|oni|onira|tarefas|servicos|ias|inteligencias)\\b.*")) continue; return q[0]; } return ""; }
+    static String topic(String key) { String k = key.replaceFirst("^(?:ok |ei |oi )?(?:fom|fon|ofom|oni|onira|nexus) ", ""); if (k.length() > 110) return ""; for (String[] q : QUESTIONS) if (k.matches(q[1])) { if (q[0].equals("gratis") && !k.matches(".*\\b(?:operacoes|voce|nexus|fom|fon|ofom|oni|onira|tarefas|servicos|ias|inteligencias)\\b.*")) continue; return q[0]; } return ""; }
     static boolean asks(String key) { return !topic(key).isEmpty(); }
 
     public static final String WORKING = "Funcionando", SENT = "Responde, sem como conferir", FAILING = "Com falha", LOCKED = "Falta permissão", MISSING = "Falta conectar", UNTESTED = "Ainda não testada neste tablet";
@@ -43,7 +43,7 @@ public final class Abilities {
         String good = ok.compareTo(sent) >= 0 ? ok : sent; if (!bad.isEmpty() && bad.compareTo(good) > 0) return FAILING;
         return !ok.isEmpty() ? WORKING : !sent.isEmpty() ? SENT : UNTESTED;
     }
-    /** Rows of the screen "Capacidades do NEXUS", by area. */
+    /** Rows of the screen "Capacidades da OFOM", by area. */
     public Map<String,Object> table() {
         Map<String,List<Object>> by = new LinkedHashMap<>();
         for (ToolBook.Tool t : ToolBook.all()) {
@@ -75,7 +75,7 @@ public final class Abilities {
             case "consumo": return "Resolvi " + health.get("nativas") + " pedidos sozinho e " + health.get("operacionais_ia") + " precisaram de IA externa. Para aprender, fiz " + health.get("consultas_aprendizagem") + " consultas." + (env.probe("consumo") == null ? "" : " " + env.probe("consumo"));
             case "rotinas": { List<String> n = routines.names(); return n.isEmpty() ? "Você ainda não criou rotinas. Diga, por exemplo: sempre que eu disser modo trabalho, diminua o brilho para 40% e abra a agenda." : "Suas rotinas: " + String.join("; ", n) + "."; }
             case "limites": for (ToolBook.Tool x : here()) { String s = state(x); if (s.equals(LOCKED) || s.equals(MISSING)) a.add(low(x.about)); } return "Não ligo o Wi-Fi nem o Bluetooth sozinho, porque o Android não deixa: abro a tela certa. Não leio e-mails por conexão própria, não abro bancos nem digito senhas, e instalar ou excluir depende do seu sim. Conversas abertas e textos ainda dependem de IA externa." + (a.isEmpty() ? "" : " Sem permissão ou conexão agora: " + list(a, 6) + ".");
-            default: { Map<String,List<String>> by = new TreeMap<>(); for (ToolBook.Tool x : here()) { String s = state(x); if (!x.says.isEmpty() && !s.equals(LOCKED) && !s.equals(MISSING)) by.computeIfAbsent(x.area, k -> new ArrayList<>()).add(x.says.split(";")[0].trim()); } StringBuilder o = new StringBuilder("Posso cuidar de várias coisas, inclusive juntas no mesmo pedido."); for (Map.Entry<String,List<String>> e : by.entrySet()) o.append(' ').append(e.getKey()).append(": ").append(list(e.getValue(), 3)).append('.'); return o.append(" A lista completa está em Ajustes, Capacidades do NEXUS.").toString(); }
+            default: { Map<String,List<String>> by = new TreeMap<>(); for (ToolBook.Tool x : here()) { String s = state(x); if (!x.says.isEmpty() && !s.equals(LOCKED) && !s.equals(MISSING)) by.computeIfAbsent(x.area, k -> new ArrayList<>()).add(x.says.split(";")[0].trim()); } StringBuilder o = new StringBuilder("Posso cuidar de várias coisas, inclusive juntas no mesmo pedido."); for (Map.Entry<String,List<String>> e : by.entrySet()) o.append(' ').append(e.getKey()).append(": ").append(list(e.getValue(), 3)).append('.'); return o.append(" A lista completa está em Ajustes, Capacidades da OFOM.").toString(); }
         }
     }
     static String size(long b) { return b < 1024 ? b + " bytes" : b < 1024 * 1024 ? Math.round(b / 102.4) / 10.0 + " KB" : Math.round(b / 104857.6) / 10.0 + " MB"; }

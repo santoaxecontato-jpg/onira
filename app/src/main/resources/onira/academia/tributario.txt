@@ -1,4 +1,4 @@
-# Conhecimento tributário da ONIRA (Academy). Um assunto por bloco "@ id"; campos da metodologia do pedido (seção 20).
+# Conhecimento tributário da OFOM (Academy). Um assunto por bloco "@ id"; campos da metodologia do pedido (seção 20).
 # O que o aplicativo lê: fala, situacao, desde, resposta, fontes, data, profissional. Os demais documentam o assunto.
 # Lei só entra com fonte oficial e data. Explicação sem artigo conferido fica como CONCEITO.
 

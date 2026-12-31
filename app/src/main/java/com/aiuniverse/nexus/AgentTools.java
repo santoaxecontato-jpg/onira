@@ -420,7 +420,7 @@ final class AgentTools {
     /** What this returns goes to a cloud AI: a bank statement never, any other file only with the person's yes (docs/SEGURANCA.md). */
     private String toModel(File f) throws Exception {
         String t = readFile(f); if (!f.isFile() || t.equals(SECRET) || t.startsWith("Não leio") || t.equals("Arquivo vazio.") || t.equals("Documento sem texto.")) return t;
-        if (com.aiuniverse.nexus.core.Anexo.statement(f.getName(), t, FinLink.get(app).moves(f.getName(), t))) return "Isso é um extrato de banco. Extrato não vai para uma IA. Diga à pessoa para anexar o arquivo pelo clipe: a ONIRA lê no próprio tablet e lança em Finanças.";
+        if (com.aiuniverse.nexus.core.Anexo.statement(f.getName(), t, FinLink.get(app).moves(f.getName(), t))) return "Isso é um extrato de banco. Extrato não vai para uma IA. Diga à pessoa para anexar o arquivo pelo clipe: a OFOM lê no próprio tablet e lança em Finanças.";
         String mark = f.getPath() + ":" + f.lastModified(); if (!released.contains(mark)) { if (!host.confirm("Mandar o conteúdo de " + rel(f) + " para a IA em nuvem ler?")) throw new Denied(); released.add(mark); } return t;
     }
     private String readFile(File f) throws Exception {

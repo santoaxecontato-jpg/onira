@@ -48,7 +48,7 @@ Crie uma nova anotação.
 Execute o comando Abrir loja.
 Quais comandos você conhece?
 O que você consegue fazer sem internet?
-ONIRA, abaixa o volume
+OFOM, abaixa o volume
 abaixe o volume da mídia
 abaixe o volume das notificações
 diminua o volume do alarme para 20%

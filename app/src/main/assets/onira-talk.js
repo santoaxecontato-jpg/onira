@@ -1,4 +1,4 @@
-/* The one controller of a conversation with ONI: where it is, which listening is current, and what a request still owes.
+/* The one controller of a conversation with FOM: where it is, which listening is current, and what a request still owes.
    Screen, buttons and animation only read it (NXtalk.state, body[data-talk], event "nx:talk"). */
 (()=>{
 'use strict';

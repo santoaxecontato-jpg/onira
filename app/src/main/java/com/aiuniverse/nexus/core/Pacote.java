@@ -13,6 +13,6 @@ public final class Pacote {
     /** @param mine signing certificates of the installed app @param theirs those of the file, with its history; empty when Android could not tell */
     public static String signature(Collection<String> mine, Collection<String> theirs) {
         if (mine.isEmpty() || theirs.isEmpty()) return ""; // the installer of Android refuses another signature anyway
-        return theirs.containsAll(mine) ? "" : "o arquivo não tem a assinatura da ONIRA";
+        return theirs.containsAll(mine) ? "" : "o arquivo não tem a assinatura da OFOM";
     }
 }

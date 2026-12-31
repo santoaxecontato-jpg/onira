@@ -88,7 +88,7 @@ class AiRouter {
     /** Sets aside the most this request can cost before it leaves; without room it does not leave. */
     private synchronized long hold(String model, JSONArray messages, int maxOut) {
         if (!Nuvem.free(model)) throw new IllegalStateException("modelo fora da lista gratuita foi bloqueado");
-        long max = Nuvem.cost(model, Nuvem.tokens(messages.toString().length()), maxOut); if (spent() + max > Nuvem.CAP * 1000L) throw new IllegalStateException("a ONIRA parou perto do fim da cota grátis de hoje, para não haver cobrança; volta às 21h de Brasília"); spend(max); return max;
+        long max = Nuvem.cost(model, Nuvem.tokens(messages.toString().length()), maxOut); if (spent() + max > Nuvem.CAP * 1000L) throw new IllegalStateException("a OFOM parou perto do fim da cota grátis de hoje, para não haver cobrança; volta às 21h de Brasília"); spend(max); return max;
     }
     /** The real cost replaces what was set aside. Without the count of tokens, what was set aside stays: it errs to the safe side. */
     private void settle(long held, String model, JSONObject usage) { long in = usage == null ? 0 : usage.optLong("prompt_tokens"), out = usage == null ? 0 : usage.optLong("completion_tokens"); if (in > 0 && out > 0) spend(Nuvem.cost(model, in, out) - held); }

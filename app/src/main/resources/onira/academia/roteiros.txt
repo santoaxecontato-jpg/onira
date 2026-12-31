@@ -1,5 +1,5 @@
 # Roteiros dos comandos da seção 19 para quando o pedido vem sem número. "@ id" abre um; "campo: valor" numa linha só.
-# fala: regex da frase INTEIRA (sem acento, sem "ONIRA"), com {ver} {fazer} {meu} {fim} (ver Roteiros). passos separados por " | ", fontes por " ; ".
+# fala: regex da frase INTEIRA (sem acento, sem "OFOM"), com {ver} {fazer} {meu} {fim} (ver Roteiros). passos separados por " | ", fontes por " ; ".
 # cadastro: chave=rótulo (dado da empresa que é mostrado). completo: chaves que dispensam o "preciso". alertas: todos | oportunidade.
 # São listas de conferência, não conhecimento novo: a regra e a fórmula estão nos cartões de cada área. Sem dado de empresa: repositório público.
 
@@ -11,7 +11,7 @@ situacao: FALTA_DADO
 preciso: saldo de hoje, quanto entra por mês e quanto sai por mês (ou o previsto para os próximos 90 dias)
 passos: conferir o saldo do banco e do dinheiro em espécie | listar o que há para receber com a data de cada um | listar o que há para pagar com a data | projetar 30, 60 e 90 dias e marcar o primeiro dia em que falta dinheiro | separar o que dá para antecipar, adiar por acordo ou cortar
 cadastro: saldo_inicial=saldo ; recebimentos_previstos=recebimentos previstos ; pagamentos_previstos=pagamentos previstos
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 decisao: sim
 
@@ -23,7 +23,7 @@ situacao: FALTA_DADO
 preciso: as despesas dos dois últimos meses, por categoria, dizendo quais existem mesmo sem vender
 passos: separar fixas (aluguel, salários, sistemas) de variáveis (taxas, comissões, frete, embalagem) | ordenar da maior para a menor | comparar com o mês anterior e marcar o que cresceu sem a receita crescer | conferir assinaturas e cobranças repetidas | decidir o que renegociar, trocar ou cortar, com o efeito no caixa
 cadastro: custos_fixos=custos fixos
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 decisao: sim
 
@@ -35,7 +35,7 @@ situacao: FALTA_DADO
 preciso: receita bruta, custo das mercadorias, custos fixos, impostos e despesas variáveis do mesmo mês
 passos: montar a DRE gerencial do mês | ver a margem de contribuição, que é o que paga os custos fixos | comparar com o mês anterior | achar onde o lucro se perde: preço, custo, taxa, desconto, anúncio ou custo fixo | testar uma correção de cada vez
 cadastro: receita_bruta=receita bruta ; cmv=custo das mercadorias ; custos_fixos=custos fixos ; margem_contribuicao_pct=margem de contribuição (%)
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 
 @ promocao
@@ -46,7 +46,7 @@ situacao: FALTA_DADO
 preciso: preço atual, custo do produto, taxas e impostos sobre a venda (%) e o desconto que você quer testar
 passos: calcular quanto cada unidade deixa hoje | refazer a conta com o desconto | ver quanto a mais precisa vender para ganhar o mesmo dinheiro | conferir estoque e prazo de entrega para o volume extra | definir começo, fim e o número que encerra a promoção antes da hora
 cadastro: margem_contribuicao_pct=margem de contribuição (%)
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 decisao: sim
 
@@ -57,7 +57,7 @@ titulo: Roteiro do fechamento mensal
 situacao: CONCEITO
 passos: juntar extratos do banco, da maquininha e das plataformas de venda | conferir venda por venda com o que entrou e marcar o que falta receber | lançar as contas pagas e as que vencem | conferir as notas emitidas com as vendas | contar o estoque ou ao menos os itens de maior valor | montar a DRE gerencial e o caixa do mês | comparar com o mês anterior e anotar as três maiores diferenças | enviar ao contador o que ele pediu
 nota: Para eu calcular o resultado, diga receita, custo das mercadorias e custos fixos do mês.
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 
 @ produtos-rentaveis
@@ -67,7 +67,7 @@ titulo: Produtos mais rentáveis
 situacao: FALTA_DADO
 preciso: de cada produto, preço, custo, taxas e impostos, frete e embalagem, anúncio gasto nele e quantidade vendida
 passos: calcular quanto cada unidade deixa | multiplicar pela quantidade vendida | ordenar pelo total que sobra, não pelo faturamento | marcar os que vendem muito e deixam pouco | rever preço, custo ou anúncio dos piores
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 
 @ escala
@@ -120,7 +120,7 @@ preciso: a função de quem vai aprender, o que a pessoa precisa saber fazer e o
 passos: listar as tarefas da função, das mais frequentes para as raras | definir o que é fazer certo em cada uma | preparar acesso, material e um responsável | mostrar, deixar fazer junto e depois sozinha | conferir com uma lista na primeira semana | conversar em 30, 60 e 90 dias
 cadastro: atividade=atividade
 nota: Treinamento obrigatório conta como jornada.
-fontes: roteiro de integração da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de integração da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 decisao: sim
 
@@ -189,7 +189,7 @@ situacao: CONCEITO
 passos: Meu regime e meu anexo estão certos para os CNAEs que uso? | Vale comparar outro regime com os meus números dos últimos 12 meses? | O que muda para mim em março de 2027 (nota, DAS, preço)? | No Simples, devo recolher IBS e CBS por fora, considerando quem compra de mim? | Há produto com substituição tributária ou monofásico que estou pagando duas vezes? | Quais obrigações vencem nos próximos 90 dias e quem entrega? | A classificação fiscal (NCM, CFOP, CST) dos meus produtos está certa? | O que preciso mandar todo mês e até que dia?
 cadastro: regime=regime ; atividade=atividade ; uf=estado
 nota: Diga o assunto da dúvida que eu monto perguntas só sobre ele.
-fontes: roteiro da própria ONIRA (perguntas, não é norma)
+fontes: roteiro da própria OFOM (perguntas, não é norma)
 data: 2026-12-31
 
 @ impacto-split
@@ -212,7 +212,7 @@ situacao: FALTA_DADO
 preciso: gasto, vendas atribuídas e margem de cada campanha, no mesmo período
 passos: calcular o ROAS de equilíbrio (1 dividido pela margem antes do anúncio) | separar as campanhas acima e abaixo dele | conferir se o produto anunciado tem estoque | olhar clique, visita e compra para achar onde se perde | mudar uma coisa por vez e comparar períodos iguais
 cadastro: investimento_ads=gasto em anúncios ; receita_atribuida=receita atribuída
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 decisao: sim
 
@@ -223,7 +223,7 @@ titulo: Revisão do Instagram
 situacao: FALTA_DADO
 preciso: o endereço do perfil e as métricas dos últimos 30 dias (alcance, salvamentos, envios, cliques no link e pedidos)
 passos: conferir nome, bio e link: diz o que vende, para quem e como comprar | ver os destaques (preço, entrega, troca, contato) | olhar as 9 últimas publicações: produto, uso, prova e oferta | separar o que mais foi salvo e enviado | repetir o formato que trouxe pedido, não só curtida
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 
 @ concorrentes
@@ -234,7 +234,7 @@ situacao: FALTA_DADO
 preciso: o ramo, a cidade (ou se vende só pela internet) e o que você quer comparar
 passos: listar de 5 a 10 concorrentes pelo mapa, pelos marketplaces e pela busca | anotar preço, frete, prazo, avaliações e o que prometem, com o endereço da fonte e a data | separar o que é dado público do que é suposição | achar o que ninguém entrega bem | escolher uma diferença para testar
 cadastro: atividade=atividade ; uf=estado
-fontes: roteiro de gestão da própria ONIRA, só fontes públicas
+fontes: roteiro de gestão da própria OFOM, só fontes públicas
 data: 2026-12-31
 
 @ calendario
@@ -256,7 +256,7 @@ situacao: FALTA_DADO
 preciso: vendas por canal e por produto, com a margem de cada um, dos últimos 3 meses
 alertas: oportunidade
 passos: ver o que cresce com margem boa | oferecer de novo a quem já comprou | montar combos com o que sai junto | testar um canal ou público por vez, com limite de gasto e prazo | decidir pelo resultado em dinheiro
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 decisao: sim
 
@@ -268,7 +268,7 @@ situacao: FALTA_DADO
 preciso: vendas por período, produto e canal, e quantos clientes voltaram
 passos: comparar com o período anterior e o mesmo período do ano passado | separar quantidade de pedidos e ticket médio | ver os produtos e canais que subiram e caíram | olhar recorrência e cancelamentos | escolher uma ação para a maior queda
 cadastro: receita_liquida=receita líquida ; receita_liquida_anterior=período anterior ; pedidos_validos=pedidos
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 
 @ atendimento
@@ -278,7 +278,7 @@ titulo: Revisão do atendimento e pós-venda
 situacao: FALTA_DADO
 preciso: os canais usados, o tempo médio de resposta, as reclamações mais comuns e as avaliações
 passos: responder dentro de um prazo definido e avisado | ter respostas prontas para preço, prazo, frete e troca, revisadas | registrar cada reclamação e a causa | avisar o cliente antes que ele pergunte sobre atraso | pedir avaliação depois da entrega | corrigir a causa que mais se repete
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 
 @ canais
@@ -288,7 +288,7 @@ titulo: Comparação dos canais de venda
 situacao: FALTA_DADO
 preciso: de cada canal, vendas, taxas, frete, anúncios, devoluções e prazo para receber
 passos: calcular o que sobra por pedido em cada canal | somar o trabalho que cada um dá | ver quanto da receita depende de um só | reforçar o que sobra mais e corrigir ou pausar o que dá prejuízo
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 decisao: sim
 
@@ -300,7 +300,7 @@ situacao: FALTA_DADO
 preciso: objetivo com número, prazo, orçamento e o que a equipe consegue atender
 passos: escrever a meta e o número de partida | escolher uma alavanca principal: mais clientes, mais ticket ou mais recompra | listar testes pequenos, com custo, prazo e critério de parar | conferir caixa, estoque e capacidade antes | revisar toda semana e manter só o que se pagou
 cadastro: receita_liquida=receita líquida ; margem_contribuicao_pct=margem de contribuição (%)
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 decisao: sim
 
@@ -312,7 +312,7 @@ situacao: FALTA_DADO
 preciso: objetivo, prazo, dinheiro e pessoas disponíveis
 passos: situação de hoje em números | até 3 prioridades, por impacto e esforço | para cada uma: meta, responsável, custo, prazo e risco | marcos a cada 30 dias | o que faz parar ou mudar o plano
 cadastro: receita_liquida=receita líquida ; funcionarios=funcionários
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 decisao: sim
 
@@ -324,7 +324,7 @@ situacao: FALTA_DADO
 preciso: as etapas do processo (do pedido à entrega), o tempo de cada uma e onde acumula fila
 passos: desenhar as etapas como são hoje | medir tempo e fila em cada uma por uma semana | achar onde o trabalho espera | aliviar essa etapa: tirar retrabalho, padronizar ou dar ajuda | medir de novo, porque o gargalo muda de lugar
 cadastro: pedidos_por_dia=pedidos por dia ; capacidade_dia=capacidade por dia
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 
 @ estoque
@@ -335,7 +335,7 @@ situacao: FALTA_DADO
 preciso: estoque atual por item, vendas por item nos últimos 90 dias e o prazo do fornecedor
 passos: conferir a contagem física com o sistema | marcar itens em falta ou perto de acabar | marcar itens sem venda há 90 dias | ordenar por valor parado (curva ABC) | repor o que gira antes do prazo do fornecedor e decidir o que fazer com o parado
 cadastro: valor_estoque=estoque pelo custo ; cmv=custo das mercadorias vendidas no período
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 decisao: sim
 
@@ -346,7 +346,7 @@ titulo: Candidatos à automação
 situacao: FALTA_DADO
 preciso: as tarefas que se repetem, quantas vezes por semana e quanto tempo levam
 passos: candidatos comuns: baixa de estoque, emissão de nota, aviso de envio, lembrete de cobrança e de conta a pagar, relatório diário | escolher o que se repete muito, tem regra clara e erro barato | multiplicar tempo por frequência para ver o ganho | começar por um, com conferência de pessoa | deixar manual o que envolve dinheiro, pessoa ou exceção
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 decisao: sim
 
@@ -359,7 +359,7 @@ preciso: estoque atual, venda média por dia, prazo de entrega e pedido mínimo 
 passos: calcular o ponto de reposição: venda por dia vezes prazo do fornecedor, mais uma folga | listar o que já está abaixo | somar o valor e conferir se o caixa aguenta | pedir primeiro o que vende e dá margem | registrar o pedido e a data prevista
 cadastro: valor_estoque=estoque pelo custo ; saldo_inicial=saldo
 nota: Não faço pedido nem pagamento.
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 decisao: sim
 
@@ -370,7 +370,7 @@ titulo: Revisão dos fornecedores
 situacao: FALTA_DADO
 preciso: a lista de fornecedores, o que cada um entrega, prazos e problemas dos últimos meses
 passos: comparar preço com frete, prazo real, qualidade, pagamento e troca | marcar os itens que têm um fornecedor só | cotar alternativa para esses primeiro | conferir nota fiscal e combinados por escrito | renegociar com o histórico de compras na mão
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 decisao: sim
 
@@ -383,7 +383,7 @@ preciso: vendas e margem, caixa e contas, estoque, anúncios e dados da equipe d
 alertas: todos
 passos: vendas: o que sobe, o que cai e a recompra | financeiro: caixa de 90 dias, margem e dívidas | estoque e compras: falta e parado | marketing: retorno pelo lucro | equipe: escala, horas extras e férias | obrigações e prazos fiscais | listar o que não tem dado em vez de supor
 cadastro: receita_liquida=receita líquida ; margem_contribuicao_pct=margem de contribuição (%) ; funcionarios=funcionários
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 
 @ problemas
@@ -394,7 +394,7 @@ situacao: FALTA_DADO
 preciso: dois períodos de receita, margem, custo fixo, caixa, estoque e contas vencidas
 alertas: todos
 passos: comparar os dois períodos | separar o que ameaça o caixa nas próximas semanas | separar o que corrói margem | ordenar por dinheiro em risco e prazo | atacar um ou dois de cada vez, com responsável
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 
 @ oportunidades-perdidas
@@ -405,7 +405,7 @@ situacao: FALTA_DADO
 preciso: vendas por canal, lista de clientes com a última compra e o que foi pedido e não havia
 alertas: oportunidade
 passos: clientes que compravam e pararam | carrinhos e conversas sem resposta | produto pedido sem estoque | canal onde o cliente está e a empresa não | datas comerciais dos próximos 60 dias sem preparação
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 decisao: sim
 
@@ -417,7 +417,7 @@ situacao: FALTA_DADO
 preciso: as pendências com prazo de cada uma e os números mais recentes
 alertas: todos
 passos: primeiro o que tem prazo e multa (contas, impostos, folha) | depois o que afeta caixa e cliente (atraso, falta de estoque) | depois o que aumenta venda ou margem | escolher até 3 para a semana | o resto ganha data ou sai da lista
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31
 decisao: sim
 
@@ -429,5 +429,5 @@ situacao: FALTA_DADO
 preciso: os dados recentes de cada departamento
 alertas: todos
 passos: financeiro: caixa, contas e margem | fiscal: obrigações do mês e notas | vendas e atendimento: resultado, prazo de resposta e reclamações | marketing: gasto e retorno | estoque, compras e expedição: falta, parado e atraso | equipe: escala, horas extras, férias e treinamento | tecnologia: cópia de segurança, acessos e senhas | anotar para cada um: situação, problema e próximo passo
-fontes: roteiro de gestão da própria ONIRA (prática de gestão, não é norma)
+fontes: roteiro de gestão da própria OFOM (prática de gestão, não é norma)
 data: 2026-12-31

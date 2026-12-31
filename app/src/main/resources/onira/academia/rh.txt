@@ -81,7 +81,7 @@ limitacoes: Orientação geral, não jurídica.
 testes: TrabalhoTest
 
 ## avaliacao | Avaliação e feedback | avaliacao de desempenho;feedback;metas do funcionario;desenvolvimento profissional;conflito;liderança;delegar
-resposta: Avalie por metas e comportamentos combinados antes, com exemplos concretos. No feedback: situação, o que foi feito, efeito e próximo passo. Em conflito, ouça cada lado e registre fatos. A ONIRA não dá nota final, punição nem promoção.
+resposta: Avalie por metas e comportamentos combinados antes, com exemplos concretos. No feedback: situação, o que foi feito, efeito e próximo passo. Em conflito, ouça cada lado e registre fatos. A OFOM não dá nota final, punição nem promoção.
 situacao: CONCEITO
 definicao: Comparar o feito com o esperado.
 finalidade: Melhorar desempenho.

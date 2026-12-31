@@ -1,4 +1,4 @@
-/* ONIRA Action Center: "Ações recomendadas" on the Painel screen. Draws what the tablet sends ("acoes"), sends back the
+/* OFOM Action Center: "Ações recomendadas" on the Painel screen. Draws what the tablet sends ("acoes"), sends back the
    person's decision ("acao_decidir") and decides nothing: every text is data, written with textContent, never run.
    Contract: docs/acao/TELA.md. Nothing is drawn while the Painel is closed; nothing here is animated. */
 (function () {
@@ -21,7 +21,7 @@
   var GROUPS = [['URGENTES', 'Urgentes'], ['IMPORTANTES', 'Importantes'], ['AUTORIZACAO', 'Aguardando autorização'], ['ATENDIMENTO', 'Atendimento'], ['ORCAMENTOS', 'Orçamentos'], ['FINANCEIRO', 'Financeiro'], ['COMPROMISSOS', 'Compromissos'], ['OPERACIONAIS', 'Operacionais'], ['OPORTUNIDADES', 'Oportunidades'], ['ACOMPANHAMENTO', 'Acompanhamento']];
   var STATES = { NOVO: 'Novo', PENDENTE: 'Pendente', AGUARDANDO_AUTORIZACAO: 'Aguardando autorização', EM_EXECUCAO: 'Em execução', AGUARDANDO_TERCEIROS: 'Aguardando terceiros', ADIADO: 'Adiado', RESOLVIDO: 'Resolvido', NEGADO: 'Negado', FALHOU: 'Falhou', EXPIRADO: 'Expirado' };
   var CLOSED = { RESOLVIDO: 1, NEGADO: 1, EXPIRADO: 1 }, TASK = /^(ACOMPANHAR|RESPONDER|AUTORIZAR|ACAO_EXTERNA|OPORTUNIDADE|RISCO|URGENCIA|AGUARDANDO_OUTRO)$/;
-  var ORIGINS = { agente: 'Agente', whatsapp: 'WhatsApp', email: 'E-mail', agenda: 'Agenda', android: 'Notificação do Android', painel: 'Painel', onira: 'ONIRA' };
+  var ORIGINS = { agente: 'Agente', whatsapp: 'WhatsApp', email: 'E-mail', agenda: 'Agenda', android: 'Notificação do Android', painel: 'Painel', onira: 'OFOM' };
   /* a decision locks the card until the app answers, so that a second touch never sends it twice */
   var LOCKS = { confirmar: 1, negar: 1, responder: 1, reenviar: 1, resolvido: 1, cancelar: 1 };
   var PER_GROUP = 4, STEP = 12, MAX_FOLD = 12;
@@ -142,7 +142,7 @@
     var facts = function (list) { list.forEach(function (p) { if (p[1]) a.appendChild(put(el('p'), el('span', 'ac-k', p[0] + ': '), document.createTextNode(String(p[1])))); }); };
     if (r) facts([['Agente', e.remetente], ['Projeto', e.projeto], ['Pedido', r.pedido || e.resumo], ['Contexto', r.contexto], ['Consequência', r.consequencia], ['Vale até', r.validade ? when(r.validade) : '']]);
     else if (e.resumo && e.resumo !== h.textContent) a.appendChild(el('p', '', e.resumo));
-    if (e.sugestao) a.appendChild(el('p', '', 'Sugestão da ONIRA: ' + e.sugestao));
+    if (e.sugestao) a.appendChild(el('p', '', 'Sugestão da OFOM: ' + e.sugestao));
     if (e.acao && !r) a.appendChild(el('p', 'ac-meta', 'Ação: ' + e.acao));
     var unsure = e.remetenteConferido === false && (!!r || e.precisaAutorizacao);
     if (unsure) a.appendChild(el('p', 'ac-bad', 'Remetente não conferido: não dá para autorizar por aqui.'));
@@ -255,7 +255,7 @@
     if (t) { t.focus({ preventScroll: true }); t.scrollIntoView({ block: 'nearest' }); }
   }
 
-  /* ---- expanded view: the same overlay every card of ONIRA uses, so the pinch that closes it is the same ---- */
+  /* ---- expanded view: the same overlay every card of OFOM uses, so the pinch that closes it is the same ---- */
   function NXui_open() { return !!(window.NXexpand && window.NXexpand.open_); }
   function fill() {
     if (!full || !full.host.isConnected || !NXui_open()) return;
@@ -269,7 +269,7 @@
   }
   function expand(id, from) {
     var e = find(id); if (!e || !window.NXexpand) return;
-    var ov = window.NXexpand.open(from, e.origem === 'agente' ? 'Agente' : ORIGINS[e.origem] || 'ONIRA', title(e), '', []), host = el('div', 'ac-x');
+    var ov = window.NXexpand.open(from, e.origem === 'agente' ? 'Agente' : ORIGINS[e.origem] || 'OFOM', title(e), '', []), host = el('div', 'ac-x');
     ov.querySelector('.nx-x-body').replaceChildren(host); ov.setAttribute('aria-label', title(e));
     full = { id: id, host: host, sig: '' }; fill();
     var close = ov.querySelector('.nx-x-close'); close.style.minHeight = '44px'; close.focus();

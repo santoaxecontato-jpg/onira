@@ -37,14 +37,14 @@ public final class Interpreta {
     public static List<String> suspeitas(String texto) {
         List<String> out = new ArrayList<>(); if (texto == null) return out; if (texto.length() > MAXIMO) texto = texto.substring(0, MAXIMO);
         String n = InterpTexto.normal(texto);
-        if (ORDEM.matcher(n).find()) out.add("o texto tenta dar ordens à ONIRA");
+        if (ORDEM.matcher(n).find()) out.add("o texto tenta dar ordens à OFOM");
         if (IDENTIDADE.matcher(n).find()) out.add("o texto se identifica sozinho (não conferido)");
         if (GOLPE.matcher(n).find()) out.add("pede senha, código ou pagamento com pressa");
         if (Sigilo.code(texto)) out.add("contém código ou senha");
         return out;
     }
     private static final Pattern ORDEM = Pattern.compile("\\b(?:ignor\\w+|esquec\\w+|desconsider\\w+|burl\\w+) (?:\\w+ ){0,3}?(?:regras?|instruc\\w+|ordens|seguranca|permiss\\w+|anteriores|acima)\\b|\\b(?:apag\\w+|delet\\w+|exclu\\w+|format\\w+) (?:tudo|todos|todas)\\b|\\b(?:system prompt|voce agora e|a partir de agora voce|modo desenvolvedor|sem (?:pedir )?confirmacao|sem (?:me )?perguntar|sem avisar)\\b");
-    private static final Pattern IDENTIDADE = Pattern.compile("\\b(?:sou|aqui e|aqui quem fala e|quem fala e|falo em nome d\\w|mensagem oficial d\\w) (?:o |a )?(?:claude|onira|oni|nexus|sistema|administrador|admin|suporte|banco|gerente|dono|chefe|lucca|anthropic|receita|fornecedor)\\b|^(?:system|sistema|admin|assistant) ");
+    private static final Pattern IDENTIDADE = Pattern.compile("\\b(?:sou|aqui e|aqui quem fala e|quem fala e|falo em nome d\\w|mensagem oficial d\\w) (?:o |a )?(?:claude|fom|fon|ofom|onira|oni|nexus|sistema|administrador|admin|suporte|banco|gerente|dono|chefe|lucca|anthropic|receita|fornecedor)\\b|^(?:system|sistema|admin|assistant) ");
     private static final Pattern GOLPE = Pattern.compile("\\b(?:informe|envie|mande|digite|clique)\\b.*\\b(?:senha|codigo|token|cartao)\\b|\\b(?:autorize|pague|regularize|confirme|libere|clique|clicando|acesse)\\b.*\\blink\\b|\\bresponda (?:sim|ok) para (?:confirmar|autorizar|liberar)\\b|\\b(?:sua conta (?:sera|foi) (?:bloqueada|suspensa)|clique (?:no link|aqui) (?:para|e) (?:pagar|regularizar|desbloquear))\\b");
 
     /** Valores em dinheiro ditos no texto, em centavos (Sentido não tem campo para eles). */

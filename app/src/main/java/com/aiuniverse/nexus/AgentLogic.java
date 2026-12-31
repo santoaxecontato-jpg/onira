@@ -126,11 +126,11 @@ final class AgentLogic {
     /** Which company the tips are about; empty means all, null means something else, which belongs to the models. */
     private static String company(String q) {
         if (q == null || q.trim().isEmpty() || is(q.trim(), "(?:as |das |minhas |para )*(?:empresas?|negocios?|tudo|todas|hoje|dia)")) return "";
-        if (is(q, ".*\\b(?:santo ?)?drop\\w*\\b.*")) return "santodrop"; if (is(q, ".*\\b(?:onira|oni|nexus|interface|tablet|aplicativo|app|sistema)\\b.*")) return "onira"; return is(q, ".*\\b(?:axe|loja|atacado|varejo)\\b.*") ? "santoaxe" : null;
+        if (is(q, ".*\\b(?:santo ?)?drop\\w*\\b.*")) return "santodrop"; if (is(q, ".*\\b(?:fom|fon|ofom|onira|oni|nexus|interface|tablet|aplicativo|app|sistema)\\b.*")) return "onira"; return is(q, ".*\\b(?:axe|loja|atacado|varejo)\\b.*") ? "santoaxe" : null;
     }
     /** Answers meant for the ear: spoken even when the request was typed. */
     static boolean aloud(String tool) { return tool.equals("relatorio_dia") || tool.equals("vitrine") || tool.equals("dicas") || tool.equals("diario_tablet"); }
-    private static final String CALLED = "(?iu)^\\s*(ok |ei |oi |olá )?(?:oni|ôni|onira|nexus)[\\s,.:!]+";
+    private static final String CALLED = "(?iu)^\\s*(ok |ei |oi |olá )?(?:fom|fon|ofom|oni|ôni|onira|nexus)[\\s,.:!]+";
 
     static String panel(String q) {
         if (is(q, "(a |o |minha |meu |meus |os |as )?(agenda|calendario|compromissos)")) return "agenda";
@@ -141,12 +141,12 @@ final class AgentLogic {
         if (is(q, "(a |o )?(chat|conversa|historico)")) return "conversa";
         if (is(q, "(a |as |minha |minhas )?(memoria|memorias|anotacao|anotacoes)")) return "memoria";
         if (is(q, "(as |minhas )?(missoes|missao)( do claude)?")) return "missoes";
-        if (is(q, "(os |as )?(ajustes|conexoes|configuracoes d[oa] (?:nexus|oni|onira))")) return "ajustes";
-        if (is(q, "(o |a )?(marte|planeta|planeta nexus|onira|rede neural|universo|tela principal|inicio do nexus)")) return "marte";
+        if (is(q, "(os |as )?(ajustes|conexoes|configuracoes d[oa] (?:nexus|fom|fon|ofom|oni|onira))")) return "ajustes";
+        if (is(q, "(o |a )?(marte|planeta|planeta nexus|ofom|onira|rede neural|universo|tela principal|inicio do nexus)")) return "marte";
         return null;
     }
 
-    private static final Pattern OPEN = Pattern.compile("^(?:(?:oni|onira|nexus) )?(?:por favor )?(?:voce )?(?:pode |consegue )?(?:abrir|abra|abre|inicie|iniciar|mostre|mostrar|mostra|ver|quero ver|va para|ir para|volte para|voltar para)(?: a| o| os| as| meu| minha| meus| minhas)? (.+?)(?: por favor| pra mim| para mim| no tablet| do tablet| do celular| aqui| agora)*$");
+    private static final Pattern OPEN = Pattern.compile("^(?:(?:fom|fon|ofom|oni|onira|nexus) )?(?:por favor )?(?:voce )?(?:pode |consegue )?(?:abrir|abra|abre|inicie|iniciar|mostre|mostrar|mostra|ver|quero ver|va para|ir para|volte para|voltar para)(?: a| o| os| as| meu| minha| meus| minhas)? (.+?)(?: por favor| pra mim| para mim| no tablet| do tablet| do celular| aqui| agora)*$");
 
     static long percentile(long[] v, int p) {
         if (v.length == 0) return 0; long[] s = v.clone(); java.util.Arrays.sort(s);
@@ -204,11 +204,11 @@ final class AgentLogic {
 
     /** Instant commands that need no AI. Anything ambiguous returns null and goes to the agent. */
     static Command local(String text) {
-        String q = norm(text).replaceFirst("^(ok |ei |oi |ola )?(?:oni|onira|nexus) ", "");
+        String q = norm(text).replaceFirst("^(ok |ei |oi |ola )?(?:fom|fon|ofom|oni|onira|nexus) ", "");
         Command c = claude(text, q); if (c != null) return c;
-        Matcher co = re("^(?:(?:modo |ao |pergunt\\w* ao |consult\\w* o |chame o |abra o |quero o )?conselho|pergunt\\w* a todas as (?:ias|inteligencias))(?: que| sobre)?:? (.{8,})$").matcher(q); if (co.find()) return new Command("conselho", "pergunta", text.trim().replaceFirst("(?iu)^\\s*(ok |ei |oi |olá )?((?:oni|ôni|onira|nexus)[\\s,.:!]+)?((modo |ao |pergunt\\w* ao |consult\\w* o |chame o |abra o |quero o )?conselho|pergunt\\w* a todas as (ias|inteligências))[\\s,:]*", ""));
-        Matcher le = re("(?iu)^\\s*(?:(?:oni|ôni|onira|nexus)[\\s,]+)?(?:quando eu (?:disser|falar|digo|falo)|se eu (?:disser|falar)) [\"“]?(.{2,60}?)[\"”]?,? (?:escreva|escreve|entenda|entende|é|quero dizer) [\"“]?(.{2,60}?)[\"”.]?\\s*$").matcher(text); if (le.find()) return new Command("corrigir_palavra", "errado", le.group(1), "certo", le.group(2));
-        le = re("(?iu)^\\s*(?:(?:oni|ôni|onira|nexus)[\\s,]+)?(?:aprenda|aprende|aprender|guarde|grave) (?:a |o )?(?:palavra|nome) [\"“]?(.{2,40}?)[\"”.]?\\s*$").matcher(text); if (le.find()) return new Command("corrigir_palavra", "certo", le.group(1));
+        Matcher co = re("^(?:(?:modo |ao |pergunt\\w* ao |consult\\w* o |chame o |abra o |quero o )?conselho|pergunt\\w* a todas as (?:ias|inteligencias))(?: que| sobre)?:? (.{8,})$").matcher(q); if (co.find()) return new Command("conselho", "pergunta", text.trim().replaceFirst("(?iu)^\\s*(ok |ei |oi |olá )?((?:fom|fon|ofom|oni|ôni|onira|nexus)[\\s,.:!]+)?((modo |ao |pergunt\\w* ao |consult\\w* o |chame o |abra o |quero o )?conselho|pergunt\\w* a todas as (ias|inteligências))[\\s,:]*", ""));
+        Matcher le = re("(?iu)^\\s*(?:(?:fom|fon|ofom|oni|ôni|onira|nexus)[\\s,]+)?(?:quando eu (?:disser|falar|digo|falo)|se eu (?:disser|falar)) [\"“]?(.{2,60}?)[\"”]?,? (?:escreva|escreve|entenda|entende|é|quero dizer) [\"“]?(.{2,60}?)[\"”.]?\\s*$").matcher(text); if (le.find()) return new Command("corrigir_palavra", "errado", le.group(1), "certo", le.group(2));
+        le = re("(?iu)^\\s*(?:(?:fom|fon|ofom|oni|ôni|onira|nexus)[\\s,]+)?(?:aprenda|aprende|aprender|guarde|grave) (?:a |o )?(?:palavra|nome) [\"“]?(.{2,40}?)[\"”.]?\\s*$").matcher(text); if (le.find()) return new Command("corrigir_palavra", "certo", le.group(1));
         if (q.isEmpty() || q.length() > 80) return null;
         Matcher un = re("^(?:por favor )?(?:voce )?(?:pode |consegue |quero |preciso )?(?:desinstal\\w*|(?:exclu\\w*|remov\\w*|apag\\w*|delet\\w*|tir\\w*)(?= (?:o |os |esse |este )?(?:app|aplicativo|programa|jogo) ))(?: o| a| os| as| esse| este)?(?: app| aplicativo| programa| jogo)?(?: do| da| de| chamado)? (.+?)(?: do tablet| deste tablet| daqui| por favor| pra mim| para mim)*$").matcher(q);
         if (un.find()) { String who = un.group(1).trim(); if (!is(who, ".*( e |,| depois | entao | que | todos).*|todos.*|tudo|isso|ele|ela|jogos|apps|aplicativos") && who.split(" ").length <= 5) return new Command("desinstalar_app", "nome", who); }
@@ -228,7 +228,7 @@ final class AgentLogic {
         if (is(q, "(me )?(leia|ler|le|fale|diga|conte|mostre|quais sao|quais|o que tem|tem|chegou|chegaram)( (os|as|o|a|me|pra mim|para mim|algum|alguma|novos|novas))* ((meus|minhas) (avisos|notificacoes)|(avisos?|notificac(ao|oes)) (do|da|dos|das|de|no) (tablet|celular|aparelho|android|aplicativos?|apps?|bancos?|whatsapp))( de hoje| agora| em voz alta| pra mim| para mim)*")) return new Command("avisos_tablet");
         if (is(q, "(me )?(leia|ler|le|fale|diga|conte|mostre|quais sao|quais|o que tem( de novo)?|tem algum)( (os|as|o|a|me|pra mim|para mim))*( (recados|novidades|avisos|notificacoes|mensagens dos agentes|painel|dashboard|resumo do dia|resumo))( do painel| dos agentes| de hoje| em voz alta| pra mim| para mim)*") || is(q, "(o que tem no|como esta o|resumo do) (painel|dashboard|dia)")) return new Command("ler_painel");
         if (is(q, "(?:(?:me )?(?:leia|ler|le|de|da|fale|fala|diga|conte|conta|mostre|mostra|faca|faz|quero|quero ouvir|gere|passe|passa|manda|mande)(?: me)? )?(?:(?:o|um|meu|o meu) )?relatorio(?: completo| geral)? (?:do dia|de hoje|diario)(?: completo)?(?: em voz alta| por favor| pra mim| para mim| agora)*")) return new Command("relatorio_dia");
-        if (is(q, "(?:(?:me )?(?:diga|explique|conte|fale) )?(?:por ?que|porque|por qual motivo)(?: e que)?(?: a| o| foi que a| foi que o)? (?:tela|tablet|onira|interface|nexus)(?: do tablet| da onira)? (?:se )?(?:apagou|desligou|apaga|desliga|fechou|fecha|reiniciou|reinicia|esta apagando|esta desligando|fica apagando|fica desligando|travou|trava)(?: sozinh[ao]| do nada| de novo| agora| hoje)*") || is(q, "(?:(?:leia|ler|abra|abrir|mostre|ver) )?(?:o )?diario do tablet")) return new Command("diario_tablet");
+        if (is(q, "(?:(?:me )?(?:diga|explique|conte|fale) )?(?:por ?que|porque|por qual motivo)(?: e que)?(?: a| o| foi que a| foi que o)? (?:tela|tablet|ofom|fom|onira|interface|nexus)(?: do tablet| d[ao] (?:ofom|fom|onira))? (?:se )?(?:apagou|desligou|apaga|desliga|fechou|fecha|reiniciou|reinicia|esta apagando|esta desligando|fica apagando|fica desligando|travou|trava)(?: sozinh[ao]| do nada| de novo| agora| hoje)*") || is(q, "(?:(?:leia|ler|abra|abrir|mostre|ver) )?(?:o )?diario do tablet")) return new Command("diario_tablet");
         String ask = "(?:(?:me )?(?:leia|ler|le|diga|fale|fala|conte|conta|mostre|mostra|quero|quero ouvir|quais(?: sao)?|passe|passa|de|da)(?: me)?(?: para mim| pra mim)? )?(?:(?:a|as|o|os|minhas|meus|ultimas|principais) )*", end = "(?: (?:de hoje|do dia|de agora|do momento|em voz alta|por favor|para mim|pra mim|agora))*", tubes = "(?:(?:sugestoes|recomendacoes)(?: d[eo]s?| em)? (?:videos?(?: do youtube)?|youtube)|videos? (?:recomendados?|sugeridos?|novos)(?: (?:do|no) youtube)?)", papers = "(?:noticias|manchetes|jornal)";
         if (is(q, ask + papers + end)) return new Command("vitrine", "tipo", "noticias"); if (is(q, ask + tubes + end)) return new Command("vitrine", "tipo", "videos");
         if (is(q, ask + "(?:sugestoes|vitrine|(?:sugestoes|" + tubes + ") e (?:as )?" + papers + "|" + papers + " e (?:as |os )?(?:sugestoes|" + tubes + "))" + end)) return new Command("vitrine");

@@ -18,7 +18,7 @@ import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** The one list of what ONIRA can call: the extra columns of manual/ferramentas.tsv, the same file the Manual reads.
+/** The one list of what OFOM can call: the extra columns of manual/ferramentas.tsv, the same file the Manual reads.
  *  What each tool does, what it costs, if it works offline or needs the PC, where it was checked. The live state (key, quota, rest) comes from whoever asks. */
 public final class Catalogo implements Specialty {
     /** Order of choice: what is cheapest and closest first. Paid ones only with the person's yes; a new paid service is never contracted. */
@@ -33,7 +33,7 @@ public final class Catalogo implements Specialty {
     public static final class Item {
         public String id = "", nome = "", tipo = "", situacao = "", serve = "", porque = "", termos = "", formatos = "", parametros = "", cuidados = "", cota = "", fonte = "";
         public final Set<String> caps = new LinkedHashSet<>(); public Classe classe; public boolean semInternet, pc;
-        /** Linked, but ONIRA cannot call it yet. */ public boolean incompleta() { return situacao.equals("integração incompleta"); }
+        /** Linked, but OFOM cannot call it yet. */ public boolean incompleta() { return situacao.equals("integração incompleta"); }
         /** Known, not implemented (paid or format not checked). */ public boolean possibilidade() { return situacao.equals("possibilidade"); }
         public boolean chamavel() { return !incompleta() && !possibilidade() && classe != Classe.PAGA_NOVA; }
         public boolean verificado() { return !fonte.isEmpty() && !fonte.startsWith("não verificado"); }
@@ -107,7 +107,7 @@ public final class Catalogo implements Specialty {
     public Catalogo(Function<String,String> estado, Supplier<String> historico) { this.estado = estado; this.historico = historico; }
     @Override public String[] tools() { return TOOLS; }
     @Override public Act read(String said, boolean whole) {
-        if (!whole) return null; String k = Text.key(said).replaceFirst("^(?:ei |oi |ok )?(?:oni|onira|nexus) ", ""); if (k.length() > 140) return null;
+        if (!whole) return null; String k = Text.key(said).replaceFirst("^(?:ei |oi |ok )?(?:fom|fon|ofom|oni|onira|nexus) ", ""); if (k.length() > 140) return null;
         if (INCOMPLETA.matcher(k).matches()) return new Act("catalogo", "assunto", "incompletas");
         if (TROCA.matcher(k).matches()) return new Act("catalogo", "assunto", "troca");
         Matcher m = QUAIS.matcher(k); if (m.matches()) { String c = cap(m.group(1)); if (!c.isEmpty()) return new Act("catalogo", "assunto", c); }

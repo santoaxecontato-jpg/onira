@@ -28,7 +28,7 @@
         <intent><action android:name="android.media.action.STILL_IMAGE_CAMERA"/></intent>
         <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
     </queries>
-    <application android:label="NEXUS" android:icon="@drawable/ic_nexus" android:theme="@style/NexusTheme"
+    <application android:label="OFOM" android:icon="@drawable/ic_nexus" android:theme="@style/NexusTheme"
         android:allowBackup="false" android:supportsRtl="true" android:usesCleartextTraffic="false"
         android:hardwareAccelerated="true" android:enableOnBackInvokedCallback="false">
         <!-- nosemgrep: exported_activity · é a tela principal e o início do tablet; o Android exige que ela seja aberta por fora -->

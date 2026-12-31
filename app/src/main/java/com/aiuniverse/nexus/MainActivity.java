@@ -80,8 +80,9 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private String pendingExport;
 
+    private boolean greeted;
     @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
+        super.onCreate(state); greeted = state != null; // Android rebuilding the screen is not the interface opening
         live = this; prefs = getSharedPreferences("nexus_launcher", MODE_PRIVATE);
         bridge = new BridgeClient(this, this::send);
         agent = AgentEngine.get(this);
@@ -157,7 +158,7 @@ public final class MainActivity extends Activity {
                 web = new WebView(MainActivity.this); new android.os.Handler(getMainLooper()).post(MainActivity.this::recreate); return true;
             }
             @Override public void onPageFinished(WebView v, String url) {
-                if (PAGE.equals(url)) connect();
+                if (!PAGE.equals(url)) return; connect(); if (!greeted) { greeted = true; Sons.welcome(MainActivity.this); }
             }
         });
 
@@ -409,7 +410,7 @@ public final class MainActivity extends Activity {
         android.widget.LinearLayout box = new android.widget.LinearLayout(this); box.setOrientation(android.widget.LinearLayout.VERTICAL); int pad = (int)(20*getResources().getDisplayMetrics().density); box.setPadding(pad,0,pad,0);
         android.widget.EditText base = new android.widget.EditText(this), model = new android.widget.EditText(this), key = new android.widget.EditText(this);
         base.setHint("Endereço https da API (…/v1)"); model.setHint("Nome do modelo"); key.setHint("Cole a chave aqui"); key.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        android.widget.CheckBox free = new android.widget.CheckBox(this); free.setText("Este serviço é grátis para mim. Sem marcar, a ONIRA pergunta antes de usar."); if (custom) { box.addView(base); box.addView(model); } box.addView(key); if (custom) box.addView(free);
+        android.widget.CheckBox free = new android.widget.CheckBox(this); free.setText("Este serviço é grátis para mim. Sem marcar, a OFOM pergunta antes de usar."); if (custom) { box.addView(base); box.addView(model); } box.addView(key); if (custom) box.addView(free);
         String title = known ? AiRouter.title(id) : "github".equals(id) ? "Chave de leitura do GitHub" : "Tavily (busca na internet)";
         String page = known ? AiRouter.keyPage(id) : "github".equals(id) ? "https://github.com/settings/personal-access-tokens/new" : "https://app.tavily.com/home";
         AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle(title).setMessage("github".equals(id) ? "Use uma chave com acesso somente leitura (Contents) ao repositório nexus-android. Ela fica criptografada neste tablet." : "A chave fica criptografada neste tablet e só é enviada ao próprio provedor.")
@@ -596,9 +597,9 @@ public final class MainActivity extends Activity {
         Feed.check(getApplicationContext(), result -> runOnUiThread(() -> send("bridge_dashboard", result)));
         if (show) { JSONObject cached = Feed.cached(this); if (cached != null) send("bridge_dashboard", cached); }
     }
-    /* ---- The screen stays on while ONIRA is in front ---- */
+    /* ---- The screen stays on while OFOM is in front ---- */
     private boolean awakeNow; private android.os.PowerManager.OnThermalStatusChangedListener heat; private volatile int heatNow;
-    /** Android's own flag: it lives with this window, so leaving ONIRA, the power button and a shutdown work as always. It lets go when the tablet is hot or nearly out of battery. */
+    /** Android's own flag: it lives with this window, so leaving OFOM, the power button and a shutdown work as always. It lets go when the tablet is hot or nearly out of battery. */
     private void awake() {
         boolean on = prefs.getBoolean("awake", true) && heatNow < android.os.PowerManager.THERMAL_STATUS_SEVERE && !Vigia.lowBattery(this); if (on == awakeNow) return; awakeNow = on;
         if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); Vigia.awake = on; Vigia.mark("tela_ativa", on ? "sim" : "não");

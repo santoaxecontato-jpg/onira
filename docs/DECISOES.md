@@ -119,3 +119,6 @@ Pedido do Lucca: "pode sim, gravar em disco o remetente, o assunto, o prazo e o 
   - Avisos podem ser lidos em voz alta no tablet ("leia meus avisos"), sem código e sem passar por IA. A leitura da barra pela tela continua bloqueada, porque ela iria para um modelo.
   - Pix avisado pelo banco entra sozinho em Finanças, com banco, valor, nome, data e hora, depois de liberado em Permissões.
   - Aba DNA em Empresas (`core/business/Dna.java`): as respostas do cadastro num lugar só, editáveis, com perigos, correções, próximos passos e pontos a favor. Cada conclusão diz se vem de número, do cadastro, se é hipótese ou se falta resposta.
+
+## 31/12/2026: OFOM e FOM
+Decisão do Lucca: a empresa e a interface passam a se chamar OFOM; a assistente, FOM. O símbolo, as cores e as letras não mudam (assinatura em `docs/ofom/marca`). Nomes internos ficam como estão: pacote, chaves guardadas, arquivos `onira-*`, códigos `ONIRA1|` e `ONIRA2|`, ponte do PC e scripts do Google. Marca ainda sem parecer de advogado: usar só em desenvolvimento.

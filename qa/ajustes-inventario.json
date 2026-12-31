@@ -14,7 +14,7 @@
   "bloco": "Permissões",
   "vezes": 1,
   "efeito": {
-   "janela": "Liberar a permissãoComo o NEXUS não vem da Play Store, o And"
+   "janela": "Liberar a permissãoComo a OFOM não vem da Play Store, o Andr"
   }
  },
  "Brilho da tela | Ativar": {
@@ -52,7 +52,7 @@
   "bloco": "Permissões",
   "vezes": 1,
   "efeito": {
-   "janela": "Liberar a permissãoComo o NEXUS não vem da Play Store, o And"
+   "janela": "Liberar a permissãoComo a OFOM não vem da Play Store, o Andr"
   }
  },
  "Apps em uso | Ativar": {
@@ -137,7 +137,7 @@
  },
  "summary: Tablet": {
   "tipo": "summary",
-  "bloco": "Capacidades do NEXUS",
+  "bloco": "Capacidades da OFOM",
   "vezes": 1,
   "efeito": {
    "aberto": true
@@ -145,7 +145,7 @@
  },
  "[data-core=permission][data-x=brilho]": {
   "tipo": "button",
-  "bloco": "Capacidades do NEXUS",
+  "bloco": "Capacidades da OFOM",
   "vezes": 1,
   "efeito": {
    "envia": [
@@ -155,7 +155,7 @@
  },
  "summary: Som": {
   "tipo": "summary",
-  "bloco": "Capacidades do NEXUS",
+  "bloco": "Capacidades da OFOM",
   "vezes": 1,
   "efeito": {
    "aberto": true
@@ -645,7 +645,7 @@
    ]
   }
  },
- "Interromper dizendo “ONI” | Desligar": {
+ "Interromper dizendo “FOM” | Desligar": {
   "tipo": "button",
   "bloco": "Reconhecimento de voz",
   "vezes": 1,
@@ -735,7 +735,7 @@
    ]
   }
  },
- "Detector do nome “ONI” | Remover": {
+ "Detector do nome “FOM” | Remover": {
   "tipo": "button",
   "bloco": "Reconhecimento de voz",
   "vezes": 1,
@@ -770,7 +770,7 @@
   "bloco": "Teste do microfone",
   "vezes": 1,
   "efeito": {
-   "janela": "Comparar motoresVocê lê cada frase em voz alta e o NEXUS pas"
+   "janela": "Comparar motoresVocê lê cada frase em voz alta e a OFOM pass"
   }
  },
  "#vWord": {
@@ -976,7 +976,7 @@
    ]
   }
  },
- "Manter tela ativa enquanto a ONIRA estiver aberta | Desligar": {
+ "Manter tela ativa enquanto a OFOM estiver aberta | Desligar": {
   "tipo": "button",
   "bloco": "Tela e saúde do tablet",
   "vezes": 1,

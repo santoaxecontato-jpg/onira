@@ -95,7 +95,7 @@ public final class Comandos implements Specialty {
         TOCA = Pattern.compile("^(?:toque|toca|tocar|ponha|poe|coloque|coloca|bote|bota) (?:para tocar |pra tocar )?(?:a )?(?:minha )?playlist (.{2,60}?)(?: (?:no|do) spotify)?$|^(?:abra|abre|abrir) (?:o )?spotify na playlist (.{2,60})$"),
         TROCA = Pattern.compile("^(?:mude|muda|mudar|troque|troca|trocar|altere|altera|alterar|defina|define) a playlist (?:do comando |do |da )?(?:abrir )?loja (?:para|pra|por) (.{2,60})$|^a playlist da loja (?:e|agora e|vai ser|passa a ser) (.{2,60})$"),
         LINK = Pattern.compile("^(?:.*?\\b(?:link|endereco)\\b.*?\\bplaylist\\b.*?|.*?\\bplaylist\\b.*?\\b(?:link|endereco)\\b.*?)((?:https://open\\.spotify\\.com/|spotify:)\\S+)$", Pattern.CASE_INSENSITIVE),
-        LISTA = Pattern.compile("^(?:(?:me )?(?:mostre|mostra|liste|lista|diga|quais sao|quais) )?(?:os |meus |os meus )?comandos(?: (?:eu )?(?:tenho|criei|salvos|da onira))?$");
+        LISTA = Pattern.compile("^(?:(?:me )?(?:mostre|mostra|liste|lista|diga|quais sao|quais) )?(?:os |meus |os meus )?comandos(?: (?:eu )?(?:tenho|criei|salvos|d[ao] (?:ofom|fom|onira)))?$");
 
     @Override public Act read(String said, boolean whole) {
         if (said.length() > 300) return null;
@@ -155,7 +155,7 @@ public final class Comandos implements Specialty {
         else if (m.tocando && m.doSpotify) s = "Pedi a playlist " + nome + ", mas o Spotify continua tocando o mesmo de antes, então não confirmei a troca.";
         else if (m.tocando) s = "Pedi a playlist " + nome + ". Há som tocando, mas não consigo confirmar que é o Spotify com ela.";
         else s = "Pedi a playlist " + nome + " ao Spotify, mas não consegui confirmar que está tocando. Se não tocou, aperte o play lá.";
-        return "ENVIADO: " + s + (m.voltou ? "" : " O Spotify ficou na frente; toque na ONIRA para voltar.");
+        return "ENVIADO: " + s + (m.voltou ? "" : " O Spotify ficou na frente; toque na OFOM para voltar.");
     }
 
     // ---- news ----

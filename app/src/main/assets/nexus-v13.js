@@ -143,7 +143,7 @@ function syncActionStars(){
 }
 syncActionStars();
 /* stars for NEXUS pages and for the apps in use */
-const PAGES=[['calendar','Agenda','Seus compromissos do Google Agenda e as ações agendadas.'],['dashboard','Painel','Vendas, visitas, campanhas e as novidades que os agentes mandam.'],['missions','Missões','O que o Claude está fazendo no seu computador, com aprovações e resultados.'],['chat','Conversa','O histórico do que você pediu ao NEXUS.'],['apps','Aplicativos','Todos os apps do tablet, para abrir ou esconder.'],['financas','Finanças','Entradas, saídas, contas a receber e a pagar, extrato e relatório.'],['files','Arquivos','Pastas e documentos guardados no tablet.'],['settings','Ajustes','Permissões, inteligências, voz e atualizações.']];
+const PAGES=[['calendar','Agenda','Seus compromissos do Google Agenda e as ações agendadas.'],['dashboard','Painel','Vendas, visitas, campanhas e as novidades que os agentes mandam.'],['missions','Missões','O que o Claude está fazendo no seu computador, com aprovações e resultados.'],['chat','Conversa','O histórico do que você pediu à OFOM.'],['apps','Aplicativos','Todos os apps do tablet, para abrir ou esconder.'],['financas','Finanças','Entradas, saídas, contas a receber e a pagar, extrato e relatório.'],['files','Arquivos','Pastas e documentos guardados no tablet.'],['settings','Ajustes','Permissões, inteligências, voz e atualizações.']];
 let running={granted:true,apps:[]};
 pageStars=PAGES.map((p,i)=>({a:.4+i*(6.2832/PAGES.length),r:1.8,dy:0,s:2.2,v:.03,c:[150,214,255],ph:i*1.7,tw:1,layer:2,flare:0,page:p,label:p[1]}));
 function syncAppStars(){const apps=running.apps||[];
@@ -210,7 +210,7 @@ document.addEventListener('click',e=>{
 },true);
 
 /* ---------- voice orb ---------- */
-const orb=document.createElement('button');orb.id='nxOrb';orb.type='button';orb.setAttribute('aria-label','Conversar por voz com o NEXUS');orb.innerHTML='<span class="orb-r"></span><span class="orb-s"></span>';document.body.append(orb);
+const orb=document.createElement('button');orb.id='nxOrb';orb.type='button';orb.setAttribute('aria-label','Conversar por voz com a OFOM');orb.innerHTML='<span class="orb-r"></span><span class="orb-s"></span>';document.body.append(orb);
 let pressT=0,longDone=false;
 orb.addEventListener('pointerdown',()=>{longDone=false;pressT=setTimeout(()=>{longDone=true;if(NX.view!=='universe')NX.showView('universe')},650)});
 ['pointerup','pointerleave','pointercancel'].forEach(k=>orb.addEventListener(k,()=>clearTimeout(pressT)));
@@ -223,8 +223,8 @@ let queue=[];
 const HKEY='nx-history';let history=[];try{history=JSON.parse(localStorage.getItem(HKEY)||'[]')}catch(_){history=[]}
 const hhmm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 const STATUS={done:['Concluída','ok'],fail:['Falhou','bad'],wait:['Aguardando você','warn'],info:['Aviso','info'],run:['Em execução','run']};
-/* who speaks: the assistant is ONI; "NEXUS" stays only as an internal name */
-const who=s=>!s||s==='NEXUS'||s==='NEXUS local'?'ONI':s;
+/* who speaks: the assistant is FOM; "NEXUS" stays only as an internal name */
+const who=s=>!s||s==='NEXUS'||s==='NEXUS local'?'FOM':s;
 /* What is read aloud. The title of an answer (and of anything marked "ask") is the owner's own request: only the answer is read.
    In a notification, news or warning the title is content, read once even when the text already starts with it. */
 const bare=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -233,7 +233,7 @@ const spoken=c=>{const t=String(c.title||'').trim(),x=String(c.text||'').trim();
 const PUSH=new Set(['notify','app','media','sched','pix']),TIMED=new Set([...PUSH,'answer']);
 const life=c=>{const n=String(c.text||'').length;return c.kind==='media'?6000:c.kind==='answer'?clamp(6000+n*45,8000,30000):clamp(5500+n*28,6500,c.status==='fail'?16000:12000)};
 function remember(c){if(['edit','star','history','approve','media'].includes(c.kind))return;history.unshift({source:c.source,title:c.title,text:c.text||'',status:c.status||'info',time:c.time,kind:c.kind,ask:!!c.ask});history=history.slice(0,80);
- /* notifications of other apps, and money, are kept only while ONIRA is open: Finanças has its own encrypted book */
+ /* notifications of other apps, and money, are kept only while OFOM is open: Finanças has its own encrypted book */
  try{localStorage.setItem(HKEY,JSON.stringify(history.filter(h=>h.kind!=='app'&&h.kind!=='pix')))}catch(_){}unread++;syncBell()}
 let clock=null,finger=false;
 const held=()=>finger||document.hidden||!ov.hidden||(queue[0]?.kind==='answer'&&(NX.speaking||NX.pending));
@@ -341,7 +341,7 @@ function pinchClose(t){
  const l=$('oniList');if(l&&!l.hidden){l.querySelector('header button').click();return shut()}
  if(NX.view!=='universe'){NX.showView('universe');return shut()}
  return false} // on the symbol, the scene itself closes the neural net
-/* ---------- Neural Collapse: the page follows the fingers into the core of ONIRA ----------
+/* ---------- Neural Collapse: the page follows the fingers into the core of OFOM ----------
    Only transform and opacity of one layer change; the canvas, the symbol and the layout are not touched until the page is gone.
    The page shrinks towards the fixed centre of the symbol, which appears behind it. Letting go before the limit gives the page back as it was. */
 const gap=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
@@ -378,8 +378,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)collapse
 const DETAIL={};
 function ago(t){const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?'agora há pouco':m<60?'há '+m+' min':'há '+Math.round(m/60)+' h'}
 function starCard(s){
- if(s.page){const[v,name,what]=s.page;push({kind:'star',source:'Página da ONIRA',title:name,text:what,actions:[{label:'Abrir',primary:true,fn:()=>NX.showView(v)}]},true);return}
- if(s.usage){push({kind:'star',source:'Apps em uso',title:'Mostrar os apps abertos nas estrelas',text:'Para as estrelas mostrarem os apps que estão rodando, o Android pede que você libere o “Acesso ao uso” para o NEXUS. Toque em Ativar e ligue o NEXUS na lista.',actions:[{label:'Ativar',primary:true,fn:()=>NX.nativeSend('permission',{which:'usage'})}]},true);return}
+ if(s.page){const[v,name,what]=s.page;push({kind:'star',source:'Página da OFOM',title:name,text:what,actions:[{label:'Abrir',primary:true,fn:()=>NX.showView(v)}]},true);return}
+ if(s.usage){push({kind:'star',source:'Apps em uso',title:'Mostrar os apps abertos nas estrelas',text:'Para as estrelas mostrarem os apps que estão rodando, o Android pede que você libere o “Acesso ao uso” para a OFOM. Toque em Ativar e ligue a OFOM na lista.',actions:[{label:'Ativar',primary:true,fn:()=>NX.nativeSend('permission',{which:'usage'})}]},true);return}
  const a=s.app;const parts=[a.category?'Tipo: '+a.category+'.':'',a.system?'App que veio com o tablet.':'App que você instalou.','Usado '+ago(a.last)+(a.minutes?', '+a.minutes+' min na tela hoje.':'.')];
  push({kind:'star',source:'App em uso',title:a.label,text:parts.filter(Boolean).join(' '),actions:[{label:'Abrir',primary:true,fn:()=>NX.nativeSend('open_app',{package:a.package})},{label:'Fechar',fn:()=>NX.nativeSend('app_close',{package:a.package})}]},true);
 }
@@ -396,7 +396,7 @@ function repName(it){const r=it.repeat||'daily',l=/^(week|month):/.test(r)?repDa
 function editSched(item){
  const f=document.createElement('div'),it=item||{text:'',time:'08:00',repeat:'daily',date:'',enabled:true};
  const today=new Date(),iso=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
- f.innerHTML='<label for="sqText">O que a ONIRA deve fazer</label><textarea id="sqText" rows="3" maxlength="600" placeholder="Ex.: me diga o tempo em São Paulo e meus compromissos de hoje"></textarea>'+
+ f.innerHTML='<label for="sqText">O que a OFOM deve fazer</label><textarea id="sqText" rows="3" maxlength="600" placeholder="Ex.: me diga o tempo em São Paulo e meus compromissos de hoje"></textarea>'+
   '<div class="row"><div><label for="sqTime">Horário</label><input id="sqTime" type="time"></div><div><label for="sqRep">Repetir</label><select id="sqRep"><option value="daily">Todo dia</option><option value="weekdays">Dias úteis</option><option value="week">Dias da semana</option><option value="month">Dia do mês</option><option value="once">Uma vez</option></select></div></div>'+
   '<div id="sqWeekBox" class="row" role="group" aria-label="Dias da semana" style="flex-wrap:wrap">'+WD.map((d,i)=>`<label style="flex:0 0 auto"><input type="checkbox" value="${i+1}" style="width:auto;margin-right:6px">${d}</label>`).join('')+'</div>'+
   '<div id="sqMonthBox"><label for="sqMonth">Dia do mês (1 a 31; dois ou mais, separe com vírgula)</label><input id="sqMonth" type="text" inputmode="numeric" maxlength="40"><small>Em mês sem esse dia, uso o último dia do mês.</small></div>'+
@@ -407,8 +407,8 @@ function editSched(item){
   if(rep==='week'){const d=[...f.querySelectorAll('#sqWeekBox input:checked')].map(b=>b.value);if(!d.length){NX.toast('Marque pelo menos um dia da semana.');return false}rep='week:'+d.join(',')}
   if(rep==='month'){const d=q('#sqMonth').value.split(/[^\d]+/).filter(Boolean).map(Number);if(!d.length||d.some(n=>n<1||n>31)){NX.toast('Escreva o dia do mês, de 1 a 31.');return false}rep='month:'+[...new Set(d)].sort((a,b)=>a-b).join(',')}
   const out={id:it.id||'',text:q('#sqText').value.trim(),time:q('#sqTime').value,repeat:rep,date:q('#sqDate').value,enabled:q('#sqOn').checked};
-  if(!out.text){NX.toast('Escreva o que a ONIRA deve fazer.');return false}
-  if(!NX.nativeSend('sched_save',{item:out}))NX.toast('Abra a ONIRA no tablet para agendar.');else NX.toast('Ação agendada.');return true};
+  if(!out.text){NX.toast('Escreva o que a OFOM deve fazer.');return false}
+  if(!NX.nativeSend('sched_save',{item:out}))NX.toast('Abra a OFOM no tablet para agendar.');else NX.toast('Ação agendada.');return true};
  const actions=[{label:'Salvar',primary:true,form:true,fn:save}];
  if(item){actions.push({label:'Testar agora',fn:()=>{NX.nativeSend('sched_run',{id:item.id});NX.toast('Executando…')}});actions.push({label:'Excluir',sure:'Excluir mesmo?',fn:()=>NX.nativeSend('sched_delete',{id:item.id})})}
  push({kind:'edit',source:'Ação agendada',title:item?'Editar ação da estrela':'Nova ação agendada',node:f,actions},true);
@@ -542,7 +542,7 @@ async function sampleSpin(ms){
 const num=v=>String(v).replace('.',',');
 function benchShow(a,b){const row=(t,k,u='')=>a[k]==null?'':t+': '+num(a[k])+u+(b&&b[k]!=null?' → '+num(b[k])+u:'')+'\n';let old=null;try{old=JSON.parse(getKey('onira-medida')||'null')}catch(_){}
  const better=b&&(a.atraso!=null&&b.atraso!=null?a.atraso-b.atraso>=10:b.fps-a.fps>=3);
- const text='No seu tablet, com o símbolo girando por 6 segundos em cada nitidez.\n\n'+(b?'Nitidez de agora → um degrau abaixo\n':'')+row('Tamanho do desenho','tamanho')+row('Quadros por segundo','fps')+row('Quadros que chegaram atrasados','atraso','%')+row('Tempo típico de cada quadro','tipico',' ms')+row('Tempo da placa de vídeo','placa',' ms')+row('Quadro mais demorado','pior',' ms')+row('Pausas','pausas')+row('Memória da ONIRA','ram',' MB')+row('Consumo do tablet','ma',' mA')
+ const text='No seu tablet, com o símbolo girando por 6 segundos em cada nitidez.\n\n'+(b?'Nitidez de agora → um degrau abaixo\n':'')+row('Tamanho do desenho','tamanho')+row('Quadros por segundo','fps')+row('Quadros que chegaram atrasados','atraso','%')+row('Tempo típico de cada quadro','tipico',' ms')+row('Tempo da placa de vídeo','placa',' ms')+row('Quadro mais demorado','pior',' ms')+row('Pausas','pausas')+row('Memória da OFOM','ram',' MB')+row('Consumo do tablet','ma',' mA')
   +(b?'\n'+(better?'Com menos nitidez ela anda melhor.':'Baixar a nitidez não ajuda: a causa é outra.'):'')+(old?'\nMedição anterior, em '+old.dia+': '+num(old.fps)+' quadros por segundo'+(old.atraso!=null?', '+old.atraso+'% atrasados':'')+'.':'');
  setKey('onira-medida',JSON.stringify({dia:new Date().toLocaleDateString('pt-BR').slice(0,5),fps:a.fps,atraso:a.atraso}));
  NX.nativeSend('perf_log',{text:JSON.stringify({agora:a,abaixo:b})});if(a.fps>0)NX.nativeSend('lat_marca',{etapa:'quadros',v:Math.round(a.fps*10)});push({kind:'info',source:'Desempenho',title:'Resultado da medição',text,status:'done'},true)}

@@ -50,7 +50,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.BiConsumer;
 
-/** ONIRA Business on the tablet: the screen "Empresas", the file the person chooses, the keys typed in Android's own fields and the daily look. */
+/** OFOM Business on the tablet: the screen "Empresas", the file the person chooses, the keys typed in Android's own fields and the daily look. */
 final class BusinessLink {
     static final int FILE = 7431, JOB = 1741; private static BusinessLink shared; private final Context app; final Business z; private final Vault vault; private final ExecutorService net = Executors.newSingleThreadExecutor(); private volatile Sheet waiting; private volatile Login login; private volatile String running = "";
     static volatile BiConsumer<String,Object> screen;
@@ -132,7 +132,7 @@ final class BusinessLink {
     private Nuvemshop store(String id) { return new Nuvemshop(Net.WEB, keys, Net.REAL, id); }
     private void ask(Activity a, Company c) {
         String at = "bling:" + c.id + ":"; String[][] f = {{"id", "Client ID"}, {"secret", "Client Secret"}}; LinearLayout box = box(a); EditText[] in = new EditText[f.length];
-        box.addView(say(a, "Crie um aplicativo novo no Bling, só para a ONIRA, com escopos de leitura. No campo Link de redirecionamento, use:\n" + Login.RETURN + "\nNão use o aplicativo de outro robô: um desconecta o outro."));
+        box.addView(say(a, "Crie um aplicativo novo no Bling, só para a OFOM, com escopos de leitura. No campo Link de redirecionamento, use:\n" + Login.RETURN + "\nNão use o aplicativo de outro robô: um desconecta o outro."));
         for (int i = 0; i < f.length; i++) { boolean secret = f[i][0].equals("secret"); in[i] = field(a, f[i][1], secret, secret ? "" : keys.get(at + f[i][0])); box.addView(in[i]); }
         new AlertDialog.Builder(a).setTitle("Bling de " + c.name()).setView(box).setNegativeButton("Cancelar", null).setPositiveButton("Salvar", (d, w) -> { for (EditText e : in) if (e.getText().toString().trim().isEmpty()) { tell("notice", "Preencha todos os campos."); return; } String[] v = new String[in.length]; for (int i = 0; i < v.length; i++) v[i] = in[i].getText().toString().trim(); net.execute(() -> { for (int i = 0; i < f.length; i++) keys.put(at + f[i][0], v[i]); showSafe(c.id); tell("notice", "Salvo. Agora toque em Autorizar."); }); }).show();
     }
@@ -151,7 +151,7 @@ final class BusinessLink {
         EditText t = field(a, "Chave de acesso (token)", true, key); box.addView(t);
         box.addView(say(a, "3. Contato: seu e-mail ou site. A Nuvemshop exige saber com quem falar; vai junto de cada leitura."));
         EditText m = field(a, "Seu e-mail ou site", false, contact.isEmpty() ? keys.get(at + "contato") : contact); box.addView(m);
-        box.addView(say(a, "A ONIRA só lê pedidos e produtos. Não muda nada na loja."));
+        box.addView(say(a, "A OFOM só lê pedidos e produtos. Não muda nada na loja."));
         android.widget.ScrollView scroll = new android.widget.ScrollView(a); scroll.addView(box);
         new AlertDialog.Builder(a).setTitle("Nuvemshop de " + c.name()).setView(scroll).setNegativeButton("Cancelar", null).setPositiveButton("Testar e salvar", (d, w) -> {
             String sv = s.getText().toString().trim(), tv = Nuvemshop.cleanKey(t.getText().toString()), mv = m.getText().toString().trim();

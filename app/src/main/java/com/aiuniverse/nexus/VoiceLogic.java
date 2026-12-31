@@ -46,15 +46,15 @@ final class VoiceLogic {
         boolean saturated() { return samples > 0 && clipped > samples / 250; }
     }
 
-    /** Loudness over ONIRA's own voice: a call counts only when something louder than the usual echo was just heard. */
+    /** Loudness over OFOM's own voice: a call counts only when something louder than the usual echo was just heard. */
     static final class Over {
         private final double[] past = new double[134], sorted = new double[100]; private int seen; private final double gate; Over(double gate) { this.gate = gate; }
         void add(short[] f, int n) { double e = 0; for (int i = 0; i < n; i++) { double x = f[i] / 32768.0; e += x * x; } past[seen++ % past.length] = 10 * Math.log10(e / Math.max(1, n) + 1e-9); }
         /** The loudest of the last second against the loud part (85%) of the three seconds before. With little history, any sound counts. */
         boolean louder() { double top = -99; int k = 0; for (int i = 1; i <= Math.min(seen, past.length); i++) { double v = past[Math.floorMod(seen - i, past.length)]; if (i <= 34) top = Math.max(top, v); else if (v > -55) sorted[k++] = v; } if (k <= 10) return true; java.util.Arrays.sort(sorted, 0, k); return top >= sorted[Math.min(k - 1, k * 85 / 100)] + gate; }
     }
-    private static final java.util.regex.Pattern LIKE_NAME = java.util.regex.Pattern.compile("(?i)(?<![\\p{L}])(?:[oô]n[iy]|onira|omni|home[mn]?s?|homens|homenage\\p{L}*|nomes?|[oô]nibus|onde|ontem|ione|t[oô]n[iy]|r[oô]n[iy]|s[oô]n[iy]|come|some|fome)(?![\\p{L}])");
-    /** ONIRA's own sentence has a word the detector takes for the name: a call over it cannot be told apart, so it is not obeyed. */
+    private static final java.util.regex.Pattern LIKE_NAME = java.util.regex.Pattern.compile("(?i)(?<![\\p{L}])(?:o?f[oõ][mn]|[oô]n[iy]|onira|omni|home[mn]?s?|homens|homenage\\p{L}*|nomes?|[oô]nibus|onde|ontem|ione|t[oô]n[iy]|r[oô]n[iy]|s[oô]n[iy]|come|some|fome)(?![\\p{L}])");
+    /** OFOM's own sentence has a word the detector takes for the name: a call over it cannot be told apart, so it is not obeyed. */
     static boolean soundsLikeName(String t) { return t != null && LIKE_NAME.matcher(t).find(); }
 
     /** Decides when the person finished. A short sentence closes sooner; a long thought tolerates longer pauses. */
@@ -113,7 +113,7 @@ final class VoiceLogic {
         {"groc|groque|groqui","Groq"},{"m ?c ?p|eme ce pe|emecepe","MCP"},{"(?:glam|gleam|glan|clam|glem) (?:criativa|creativa|criativo)","Glam Criativa"},{"visite? (?:o )?(?:guaruja|(?:igual|guara|guaru) ?ja)","Visite Guarujá"},{"^(?:nexos|necsus|nexo|lexus|neksus|nexius|nessus)(?=,| (?:abr|pergunt|me |que |mostr|desinstal|instal|procur|pesquis|qual|como|manda|cri|le |fal))","NEXUS"}};
     /** Said twice on purpose. */
     private static final Set<String> TWICE = new HashSet<>(Arrays.asList("muito","nao","sim","bem","ja","la","cada","tudo","rapido","devagar","quase","ha","ah","oi","tchau","mais"));
-    static final List<String> BASE = Arrays.asList("Santo Axé","SantoDrop","Parverso","Glam Criativa","Ruvets","Visite Guarujá","ONI","ONIRA","NEXUS","Claude","Claude Code","Free Claude Code","Opus","Sonnet","Haiku","Groq","Gemini","NVIDIA","OpenRouter","Nuvemshop","MasterBrain","MCP","Bling","Kiwify","Buffer","Canva","Figma","GitHub","WhatsApp","Instagram","TikTok","YouTube");
+    static final List<String> BASE = Arrays.asList("Santo Axé","SantoDrop","Parverso","Glam Criativa","Ruvets","Visite Guarujá","FOM","OFOM","NEXUS","Claude","Claude Code","Free Claude Code","Opus","Sonnet","Haiku","Groq","Gemini","NVIDIA","OpenRouter","Nuvemshop","MasterBrain","MCP","Bling","Kiwify","Buffer","Canva","Figma","GitHub","WhatsApp","Instagram","TikTok","YouTube");
 
     private static final class Tok { String w, n; final int a, b; Tok(String w, int a, int b) { this.w = w; n = AgentLogic.norm(w); this.a = a; this.b = b; } }
     private static List<Tok> toks(String t) { List<Tok> o = new ArrayList<>(); Matcher m = Pattern.compile("[\\p{L}\\p{M}\\d]+(?:[.,:'’-][\\p{L}\\d]+)*%?").matcher(t); while (m.find()) o.add(new Tok(m.group(), m.start(), m.end())); return o; }
@@ -234,7 +234,7 @@ final class VoiceLogic {
     static double order(String ref, String got) {
         double best = 0; for (String r : ref.split("#")) { List<String> b = new ArrayList<>(Arrays.asList(plain(got))); List<Integer> at = new ArrayList<>(); for (String w : plain(r)) { int i = b.indexOf(w); if (i >= 0 && Collections.frequency(b, w) == 1) at.add(i); } int good = 0, all = 0; for (int i = 0; i < at.size(); i++) for (int j = i + 1; j < at.size(); j++) { all++; if (at.get(i) < at.get(j)) good++; } best = Math.max(best, all == 0 ? 1 : good / (double) all); } return best;
     }
-    private static final java.util.regex.Pattern MIND = java.util.regex.Pattern.compile("^(?:(?:oni|onira|nexus|claude),? )?(?:(?:eu )?(?:quero|queria) )?(?:(?:mudar?|muda|trocar?|ativar?|ative|usar?|use|falar?|fale|conversar?|passar?|passe|chamar?|chame|voltar?|volte|modo)(?: (?:para|pra|pro|com|modo|modelo|chat|voz|o|a|ao))* )(claude|onira|oni)$");
-    /** "Fala com o Claude", "volta para a ONIRA": who answers from now on; null when the sentence is something else. The screen has the same rule. */
+    private static final java.util.regex.Pattern MIND = java.util.regex.Pattern.compile("^(?:(?:fom|fon|ofom|oni|onira|nexus|claude),? )?(?:(?:eu )?(?:quero|queria) )?(?:(?:mudar?|muda|trocar?|ativar?|ative|usar?|use|falar?|fale|conversar?|passar?|passe|chamar?|chame|voltar?|volte|modo)(?: (?:para|pra|pro|com|modo|modelo|chat|voz|o|a|ao))* )(claude|ofom|fom|fon|onira|oni)$");
+    /** "Fala com o Claude", "volta para a OFOM": who answers from now on; null when the sentence is something else. The screen has the same rule. */
     static String mind(String said) { java.util.regex.Matcher m = MIND.matcher(java.text.Normalizer.normalize(said == null ? "" : said, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT).replaceAll("[.!?]+$", "").trim()); return m.matches() ? m.group(1).equals("claude") ? "claude" : "" : null; }
 }

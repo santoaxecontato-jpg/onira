@@ -40,7 +40,7 @@ public class FinTest {
     }
 
     static void theSale() {
-        fresh(); String r = say("ONIRA, fiz uma venda de 100 reais pro Fulaninho lá de Exemplópolis, ele me pagou 40% à vista e 60% pra daqui 15 dias");
+        fresh(); String r = say("OFOM, fiz uma venda de 100 reais pro Fulaninho lá de Exemplópolis, ele me pagou 40% à vista e 60% pra daqui 15 dias");
         eq(r, "Lancei venda de R$ 100,00 para Fulaninho. Recebido R$ 40,00; falta receber R$ 60,00 em 20/01, e aviso nesse dia.");
         Map<String,Object> l = map(lines().get(0)); eq(l.get("valor"), 10000); eq(l.get("tipo"), "entrada"); eq(l.get("categoria"), "Venda"); eq(l.get("origem"), "manual"); eq(l.get("pessoa_id"), "C-0001");
         eq(map(list(l.get("parcelas")).get(0)).get("valor"), 4000); eq(map(list(l.get("parcelas")).get(0)).get("paga_em"), "2027-01-05"); eq(map(list(l.get("parcelas")).get(1)).get("vence"), "2027-01-20");
@@ -293,7 +293,7 @@ public class FinTest {
         for (String t : said) { String a = shape(without.interpreter.read(t)), b = shape(with.interpreter.read(t)); compared++; if (!a.equals(b)) changed.add(t + "\n     sem: " + a + "\n     com: " + b); }
         ok(compared > 500, "poucas frases: " + compared); ok(changed.isEmpty(), "mudaram de dono:\n" + String.join("\n", changed));
         // through the whole core: the finance sentence is native, and the risk is the person's own words
-        b2.clock += 10_000; Core.Answer a = with.handle("ONIRA, vendi 100 reais pro Fulaninho", true); ok(a.handled && a.text.startsWith("Lancei venda de R$ 100,00"), a.text); ok(!a.done.contains("Fulaninho") || a.result.done().contains("dado pessoal não enviado"), "nada de finanças vai para o modelo");
+        b2.clock += 10_000; Core.Answer a = with.handle("OFOM, vendi 100 reais pro Fulaninho", true); ok(a.handled && a.text.startsWith("Lancei venda de R$ 100,00"), a.text); ok(!a.done.contains("Fulaninho") || a.result.done().contains("dado pessoal não enviado"), "nada de finanças vai para o modelo");
         b2.clock += 10_000; a = with.handle("quanto gastei com fornecedor este mês", true); ok(a.handled && a.text.startsWith("Em Fornecedor"), "com uma empresa cadastrada, o livro responde: " + a.text);
         b2.clock += 10_000; a = with.handle("fiz uma venda pro Sicrano", true); eq(a.text, "De quanto foi?"); b2.clock += 10_000; a = with.handle("35 reais", true); has(a.text, "Lancei venda de R$ 35,00 para Sicrano");
         pass("junto do Core e do Business: " + compared + " frases sem mudar de dono");

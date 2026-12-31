@@ -1,7 +1,7 @@
 package com.aiuniverse.nexus;
 
 /**
- * Loudness of the synthesised voice, for the ONI Voice Motion. It only listens to the copy of the audio that Android hands
+ * Loudness of the synthesised voice, for the FOM Voice Motion. It only listens to the copy of the audio that Android hands
  * to the progress listener: the sound path itself is untouched. Pure Java, tested in qa/jvm.
  * Sentences are matched by order, because every sentence of one answer shares the same utterance id.
  */

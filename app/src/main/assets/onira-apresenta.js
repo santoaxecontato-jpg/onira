@@ -1,4 +1,4 @@
-/* ONIRA Business: charts and the presentation mode. Draws what the tablet calculated for ONE company and calculates nothing.
+/* OFOM Business: charts and the presentation mode. Draws what the tablet calculated for ONE company and calculates nothing.
    Colours were checked for colour blindness and contrast on #0B1018 and #151D2A; green, yellow and red only mean good, attention and bad, always with a word. */
 (function () {
   'use strict';
@@ -121,7 +121,7 @@
     box.appendChild(el('header', '', null, el('div', '', null, el('strong', '', d.nome), el('span', '', d.modelo_nome + ', para ' + d.publico)), b('Fechar', close))); box.appendChild(main); box.appendChild(el('footer', '', null, sub, el('div', 'ctl', null, el('div', '', null, prev, num, next), el('div', '', null, play, pdf))));
     function note(t) { sub.className = 'sub1 mu'; sub.textContent = t; }
     function light(id) { var pg = main.firstChild, hit = null; [].forEach.call(pg.querySelectorAll('[data-alvo]'), function (e) { var me = id !== '' && e.getAttribute('data-alvo') === id; e.classList.toggle('vez', me); if (me) hit = e; }); pg.classList.toggle('foco', !!hit); if (hit) hit.scrollIntoView({ block: 'nearest' }); }
-    function draw() { main.textContent = ''; main.appendChild(page(d, i)); main.scrollTop = 0; num.textContent = (i + 1) + ' de ' + d.telas.length; prev.disabled = i === 0; next.disabled = i === d.telas.length - 1; over = false; if (!playing) note('Toque em Narrar para a ONIRA apresentar, ou passe as telas com o dedo.'); }
+    function draw() { main.textContent = ''; main.appendChild(page(d, i)); main.scrollTop = 0; num.textContent = (i + 1) + ' de ' + d.telas.length; prev.disabled = i === 0; next.disabled = i === d.telas.length - 1; over = false; if (!playing) note('Toque em Narrar para a OFOM apresentar, ou passe as telas com o dedo.'); }
     function go(k) { if (k < 0 || k >= d.telas.length || k === i) return; i = k; j = 0; draw(); if (playing) speak(); }
     /* The voice says only "started" and "finished", without telling which sentence. So "finished" counts only after the "started" of the sentence asked for here. */
     function speak() {
@@ -133,8 +133,8 @@
     function step() { clearTimeout(x.t); wait = null; if (!playing) return; if (++j >= d.telas[i].falas.length) { j = 0; if (i === d.telas.length - 1) { playing = false; face(); light(''); over = true; return note('Fim da apresentação.'); } i++; draw(); } speak(); }
     function face() { play.textContent = playing ? 'Pausar' : 'Narrar'; }
     function start() { if (on.talk) on.talk(); if (over) { i = 0; j = 0; draw(); } mute = false; playing = true; face(); speak(); }
-    /** @param why 'cortada' when the voice was already stopped by the person calling ONIRA */
-    function pause(why) { if (!playing) return; playing = false; clearTimeout(x.t); wait = null; if (why !== 'cortada' && on.send) on.send('speak_stop', { end: true }); face(); light(''); note(why === 'cortada' ? 'Pausada: você chamou a ONIRA. Narrar continua desta parte.' : 'Pausada. Narrar continua desta parte.'); }
+    /** @param why 'cortada' when the voice was already stopped by the person calling OFOM */
+    function pause(why) { if (!playing) return; playing = false; clearTimeout(x.t); wait = null; if (why !== 'cortada' && on.send) on.send('speak_stop', { end: true }); face(); light(''); note(why === 'cortada' ? 'Pausada: você chamou a OFOM. Narrar continua desta parte.' : 'Pausada. Narrar continua desta parte.'); }
     x.hush = function () { if (playing && on.send) on.send('speak_stop', { end: true }); playing = false; };
     /** What the tablet tells while the presentation is open. */
     x.hear = function (t, v) {

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ONIRA app icon, from ONIRA_Icone_App.svg of the brand kit. The file keeps its old name: the manifest and the launcher know it by it. -->
+<!-- OFOM app icon, from ONIRA_Icone_App.svg of the brand kit. The file keeps its old name: the manifest and the launcher know it by it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="192" android:viewportHeight="192">
     <path android:fillColor="#0B1018" android:pathData="M40,0H152A40,40 0,0 1,192 40V152A40,40 0,0 1,152 192H40A40,40 0,0 1,0 152V40A40,40 0,0 1,40 0z"/>
     <group android:translateX="28" android:translateY="28" android:scaleX="1.36" android:scaleY="1.36">

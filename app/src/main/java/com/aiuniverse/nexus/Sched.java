@@ -54,7 +54,7 @@ final class Sched {
     /** What is wrong with this action, or "". Nothing is saved, so it can be asked before the person says yes. */
     static String check(JSONObject in) {
         String text = in.optString("text").trim(), time = in.optString("time").trim(), date = in.optString("date").trim(), repeat = Repeat.parse(in.optString("repeat"));
-        if (text.isEmpty() || text.length() > 600) return "Escreva o que a ONIRA deve fazer.";
+        if (text.isEmpty() || text.length() > 600) return "Escreva o que a OFOM deve fazer.";
         if (!time.matches("([01]\\d|2[0-3]):[0-5]\\d")) return "Horário inválido; use HH:MM.";
         if (repeat.isEmpty()) return "Falta escolher quando repetir: uma vez, todo dia, dias úteis, dias da semana ou dia do mês.";
         if ("once".equals(repeat) && !date.matches("\\d{4}-\\d{2}-\\d{2}")) return "Escolha a data.";
@@ -141,12 +141,12 @@ final class Sched {
         NotificationManager nm = c.getSystemService(NotificationManager.class); if (!nm.areNotificationsEnabled()) return;
         nm.createNotificationChannel(new NotificationChannel("agendadas", "Ações agendadas", NotificationManager.IMPORTANCE_DEFAULT));
         PendingIntent open = PendingIntent.getActivity(c, 1, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder b = new Notification.Builder(c, "agendadas").setSmallIcon(R.drawable.ic_nexus).setContentTitle((missed ? "ONIRA · não rodou: " : "ONIRA · ") + title)
+        Notification.Builder b = new Notification.Builder(c, "agendadas").setSmallIcon(R.drawable.ic_nexus).setContentTitle((missed ? "OFOM · não rodou: " : "OFOM · ") + title)
                 .setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text.length() > 900 ? text.substring(0, 900) + "…" : text)).setContentIntent(open).setAutoCancel(true);
         if (missed) b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_nexus), "Fazer agora", intent(c, NOW, id)).build());
         nm.notify(rid.hashCode(), b.build());
     }
-    /** The button of the notification. While ONIRA is busy the notice stays there to be tapped again. */
+    /** The button of the notification. While OFOM is busy the notice stays there to be tapped again. */
     private static void doNow(Context c, String id) {
         if (run(c, id)) { c.getSystemService(NotificationManager.class).cancel(("perda-" + id).hashCode()); return; }
         Map<String,Object> o; synchronized (Sched.class) { o = find(load(c), id); if (o == null) c.getSystemService(NotificationManager.class).cancel(("perda-" + id).hashCode()); else lost(c, o, "Ainda não fiz: estou em outro pedido. Toque em Fazer agora daqui a pouco."); }

@@ -1,4 +1,4 @@
-# Conferido em 2026-12-29 na documentação oficial, salvo quando dito. id | nome | leitura possível | acesso | limite | custo | estado no ONIRA | fonte
+# Conferido em 2026-12-29 na documentação oficial, salvo quando dito. id | nome | leitura possível | acesso | limite | custo | estado no OFOM | fonte
 painel | Painel dos agentes | vendas atribuídas, campanhas, avisos | já existe no tablet | atualiza a cada 15 minutos | nenhum | FUNCIONA (leitura) | ramo painel do repositório
 meta_ads | Meta Ads | gasto, receita atribuída, resultados | permissão ads_read; para conta própria o acesso padrão basta | muito restrito no acesso limitado; o completo pede revisão e 500 chamadas em 15 dias | nenhum | só pelos agentes da nuvem | https://developers.facebook.com/documentation/ads-commerce/marketing-api/get-started/authorization
 google_ads | Google Ads | gasto e conversões | projeto na nuvem do Google e conta de administrador | 2.880 operações por dia no acesso inicial; 15.000 no básico | nenhum | não conectado | https://developers.google.com/google-ads/api/docs/api-policy/access-levels

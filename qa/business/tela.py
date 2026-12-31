@@ -1,4 +1,4 @@
-"""Tela "Empresas" dentro da ONIRA, com um Android de mentira. Precisa do aplicativo já ligado: python3 qa/business/tela.py [pasta do projeto] [pasta das fotos]"""
+"""Tela "Empresas" dentro da OFOM, com um Android de mentira. Precisa do aplicativo já ligado: python3 qa/business/tela.py [pasta do projeto] [pasta das fotos]"""
 import json,pathlib,sys
 from playwright.sync_api import sync_playwright
 r=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else pathlib.Path(__file__).resolve().parents[2]).resolve(); out=pathlib.Path(sys.argv[2]) if len(sys.argv)>2 else None; d=json.loads((r/'onira-business/prototipo/exemplo-ficticio.json').read_text('utf-8'))

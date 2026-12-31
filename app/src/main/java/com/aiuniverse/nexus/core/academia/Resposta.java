@@ -3,7 +3,7 @@ package com.aiuniverse.nexus.core.academia;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Resposta de uma área. Diz de onde veio e quão firme é, para a ONIRA nunca apresentar simulação como lei. */
+/** Resposta de uma área. Diz de onde veio e quão firme é, para a OFOM nunca apresentar simulação como lei. */
 public final class Resposta {
     /** Situação da regra usada. */
     public enum Situacao { VIGENTE, FUTURA, PROJETO, SIMULACAO, ESTIMATIVA, CONCEITO, FALTA_DADO }
@@ -19,7 +19,7 @@ public final class Resposta {
     public final List<String> limites = new ArrayList<>();
     /** Precisa de contador, advogado ou outro profissional antes de agir. */
     public boolean profissional;
-    /** Ação real (pagar, demitir, mudar regime...) nunca é feita pela ONIRA: só sugerida. */
+    /** Ação real (pagar, demitir, mudar regime...) nunca é feita pela OFOM: só sugerida. */
     public boolean decisaoHumana;
 
     public Resposta(String area, String texto, Situacao situacao) { this.area = area; this.texto = texto; this.situacao = situacao; }

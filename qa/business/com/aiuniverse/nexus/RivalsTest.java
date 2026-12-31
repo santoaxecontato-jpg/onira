@@ -39,7 +39,7 @@ public class RivalsTest {
         Company x = z.books.add("Casa Luar de Prata"); x.put("receita_liquida", 98765, java.time.LocalDate.of(2026, 11, 1), java.time.LocalDate.of(2026, 11, 30), "sistema de vendas", "confirmado", java.time.LocalDate.of(2027, 1, 5), "BRL"); x.know("diferencial", "atendimento acolhedor e conhecimento das tradições", "confirmado", "dono", java.time.LocalDate.of(2027, 1, 5)); z.books.save(x);
 
         // 1. it asks only what is missing, and the answer goes into the DNA by voice
-        String t = say("ONIRA, buscar concorrentes"); has(t, "O que a Casa Luar de Prata vende?", "Em que cidade");
+        String t = say("OFOM, buscar concorrentes"); has(t, "O que a Casa Luar de Prata vende?", "Em que cidade");
         say("anote no cadastro da Casa Luar de Prata: nicho é artigos religiosos"); say("anote no cadastro da Casa Luar de Prata: cidade é Vila Serena");
         eq(x.dna("nicho"), "artigos religiosos"); eq(x.dna("localizacao"), "Vila Serena"); ok(Rivals.falta(x).isEmpty(), "nada mais falta");
         say("anote no cadastro da Casa Luar de Prata: área de atuação é Vila Serena e região"); eq(x.dna("atuacao"), "Vila Serena e região");
@@ -114,7 +114,7 @@ public class RivalsTest {
         pass("painel recebe perfil e benchmark; só endereços salvos podem ser abertos");
         // 11. with every specialty of the app, as in CoreDevice: the command reaches the business area, the question about it the manual
         TogetherTest.s = null; TogetherTest.start(); Company y = TogetherTest.z.books.add("Padaria Inventada"); y.know("nicho", "pães artesanais", "confirmado", "dono", java.time.LocalDate.of(2027, 1, 5)); y.know("localizacao", "Vila Serena", "confirmado", "dono", java.time.LocalDate.of(2027, 1, 5)); TogetherTest.z.books.save(y);
-        for (String f : new String[]{"buscar concorrentes", "ONIRA, buscar concorrentes num raio de 50 km", "quem são os meus concorrentes"}) { Core.Answer an = TogetherTest.core.handle(f, true); ok(an.handled, f); has(an.text, "só funciona no tablet"); }
+        for (String f : new String[]{"buscar concorrentes", "OFOM, buscar concorrentes num raio de 50 km", "quem são os meus concorrentes"}) { Core.Answer an = TogetherTest.core.handle(f, true); ok(an.handled, f); has(an.text, "só funciona no tablet"); }
         has(TogetherTest.core.handle("como funciona a busca de concorrentes", true).text, "OpenStreetMap"); has(TogetherTest.core.handle("mostre o benchmark dos concorrentes", true).text, "Ainda não busquei");
         pass("com todas as especialidades juntas: o comando chega a Empresas; a pergunta sobre ele, ao manual");
         System.out.println("PASS " + n + " verificações de concorrentes");

@@ -1,4 +1,4 @@
-/* ONIRA scene: living background, Neural Universe, the ONI Neural Core and the light of its voice in ONE WebGL canvas.
+/* OFOM scene: living background, Neural Universe, the FOM Neural Core and the light of its voice in ONE WebGL canvas.
    It implements the same contract as nexus-gl.js (window.NXScene), so every function that lived in the stars keeps its
    identifiers, events and commands. The previous planet stays intact in nexus-gl.js: localStorage 'onira' = 'off' returns to it.
    Rules kept from docs/DESEMPENHO_GRAFICO.md: angles in high precision, everything uploaded once, only numbers per frame,
@@ -160,7 +160,7 @@ const FS_BLIT=HP+'varying vec2 st;uniform sampler2D m;void main(){gl_FragColor=v
 const VS_GLOW='precision highp float;attribute vec2 p;uniform vec4 box;uniform vec4 g;varying vec2 st;void main(){st=p;gl_Position=vec4((p*g.zw+g.xy+box.zw)/box.xy*2.,0.,1.);}';
 const FS_GLOW=HP+'varying vec2 st;uniform vec4 c;void main(){float r=length(st);float a=pow(max(0.,1.-r),2.4)*c.a;gl_FragColor=vec4(c.rgb*a,0.);}';
 
-/* ONI Voice: while the voice chat is on, the symbol itself shines, as the planet did: a little brighter while it listens, more
+/* FOM Voice: while the voice chat is on, the symbol itself shines, as the planet did: a little brighter while it listens, more
    while it speaks, with a warm light that hugs its outline. d is the distance to the official outline, worked out once. */
 const FS_AURA=HP+`varying vec2 st;uniform sampler2D m;uniform vec4 k;void main(){vec3 c=texture2D(m,st*.5+.5).rgb*k.x;float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));gl_FragColor=vec4(max(c+(g-.5)/200.*k.x,0.),0.);}`;
 const AURA=78; // half side of the light, in units of the symbol
@@ -563,7 +563,7 @@ window.NXScene=(()=>{
    try{gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:true,stencil:false,preserveDrawingBuffer:false,powerPreference:'high-performance'})}catch(_){}
    if(!gl){document.documentElement.classList.remove('onira');window.ONIRA=false;return false}
    level=saved();document.body.prepend(canvas);
-   try{measure();build()}catch(e){console.warn('cena ONIRA indisponível',e);canvas.remove();gl=null;document.documentElement.classList.remove('onira');window.ONIRA=false;return false}
+   try{measure();build()}catch(e){console.warn('cena OFOM indisponível',e);canvas.remove();gl=null;document.documentElement.classList.remove('onira');window.ONIRA=false;return false}
    ok=true;startAt=now();touchAt=startAt;wrap.classList.add('scene');document.body.classList.add('scene');touches();
    if(window.ResizeObserver)new ResizeObserver(()=>{const x=home.x,y=home.y,z=home.r;measure();if(x!==home.x||y!==home.y||z!==home.r)wake()}).observe(wrap);window.addEventListener('resize',()=>{const w=boxW,h=boxH;measure();if(w===boxW&&h===boxH)return;bgOnly=false;atlasQ=0;wake()});document.addEventListener('focusout',()=>setTimeout(()=>{measure();bgOnly=false;wake()},400));
    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();api.lost=(api.lost||0)+1;window.NX&&window.NX.nativeSend&&window.NX.nativeSend('vigia_mark',{text:'contexto perdido '+api.lost});ready=false;on=0;buf={};planet.classList.remove('globe-ready')});

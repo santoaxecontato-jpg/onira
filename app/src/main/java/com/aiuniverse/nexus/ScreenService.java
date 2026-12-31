@@ -52,7 +52,7 @@ public final class ScreenService extends AccessibilityService {
         nodesPackage = String.valueOf(root.getPackageName());
         if (Protegido.is(this, nodesPackage)) return "Tela protegida (" + nodesPackage + "): o NEXUS não lê nem opera telas de banco ou de senhas.";
         // The shade and the lock screen show other apps' notices, bank and codes included: they are never read here (notices have their own door, Avisos).
-        if (nodesPackage.equals("com.android.systemui") && shade(root, 0)) return "Barra de avisos ou tela de bloqueio: a ONIRA não lê os avisos por aqui.";
+        if (nodesPackage.equals("com.android.systemui") && shade(root, 0)) return "Barra de avisos ou tela de bloqueio: a OFOM não lê os avisos por aqui.";
         StringBuilder out = new StringBuilder("App: ").append(nodesPackage).append('\n');
         walk(root, out, 0, false);
         if (nodes.isEmpty()) out.append("(nenhum elemento legível)");
@@ -185,9 +185,9 @@ public final class ScreenService extends AccessibilityService {
     void note(String text, String action, Runnable go) {
         ui.post(() -> { build(); panelText.setText(text); panelButtons.removeAllViews(); if (go != null) panelButtons.addView(button(action, 0xffb8512b, v -> { hide(); go.run(); })); panelButtons.addView(button("Fechar", 0xff33475c, v -> hide())); android.view.View mine = panel; ui.postDelayed(() -> { if (panel == mine && text.contentEquals(panelText.getText())) hide(); }, Math.max(8000, text.length() * 60L)); });
     }
-    /* The floating button: the ONIRA symbol, a ring with the colour of the state and a small sign, so it is never told by colour alone. It can be dragged to any side. */
+    /* The floating button: the OFOM symbol, a ring with the colour of the state and a small sign, so it is never told by colour alone. It can be dragged to any side. */
     private android.view.View bubble; private GradientDrawable bubbleBg; private android.widget.ImageView bubbleMark; private TextView bubbleSign; private WindowManager.LayoutParams bubbleAt; private int bubbleNow;
-    private static final int[] RING = {0xff354256, 0xffff6b57, 0xff8cc4ff, 0xff65d9ad, 0xffff9f9f, 0xfff7c76a}; private static final String[] SIGN = {"", "●", "…", "♪", "!", "○"}, SAYS = {"Aguardando. Toque para falar com a ONI", "Escutando. Toque para enviar", "Processando. Toque para cancelar", "Falando. Toque para interromper", "Algo falhou. Toque para tentar de novo", "Abrindo o microfone"};
+    private static final int[] RING = {0xff354256, 0xffff6b57, 0xff8cc4ff, 0xff65d9ad, 0xffff9f9f, 0xfff7c76a}; private static final String[] SIGN = {"", "●", "…", "♪", "!", "○"}, SAYS = {"Aguardando. Toque para falar com a FOM", "Escutando. Toque para enviar", "Processando. Toque para cancelar", "Falando. Toque para interromper", "Algo falhou. Toque para tentar de novo", "Abrindo o microfone"};
     void bubble(int state, Runnable tap, Runnable hold) {
         ui.post(() -> { if (bubble == null) { float d = getResources().getDisplayMetrics().density; int size = (int)(58*d), in = (int)(5*d); android.widget.FrameLayout box = new android.widget.FrameLayout(this);
             bubbleBg = new GradientDrawable(); bubbleBg.setShape(GradientDrawable.OVAL); bubbleBg.setColor(0xf0151d2a); android.view.View disc = new android.view.View(this); disc.setBackground(bubbleBg); android.widget.FrameLayout.LayoutParams dl = new android.widget.FrameLayout.LayoutParams(size - 2*in, size - 2*in, Gravity.CENTER); box.addView(disc, dl);
@@ -214,7 +214,7 @@ public final class ScreenService extends AccessibilityService {
     void bubbleState(int state) { ui.post(() -> paint(state)); }
     /** The voice moves the symbol a little: proof that the microphone really hears. */
     void bubbleLevel(int v) { ui.post(() -> { if (bubble == null || bubbleNow != 1) return; float k = 1 + Math.min(100, v) * .0028f; bubbleMark.setScaleX(k); bubbleMark.setScaleY(k); }); }
-    private void paint(int s) { if (bubble == null) return; s = Math.max(0, Math.min(RING.length - 1, s)); bubbleNow = s; float d = getResources().getDisplayMetrics().density; bubbleBg.setStroke((int)((s == 0 ? 1.5f : 3f)*d), RING[s]); bubbleMark.setScaleX(1); bubbleMark.setScaleY(1); bubbleMark.setAlpha(s == 5 || s == 2 ? .6f : 1f); bubble.setAlpha(s == 0 ? .86f : 1f); bubble.setContentDescription("ONI. " + SAYS[s]);
+    private void paint(int s) { if (bubble == null) return; s = Math.max(0, Math.min(RING.length - 1, s)); bubbleNow = s; float d = getResources().getDisplayMetrics().density; bubbleBg.setStroke((int)((s == 0 ? 1.5f : 3f)*d), RING[s]); bubbleMark.setScaleX(1); bubbleMark.setScaleY(1); bubbleMark.setAlpha(s == 5 || s == 2 ? .6f : 1f); bubble.setAlpha(s == 0 ? .86f : 1f); bubble.setContentDescription("FOM. " + SAYS[s]);
         bubbleSign.setVisibility(s == 0 ? android.view.View.GONE : android.view.View.VISIBLE); bubbleSign.setText(SIGN[s]); GradientDrawable g = new GradientDrawable(); g.setShape(GradientDrawable.OVAL); g.setColor(RING[s]); bubbleSign.setBackground(g); }
     void bubbleHide() { ui.post(() -> { if (bubble != null) { try { getSystemService(WindowManager.class).removeView(bubble); } catch (Exception ignored) {} bubble = null; } }); }
     void hide() {

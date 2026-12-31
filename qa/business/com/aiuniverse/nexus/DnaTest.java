@@ -4,7 +4,7 @@ import com.aiuniverse.nexus.core.*;
 import com.aiuniverse.nexus.core.business.*;
 import java.util.*;
 
-/** DNA of the company: what is stored, what ONIRA concludes, and what may leave with a request. Invented companies. */
+/** DNA of the company: what is stored, what OFOM concludes, and what may leave with a request. Invented companies. */
 public final class DnaTest {
     private static int n; private static void ok(boolean b, String m) { if (!b) throw new AssertionError(m); n++; }
     private static Business z; private static final Bench b = new Bench(new TestEnv());

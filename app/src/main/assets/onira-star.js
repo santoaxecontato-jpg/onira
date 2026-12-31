@@ -1,4 +1,4 @@
-/* ONIRA star: one real 3D object in the middle of the symbol, in the way of the old planet (nexus-gl.js):
+/* OFOM star: one real 3D object in the middle of the symbol, in the way of the old planet (nexus-gl.js):
    meshes and textures are made once, each frame only numbers change. No noise, atan or exp on the card.
    - core: closed lozenge-shaped solid (between octahedron and sphere) with a ready-made granulation, turning with the symbol;
    - light: three crossed planes of corona and thin crossed blades of rays, placed in the space of the symbol.

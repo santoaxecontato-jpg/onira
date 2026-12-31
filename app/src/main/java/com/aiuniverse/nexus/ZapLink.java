@@ -51,16 +51,16 @@ final class ZapLink {
 
     /** Spoken orders. Null when the sentence is not about this. */
     static String voice(Context c, String said) {
-        String k = Text.key(said).replaceFirst("^(?:oni|onira|nexus) ", "");
+        String k = Text.key(said).replaceFirst("^(?:fom|fon|ofom|oni|onira|nexus) ", "");
         boolean stop = k.matches("(?:parar?|pare|desliga\\w*|desativ\\w*|encerr\\w*) (?:o )?comando (?:do )?whats\\w*|comando (?:do )?whats\\w* (?:desligado|parar|off)");
         boolean start = !stop && k.matches("(?:liga\\w* |ativ\\w* |inicia\\w* |comecar? )?(?:o )?comando (?:do )?whats\\w*(?: ligado| on)?");
         boolean how = k.matches("(?:como (?:esta|ta) (?:o )?)?comando (?:do )?whats\\w* (?:como esta|status|resumo)|resumo do comando (?:do )?whats\\w*");
         if (how) return status(c);
         if (stop) { prefs(c).edit().putBoolean("on", false).apply(); WAITING.clear(); return "Comando WhatsApp desligado. Eu paro de responder os clientes."; }
         if (!start) return null;
-        if (!Avisos.allowed(c)) return "Para o Comando WhatsApp, eu preciso ler as notificações. Ligue \"Acesso às notificações\" para a ONIRA nos ajustes do Android e diga de novo.";
+        if (!Avisos.allowed(c)) return "Para o Comando WhatsApp, eu preciso ler as notificações. Ligue \"Acesso às notificações\" para a OFOM nos ajustes do Android e diga de novo.";
         prefs(c).edit().putBoolean("on", true).apply(); refresh(c);
-        String contacts = c.checkSelfPermission(Manifest.permission.WRITE_CONTACTS) == PackageManager.PERMISSION_GRANTED ? "" : " Para eu salvar contatos novos, permita Contatos para a ONIRA em Ajustes, Aplicativos, ONIRA, Permissões.";
+        String contacts = c.checkSelfPermission(Manifest.permission.WRITE_CONTACTS) == PackageManager.PERMISSION_GRANTED ? "" : " Para eu salvar contatos novos, permita Contatos para a OFOM em Ajustes, Aplicativos, OFOM, Permissões.";
         return "Comando WhatsApp ligado. Respondo sozinha só o que está na base da empresa, depois de " + HOLD / 1000 + " segundos para você poder assumir. O que eu não souber vai para o Claude, e reclamações e pagamentos ficam com você." + contacts;
     }
     static String status(Context c) {

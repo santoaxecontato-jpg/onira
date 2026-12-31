@@ -1,4 +1,4 @@
-# Outros jeitos de pedir algo que a ONIRA já sabe fazer. TAB. Só aponta para ferramentas que leem ou explicam (risco 0) ou abrem uma tela.
+# Outros jeitos de pedir algo que a OFOM já sabe fazer. TAB. Só aponta para ferramentas que leem ou explicam (risco 0) ou abrem uma tela.
 # frases (;)	ferramenta	argumentos nome=valor (;)
 como deixo a letra maior;aumentar o tamanho da letra;letra muito pequena;não consigo ler a letra pequena;texto maior na tela	android_explica	nome=Tamanho da fonte
 como faço para a tela não apagar;a tela apaga muito rápido;demorar mais para a tela desligar;tela apagando sozinha	android_explica	nome=Tempo limite da tela

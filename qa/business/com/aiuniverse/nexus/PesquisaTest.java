@@ -5,7 +5,7 @@ import java.io.IOException;
 import java.nio.file.*;
 import java.util.*;
 
-/** The web search of ONIRA with recorded answers, faithful to the official formats (see qa/business/respostas/LEIAME.txt). No network. */
+/** The web search of OFOM with recorded answers, faithful to the official formats (see qa/business/respostas/LEIAME.txt). No network. */
 public class PesquisaTest {
     static int n; static void ok(boolean x, String m) { n++; if (!x) throw new AssertionError(m); }
     static void has(String t, String... p) { for (String x : p) ok(t.contains(x), "\"" + t + "\"\n não contém \"" + x + "\""); }

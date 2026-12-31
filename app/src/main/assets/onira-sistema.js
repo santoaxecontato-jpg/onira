@@ -1,4 +1,4 @@
-/* ONIRA knows her own settings: one list says what exists, how to read it and how to change it, always through the function of the button itself.
+/* OFOM knows her own settings: one list says what exists, how to read it and how to change it, always through the function of the button itself.
    A new setting enters here, with its category and where it is, and qa/ui-smoke.mjs fails while it does not. Also draws "Expansão de Capacidades". */
 (()=>{
 'use strict';
@@ -7,7 +7,7 @@ const read=(k,d)=>{try{return localStorage.getItem(k)??d}catch(_){return d}},sto
 const pick=(id,v)=>{const s=$(id);if(s){s.value=v;s.dispatchEvent(new Event('change'))}},voice=(key,v)=>send('voice_set',{key,value:v}),cfg=k=>window.NXvoice?.cfg?.[k];
 /* chave: where the page keeps it (for the test) */
 const L=[
- {id:'modo_voz',cat:'voz',alvo:'#wakeBtn',explica:'Decide se eu ouço um pedido por toque, converso sem parar ou espero você dizer ONI.',nome:'Modo de voz',outros:'modo de conversa|modo do microfone',chave:['nx-voice','nexus-wake'],opcoes:{single:'Um comando',cont:'Conversa contínua',name:'Ativar pelo nome'},get:()=>NX.voiceMode(),set:v=>NX.setVoiceMode(v)},
+ {id:'modo_voz',cat:'voz',alvo:'#wakeBtn',explica:'Decide se eu ouço um pedido por toque, converso sem parar ou espero você dizer FOM.',nome:'Modo de voz',outros:'modo de conversa|modo do microfone',chave:['nx-voice','nexus-wake'],opcoes:{single:'Um comando',cont:'Conversa contínua',name:'Ativar pelo nome'},get:()=>NX.voiceMode(),set:v=>NX.setVoiceMode(v)},
  {id:'silencio',cat:'voz',alvo:'Encerrar a conversa contínua',explica:'Quanto tempo de silêncio seguido desliga o microfone na conversa contínua.',nome:'Encerrar conversa por silêncio',outros:'tempo de silêncio|limite de silêncio',chave:['nx-talk-quiet'],opcoes:{30:'30 segundos',60:'1 minuto',120:'2 minutos',300:'5 minutos'},get:()=>read('nx-talk-quiet','60'),set:v=>store('nx-talk-quiet',v)},
  {id:'espera_nome',cat:'voz',alvo:'Parar de escutar o nome sem uso',explica:'Depois desse tempo sem ninguém mexer no tablet, paro de escutar o meu nome.',nome:'Parar de escutar o nome sem uso',outros:'espera do nome',chave:['nx-wake-idle'],opcoes:{10:'10 minutos',30:'30 minutos',120:'2 horas',0:'Nunca'},get:()=>read('nx-wake-idle','30'),set:v=>store('nx-wake-idle',v)},
  {id:'conferir_fala',cat:'voz',alvo:'Conferir antes de enviar',explica:'Se mostro o que entendi antes de fazer o pedido falado.',nome:'Conferir antes de enviar',outros:'conferência da fala|revisão da fala',opcoes:{auto:'Automático',always:'Sempre conferir',never:'Nunca conferir'},get:()=>cfg('review'),set:v=>voice('review',v)},

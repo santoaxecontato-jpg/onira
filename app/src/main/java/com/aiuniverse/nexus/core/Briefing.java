@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** What ONI says for "relatório do dia" and "dicas de melhorias". Pure text work over files the agents already sent: no model, no cost. */
+/** What FOM says for "relatório do dia" and "dicas de melhorias". Pure text work over files the agents already sent: no model, no cost. */
 public final class Briefing {
     private Briefing() {}
     /** One utterance of the tablet's voice. */

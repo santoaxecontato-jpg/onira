@@ -42,7 +42,7 @@ public final class Anexo {
 
     /* ---------- what does the person want ---------- */
     public static Want want(String said) {
-        String q = Text.key(said == null ? "" : said).replaceAll("^(?:(?:oi|ola|ei) )?(?:oni|onira|nexus) ", "").replaceAll("^(?:por favor |por gentileza )", "");
+        String q = Text.key(said == null ? "" : said).replaceAll("^(?:(?:oi|ola|ei) )?(?:fom|fon|ofom|oni|onira|nexus) ", "").replaceAll("^(?:por favor |por gentileza )", "");
         if (q.isEmpty() || q.matches("(?:toma|aqui(?: esta)?|segue(?: (?:o |a )?(?:anexo|arquivo|foto|extrato|comprovante|boleto|nota|planilha))?|olha(?: (?:isso|so|ai))?|ve(?:ja)?(?: (?:isso|ai|pra mim|para mim|(?:n?est[ea]s?|n?ess[ea]s?|os?|as?) (?:anexo|arquivo|foto|documento|pdf|imagem)s?))?|esse(?: arquivo)?|isso(?: aqui)?|resolv[ae]\\w*(?: isso)?|cuid[ae] disso|(?:organiz|process)[ae] isso)")) return Want.AUTO;
         boolean ask = has(q, "^(?:o que|que |qual|quais|quant|quando|quem|onde|como|por que|porque|sera|tem |esta |e verdade|explic|resum|descrev|leia|ler |le |traduz|compar|analis|me (?:diga|fale|explique|conte|mostre))");
         boolean put = has(q, "\\b(?:lanc|registr|anot|guard|salv|sob[ea]|sub[ai]|coloc|coloqu|import|joga|jogue|manda|mande|adicion|inclu|cadastr|pux|atualiz)\\w*");

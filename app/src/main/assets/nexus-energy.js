@@ -3,7 +3,7 @@
 'use strict';
 const NX=window.NX,UI=window.NXui;if(!NX||!UI)return;const {esc,push,hooks}=UI,$=id=>document.getElementById(id);
 const CATS=[['project','Projetos','#3fe6ff'],['ai','Inteligências e agentes','#b57bff'],['auto','Automações','#46e896'],['time','Agenda e tarefas','#ffcb5c'],['app','Aplicativos e ferramentas','#4d9bff'],['alert','Alertas e aprovações','#ff5a4f'],['info','Concluídas e avisos','#eef6ff'],['cmd','Comandos','#2fe0b8']];
-/* ONIRA: the same categories in the functional palette of the brand */
+/* OFOM: the same categories in the functional palette of the brand */
 if(window.ONIRA)['#8cc4ff','#ff6b57','#c2b6ff','#f7c76a','#b9c6d6','#ff9f9f','#65d9ad','#5ee0c1'].forEach((c,i)=>CATS[i][2]=c);
 let colors={};try{colors=JSON.parse(localStorage.getItem('nx-colors')||'{}')||{}}catch(_){}
 const color=k=>/^#[0-9a-f]{6}$/i.test(colors[k]||'')?colors[k]:CATS.find(c=>c[0]===k)[2],rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
@@ -24,7 +24,7 @@ const hm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-dig
 const card=(source,title,text,actions=[],st='info')=>push({kind:'star',source,title,text,status:st,actions},true);
 function mediaCard(m){const n=document.createElement('div');if(m.preview){const i=document.createElement('img');i.src=m.preview;i.alt=m.prompt;i.style.cssText='width:100%;border-radius:12px;margin-bottom:8px';n.append(i)}const p=document.createElement('div');p.textContent=m.state==='run'?'Em produção desde '+hm(m.at)+'. Mantenha o NEXUS aberto; eu aviso quando ficar pronto.':m.state==='done'?'Pronto. Salvo em '+m.where+'.\n'+(m.note||''):m.error||'Não deu certo.';p.style.whiteSpace='pre-wrap';n.append(p);
  push({kind:'star',source:m.kind==='video'?'Vídeo por IA':'Imagem por IA',title:m.prompt,node:n,status:m.state==='run'?'run':m.state==='done'?'done':'fail',actions:m.state==='done'?[{label:'Abrir',primary:true,fn:()=>NX.nativeSend('file_open',{path:m.path})}]:[]},true)}
-/* New functions of ONIRA, shown as command stars. A touch opens the function's screen or card; nothing runs or leaves the tablet by itself. */
+/* New functions of OFOM, shown as command stars. A touch opens the function's screen or card; nothing runs or leaves the tablet by itself. */
 const ask=t=>({label:t,fn:()=>NX.submitDirect(t)});
 const FUNCTIONS=[
  ['rivais','Buscar concorrentes',()=>window.OniraBusiness?.open?window.OniraBusiness.open('','.rv'):NX.showView('business')],
@@ -46,8 +46,8 @@ function collect(){
  for(const m of miss.filter(m=>['failed','interrupted','paused'].includes(m.status)&&now-Date.parse(m.updated)<864e5).slice(0,4))add('alert','m'+m.id,m.title,.45,()=>NXmissions.open(m.id),{show:true});
  for(const m of miss.filter(m=>m.status==='done'&&now-Date.parse(m.updated)<864e5).slice(0,5))add('info','m'+m.id,m.title,.25,()=>NXmissions.open(m.id));
  // AIs with a key on this tablet
- for(const p of ais.filter(p=>p.ready&&p.on!==false)){const working=!!NX.pending&&lastAi===p.name;add('ai',p.id,p.name,working?1:p.resting?0:.25,()=>card('Inteligência artificial',p.name,(p.resting?'Em pausa: atingiu o limite ou falhou há pouco. O NEXUS usa outra enquanto isso.':'Conectada e disponível.')+(p.model?'\nModelo: '+p.model:'')+(p.p50?'\nPrimeira palavra: '+(p.p50/1000).toFixed(1).replace('.',',')+' s na metade das vezes.':''),[{label:'Ajustes',fn:()=>NX.showView('settings')}],p.resting?'wait':'info'))}
- if(NX.pending)add('ai','agora','ONI trabalhando',1,()=>card('ONI','Respondendo ao seu pedido',($('caption')?.textContent||'').trim()||'Trabalhando.',[{label:'Parar',fn:()=>NX.nativeSend('agent_stop')}],'run'),{show:true,s:4.2});
+ for(const p of ais.filter(p=>p.ready&&p.on!==false)){const working=!!NX.pending&&lastAi===p.name;add('ai',p.id,p.name,working?1:p.resting?0:.25,()=>card('Inteligência artificial',p.name,(p.resting?'Em pausa: atingiu o limite ou falhou há pouco. A OFOM usa outra enquanto isso.':'Conectada e disponível.')+(p.model?'\nModelo: '+p.model:'')+(p.p50?'\nPrimeira palavra: '+(p.p50/1000).toFixed(1).replace('.',',')+' s na metade das vezes.':''),[{label:'Ajustes',fn:()=>NX.showView('settings')}],p.resting?'wait':'info'))}
+ if(NX.pending)add('ai','agora','FOM trabalhando',1,()=>card('FOM','Respondendo ao seu pedido',($('caption')?.textContent||'').trim()||'Trabalhando.',[{label:'Parar',fn:()=>NX.nativeSend('agent_stop')}],'run'),{show:true,s:4.2});
  for(const m of media.filter(m=>m.state==='run'||now-m.at<36e5).slice(-6))add(m.state==='run'?'ai':m.state==='done'?'info':'alert','x'+m.id,(m.kind==='video'?'Vídeo: ':'Imagem: ')+m.prompt,m.state==='run'?1:.3,()=>mediaCard(m),{show:m.state==='run'});
  // agents that reported to the panel in the last day
  const src=new Map();for(const n of(S.notifications||[]))if(!src.has(n.source))src.set(n.source,n);
@@ -61,7 +61,7 @@ function collect(){
  const R=UI.running;if(R.granted)for(const a of(R.apps||[]).slice(0,9))add('app',a.package,a.label,.35,()=>UI.starCard({app:a}));else add('app','uso','Mostrar apps em uso',.1,()=>UI.starCard({usage:true}));
  for(const p of UI.pages)add('app','p'+p[0],p[1],0,()=>UI.starCard({page:p}),{s:2.4});
  // permissions that stop something from working
- if(status?.perms&&status.perms.screen===false)add('alert','tela','Controle de tela desligado',.3,()=>card('Permissão','O controle de tela está desligado','Sem ele, a ONIRA não consegue tocar e escrever em outros aplicativos.',[{label:'Abrir Ajustes',primary:true,fn:()=>NX.showView('settings')}],'wait'));
+ if(status?.perms&&status.perms.screen===false)add('alert','tela','Controle de tela desligado',.3,()=>card('Permissão','O controle de tela está desligado','Sem ele, a OFOM não consegue tocar e escrever em outros aplicativos.',[{label:'Abrir Ajustes',primary:true,fn:()=>NX.showView('settings')}],'wait'));
  return out}
 let points=[];
 function sync(){

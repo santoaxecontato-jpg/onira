@@ -463,8 +463,8 @@ public final class Central {
         for (Item o : itens.values()) if (o.e.origem.equals("onira") && o.idOrigem.equals(id) && Text.key(o.e.empresa).equals(Text.key(emp))) i = o;
         if (i != null && !i.aberto()) { if (nivel >= (int) Json.num(i.escopo)) return i; i.idOrigem = ""; i = null; }
         if (i == null) {
-            i = new Item(); i.e.id = "ev" + (++proximo); i.idOrigem = id; i.criado = now.toString(); i.e.origem = "onira"; i.e.remetente = "ONIRA"; i.e.remetenteConferido = true; i.e.empresa = emp; i.e.confianca = 1;
-            i.e.quando = now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(); itens.put(i.e.id, i); historico(i, "alerta calculado pela ONIRA");
+            i = new Item(); i.e.id = "ev" + (++proximo); i.idOrigem = id; i.criado = now.toString(); i.e.origem = "onira"; i.e.remetente = "OFOM"; i.e.remetenteConferido = true; i.e.empresa = emp; i.e.confianca = 1;
+            i.e.quando = now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(); itens.put(i.e.id, i); historico(i, "alerta calculado pela OFOM");
         }
         i.atualizado = now.toString(); i.escopo = String.valueOf(nivel); i.tema = !tarefa ? INFO : oportunidade ? OPORTUNIDADE : OPERACIONAL; i.area = tarefa ? area.name() : ""; i.piso = tarefa ? piso : 0;
         Evento e = i.e; e.assunto = corte(titulo, 80); e.resumo = corte(Seguranca.limpar(resumo, false), 180); e.sugestao = corte(sugestao, 180); e.acao = tarefa ? "Conferir e decidir o que fazer" : "";

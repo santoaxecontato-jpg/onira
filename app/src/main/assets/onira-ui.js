@@ -1,9 +1,9 @@
-/* ONIRA interface: tokens of the brand kit, the official signature, the state of ONI in words, and the list that reaches
+/* OFOM interface: tokens of the brand kit, the official signature, the state of FOM in words, and the list that reaches
    every synapse without looking for it. Purely visual layer: identifiers, commands and data stay as they were. */
 (()=>{
 'use strict';
 if(!document.documentElement.classList.contains('onira')){ // previous look: only the way back (the class is set in the head, before the scene loads)
- window.addEventListener('load',()=>{let off=false;try{off=localStorage.getItem('onira')==='off'}catch(_){}const fx=document.getElementById('nxFx');if(!off||!fx)return;const r=document.createElement('div');r.className='set-row';r.innerHTML='<div><b>Nova aparência</b><small>Troca o planeta pela ONIRA. Nada é apagado.</small></div><button class="btn" id="oniraOn">Usar ONIRA</button>';fx.closest('.set').append(r);document.getElementById('oniraOn').onclick=()=>{try{localStorage.removeItem('onira')}catch(_){}location.reload()}});return}
+ window.addEventListener('load',()=>{let off=false;try{off=localStorage.getItem('onira')==='off'}catch(_){}const fx=document.getElementById('nxFx');if(!off||!fx)return;const r=document.createElement('div');r.className='set-row';r.innerHTML='<div><b>Nova aparência</b><small>Troca o planeta pela OFOM. Nada é apagado.</small></div><button class="btn" id="oniraOn">Usar OFOM</button>';fx.closest('.set').append(r);document.getElementById('oniraOn').onclick=()=>{try{localStorage.removeItem('onira')}catch(_){}location.reload()}});return}
 const B=window.ONIRA_BRAND,$=id=>document.getElementById(id),uri=s=>'url("data:image/svg+xml,'+encodeURIComponent(s)+'")';
 const css=B.fonts+`
 html.onira{--void:#0B1018;--graphite:#151D2A;--raised:#202B3B;--mineral:#F4F5F2;--mist:#AAB7C8;--ember:#FF6B57;--ember-dark:#B72F26;--outline:#354256;--learn:#C2B6FF;--ok:#65D9AD;--warn:#F7C76A;--info:#8CC4FF;--err:#FF9F9F;
@@ -68,7 +68,7 @@ html.onira body{background:none!important;font-family:Inter,system-ui,sans-serif
 .onira #nxOrb::after{content:"";position:absolute;inset:-1px;border-radius:18px;box-shadow:0 0 10px #ffd9c4aa,0 0 26px #ff6b57aa,0 0 52px #ff6b5755;opacity:0;transition:opacity .35s;pointer-events:none}.onira #nxOrb.live::after{opacity:.62}.onira #nxOrb.talking::after{opacity:1}.onira #nxOrb.busy::after{opacity:.35}
 .onira .nx-ghost{background:${uri(B.symbol)} center/100% no-repeat;box-shadow:none;border-radius:0}
 .onira svg stop[stop-color="#5fe2ff"]{stop-color:#ff6b57}.onira svg stop[stop-color="#1a6fae"]{stop-color:#7d2a24}
-/* ONI: state in words, expansion and list */
+/* FOM: state in words, expansion and list */
 #oniState{position:absolute;left:50%;bottom:-34px;transform:translateX(-50%);z-index:0;display:flex;align-items:center;gap:9px;white-space:nowrap;font-size:13px;color:var(--mist);pointer-events:none;transition:opacity .35s}
 #mindChip{font:700 13px Manrope,sans-serif;color:var(--mineral);letter-spacing:.04em;background:none;border:0;border-bottom:1px dotted #8c97a8;padding:12px 6px 8px;margin:-12px -2px -8px;pointer-events:auto;cursor:pointer}body[data-mind=claude] #mindChip{color:#ffb08f;border-color:var(--ember)}body.oni-open #mindChip,body:not([data-screen="universe"]) #mindChip{pointer-events:none;visibility:hidden}#oniState i{font-style:normal;width:18px;text-align:center;color:var(--c,var(--ember))}#oniState span{color:var(--c,var(--mist))}
 body.oni-open #oniState,body:not([data-screen="universe"]) #oniState{opacity:0}
@@ -89,8 +89,8 @@ body:not([data-screen="universe"]) #oniTools,body:not([data-screen="universe"]) 
 @media(prefers-reduced-motion:reduce){#oniState,.onira .topbar .brand{transition:none}}
 `;
 const st=document.createElement('style');st.textContent=css;document.head.append(st);
-document.title='ONIRA';
-{const c=document.querySelector('.cmd-chips [data-panel=universe]');if(c)c.textContent='ONI'} // at once, not after the page has loaded
+document.title='OFOM';
+{const c=document.querySelector('.cmd-chips [data-panel=universe]');if(c)c.textContent='FOM'} // at once, not after the page has loaded
 
 /* the size of the command bar at rest, with one line of caption; measured only when the screen itself changes */
 let restW=0,restH=0,rest=0;
@@ -103,12 +103,12 @@ window.addEventListener('resize',atRest);if(document.fonts&&document.fonts.ready
 function begin(){
  atRest();
  const NX=window.NX,UI=window.NXui,scene=window.NXScene;if(!NX||!UI||!scene||!scene.active)return;const wrap=$('planetWrap'),esc=UI.esc;
- const brand=document.querySelector('.topbar .brand');brand.setAttribute('role','img');brand.setAttribute('aria-label','ONIRA');
- wrap.setAttribute('aria-label','ONI. Arraste para girar, abra a pinça ou tecle Enter para ver a rede neural. Na rede: mais e menos aproximam e afastam, setas deslocam, zero volta à visão geral, Escape volta. A lista ao lado mostra os mesmos itens.');
- $('nxOrb').setAttribute('aria-label','Conversar por voz com a ONI');
- const chip=document.querySelector('.cmd-chips [data-panel=universe]');if(chip)chip.textContent='ONI';
+ const brand=document.querySelector('.topbar .brand');brand.setAttribute('role','img');brand.setAttribute('aria-label','OFOM');
+ wrap.setAttribute('aria-label','FOM. Arraste para girar, abra a pinça ou tecle Enter para ver a rede neural. Na rede: mais e menos aproximam e afastam, setas deslocam, zero volta à visão geral, Escape volta. A lista ao lado mostra os mesmos itens.');
+ $('nxOrb').setAttribute('aria-label','Conversar por voz com a FOM');
+ const chip=document.querySelector('.cmd-chips [data-panel=universe]');if(chip)chip.textContent='FOM';
  // the state, always in words and with a sign, never by colour alone
- const s=document.createElement('div');s.id='oniState';s.setAttribute('role','status');s.innerHTML='<i aria-hidden="true"></i><button type="button" id="mindChip">ONI</button><span></span>';wrap.append(s);
+ const s=document.createElement('div');s.id='oniState';s.setAttribute('role','status');s.innerHTML='<i aria-hidden="true"></i><button type="button" id="mindChip">FOM</button><span></span>';wrap.append(s);
  // who answers through the symbol: a touch on the name changes it
  {const w=s.children[1];for(const e of ['pointerdown','pointerup','touchstart','dblclick','keydown'])w.addEventListener(e,x=>x.stopPropagation());w.onclick=e=>{e.stopPropagation();NX.setTarget(document.body.dataset.mind==='claude'?'':'claude')};NX.targetLabel()}
  const say=(k,v)=>{s.style.setProperty('--c',v.c?'rgb('+v.c.map(x=>Math.round(x*255))+')':'');s.children[0].textContent=v.i;s.children[2].textContent=v.t;s.dataset.state=k};scene.onState=(k,v)=>say(k,v);say('rest',scene.states.rest);
@@ -144,9 +144,9 @@ function begin(){
  const r=$('resetOrbit');if(r)r.addEventListener('click',()=>scene.reset());
  // the four graphics modes
  const fx=$('nxFx');if(fx){const n={auto:'Balanceado (automático)',low:'Econômico',high:'Alta qualidade'};for(const o of fx.options)if(n[o.value])o.textContent=n[o.value];const row=fx.closest('.set-row'),sm=row&&row.querySelector('small');if(sm)sm.textContent='Balanceado: busca 60 quadros por segundo e ajusta a nitidez sozinho. Econômico: metade da rede e 30 quadros. Alta qualidade: nitidez máxima sempre.';
-  const m=$('motionToggle'),box=document.createElement('div');box.className='set-row';box.innerHTML='<div><b>Movimento reduzido</b><small>Para as animações decorativas. O estado da ONI continua escrito na tela.</small></div>';if(m&&row){box.append(m);row.after(box);const name=()=>{m.className='btn';m.textContent=m.getAttribute('aria-pressed')==='true'?'Desligar':'Ligar'};new MutationObserver(name).observe(m,{attributes:true,attributeFilter:['aria-pressed']});name()}
-  const back=document.createElement('div');back.className='set-row';back.innerHTML='<div><b>Aparência anterior</b><small>Volta ao planeta NEXUS. Nada é apagado; dá para retornar à ONIRA aqui mesmo.</small></div><button class="btn" id="oniraOff">Usar NEXUS</button>';row&&row.closest('.set').append(back);$('oniraOff').onclick=()=>{try{localStorage.setItem('onira','off')}catch(_){}location.reload()}}
- for(const h of document.querySelectorAll('#settingsView .set h3'))if(h.textContent==='Pontos de energia'){h.textContent='Sinapses';const p=h.nextElementSibling;if(p&&p.tagName==='P')p.textContent='Cada cor é um tipo de atividade na rede da ONI. O brilho pulsa quando algo está acontecendo agora.'}
+  const m=$('motionToggle'),box=document.createElement('div');box.className='set-row';box.innerHTML='<div><b>Movimento reduzido</b><small>Para as animações decorativas. O estado da FOM continua escrito na tela.</small></div>';if(m&&row){box.append(m);row.after(box);const name=()=>{m.className='btn';m.textContent=m.getAttribute('aria-pressed')==='true'?'Desligar':'Ligar'};new MutationObserver(name).observe(m,{attributes:true,attributeFilter:['aria-pressed']});name()}
+  const back=document.createElement('div');back.className='set-row';back.innerHTML='<div><b>Aparência anterior</b><small>Volta ao planeta NEXUS. Nada é apagado; dá para retornar à OFOM aqui mesmo.</small></div><button class="btn" id="oniraOff">Usar NEXUS</button>';row&&row.closest('.set').append(back);$('oniraOff').onclick=()=>{try{localStorage.setItem('onira','off')}catch(_){}location.reload()}}
+ for(const h of document.querySelectorAll('#settingsView .set h3'))if(h.textContent==='Pontos de energia'){h.textContent='Sinapses';const p=h.nextElementSibling;if(p&&p.tagName==='P')p.textContent='Cada cor é um tipo de atividade na rede da FOM. O brilho pulsa quando algo está acontecendo agora.'}
  window.NXenergy&&NXenergy.sync();scene.measure();scene.wake();
 }
 if(document.readyState==='complete')begin();else window.addEventListener('load',begin);

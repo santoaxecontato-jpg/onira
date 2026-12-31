@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** The tablet side of {@link Sistema}: real readings, the screen's own settings, ONIRA's shortcuts and the store page. */
+/** The tablet side of {@link Sistema}: real readings, the screen's own settings, OFOM's shortcuts and the store page. */
 final class SystemLink implements Sistema.Port {
     private final Context app; private final AgentTools tools; SystemLink(Context c, AgentTools t) { app = c; tools = t; }
 
@@ -104,7 +104,7 @@ final class SystemLink implements Sistema.Port {
 
     @Override public String record(boolean on) throws Exception { return on ? Recorder.start(app) : Recorder.stop(); }
 
-    /* ---- Shortcuts that ONIRA herself makes. What another app or the launcher made is not hers to remove. ---- */
+    /* ---- Shortcuts that OFOM herself makes. What another app or the launcher made is not hers to remove. ---- */
     private android.content.SharedPreferences cuts() { return app.getSharedPreferences("onira_atalhos", Context.MODE_PRIVATE); }
     @Override public String shortcut(String op, String name, String request) throws Exception {
         ShortcutManager sm = app.getSystemService(ShortcutManager.class); android.content.SharedPreferences p = cuts(); String k = AgentLogic.norm(name).trim();
@@ -113,7 +113,7 @@ final class SystemLink implements Sistema.Port {
             if (k.isEmpty() || p.contains(k)) return "SEM_DADOS: Já existe um atalho com esse nome."; String token = UUID.randomUUID().toString(); JSONObject o = new JSONObject().put("nome", name.trim()).put("pedido", request.trim()).put("ligado", true).put("token", token);
             ShortcutInfo s = new ShortcutInfo.Builder(app, "oni-" + k).setShortLabel(name.trim()).setIcon(Icon.createWithResource(app, R.drawable.ic_nexus)).setIntent(new Intent(Intent.ACTION_VIEW, null, app, MainActivity.class).putExtra("atalho", k).putExtra("token", token)).build(); p.edit().putString(k, o.toString()).apply();
             if (sm.getDynamicShortcuts().size() < sm.getMaxShortcutCountPerActivity()) sm.addDynamicShortcuts(Collections.singletonList(s)); boolean pin = false; try { pin = sm.isRequestPinShortcutSupported() && sm.requestPinShortcut(s, null); } catch (IllegalStateException ignored) {}
-            return "Criei o atalho " + name.trim() + ". " + (pin ? "Confirme na janela do Android para ele ir à tela inicial." : "Ele aparece ao segurar o ícone da ONIRA."); }
+            return "Criei o atalho " + name.trim() + ". " + (pin ? "Confirme na janela do Android para ele ir à tela inicial." : "Ele aparece ao segurar o ícone da OFOM."); }
         String raw = p.getString(k, null); if (raw == null) return "SEM_DADOS: Esse atalho não fui eu que criei, então o Android não me deixa desligar. Se está na tela inicial, segure o ícone e arraste para Remover; se está no painel que desce do topo, toque no lápis e arraste para fora."; JSONObject o = new JSONObject(raw).put("ligado", false); p.edit().putString(k, o.toString()).apply(); List<String> id = Collections.singletonList("oni-" + k); sm.removeDynamicShortcuts(id); sm.disableShortcuts(id, "Você desligou este atalho.");
         boolean still = false; for (ShortcutInfo s : sm.getDynamicShortcuts()) still |= s.getId().equals("oni-" + k); return still ? "SEM_DADOS: O Android manteve o atalho." : "Desliguei o atalho " + o.optString("nome") + " e conferi. Se o ícone ainda estiver na tela inicial, ele não faz mais nada: segure e arraste para Remover."; }
     /** The request behind a touched shortcut, or null. Only an icon made here carries the right token, so other apps cannot send orders this way. */

@@ -108,15 +108,15 @@ public final class Velocidade implements Specialty {
     /* ---- The tool ---- */
     private static final String[] TOOLS = {"comparar_velocidade|Sistema|Compara a velocidade desta versão com a anterior|Saúde|você ficou mais rápida?||||nenhuma|nenhum|0|nunca|medidas guardadas no tablet|leitura|repete fala"};
     private static final Pattern ASK = Pattern.compile(
-        "(?:(?:voce|vc|a onira|a oni) )?(?:agora )?(?:ficou|esta|ta) (?:mesmo )?(?:mais (?:rapida|rapido|lenta|lento|veloz|devagar))(?: (?:agora|do que antes|que antes|depois da atualizacao|do que (?:a )?versao anterior|que (?:a )?versao anterior|nessa versao|nesta versao))?"
+        "(?:(?:voce|vc|[ao] fom|[ao] ofom|a onira|a oni) )?(?:agora )?(?:ficou|esta|ta) (?:mesmo )?(?:mais (?:rapida|rapido|lenta|lento|veloz|devagar))(?: (?:agora|do que antes|que antes|depois da atualizacao|do que (?:a )?versao anterior|que (?:a )?versao anterior|nessa versao|nesta versao))?"
         + "|(?:a )?(?:nova versao|versao nova|esta versao|essa versao) (?:e|esta|ta|ficou) mais (?:rapida|lenta)(?: (?:do )?que (?:a )?(?:anterior|outra))?"
-        + "|(?:compar\\w+|medi\\w*|mostr\\w+) (?:a )?(?:sua |minha )?velocidade(?: (?:da onira|das respostas))?(?: (?:com (?:a )?(?:versao anterior|de antes|anterior)|(?:de )?antes e (?:de )?depois(?: da atualizacao)?|(?:entre )?(?:as )?versoes))"
-        + "|compar\\w+ (?:a )?(?:sua |minha )?velocidade(?: (?:da onira|das respostas))?");
+        + "|(?:compar\\w+|medi\\w*|mostr\\w+) (?:a )?(?:sua |minha )?velocidade(?: (?:d[ao] (?:ofom|fom|onira)|das respostas))?(?: (?:com (?:a )?(?:versao anterior|de antes|anterior)|(?:de )?antes e (?:de )?depois(?: da atualizacao)?|(?:entre )?(?:as )?versoes))"
+        + "|compar\\w+ (?:a )?(?:sua |minha )?velocidade(?: (?:d[ao] (?:ofom|fom|onira)|das respostas))?");
     private final Supplier<String> history; private final long current;
     public Velocidade(Supplier<String> history, long current) { this.history = history; this.current = current; }
     @Override public String[] tools() { return TOOLS; }
     @Override public Act read(String said, boolean whole) {
-        String k = Text.key(said).replaceFirst("^(?:ei |oi |ok )?(?:oni|onira) ", "").replaceFirst("^(?:por favor|voce pode|pode) ", "");
+        String k = Text.key(said).replaceFirst("^(?:ei |oi |ok )?(?:fom|fon|ofom|oni|onira) ", "").replaceFirst("^(?:por favor|voce pode|pode) ", "");
         return k.length() < 200 && ASK.matcher(k).matches() ? new Act("comparar_velocidade") : null;
     }
     @Override public String run(Act a) { return say(history.get(), current); }

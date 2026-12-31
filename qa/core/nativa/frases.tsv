@@ -1,6 +1,6 @@
 # Conjunto NATIVO PRIMEIRO: frase real (digitada ou falada) e o que deve acontecer, sem IA externa quando dá.
 # categoria<TAB>esperado<TAB>frase
-# esperado: ferramentas aceitas separadas por | (a primeira ação nativa precisa ser uma delas), "?" = a ONIRA pergunta algo de volta, "*" = qualquer resposta nativa, "IA" = precisa de IA externa. Final "!" = defeito conhecido de outra frente (arquivo fora do núcleo, ver docs/SISTEMA.md): é contado à parte e não reprova.
+# esperado: ferramentas aceitas separadas por | (a primeira ação nativa precisa ser uma delas), "?" = a OFOM pergunta algo de volta, "*" = qualquer resposta nativa, "IA" = precisa de IA externa. Final "!" = defeito conhecido de outra frente (arquivo fora do núcleo, ver docs/SISTEMA.md): é contado à parte e não reprova.
 # Empresas e pessoas são inventadas (repositório público).
 volume	volume	aumenta o volume
 volume	volume	abaixa o som
@@ -8,7 +8,7 @@ volume	volume	volume em 30
 volume	volume	coloca o volume no máximo
 volume	volume	tira o som
 volume	volume	deixa o som mais baixo por favor
-volume	volume	ONI, sobe o volume um pouco
+volume	volume	FOM, sobe o volume um pouco
 volume	volume	volume 70%
 volume	volume	tá muito alto
 volume	volume	põe o volume na metade
@@ -31,7 +31,7 @@ app	abrir_app	abre a calculadora
 app	abrir_app	inicia o waze
 app	abrir_app	abre o iutube
 app	abrir_app	abre o aplicativo do Gmail
-app	abrir_app	ONI, abre o Instagram por favor
+app	abrir_app	FOM, abre o Instagram por favor
 app	listar_apps	quais aplicativos eu tenho instalados
 app	painel	abre a agenda
 app	painel	mostra minhas finanças
@@ -136,7 +136,7 @@ sistema	hora	que horas são
 sistema	hora	que dia é hoje
 sistema	*	faça um diagnóstico do tablet
 sistema	*	o tablet está lento
-sistema	conversa	bom dia ONI
+sistema	conversa	bom dia FOM
 sistema	conversa	obrigado
 sistema	midia	pausa a música
 sistema	midia	próxima música

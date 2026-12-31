@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** What ONIRA knows about the functions of Android 13 and how she uses them: explain, open the screen, read the state, flip one switch.
+/** What OFOM knows about the functions of Android 13 and how she uses them: explain, open the screen, read the state, flip one switch.
  *  Pure rules, including the walk on the Settings screen; the tablet gives only the primitives of {@link Port}. How to add a function: docs/ANDROID.md. */
 public final class Guia implements Specialty {
     /** One line of what is on the screen: element number, kind ("botão", "marcado", "desmarcado", "texto"…) and words. */
@@ -95,7 +95,7 @@ public final class Guia implements Specialty {
         add("vibracao|Vibração ao toque|vibrar ao tocar;resposta tátil|Uma vibração curta ao tocar. Muitos tablets não têm motor de vibração|Sentir o toque|n|" + ACC + "|Acessibilidade > Vibração e resposta tátil|abre|Y:haptic_feedback_enabled");
         add("notificacoes|Notificações|avisos;configurações de notificações|O que cada aplicativo pode avisar|Cortar aviso que atrapalha|n|android.settings.ALL_APPS_NOTIFICATION_SETTINGS|Notificações > Notificações de apps|abre|");
         add("notificacoes_app|Notificações por aplicativo|notificações dos apps;notificações de apps|A chave de aviso de cada aplicativo|Desligar só os avisos de um aplicativo|n|android.settings.ALL_APPS_NOTIFICATION_SETTINGS|Notificações > Notificações de apps > escolha o aplicativo|abre|");
-        add("acesso_notificacoes|Acesso às notificações|leitura de notificações|Quais aplicativos podem ler os seus avisos|A ONIRA mostrar os avisos, por exemplo|s|android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS|Apps > Acesso especial para apps > Acesso às notificações|abre|"); warn("acesso_notificacoes", "Quem tem esse acesso lê mensagens e códigos que aparecem nos avisos.");
+        add("acesso_notificacoes|Acesso às notificações|leitura de notificações|Quais aplicativos podem ler os seus avisos|A OFOM mostrar os avisos, por exemplo|s|android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS|Apps > Acesso especial para apps > Acesso às notificações|abre|"); warn("acesso_notificacoes", "Quem tem esse acesso lê mensagens e códigos que aparecem nos avisos.");
         add("acesso_nao_perturbe|Acesso ao Não perturbe|permissão do não perturbe|Quais aplicativos podem silenciar o tablet|Automatizar o silêncio|a|android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS|Apps > Acesso especial para apps > Acesso ao Não perturbe|abre|");
         // ---- battery and storage ----
         add("bateria|Bateria|consumo de bateria;uso de bateria|Carga e o que está gastando|Descobrir o que consome|n|android.settings.BATTERY_SAVER_SETTINGS|Bateria|abre|");
@@ -109,11 +109,11 @@ public final class Guia implements Specialty {
         add("permissoes|Gerenciador de permissões|permissões;permissões dos apps|O que cada aplicativo pode usar: câmera, microfone, arquivos|Tirar acesso de quem não precisa|a|" + PRIV + "|Privacidade > Gerenciador de permissões|abre|"); rows("permissoes", "Permission manager");
         add("acesso_uso|Acesso aos dados de uso|dados de uso dos apps|Quais aplicativos veem o que você usa e por quanto tempo|Controle de tempo de tela|a|android.settings.USAGE_ACCESS_SETTINGS|Apps > Acesso especial para apps > Acesso ao uso|abre|");
         add("sobrepor_apps|Sobrepor a outros apps|aparecer na frente;janela flutuante|Permite desenhar por cima de outras telas|Botões flutuantes|s|android.settings.action.MANAGE_OVERLAY_PERMISSION|Apps > Acesso especial para apps > Exibir sobre outros apps|abre|"); warn("sobrepor_apps", "Um app mal-intencionado pode cobrir botões e enganar o seu toque.");
-        add("alterar_ajustes|Alterar ajustes do sistema|permissão de brilho|Quais aplicativos podem mudar ajustes como o brilho|A ONIRA mudar o brilho, por exemplo|a|android.settings.action.MANAGE_WRITE_SETTINGS|Apps > Acesso especial para apps > Alterar configurações do sistema|abre|");
-        add("todos_arquivos|Acesso a todos os arquivos|gerenciar todos os arquivos|Quais aplicativos leem e apagam qualquer arquivo|Gerenciadores de arquivos e a ONIRA|s|android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION|Apps > Acesso especial para apps > Acesso a todos os arquivos|abre|"); warn("todos_arquivos", "O app passa a ver e apagar todos os seus arquivos.");
+        add("alterar_ajustes|Alterar ajustes do sistema|permissão de brilho|Quais aplicativos podem mudar ajustes como o brilho|A OFOM mudar o brilho, por exemplo|a|android.settings.action.MANAGE_WRITE_SETTINGS|Apps > Acesso especial para apps > Alterar configurações do sistema|abre|");
+        add("todos_arquivos|Acesso a todos os arquivos|gerenciar todos os arquivos|Quais aplicativos leem e apagam qualquer arquivo|Gerenciadores de arquivos e a OFOM|s|android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION|Apps > Acesso especial para apps > Acesso a todos os arquivos|abre|"); warn("todos_arquivos", "O app passa a ver e apagar todos os seus arquivos.");
         add("fontes_desconhecidas|Instalar apps desconhecidos|fontes desconhecidas;instalar de fonte desconhecida;fonte desconhecida;instalar apk|Permite que um aplicativo instale outros fora da Play Store. É liberado app por app|Instalar um APK em que você confia|s|android.settings.MANAGE_UNKNOWN_APP_SOURCES|Apps > Acesso especial para apps > Instalar apps desconhecidos|abre|"); warn("fontes_desconhecidas", "É o caminho mais comum de vírus: um arquivo baixado pode instalar um programa que rouba dados.");
         // ---- accessibility ----
-        add("acessibilidade|Acessibilidade|recursos de acessibilidade|Ajudas para ver, ouvir e tocar, e o controle de tela da ONIRA|Adaptar o tablet a quem usa|a|" + ACC + "|Acessibilidade|abre|"); warn("acessibilidade", "Um serviço de acessibilidade lê a tela e toca por você; só ligue o que confia.");
+        add("acessibilidade|Acessibilidade|recursos de acessibilidade|Ajudas para ver, ouvir e tocar, e o controle de tela da OFOM|Adaptar o tablet a quem usa|a|" + ACC + "|Acessibilidade|abre|"); warn("acessibilidade", "Um serviço de acessibilidade lê a tela e toca por você; só ligue o que confia.");
         add("talkback|TalkBack|leitor de tela|Fala o que está na tela e muda o jeito de tocar|Usar o tablet sem enxergar|a|" + ACC + "|Acessibilidade > TalkBack|abre|");
         add("ampliacao|Ampliação|lupa;zoom de acessibilidade|Aumenta um pedaço da tela|Ler coisas pequenas|n|" + ACC + "|Acessibilidade > Ampliação|abre|");
         add("legendas|Legendas|legendas automáticas;preferências de legenda|Texto do que é falado em vídeos|Assistir sem som|n|android.settings.CAPTIONING_SETTINGS|Acessibilidade > Preferências de legenda|abre|");
@@ -164,7 +164,7 @@ public final class Guia implements Specialty {
         add("anim_janela|Escala de animação da janela|animação da janela|A velocidade das janelas abrindo|0,5x deixa o tablet parecer mais rápido|n|" + DEV + "|" + d + "Escala de animação da janela|abre|G:window_animation_scale");
         add("anim_transicao|Escala de animação de transição|animação de transição|A velocidade da troca de telas|0,5x deixa a troca mais ágil|n|" + DEV + "|" + d + "Escala de animação de transição|abre|G:transition_animation_scale");
         add("anim_duracao|Escala de duração do Animator|duração do animator;escalas de animação;velocidade das animações|A duração das animações dentro dos apps|0,5x encurta; desligada tira o movimento, inclusive o meu|n|" + DEV + "|" + d + "Escala de duração do Animator|abre|G:animator_duration_scale");
-        add("limite_processos|Limite de processos em segundo plano|limite de processos;processos em segundo plano|Quantos apps podem continuar rodando por trás|Testar; em uso normal deixe no padrão|a|" + DEV + "|" + d + "Limite de processos em segundo plano|abre|"); warn("limite_processos", "Pode parar alarmes, músicas e a própria ONIRA.");
+        add("limite_processos|Limite de processos em segundo plano|limite de processos;processos em segundo plano|Quantos apps podem continuar rodando por trás|Testar; em uso normal deixe no padrão|a|" + DEV + "|" + d + "Limite de processos em segundo plano|abre|"); warn("limite_processos", "Pode parar alarmes, músicas e a própria OFOM.");
         add("nao_manter|Não manter atividades|não guardar atividades|Fecha cada tela assim que você sai dela|Teste de aplicativos|a|" + DEV + "|" + d + "Não manter atividades|liga|G:always_finish_activities"); rows("nao_manter", "Não manter ativid.", "Don't keep activities"); warn("nao_manter", "Aplicativos perdem o que estava na tela e ficam lentos.");
         add("limites_layout|Mostrar limites de layout|limites de layout;bordas do layout|Desenha as bordas de cada elemento|Para quem faz aplicativos|n|" + DEV + "|" + d + "Mostrar limites de layout|liga|"); rows("limites_layout", "Show layout bounds");
         add("direita_esquerda|Forçar direção do layout da direita para a esquerda|layout da direita para a esquerda;rtl|Espelha as telas|Testar idiomas como árabe|a|" + DEV + "|" + d + "Forçar layout da direita para a esquerda|liga|G:debug.force_rtl"); rows("direita_esquerda", "Forçar layout da direita para a esquerda", "Force RTL layout direction"); warn("direita_esquerda", "As telas ficam ao contrário até desligar.");
@@ -221,7 +221,7 @@ public final class Guia implements Specialty {
 
     /** Only whole sentences: a request with other things in it goes on by the old paths. */
     @Override public Act read(String said, boolean whole) {
-        if (!whole) return null; String s = Text.tidy(said).replaceAll("[\\s.!?]+$", ""), k = norm(s.replaceFirst("(?i)^(?:ei |oi |ok )?(?:oni|onira)[, ]+", "")); if (k.length() < 5 || k.length() > 200) return null;
+        if (!whole) return null; String s = Text.tidy(said).replaceAll("[\\s.!?]+$", ""), k = norm(s.replaceFirst("(?i)^(?:ei |oi |ok )?(?:fom|fon|ofom|oni|onira)[, ]+", "")); if (k.length() < 5 || k.length() > 200) return null;
         String core = PLACE.matcher(k).replaceAll(""); Matcher m; Item i;
         if ((m = HOW.matcher(core)).matches() && (i = find(m.group(1))) != null) return new Act("android_explica", "nome", i.name);
         if (((m = WHAT.matcher(core)).matches() || (m = WHAT2.matcher(core)).matches()) && (i = find(m.group(1))) != null) return new Act("android_explica", "nome", i.name);
@@ -304,7 +304,7 @@ public final class Guia implements Specialty {
         }
         if (hidden(i)) return "SEM_DADOS: Não dá para " + verb + " " + i.name + ": " + HIDDEN;
         Boolean now = on(i); if (now != null && now == on) return i.name + " já está " + word(on) + ". Não precisei mexer.";
-        if (!port.canTouch()) { boolean opened = port.open(i.action); return "SEM_DADOS: Não mudei. Para eu tocar por você, ligue o controle de tela da ONIRA em Configurações > Acessibilidade. " + (opened ? "Abri a tela: toque na chave de " + i.name + "." : "Caminho: " + i.steps + "."); }
+        if (!port.canTouch()) { boolean opened = port.open(i.action); return "SEM_DADOS: Não mudei. Para eu tocar por você, ligue o controle de tela da OFOM em Configurações > Acessibilidade. " + (opened ? "Abri a tela: toque na chave de " + i.name + "." : "Caminho: " + i.steps + "."); }
         String ask = (on ? "Ligar " : "Desligar ") + i.name + "? Abro as Configurações e toco na chave uma vez.";
         if (on && !i.warn.isEmpty()) ask += " Atenção: " + i.warn;
         if (!on && i.id.equals("wifi")) ask += " Atenção: a internet cai.";

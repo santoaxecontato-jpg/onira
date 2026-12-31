@@ -107,3 +107,14 @@ Com fala em andamento, o toque encerra e envia. Sem fala, encerra a conversa (`v
 
 ## Botão flutuante
 Símbolo da ONIRA (`ic_oni_mark`, vetor), anel colorido e sinal escrito: aguardando, abrindo, escutando, processando, falando, erro. "Escutando" só aparece com o microfone aberto de verdade. Falha toca, muda a cor e escreve o motivo. Se o Android entregar silêncio fora da ONIRA, ela pede para abrir uma vez e refaz o serviço (`VoiceChat.renew`).
+
+## O nome FOM (31/12/2026)
+Desde 31/12/2026 a assistente se chama FOM e a empresa e a interface, OFOM. "ONI" não acorda mais a escuta, mas continua aceito quando vem escrito ou transcrito.
+- Laboratório `qa/voz/nome_fom.py` (ramo `lab-fom`): 144 chamadas de 3 vozes sintéticas, 70 frases de pessoas reais e 48 sintéticas com palavras parecidas. "Fom" ou "Ofom" com o pedido, "Ei, Fom" e "Ok, Ofom": 119 de 120. O nome sozinho: 6 de 24. Falsos: 4 de 118, todos "estou com fome".
+- Trava: com o detector acordado, uma frase com "com fome", "de fome" e parecidas, sem o nome, é descartada (`HUNGRY`, no index.html).
+- Só "fon" no detector dá 0 falso, mas ouve 101 de 144.
+- Vozes sintéticas: falta medir com a voz do Lucca no VAIO. O FOM INTERRUPT (nome por cima da fala) não foi medido de novo.
+- A voz do Android soletraria as siglas: `Mouth.voiced` entrega "Fom" e "Ofom".
+
+## Som de abertura
+`som_inicio.wav`, 2,4 s, calculado em `qa/som/gerar.py`: dois toques e um acorde suspenso que descansa (tensão e alívio). `Sons.welcome` toca uma vez quando a tela é criada; voltar para ela, girar ou a página ser refeita não toca. Calado com música ou ligação, cede para qualquer sinal da conversa e tem botão em Ajustes, Sons da conversa.

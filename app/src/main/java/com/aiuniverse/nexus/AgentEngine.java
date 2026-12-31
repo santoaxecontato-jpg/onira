@@ -78,7 +78,7 @@ final class AgentEngine implements AgentTools.Host {
             try { ui("task_step", new JSONObject(e.json()).put("vista", new JSONObject(progresso.vista()))); } catch (Exception ignored) {}
             // What the screen already understood before the card existed: the caption and "something was already done".
             if (e.tipo == Etapa.Tipo.ETAPA || e.tipo == Etapa.Tipo.FERRAMENTA || e.tipo == Etapa.Tipo.TROCA) {
-                ui("agent_step", e.texto); ScreenService s = ScreenService.get(); if (s != null) { if (MainActivity.resumed) s.hide(); else s.status("ONI · " + e.texto, this::stop); }
+                ui("agent_step", e.texto); ScreenService s = ScreenService.get(); if (s != null) { if (MainActivity.resumed) s.hide(); else s.status("FOM · " + e.texto, this::stop); }
             }
             for (Etapa.Ouvinte o : ouvintes) try { o.etapa(e); } catch (RuntimeException x) { ErrLog.add("etapa", x); }
             java.util.function.Consumer<Progresso.Aviso> a = onAviso;
@@ -138,7 +138,7 @@ final class AgentEngine implements AgentTools.Host {
         else s.ask(text, q::complete);
         boolean yes = false;
         try { yes = q.get(90, TimeUnit.SECONDS); return yes; } catch (TimeoutException e) { return false; } catch (java.util.concurrent.ExecutionException e) { return false; }
-        finally { question = null; etapa(Etapa.Tipo.ETAPA, yes ? "Autorizado. Continuando…" : "Sem autorização.", tool, 0, -1, null); if (!here) s.status("ONI trabalhando…", this::stop); ui("agent_confirm_done", id); }
+        finally { question = null; etapa(Etapa.Tipo.ETAPA, yes ? "Autorizado. Continuando…" : "Sem autorização.", tool, 0, -1, null); if (!here) s.status("FOM trabalhando…", this::stop); ui("agent_confirm_done", id); }
     }
     void answer(String id, boolean yes) { CompletableFuture<Boolean> q = question; if (q != null && questionId.equals(id)) q.complete(yes); }
 
@@ -172,7 +172,7 @@ final class AgentEngine implements AgentTools.Host {
                 public void partial(String t) { if (number != begun || stopping) return; try { ui("agent_partial", new JSONObject().put("request_id", out.optString("request_id")).put("text", t)); } catch (Exception ignored) {} }
                 public String free(String t) throws Exception { if (t.trim().isEmpty()) return "Sem texto."; AiRouter.Reply r = llm.chat(new JSONArray().put(msg("user", t)), "rapida"); return r.text; } });
             try { out.put("text", com.aiuniverse.nexus.core.Juizo.clean(text, mode.talk(out.optString("chat"), target.equals("claude+"), earlier(history), text + more + doubts(heard), guide() + context(notes) + known(text)))).put("provider", "Claude").put("model", ""); return; }
-            catch (ClaudeMode.Off e) { if (!asksAction(text) && MainActivity.resumed) out.put("claude_note", true); else { out.put("text", "Para o Claude mexer no tablet, o computador precisa estar ligado com o ABRIR_NEXUS_PC.cmd aberto. " + e.getMessage() + " Se quiser que eu faça agora, troque o chat para ONIRA e peça de novo.").put("provider", "NEXUS").put("model", ""); return; } }
+            catch (ClaudeMode.Off e) { if (!asksAction(text) && MainActivity.resumed) out.put("claude_note", true); else { out.put("text", "Para o Claude mexer no tablet, o computador precisa estar ligado com o ABRIR_NEXUS_PC.cmd aberto. " + e.getMessage() + " Se quiser que eu faça agora, troque o chat para OFOM e peça de novo.").put("provider", "NEXUS").put("model", ""); return; } }
         }
         if (target.startsWith("claude")) { direct = new AgentLogic.Command("claude_app", "pergunta", text + com.aiuniverse.nexus.core.Anexo.fit(more, 2500), "direto", "true", "continuar", String.valueOf(target.equals("claude+"))); }
         else if (target.equals("conselho") && !filed) direct = new AgentLogic.Command("conselho", "pergunta", text);
@@ -260,13 +260,13 @@ final class AgentEngine implements AgentTools.Host {
     private static JSONObject msg(String role, String text) throws Exception { return new JSONObject().put("role", role).put("content", text); }
     private String guide() { return AgentTools.GUIDE + CoreDevice.GUIDE + com.aiuniverse.nexus.core.Sistema.GUIDE + Media.guide(router); }
     private static String context(String notes) { return "\n\nAgora: " + new SimpleDateFormat("EEEE, yyyy-MM-dd HH:mm", new Locale("pt","BR")).format(new Date()) + "." + (notes == null || notes.trim().isEmpty() ? "" : "\nMemória de quem usa o tablet (contexto):\n" + (notes.length() > 1500 ? notes.substring(0, 1500) : notes)); }
-    /** What ONIRA already knows about herself on this subject goes with the request, so another intelligence does not guess. Only the manual, never the person's data. */
+    /** What OFOM already knows about herself on this subject goes with the request, so another intelligence does not guess. Only the manual, never the person's data. */
     /** The public profile of the company the request is about, so that what is written sounds like it (core/business/Dna: never costs, people, suppliers or problems). */
     private String company(String text) { try { String t = BusinessLink.get(app).z.publicProfile(text); return t.isEmpty() ? "" : "\nPerfil da empresa deste pedido, escrito pelo dono (use como base do texto; não invente o que não está aqui):\n" + t; } catch (RuntimeException e) { ErrLog.add("empresas", e); return ""; } }
     private String known(String text) { return manual(text) + company(text); }
-    private String manual(String text) { try { String t = CoreDevice.get(app, tools, this).core.manual.excerpt(text, 1500); return t.isEmpty() ? "" : "\nO que a ONIRA já sabe sobre isto (manual próprio dela; use no lugar de supor):\n" + t; } catch (RuntimeException e) { ErrLog.add("manual", e); return ""; } }
+    private String manual(String text) { try { String t = CoreDevice.get(app, tools, this).core.manual.excerpt(text, 1500); return t.isEmpty() ? "" : "\nO que a OFOM já sabe sobre isto (manual próprio dela; use no lugar de supor):\n" + t; } catch (RuntimeException e) { ErrLog.add("manual", e); return ""; } }
     private String system(String notes) {
-        return "Você é a ONI, a inteligência da interface ONIRA, que vive no tablet Android de quem o usa e age por essa pessoa. Fale português do Brasil, caloroso e direto; respostas podem ser lidas em voz alta, então prefira frases curtas sem markdown.\n"
+        return "Você é a FOM, a inteligência da interface OFOM, que vive no tablet Android de quem o usa e age por essa pessoa. Fale português do Brasil, caloroso e direto; respostas podem ser lidas em voz alta, então prefira frases curtas sem markdown.\n"
             + "Responda SEMPRE com um único objeto JSON, sem mais nada:\n{\"ferramenta\":\"nome\",\"args\":{...}} para agir, ou {\"resposta\":\"texto\"} para falar e encerrar.\n"
             + "Nunca escreva a ferramenta como função, código ou texto: só o JSON. Uma ferramenta por vez; espere o RESULTADO antes da próxima. Ferramentas:\n" + guide() + "\n"
             + com.aiuniverse.nexus.core.Juizo.METODO + "Regras:\n- Se dá para fazer, faça; não explique como a pessoa faria. Só diga que fez o que o RESULTADO confirmou.\n"
