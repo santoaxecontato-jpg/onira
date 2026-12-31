@@ -104,6 +104,8 @@ public final class Avisos extends NotificationListenerService {
     private static String cut(String s, int n) { return s.length() > n ? s.substring(0, n - 1) + "…" : s; }
     private String label(String pkg) { PackageManager m = getPackageManager(); try { return m.getApplicationLabel(m.getApplicationInfo(pkg, 0)).toString(); } catch (Exception e) { return "Aplicativo"; } }
 
+    /** Clears what the person could clear with a finger. Returns how many were there. */
+    static int clear() { Avisos a = live; if (a == null) return 0; int n = 0; StatusBarNotification[] l = a.getActiveNotifications(); for (int i = 0; l != null && i < l.length; i++) if (l[i].isClearable()) n++; if (n > 0) a.cancelAllNotifications(); return n; }
     static boolean listening() { return live != null; }
     static StatusBarNotification find(String key) { Avisos a = live; if (a == null) return null; try { StatusBarNotification[] l = a.getActiveNotifications(new String[]{key}); return l == null || l.length == 0 ? null : l[0]; } catch (Exception e) { return null; } }
     /** Same as touching it in Android's own list. */

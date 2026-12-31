@@ -66,6 +66,7 @@ public final class Interpreter {
         // A procedure that once solved this same request with native tools and was confirmed (or will be, on first use).
         if (r.toAi) { Reading p = procedure.apply(core(said)); if (p != null && p.operational()) r = p; }
         if (r.toAi && last != null && !asking) { asking = true; try { Act a = last.read(strip(Text.tidy(said)), true); if (a == null) a = last.read(Text.tidy(said), true); if (a != null) { a.said = Text.tidy(said); r = new Reading(); r.acts.add(a); } } finally { asking = false; } }
+        if (r.toAi && ToolBook.get("aparelho") != null) { Act a = Tablet.semFerramenta(said); if (a != null) { a.said = Text.tidy(said); r = new Reading(); r.acts.add(a); } }
         r.original = said; r.micros = (System.nanoTime() - t0) / 1000; return r;
     }
     /** Everyday words for requests the native tools already answer, said the way those tools read them. The left side is the folded sentence without courtesy.
@@ -102,6 +103,8 @@ public final class Interpreter {
         String name = routine.apply(key); if (name != null) { r.routine = name; return r; }
         // Before courtesy is cut off: in "boa noite, OFOM" the greeting is all there is. A routine with that name still wins.
         { Act a = Conversa.talk(s); if (a != null) { name = routine.apply(Conversa.bare(s)); if (name != null) { r.routine = name; return r; } a.said = s; r.acts.add(a); return r; } }
+        // An action on the tablet is hers (core/Tablet), before any other reading.
+        { Act a = tablet(s); if (a != null) { a.said = bare; r.acts.add(a); return r; } }
         // Applications are hers (core/Aplicativos), before any other reading. The name may come in the next sentence.
         { Aplicativos.Lido p = Text.is(key, ".*\\b(?:claude|conselho)\\b.*") && !Text.is(key, ".*\\b(?:abr|fech|instal|desinstal)\\w* (?:o |a )?(?:app |aplicativo )?(?:do |da )?claude") ? null : Aplicativos.ler(s, env::app, env::panel);
           if (p != null && !p.falta.isEmpty()) { espera = p.falta; esperaAt = env.clock(); esperou = null; r.question = p.pergunta(); return r; }
@@ -195,7 +198,8 @@ public final class Interpreter {
                 nextAfter = order; next = use;
             }
             if (act == null) { String cf = Text.fold(cur); if (!Text.is(cf, "(?:obrigad[oa]|valeu|beleza|ok|certo|isso)")) lost.add(cur); }
-            else { if (act.tool.startsWith("?")) { r.question = act.arg("pergunta"); return true; } act.said = cur; act.when = cond; act.after = after; if (!lost.isEmpty() && !act.tool.equals(Act.AI)) lost.add(""); found.add(act); }
+            else { if (act.tool.startsWith("?")) { r.question = act.arg("pergunta"); return true; } act.said = cur; act.when = cond; act.after = after || act.tool.equals("tela_agir") || act.tool.equals("app_pagina") || act.tool.equals("aparelho") && act.arg("acao").matches("print.*|bloquear"); // "abra o YouTube e tire um print": in the order it was said
+                if (!lost.isEmpty() && !act.tool.equals(Act.AI)) lost.add(""); found.add(act); }
             if (next == null) break;
             cur = next; String v = verb(cur); if (!v.isEmpty()) verb = v; act = one(cur); after = nextAfter;
         }
@@ -223,9 +227,12 @@ public final class Interpreter {
     }
     /** The same clause is looked at several times while a request is cut into parts; each is worked out once per request. */
     private final ThreadLocal<Map<String,Act>> seen = new ThreadLocal<>();
+    /** Only where the tools of the tablet are plugged in. */
+    private Act tablet(String s) { Act a = ToolBook.get("aparelho") == null ? null : Tablet.ler(s, env); return a == null || ToolBook.get(a.tool) == null ? null : a; }
     private Act read1(String clause) {
         String s = strip(clause), f = Text.fold(s); if (f.isEmpty() || f.length() > 400) return null; int words = f.split(" ").length;
         if (Text.is(f, "(?:nao|nunca|jamais|evite|sem) .*")) return null;
+        { Act t = tablet(s); if (t != null) return t; }
         { Act b = field(s, false); if (b != null && !b.tool.startsWith("?") && b.skill.isEmpty()) return b; }
         Act a = Assistir.ler(s); if (a != null) return a;
         if ((a = Conta.read(s)) != null) return a;

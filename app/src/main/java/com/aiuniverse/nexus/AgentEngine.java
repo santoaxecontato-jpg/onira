@@ -266,7 +266,7 @@ final class AgentEngine implements AgentTools.Host {
     }
     /** The device test puts a simulated PC here. */ volatile ClaudeMode.Line line;
     /** Money matters stay on the tablet: an answer made with them never goes back to a model as conversation. */
-    private static boolean kept(com.aiuniverse.nexus.core.Core.Answer a) { if (a == null || a.result == null) return false; for (com.aiuniverse.nexus.core.Receipt r : a.result.receipts) if (r.act.tool.startsWith("fin_") || r.act.tool.matches("tarefas_recomendadas|dna_analise|cadastro_gravar|cadastro_empresa")) return true; return false; }
+    private static boolean kept(com.aiuniverse.nexus.core.Core.Answer a) { if (a == null || a.result == null) return false; for (com.aiuniverse.nexus.core.Receipt r : a.result.receipts) if (r.act.tool.startsWith("fin_") || r.act.tool.matches("aparelho|aparelho_info|tela_agir|arquivo_nome|contato|tarefas_recomendadas|dna_analise|cadastro_gravar|cadastro_empresa")) return true; return false; }
     static boolean asksAction(String t) { String n = AgentLogic.norm(t); return !n.matches(".*\\b(?:textos?|poema|historia|legenda|ideias?|roteiro|post|resumo|plano|receita|explica\\w*|o que e|como)\\b.*") && n.matches("(?:claude )?(?:por favor )?(?:abr|fech|lig|deslig|ativ|desativ|mud|aument|abaix|diminu|instal|exclu|desinstal|copi|mov|renome|toc|paus|grav|cri|agend|coloc|coloqu|mand|envi|tir|remov|procur|mostr)\\w*\\b.*"); }
     private static boolean heardWell(JSONObject h) { return h == null || h.optInt("conf", 100) >= 60; }
     /** The conversation so far, for a Claude that was not in it yet. */

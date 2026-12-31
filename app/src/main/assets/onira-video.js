@@ -119,6 +119,7 @@ UI.hooks.push((t,v)=>{
  if(t==='video_open'){open(v);return true}
  if(t==='video_pause'){if(cur)cur.wait=false;away();cur&&cur.media&&(keep(cur),cur.media.pause());return true}
  if(t==='video_play'){if(cur){cur.wait=true;later(cur)}return true}
+ if(t==='video_pular'){if(cur&&cur.media)cur.media.currentTime=Math.max(0,cur.media.currentTime+Number(v||0));return true}
  if(t==='video_sair'){close();return true}
  if(!cur)return false;
  if(t==='home'){close();return true}

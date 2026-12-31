@@ -312,6 +312,7 @@ final class AgentTools {
         if (away) { start(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); for (int t = 0; t < 4000 && !MainActivity.resumed; t += 100) Thread.sleep(100); if (!MainActivity.resumed && ScreenService.get() != null && ScreenService.get().key("inicio")) return "Fechei " + (label.isEmpty() ? "o aplicativo" : label) + " e voltei para a tela inicial."; if (!MainActivity.resumed) return "O Android não me deixou voltar para a frente. Deslize de baixo para cima para sair" + (label.isEmpty() ? "." : " do " + label + "."); }
         return label.isEmpty() ? "Pronto, saí dos aplicativos. Só a OFOM está na tela." : "Fechei " + label + (away ? " e voltei para a OFOM." : ". Ele não está mais na tela nem tocando.");
     }
+    static volatile long openedAt = -10_000;
     String openApp(String name) {
         Map<String,String> all = apps(); List<String> pkgs = new ArrayList<>(all.keySet()), names = new ArrayList<>();
         for (String p : pkgs) names.add(all.get(p));
@@ -319,7 +320,7 @@ final class AgentTools {
         if (i < 0) i = AgentLogic.matchApp(name, packageWords(pkgs));
         if (i < 0) return "NAO_ENCONTRADO: não há aplicativo chamado \"" + name + "\" neste tablet. Para instalar, diga: instale " + name + ".";
         Intent go = app.getPackageManager().getLaunchIntentForPackage(pkgs.get(i));
-        return go != null && start(go) ? "Abri " + names.get(i) + "." : "O Android não permitiu abrir " + names.get(i) + ".";
+        if (go != null) openedAt = SystemClock.uptimeMillis(); return go != null && start(go) ? "Abri " + names.get(i) + "." : "O Android não permitiu abrir " + names.get(i) + ".";
     }
     private static List<String> packageWords(List<String> p) { List<String> o = new ArrayList<>(); for (String s : p) o.add(s.replace('.', ' ')); return o; }
     private boolean start(Intent i) {
@@ -376,7 +377,7 @@ final class AgentTools {
         return s;
     }
     String readScreen() { sawPrivate = true; sawOutside = true; return screen().read(); }
-    private String tap(int id, boolean hold) throws Exception {
+    String tap(int id, boolean hold) throws Exception {
         ScreenService s = screen(); String label = s.label(id), pkg = s.screenPackage();
         if (Protegido.is(app, s.currentPackage())) return "Tela protegida.";
         boolean approved = pkg.contains("packageinstaller") && System.currentTimeMillis() < uninstallUntil;
@@ -384,7 +385,7 @@ final class AgentTools {
         if (ask && !host.confirm((hold ? "Segurar" : "Tocar em") + " \"" + (label.isEmpty() ? "botão sem nome" : label) + "\" no app " + appName(pkg) + "?")) throw new Denied();
         return ok(s.tap(id, hold), "Toquei em \"" + label + "\".", "O toque não funcionou.");
     }
-    private String type(int id, String text, boolean enter) throws Exception {
+    String type(int id, String text, boolean enter) throws Exception {
         ScreenService s = screen(); if (text.length() > 4000) text = text.substring(0, 4000);
         s.label(id); if (Protegido.is(app, s.currentPackage())) return "Tela protegida.";
         // A browser's search field opens an address: there, typing is leaving the tablet.
@@ -465,12 +466,12 @@ final class AgentTools {
         if (exists) Files.copy(f.toPath(), trashPath(f).toPath(), StandardCopyOption.REPLACE_EXISTING);
         Files.write(f.toPath(), text.getBytes(StandardCharsets.UTF_8)); return "Arquivo salvo em " + rel(f) + "." + (exists ? " A versão anterior ficou na lixeira do NEXUS." : "");
     }
-    private String move(File a, File b) throws Exception {
+    String move(File a, File b) throws Exception {
         if (!a.exists()) return "Arquivo não encontrado."; if (b.isDirectory()) b = new File(b, a.getName()); if (b.exists()) return "Já existe um arquivo com esse nome no destino.";
         if (!host.confirm("Mover " + rel(a) + " para " + rel(b) + "?")) throw new Denied();
         if (b.getParentFile() != null) b.getParentFile().mkdirs(); Files.move(a.toPath(), b.toPath()); return "Movido para " + rel(b) + ".";
     }
-    private String copy(File a, File b) throws Exception {
+    String copy(File a, File b) throws Exception {
         if (!a.isFile()) return "Arquivo não encontrado."; if (b.isDirectory()) b = new File(b, a.getName()); if (b.exists()) return "Já existe um arquivo com esse nome no destino. Não substituí.";
         if (a.length() * 1.05 > root().getUsableSpace()) return "Não há espaço livre para a cópia."; if (!host.confirm("Copiar " + rel(a) + " para " + rel(b) + "?")) throw new Denied();
         if (b.getParentFile() != null) b.getParentFile().mkdirs(); Files.copy(a.toPath(), b.toPath()); return b.length() == a.length() ? "Copiado para " + rel(b) + " e conferido." : "A cópia ficou incompleta. O original não mudou.";
@@ -487,7 +488,7 @@ final class AgentTools {
         return n == 0 ? "Não encontrei arquivos repetidos." : n + (n == 1 ? " arquivo repetido" : " grupos de arquivos repetidos") + ", " + mb(waste) + " a mais:\n" + b + "Não apaguei nada. Diga quais posso mandar para a lixeira.";
     }
     private static File trashPath(File f) { File d = new File(root(), "NEXUS_Lixeira"); d.mkdirs(); return new File(d, new SimpleDateFormat("yyyyMMdd-HHmmss-", Locale.ROOT).format(new Date()) + f.getName()); }
-    private String trash(File f) throws Exception {
+    String trash(File f) throws Exception {
         if (!f.exists()) return "Arquivo não encontrado."; if (f.equals(root()) || f.getParentFile().equals(root()) && f.isDirectory()) return "Não removo pastas principais do tablet.";
         if (!host.confirm("Mover para a lixeira do NEXUS: " + rel(f) + "?")) throw new Denied();
         File t = trashPath(f); Files.move(f.toPath(), t.toPath()); return "Está na lixeira do NEXUS (" + rel(t) + "); dá para recuperar.";

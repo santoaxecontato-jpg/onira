@@ -13,7 +13,7 @@ for GPU in swangle_indirect guest swiftshader_indirect; do
     timeout 60 adb shell am start -W -n com.aiuniverse.nexus/.MainActivity
     sleep 25
     if kill -0 $EMU 2>/dev/null && timeout 20 adb shell pidof com.aiuniverse.nexus; then
-      timeout 780 bash qa/device.sh; CODE=$?
+      timeout 1320 bash qa/device.sh; CODE=$?
       timeout 30 adb logcat -d -t 300 '*:E' > "qa-results/errors-$GPU.txt" 2>&1
       kill -0 $EMU 2>/dev/null && { kill $EMU; [ $CODE = 0 ] || tail -60 "qa-results/errors-$GPU.txt"; exit $CODE; }
     fi

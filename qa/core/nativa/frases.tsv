@@ -36,7 +36,7 @@ app	listar_apps	quais aplicativos eu tenho instalados
 app	painel	abre a agenda
 app	painel	mostra minhas finanças
 app	abrir_config	abre as configurações de wifi
-app	abrir_config	liga o bluetooth
+app	android_ajuste	liga o bluetooth
 anotar	lembrar	anota que preciso comprar velas
 anotar	lembrar	anote que o fornecedor de incenso entrega na sexta
 anotar	lembrar	guarda isso: a senha do cadeado é a data do aniversário
@@ -246,3 +246,161 @@ aplicativos	fechar_app	minimiza o YouTube
 aplicativos	abrir_app	abre o YouTube e fecha o Spotify
 aplicativos	instalar_app	atualiza o Instagram
 aplicativos	abrir_app	troca do YouTube para o Spotify
+aparelho	aparelho	tira um print
+aparelho	aparelho	tire um print da tela
+aparelho	aparelho	faz um print
+aparelho	aparelho	print da tela
+aparelho	aparelho	captura a tela
+aparelho	aparelho	capture a tela
+aparelho	aparelho	faça uma captura de tela
+aparelho	aparelho	tira um screenshot
+aparelho	aparelho	Fom, tira print pra mim
+aparelho	aparelho	quero um print dessa tela
+aparelho	aparelho	tira um print do YouTube
+aparelho	arquivo_nome	abre o último print
+aparelho	arquivo_nome	mostra o print
+aparelho	arquivo_nome	compartilha o último print
+aparelho	arquivo_nome	apaga o último print
+aparelho	aparelho	bloqueia a tela
+aparelho	aparelho	trava o tablet
+aparelho	aparelho	apaga a tela
+aparelho	aparelho	desliga a tela
+aparelho	aparelho	desliga o tablet
+aparelho	aparelho	reinicia o tablet
+aparelho	aparelho	abre o menu de desligar
+aparelho	aparelho	abre as configurações rápidas
+aparelho	tecla	puxa a barra de notificações
+aparelho	aparelho	fecha a barra de notificações
+aparelho	aparelho	divide a tela
+aparelho	aparelho	tela dividida
+aparelho	tecla	volta
+aparelho	tecla	volta pra tela inicial
+aparelho	tecla	mostra os aplicativos abertos
+aparelho	aparelho	liga a lanterna
+aparelho	aparelho	desliga a lanterna
+aparelho	android_ajuste	liga o wifi
+aparelho	android_ajuste	desliga o wifi
+aparelho	android_ajuste	desliga o bluetooth
+aparelho	android_ajuste	liga o modo avião
+aparelho	android_ajuste	desliga o modo avião
+aparelho	android_ajuste	liga a localização
+aparelho	aparelho	liga o não perturbe
+aparelho	aparelho	desliga o não perturbe
+aparelho	aparelho	coloca no silencioso
+aparelho	aparelho	tira do silencioso
+aparelho	aparelho	coloca no modo vibrar
+aparelho	android_ajuste	liga o modo escuro
+aparelho	android_ajuste	desliga o modo escuro
+aparelho	android_ajuste	liga a luz noturna
+aparelho	android_ajuste	liga a economia de bateria
+aparelho	aparelho	trava a rotação
+aparelho	aparelho	liga a rotação automática
+aparelho	aparelho	deixa a tela deitada
+aparelho	aparelho	deixa a tela em pé
+aparelho	aparelho	aumenta a letra
+aparelho	aparelho	diminui a letra
+aparelho	aparelho	aumenta o tamanho da fonte
+aparelho	aparelho	coloca a tela para apagar em 5 minutos
+aparelho	aparelho	deixa a tela ligada por 10 minutos
+aparelho	brilho	aumenta o brilho
+aparelho	brilho	brilho no máximo
+aparelho	brilho	coloca o brilho em 50
+aparelho	volume	volume no máximo
+aparelho	volume	volume no mínimo
+aparelho	volume_de	aumenta o volume do alarme
+aparelho	midia	volta a música
+aparelho	aparelho	avança 30 segundos
+aparelho	aparelho	limpa as notificações
+aparelho	aparelho	apaga todas as notificações
+aparelho	avisos_tablet	lê minhas notificações
+aparelho	aparelho	copia esse texto: reunião às 10
+aparelho	aparelho	o que está copiado
+aparelho	tela_agir	cola o que eu copiei
+aparelho	aparelho	limpa a área de transferência
+aparelho	aparelho	tira uma foto
+aparelho	aparelho	tira uma selfie
+aparelho	aparelho	grava um vídeo com a câmera
+aparelho	abrir_app	abre a câmera
+aparelho	gravar_tela	grava a tela
+aparelho	gravar_tela	para de gravar a tela
+aparelho	arquivo_nome	mostra a última foto
+aparelho	abrir_app	abre a galeria
+aparelho	arquivo_nome	mostra minhas fotos
+aparelho	arquivo_nome	procura o arquivo contrato
+aparelho	arquivo_nome	abre o arquivo contrato
+aparelho	arquivo_nome	quais arquivos tem em downloads
+aparelho	arquivo_nome	abre a pasta downloads
+aparelho	arquivo_nome	cria uma pasta chamada Clientes
+aparelho	arquivo_nome	renomeia o arquivo contrato para contrato novo
+aparelho	arquivo_nome	apaga o arquivo contrato
+aparelho	arquivo_nome	move o arquivo contrato para a pasta Clientes
+aparelho	armazenamento	quanto espaço livre tem
+aparelho	arquivos_grandes	quais são os maiores arquivos
+aparelho	arquivo_nome	limpa a lixeira
+aparelho	contato	qual o telefone da Maria
+aparelho	contato	cria um contato Maria 11999998888
+aparelho	contato	liga para a Maria
+aparelho	contato	manda um sms para a Maria dizendo oi
+aparelho	contato	manda um email para a Maria
+aparelho	abrir_link	me leva até a Avenida Paulista
+aparelho	abrir_link	abre o mapa da Avenida Paulista
+aparelho	abrir_link	onde eu estou
+aparelho	alarme	cria um alarme às 7
+aparelho	relogio	quais alarmes eu tenho
+aparelho	relogio	cancela o alarme
+aparelho	relogio	desliga o alarme
+aparelho	relogio	adia o alarme
+aparelho	temporizador	timer de 5 minutos
+aparelho	relogio	para o timer
+aparelho	relogio	abre o cronômetro
+aparelho	tela_agir	rola a tela para baixo
+aparelho	tela_agir	rola pra cima
+aparelho	tela_agir	desce a tela
+aparelho	tela_agir	sobe a tela
+aparelho	tela_agir	lê a tela
+aparelho	tela_agir	o que está escrito na tela
+aparelho	tela_agir	toca em Entrar
+aparelho	tela_agir	clica no botão Salvar
+aparelho	tela_agir	digita bom dia
+aparelho	tela_agir	aperta enter
+aparelho	tela_agir	arrasta para o lado
+aparelho	tela_agir	passa para o lado
+aparelho	android_ajuste	muda o papel de parede
+aparelho	dispositivo	qual a versão do android
+aparelho	bateria	quanto de bateria tem
+aparelho	aparelho_info	o tablet está carregando
+aparelho	aparelho_info	qual a temperatura do tablet
+aparelho	aparelho_info	qual o meu ip
+aparelho	aparelho_info	em qual wifi eu estou
+aparelho	diagnostico	quanta memória livre tem
+aparelho	aparelho_info	qual aplicativo eu mais uso
+aparelho	listar_apps	quais aplicativos estão instalados
+aparelho	app_pagina	abre as informações do aplicativo YouTube
+aparelho	app_pagina	limpa o cache do YouTube
+aparelho	app_pagina	força a parada do YouTube
+aparelho	app_pagina	atualiza os aplicativos
+aparelho	android_ajuste	troca o teclado
+aparelho	android_ajuste	muda o idioma
+aparelho	android_ajuste	transmite a tela para a tv
+aparelho	android_ajuste	espelha a tela na tv
+aparelho	android_ajuste	liga o ponto de acesso
+aparelho	arquivo_nome	abre o último arquivo baixado
+aparelho	diagnostico	deixa o tablet mais rápido
+aparelho	android_ajuste	liga o talkback
+aparelho	android_ajuste	aumenta o zoom da tela
+aparelho	aparelho	tira um print e compartilha
+aparelho	aparelho	salva a tela
+aparelho	aparelho	silencia o tablet
+aparelho	aparelho	grava um áudio
+aparelho	aparelho	faz uma captura
+aparelho	volume	bota no mudo
+aparelho	tecla	mostra a tela inicial
+aparelho	midia	passa a música
+aparelho	contato	abre os contatos
+aparelho	contato	mostra os meus contatos
+aparelho	abrir_config	conecta no wifi da loja
+aparelho	abrir_app	abre o YouTube e tira um print
+aparelho	agendar	daqui a 5 minutos tira um print
+aparelho	agendar	todo dia às 22h coloca no silencioso
+aparelho	tela_agir	abaixa a tela
+fora	IA	manda um email para o fornecedor cobrando o pedido

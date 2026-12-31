@@ -44,7 +44,7 @@ public final class Aplicativos {
         for (int i = 0; i < 12; i++) { String was = s; s = FIM.matcher(s).replaceFirst(""); Matcher m = INICIO.matcher(s); if (m.find()) s = s.substring(m.end()); s = s.replaceAll("^[\\s,.:;\"']+|[\\s,.!?:;\"']+$", ""); if (s.equals(was)) break; }
         return s;
     }
-    private static String abre(String s) { for (int i = 0; i < 8; i++) { Matcher m = FRENTE.matcher(s); if (!m.find() || m.end() >= s.length()) break; s = s.substring(m.end()); } return s; }
+    static String abre(String s) { for (int i = 0; i < 8; i++) { Matcher m = FRENTE.matcher(s); if (!m.find() || m.end() >= s.length()) break; s = s.substring(m.end()); } return s; }
 
     /** Null when this is not plainly about an application. @param app the installed application with this name, or null; @param painel her own panel with this name, or null */
     public static Lido ler(String said, Function<String,String> app, Function<String,String> painel) {

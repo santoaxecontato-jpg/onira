@@ -27,6 +27,7 @@ $R.FallbackTest
 $R.CriacaoTest
 $R.AssistirTest
 $R.AplicativosTest
+$R.TabletTest
 $R.ProgressoTest
 $R.SoBaseSaidasTest
 $R.AtualizacaoTest

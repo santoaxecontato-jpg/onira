@@ -144,6 +144,19 @@ public final class ScreenService extends AccessibilityService {
         return best;
     }
     private static int area(AccessibilityNodeInfo n) { Rect r = new Rect(); n.getBoundsInScreen(r); return r.width() * r.height(); }
+    /** Things Android does for an accessibility service by order of the person. */
+    boolean global(String what) {
+        switch (what) { case "print": return performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT); case "energia": return performGlobalAction(GLOBAL_ACTION_POWER_DIALOG); case "rapidos": return performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS); case "dividir": return performGlobalAction(GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN);
+            case "fechar": return Build.VERSION.SDK_INT >= 31 ? performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE) : performGlobalAction(GLOBAL_ACTION_BACK); default: return false; }
+    }
+    boolean lock() { return performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN); }
+    private AccessibilityNodeInfo cursor() { AccessibilityNodeInfo r = getRootInActiveWindow(), n = r == null ? null : r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT); return n != null && n.isEditable() && !n.isPassword() ? n : null; }
+    /** Element number of the text field with the cursor, after reading the screen again; 0 when there is none. */
+    synchronized int focused() { read(); AccessibilityNodeInfo c = cursor(); if (c != null) for (int i = 0; i < nodes.size(); i++) if (nodes.get(i).equals(c)) return i + 1; return 0; }
+    synchronized boolean paste() { AccessibilityNodeInfo c = cursor(); return c != null && c.performAction(AccessibilityNodeInfo.ACTION_PASTE); }
+    synchronized boolean enter() { AccessibilityNodeInfo c = cursor(); return c != null && Build.VERSION.SDK_INT >= 30 && c.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.getId()); }
+    /** One finger from side to side, like turning a page. */
+    boolean swipe(boolean next) { android.util.DisplayMetrics d = getResources().getDisplayMetrics(); Path p = new Path(); float y = d.heightPixels / 2f, a = d.widthPixels * .85f, b = d.widthPixels * .15f; p.moveTo(next ? a : b, y); p.lineTo(next ? b : a, y); return dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p, 0, 260)).build(), null, null); }
     boolean key(String name) {
         switch (name) {
             case "voltar": return performGlobalAction(GLOBAL_ACTION_BACK);

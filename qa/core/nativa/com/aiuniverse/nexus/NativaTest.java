@@ -36,7 +36,7 @@ public final class NativaTest {
         core.learnField(new Sistema(b, none(Sistema.Port.class), s)); core.learnField(new Agendadas(b, none(Agendadas.Book.class), java.time.ZoneId.of("America/Sao_Paulo")));
         core.learnField(new Guia(b, none(Guia.Port.class))); core.learnField(new Velocidade(() -> "", 215)); Fin fin = finances(s); core.learnField(fin);
         core.learnField(new com.aiuniverse.nexus.core.fontes.Fontes(b, none(com.aiuniverse.nexus.core.fontes.Fontes.Port.class), s, none(com.aiuniverse.nexus.core.business.link.Net.class), none(com.aiuniverse.nexus.core.business.link.Net.Keys.class)));
-        core.learnField(new Volumes(none(Volumes.Port.class))); new Comandos(b, s, new Loja()).attach(core);
+        core.learnField(new Volumes(none(Volumes.Port.class))); core.learnField(new Tablet(a -> "Feito.")); new Comandos(b, s, new Loja()).attach(core);
         Business z = new Business(b, core.memory, s); core.learnField(z); // BusinessLink plugs it in as the screen starts
         Company c = z.books.add("Exemplo Velas"); LocalDate a = LocalDate.of(2026, 12, 1); c.put("receita_liquida", 1000, a, a.plusDays(30), "sistema de vendas", "confirmado", LocalDate.of(2027, 1, 5), "BRL"); c.put("receita_liquida", 2000, a.minusMonths(1), a.minusDays(1), "sistema de vendas", "confirmado", LocalDate.of(2027, 1, 5), "BRL"); z.books.save(c);
         core.notes("- Lembrete: preciso comprar velas\n- Lembrete: a senha do cadeado é a data do aniversário\n- Lembrete: a cliente Marta prefere entrega à tarde");
