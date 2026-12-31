@@ -500,7 +500,7 @@ window.NXScene=(()=>{
   if(NX.view!=='universe'&&peek<0){last=0;if(!bgOnly){bgOnly=true;draw(t,NX.orbit)}return}bgOnly=false;
   // the net open and calm (no finger for 3 s, camera still): 30 frames are enough for the slow pulses, and the card gets half the work
   const o=NX.orbit,busy=o.busy||NX.talk||NX.speaking||NX.pending||pinch||Math.abs(openTo-open)>.002||shine>.02||camMoving(),idle=mode==='low'||(!bench&&(t-touchAt>120000||open>.98&&openTo===1&&t-touchAt>3000)&&!busy),d=busy&&div<2&&mode!=='low'?1:Math.max(div,idle&&!o.touching?2:1);
-  if(last&&t-last<(d-.45)*vs){raf=requestAnimationFrame(tick);return}
+  pace=d;if(last&&t-last<(d-.45)*vs){raf=requestAnimationFrame(tick);return}
   const iv=last?t-last:0;last=t;if(iv>4&&iv<vs*1.4)vs+=(clampv(iv)-vs)*.02;
   const a=now(),dt=iv?Math.min(.12,iv/1000):1/60;NX.stepMars(t,dt);const s=NX.orbit;still=s.paused;if(!still){T+=dt;if(!painted){netT+=dt;netOff*=Math.exp(-1.6*dt)}}
   step(t,dt,iv?Math.min(.5,iv/1000):dt);moor(iv?Math.min(.5,iv/1000):dt);
@@ -551,7 +551,7 @@ window.NXScene=(()=>{
    else if(on&&zoomed&&/^Arrow/.test(k)){cam.tx+=k==='ArrowLeft'?80:k==='ArrowRight'?-80:0;cam.ty+=k==='ArrowUp'?-80:k==='ArrowDown'?80:0;fence();notify()}
    else if(k==='ArrowLeft')lookTX=Math.max(-1.2,lookTX-.3);else if(k==='ArrowRight')lookTX=Math.min(1.2,lookTX+.3);else if(k==='ArrowUp')lookTY=Math.max(-.8,lookTY-.25);else if(k==='ArrowDown')lookTY=Math.min(.8,lookTY+.25)});
  }
- let wheelT=0;
+ let wheelT=0,pace=1;
  /* an empty touch only makes a local ripple; it never looks like work was started */
  function tap(x,y){const c=core(),d=Math.hypot(x-c.x,y-c.y)/c.r;rip=[x,y,now()/1000,d<.36?1:.62];if(d<.5){flash=Math.max(flash,1-d*.8);focTX=clamp((x-c.x)/(c.r*.4),-1,1);focTY=clamp((c.y-y)/(c.r*.4),-1,1);focUntil=now()+900}wake()}
 
@@ -606,7 +606,7 @@ window.NXScene=(()=>{
   region(){return region},core(){const c=core();return{x:c.x,y:c.y,r:c.r,e:c.e}},
   stats(){const e=gl&&gl.getExtension('WEBGL_debug_renderer_info');return{engine:'onira',fps,js:Math.round(api.jsMs*100)/100,gpu:gpuMs===null?null:Math.round(gpuMs*10)/10,scale:Math.round(scale()*100)/100,level,mode,div,symbol:Math.round(scale()*100)/100,width:canvas.width,height:canvas.height,points:surf.length,state:stateNow,gpuName:e?String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)):''}},
   bench(on_){if(on_){bench=[];return}const b=bench||[];bench=null;return b},
-  _lab:{halves:HALVES,outline,dust(n){const L=last_,d=ambient.dust,o=[];if(!L)return o;for(let i=0;i<Math.min(n,DUST);i++){const p=project([d[i*8],d[i*8+1],d[i*8+2]],d[i*8+3],L);o.push({x:p.x,y:p.y,front:p.front})}return o},cost(){return{baked:painted,uploads:made,draws:lastDraws}},get dock(){return dock.d},get loose(){return dock.to===1},get calm(){return dock.calm},get cool(){return cool},centres:CENTRE,
+  _lab:{get pace(){return pace},halves:HALVES,outline,dust(n){const L=last_,d=ambient.dust,o=[];if(!L)return o;for(let i=0;i<Math.min(n,DUST);i++){const p=project([d[i*8],d[i*8+1],d[i*8+2]],d[i*8+3],L);o.push({x:p.x,y:p.y,front:p.front})}return o},cost(){return{baked:painted,uploads:made,draws:lastDraws}},get dock(){return dock.d},get loose(){return dock.to===1},get calm(){return dock.calm},get cool(){return cool},centres:CENTRE,
    get colour(){const a=spectrum(T/34),w=.5+.5*Math.sin(coolT*TURN*.32);return a.map((x,i)=>mixTo(mixTo(x,tint[i],tintK),mixTo(GREEN[i],BLUE[i],w),cool))},
    /* where each half is now: centre, size and own turn, in units of the symbol, before the tilt given by the finger */
    get halvesNow(){return[0,1].map(i=>half(i))},

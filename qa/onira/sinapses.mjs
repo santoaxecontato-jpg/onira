@@ -95,7 +95,8 @@ try{
  await fingers(50,150);await until('NXScene.openness>.98','rede aberta para medir os nomes');await wait(800);
  const rects=await run("['.topbar','#oniTools','#cmd','#nxOrb'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return[r.left,r.top,r.right,r.bottom]})");
  const meet=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3];
- const clean=async name=>{await run('NXScene.relayout()');const L=await run('NXScene.labels()'),stars=await run("NXring.surface().filter(p=>p.front).map(p=>({key:p.key,r:[p.x-9,p.y-9,p.x+9,p.y+9]}))");let bad=0;
+ // labels and stars read in the same instant: at the overview the net keeps turning
+ const clean=async name=>{const{L,stars}=await run("(()=>{NXScene.relayout();return{L:NXScene.labels(),stars:NXring.surface().filter(p=>p.front).map(p=>({key:p.key,r:[p.x-9,p.y-9,p.x+9,p.y+9]}))}})()");let bad=0;
   for(let i=0;i<L.length;i++){const a=L[i].rect;if(a[0]<0||a[2]>1280||a[1]<0||a[3]>800)bad++;for(let j=i+1;j<L.length;j++)if(meet(a,L[j].rect))bad++;if(rects.some(r=>meet(r,a)))bad++;if(stars.some(s=>s.key!==L[i].key&&meet(s.r,a)))bad++}
   ok(L.length>0&&bad===0,name+': '+L.length+' nomes sem sobreposição entre si, com estrelas ou com a interface');return L};
  await clean('visão geral');for(const z of[1.5,2.2,3.2]){await run(`(()=>{NXScene.overview();const F=${JSON.stringify(F)};let n=0;while(NXScene.camera.z<${z}-.01&&n++<9)NXScene.zoomIn(F)})()`);await wait(1000);await clean('zoom '+(await cam()).z.toFixed(2)+'x perto dos aplicativos')}
@@ -123,7 +124,8 @@ try{
  {await run('NXScene.zoomIn()');await wait(800);const a=await run('NXScene._lab.cost().uploads');
   for(let i=0;i<3;i++){await drag(640,380,-120,40);await drag(520,420,120,-40)}await fingers(80,140,8);await fingers(140,80,8);await run('NXScene.zoomIn();NXScene.center()');await wait(900);
   const b=await run('NXScene._lab.cost().uploads');ok(b-a<=1,'zoom, deslocamento e nomes não reenviam nada à placa ('+(b-a)+' envios em 8 gestos)')}
- {await run('NXScene.overview()');await wait(4200);const f=await run("new Promise(r=>{let n=0;const t0=performance.now();const s=NXScene.stats().fps;setTimeout(()=>r(NXScene.stats()),2200)})");ok(f.fps<=34||f.fps===0||f.div===2,'rede aberta e parada desenha no máximo 30 quadros ('+f.fps+'/s)')}
+ {await run("NXScene.setMode('high');NXScene.overview()");await wait(4200);const p=await run('NXScene._lab.pace');ok(p===2,'rede aberta e parada (3 s sem dedo) desenha um quadro sim, um não: 30 por segundo (divisor '+p+')');
+  await drag(640,380,-30,0,4);ok(await run('NXScene._lab.pace')===1,'com o dedo volta a desenhar todos os quadros');await run("NXScene.setMode('auto')")}
  {await run('NXScene.bench(true)');await drag(640,380,-200,0,20);await run('NXScene.zoomIn()');await drag(500,380,200,0,20);const b=await run('NXScene.bench()');const js=b.map(x=>x[1]).sort((x,y)=>x-y);const mid=js[js.length>>1]||0;
   ok(b.length>5&&mid<1.5,'JavaScript por quadro ao explorar: mediana '+mid.toFixed(2)+' ms (limite 1,5)')}
 
