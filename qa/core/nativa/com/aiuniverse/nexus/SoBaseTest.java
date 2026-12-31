@@ -84,6 +84,13 @@ public final class SoBaseTest {
         c.handle("ligue o modo só base", true); c.handle("volte ao modo normal", true); is(c.soBaseSegundos() == 0, "voltar ao normal");
         c.handle("ligue o modo só base", true); z = c.handle("qual a capital da Bahia", true, new ArrayList<>(), true); is(!z.soBase && !z.handled, "ação agendada não entra no modo");
         z = c.handle("como desligo o modo só base", true); is(z.soBase && z.text.contains("desligue o modo só base"), "explica o modo: " + z.text);
+        // The command "Academia" is this mode, by its name.
+        for (String l : new String[]{"academia", "comando academia", "modo academia", "ONI, ligue a academia", "execute o comando academia", "abra a academia", "ative o modo academia"}) { z = c.handle(l, true); is(z.soBase && z.text.startsWith("Academia ligada") && c.soBaseSegundos() > 0, l + " → " + z.text); z = c.handle("qual a capital da Bahia", true); is(z.soBase && z.naoSabe, "só a base depois de: " + l); z = c.handle("desligue a academia", true); is(c.soBaseSegundos() == 0 && z.text.contains("desligado"), z.text); }
+        z = c.handle("academia: o que é markup", true); is(z.soBase && !z.naoSabe && c.soBaseSegundos() == 0, "uma pergunta só: " + z.text);
+        z = c.handle("comando academia, qual a capital da Bahia", true); is(z.naoSabe && c.soBaseSegundos() == 0, z.text);
+        for (String l : new String[]{"vou à academia às 18h", "marque academia amanhã às 7h", "quanto gasto com academia", "o que é o comando academia", "apague o comando academia", "crie o comando academia: abra o Spotify", "academia perto de mim", "desligue o som da academia"}) is(!SoBase.ler(l).pede && !SoBase.ler(l).desligar, "não é o comando: " + l);
+        z = c.handle("o que é o comando academia", true); is(z.handled && z.text.contains("sem outras IAs"), "o manual explica: " + z.text);
+        c.handle("crie o comando academia: abra o Spotify e coloque o volume em 40", true); is(!c.soBaseVale("academia"), "um comando da pessoa com esse nome vale mais");
         is(foraDoCore == 0, foraDoCore + " pedidos sairiam para uma IA");
         System.out.println("PASS só base: 0 pedidos a IA, Fallback ou internet");
     }

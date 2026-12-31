@@ -19,6 +19,8 @@ import android.text.Html;
 import android.view.KeyEvent;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import com.aiuniverse.nexus.core.Assistir;
+import com.aiuniverse.nexus.core.VideoLink;
 import java.io.File;
 import java.io.FileInputStream;
 import java.net.URLEncoder;
@@ -55,7 +57,7 @@ final class AgentTools {
         "abrir_app{nome} abre qualquer aplicativo instalado\nlistar_apps{}\ninstalar_app{nome} abre a Play Store para instalar\ndesinstalar_app{nome} exclui um aplicativo (o próprio NEXUS pede confirmação)\nabrir_link{url} abre endereço https no app certo (YouTube: https://www.youtube.com/results?search_query=..., Maps: https://www.google.com/maps/search/...)\n" +
         "pesquisar_web{consulta}\nler_pagina{url} lê o texto de uma página\nclima{cidade}\n" +
         "ler_tela{} lista os elementos numerados do app aberto\ntocar{id,segurar?:true}\ndigitar{id,texto,enter?:true}\nrolar{direcao:baixo|cima}\ntecla{nome:voltar|inicio|recentes|notificacoes}\nesperar{segundos}\n" +
-        "listar_arquivos{pasta} pasta relativa ao armazenamento, ex. Download\nbuscar_arquivos{nome}\nler_arquivo{caminho} texto, csv, docx, xlsx, pptx\nescrever_arquivo{caminho,texto}\nmover_arquivo{de,para} também renomeia\ncopiar_arquivo{de,para}\narquivos_grandes{} os maiores do tablet\narquivos_repetidos{} cópias iguais\nexcluir_arquivo{caminho} vai para a lixeira do NEXUS\nabrir_arquivo{caminho}\n" +
+        "listar_arquivos{pasta} pasta relativa ao armazenamento, ex. Download\nbuscar_arquivos{nome}\nler_arquivo{caminho} texto, csv, docx, xlsx, pptx\nescrever_arquivo{caminho,texto}\nmover_arquivo{de,para} também renomeia\ncopiar_arquivo{de,para}\narquivos_grandes{} os maiores do tablet\narquivos_repetidos{} cópias iguais\nexcluir_arquivo{caminho} vai para a lixeira do NEXUS\nabrir_arquivo{caminho}\nreproduzir_video{nome?,onde?:camera|tela|baixados|criados,ultimo?:sim,url?} toca na tela da ONIRA um vídeo do tablet, ou um link https direto de vídeo; sem nada, lista os vídeos. Você consegue reproduzir vídeos: use isto. YouTube continua em abrir_link\n" +
         "agenda_listar{de,ate} datas AAAA-MM-DD\nagenda_criar{titulo,data,hora?,duracao_min?,local?}\nalarme{hora,rotulo?}\ntemporizador{minutos,rotulo?}\nvolume{nivel:0-100|+|-}\nmidia{acao:pausar|tocar|proxima|anterior}\n" +
         "ler_painel{} lê o painel: vendas, tráfego, novidades e recados dos agentes, ações agendadas\nrelatorio_dia{} e-mails e avisos dos agentes, prontos para ler em voz alta\ndiario_tablet{} por que a tela apagou, o aplicativo fechou ou o tablet reiniciou\nvitrine{tipo?:noticias|videos} notícias do dia e vídeos dos canais que a pessoa segue\ndicas{sobre?:santoaxe|santodrop|onira} estágio das empresas e dicas para vender mais\nlembrar{titulo,texto} guarda na memória\ntarefa_criar{titulo}\nagendar{texto,hora,repetir:uma vez|todo dia|dias uteis|toda segunda e quinta|todo dia 5 do mes,data?} o NEXUS faz o pedido sozinho no horário (texto = o pedido completo)\n" +
         "claude_app{pergunta} pergunta ao Claude do app do tablet, que conhece TODAS as conversas antigas da pessoa (resumos, projetos, chats); devolve a resposta dele\n" +
@@ -109,6 +111,7 @@ final class AgentTools {
             case "digitar": return "Digitando";
             case "rolar": return "Rolando a tela";
             case "listar_arquivos": case "buscar_arquivos": return "Procurando arquivos";
+            case "reproduzir_video": return "Procurando o vídeo";
             case "ler_arquivo": return "Lendo arquivo";
             case "escrever_arquivo": return "Preparando arquivo";
             case "abrir_arquivo": return "Abrindo arquivo";
@@ -173,6 +176,7 @@ final class AgentTools {
             case "arquivos_repetidos": return twins();
             case "mover_arquivo": return move(path(need(a, "de", 500)), path(need(a, "para", 500)));
             case "excluir_arquivo": return trash(path(need(a, "caminho", 500)));
+            case "reproduzir_video": return video(a);
             case "abrir_arquivo": return openFile(path(need(a, "caminho", 500)));
             case "agenda_listar": return events(a.optString("de"), a.optString("ate"));
             case "agenda_criar": return createEvent(a);
@@ -474,10 +478,50 @@ final class AgentTools {
         File t = trashPath(f); Files.move(f.toPath(), t.toPath()); return "Está na lixeira do NEXUS (" + rel(t) + "); dá para recuperar.";
     }
     String openFile(File f) throws Exception {
-        if (!f.isFile()) return "Arquivo não encontrado."; Uri u = FileShare.share(f); String type = FileShare.mime(f.getName());
+        if (!f.isFile()) return "Arquivo não encontrado."; if (VideoLink.video(f.getName())) return play(f, ""); return outside(f);
+    }
+    /** In another application. */
+    String outside(File f) throws Exception {
+        Uri u = FileShare.share(f); String type = FileShare.mime(f.getName());
         if (type.contains("package-archive")) return "Instalações são feitas somente por você.";
         Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(u, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         return ok(start(i), "Abri " + f.getName() + ".", "Nenhum app instalado abre esse tipo de arquivo.");
+    }
+
+    /* Videos: the built-in player (onira-video.js) */
+    private void player(JSONObject v) throws Exception {
+        if (!MainActivity.resumed) { start(new Intent(app, MainActivity.class)); for (int t = 0; t < 4000 && !MainActivity.resumed; t += 100) Thread.sleep(100); }
+        host.ui("video_open", v.put("pedido", true));
+    }
+    private String play(File f, String more) throws Exception { player(Videos.offer(f, f.getName(), "")); return "Tocando " + f.getName() + "." + more; }
+    /** The videos of the tablet, most recent first. */
+    private List<File> videos(String where) throws Exception {
+        List<File> hits = new ArrayList<>(); ArrayDeque<File> q = new ArrayDeque<>(); q.add(path("")); int seen = 0;
+        while (!q.isEmpty() && hits.size() < 3000 && seen < 60000 && !Thread.currentThread().isInterrupted()) {
+            File[] fs = q.poll().listFiles(); if (fs == null) continue;
+            for (File f : fs) { seen++; if (f.getName().startsWith(".") || f.getPath().endsWith("/Android/data") || f.getPath().endsWith("/Android/obb")) continue;
+                if (f.isDirectory()) q.add(f); else if (VideoLink.video(f.getName()) && Assistir.lugar(where, rel(f))) hits.add(f); }
+        }
+        hits.sort(Comparator.comparingLong(File::lastModified).reversed()); return hits;
+    }
+    private static String some(List<File> l) { StringBuilder b = new StringBuilder(); for (int i = 0; i < Math.min(5, l.size()); i++) b.append('\n').append(i + 1).append(". ").append(l.get(i).getName()).append(", ").append(new SimpleDateFormat("dd/MM/yyyy", PT).format(new Date(l.get(i).lastModified()))); return b.toString(); }
+    private String video(JSONObject a) throws Exception {
+        String url = a.optString("url").trim(), name = a.optString("nome", a.optString("caminho")).trim(), where = AgentLogic.norm(a.optString("onde"));
+        if ("fechar".equals(a.optString("acao"))) { host.ui("video_sair", ""); return "Fechei o vídeo."; }
+        if (!url.isEmpty()) {
+            if (!VideoLink.video(VideoLink.path(url)) || VideoLink.host(url).isEmpty()) return openLink(url);
+            com.aiuniverse.nexus.core.SoBase.exigir("vídeo da internet"); guardNetwork("Abrir o vídeo do endereço: " + url); player(Videos.link(url)); return "Abri o vídeo do link.";
+        }
+        if (name.contains("/")) { File f = path(name); if (f.isFile() && VideoLink.video(f.getName())) return play(f, ""); }
+        List<File> all = videos(where); sawPrivate = true;
+        if (all.isEmpty()) return where.isEmpty() ? "Consigo tocar vídeos aqui dentro, mas não achei nenhum guardado no tablet. Você também pode me passar um link https de vídeo." : "Não achei nenhum vídeo nesse lugar. Diga \"que vídeos eu tenho\" para ver todos.";
+        if (a.optString("listar").isEmpty() && !name.isEmpty()) {
+            List<String> names = new ArrayList<>(); for (File f : all) names.add(f.getName()); List<Integer> hit = Assistir.escolher(name, names);
+            if (hit.isEmpty()) return "Não achei no tablet um vídeo chamado \"" + name + "\". Os mais recentes:" + some(all) + "\nSe for do YouTube, diga: assista " + name + " no YouTube.";
+            return play(all.get(hit.get(0)), hit.size() > 1 ? " Achei " + hit.size() + " com esse nome e abri o mais recente." : "");
+        }
+        if (a.optString("listar").isEmpty() && (!a.optString("ultimo").isEmpty() || !where.isEmpty())) return play(all.get(0), "");
+        return "Toco vídeos aqui dentro. Achei " + all.size() + (all.size() == 1 ? " vídeo" : " vídeos") + " no tablet" + (all.size() > 5 ? "; os mais recentes:" : ":") + some(all) + "\nDiga: reproduza o último vídeo, ou reproduza o vídeo e o nome dele.";
     }
 
     /* Calendar synced on the tablet */
@@ -534,7 +578,8 @@ final class AgentTools {
     }
     private String media(String action) {
         int k = "pausar".equals(action) ? KeyEvent.KEYCODE_MEDIA_PAUSE : "tocar".equals(action) ? KeyEvent.KEYCODE_MEDIA_PLAY : "proxima".equals(action) ? KeyEvent.KEYCODE_MEDIA_NEXT : "anterior".equals(action) ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : 0;
-        if (k == 0) return "Ação de mídia desconhecida."; AudioManager m = app.getSystemService(AudioManager.class); long t = SystemClock.uptimeMillis();
+        if (k == 0) return "Ação de mídia desconhecida."; if (k == KeyEvent.KEYCODE_MEDIA_PAUSE) host.ui("video_pause", ""); if (k == KeyEvent.KEYCODE_MEDIA_PLAY) host.ui("video_play", "");
+        AudioManager m = app.getSystemService(AudioManager.class); long t = SystemClock.uptimeMillis();
         m.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, k, 0)); m.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, k, 0)); return "Feito.";
     }
 }

@@ -66,7 +66,7 @@ public final class Core {
     /** Seconds the mode still stays on; 0 when it is off. */
     public long soBaseSegundos() { return vale("sobase.ate") ? Math.max(1, java.time.Duration.between(env.now(), ate("sobase.ate")).getSeconds()) : 0; }
     /** Will this sentence be answered by the mode (or change it)? Asked before anything else looks at the request. */
-    public boolean soBaseVale(String said) { SoBase.Pedido p = SoBase.ler(said); return p.pede || p.desligar && (soBaseSegundos() > 0 || Text.key(said).contains("modo")) || soBaseSegundos() > 0 || vale("sobase.proxima"); }
+    public boolean soBaseVale(String said) { SoBase.Pedido p = SoBase.ler(said); if (p.academia && routines.find("academia") != null && soBaseSegundos() == 0) return false; return p.pede || p.desligar && (soBaseSegundos() > 0 || Text.key(said).contains("modo")) || soBaseSegundos() > 0 || vale("sobase.proxima"); }
 
     @SuppressWarnings("try") // the lock only has to stay closed while the block runs
     private Answer decide(String said, boolean canAsk) throws InterruptedException {
@@ -79,7 +79,7 @@ public final class Core {
             o.text = estava ? "Modo só base desligado. Voltei a poder consultar de fora quando precisar." : "O modo só base já está desligado.";
             if (!p.resto.isEmpty()) o.text += " Peça de novo o resto, se ainda quiser."; o.soBase = false; return o; }
         if (p.ligar) { store.write("sobase.ate", env.now().plusMinutes(SoBase.MINUTOS).toString()); store.write("sobase.proxima", "");
-            if (p.resto.isEmpty() && !p.opiniao && !p.capacidade) { o.text = "Modo só base ligado por " + SoBase.MINUTOS + " minutos: respondo só com o que está em mim, sem IA de fora e sem internet. Para voltar, diga \"desligue o modo só base\"."; return o; } }
+            if (p.resto.isEmpty() && !p.opiniao && !p.capacidade) { o.text = p.academia ? "Academia ligada por " + SoBase.MINUTOS + " minutos: respondo só com o que está em mim, sem IA de fora e sem internet. Pode perguntar. Para voltar, diga \"desligue a academia\"." : "Modo só base ligado por " + SoBase.MINUTOS + " minutos: respondo só com o que está em mim, sem IA de fora e sem internet. Para voltar, diga \"desligue o modo só base\"."; return o; } }
         String resto = p.pede ? p.resto : Text.tidy(said);
         if (p.pede && resto.isEmpty()) {
             boolean antes = !anterior.isEmpty() && quandoAnterior != null && env.now().isBefore(quandoAnterior.plusMinutes(5));

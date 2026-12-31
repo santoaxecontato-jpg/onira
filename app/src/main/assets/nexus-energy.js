@@ -29,7 +29,7 @@ const ask=t=>({label:t,fn:()=>NX.submitDirect(t)});
 const FUNCTIONS=[
  ['rivais','Buscar concorrentes',()=>window.OniraBusiness?.open?window.OniraBusiness.open('','.rv'):NX.showView('business')],
  ['acoes','Ações recomendadas',()=>NX.showView('dashboard')],
- ['academia','Academia',()=>card('Comando','Academia','Perguntas sobre a empresa respondidas no próprio tablet, sem IA. Toque num exemplo ou fale do seu jeito.',[ask('analise o caixa'),ask('organize minhas obrigações'),ask('qual a diferença entre ME e MEI?')])],
+ ['academia','Academia',()=>{let on=false;try{on=Number(localStorage.getItem('onira-sobase'))>Date.now()}catch(_){}card('Comando','Academia',on?'Ligada: respondo só com o que está em mim, sem IA de fora e sem internet.':'Ligada, respondo só com o que está em mim, sem IA de fora e sem internet, por 30 minutos. Também dá para dizer: ligue a academia.',[on?{label:'Desligar',primary:true,fn:()=>NX.submitDirect('desligue a academia')}:{label:'Ligar',primary:true,fn:()=>NX.submitDirect('ligue a academia')},ask('analise o caixa'),ask('organize minhas obrigações'),ask('qual a diferença entre ME e MEI?')])}],
  ['catalogo','Catálogo de ferramentas',()=>card('Comando','Catálogo de ferramentas','Diz o que tenho para cada tipo de tarefa, se está pronto e se custa algo.',[ask('quais ferramentas você tem para imagem'),ask('quais ferramentas você tem para vídeo'),ask('por que você trocou de ferramenta')])]];
 function collect(){
  const out=[],add=(cat,key,label,live,open,o={})=>out.push({cat,key:cat+':'+key,label:String(label||'').slice(0,60),live,open,...o});

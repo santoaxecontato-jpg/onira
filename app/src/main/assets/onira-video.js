@@ -66,13 +66,14 @@ function open(item){
  if(!/^(\/video\/[\w-][\w.-]*$|blob:|https:\/\/)/.test(u)&&new URL(u,location.href).origin!==location.origin)return false;
  close();
  const name=String(item.name||'Vídeo'),type=item.kind||kind(name)==='no'&&kind(u)||kind(name),box=document.createElement('div');
- const c=cur={item,type,box,back:document.activeElement,inert:[],media:null,player:null,hls:null,timer:0,ready:false,failed:false,key:''};
+ const c=cur={item,wait:false,type,box,back:document.activeElement,inert:[],media:null,player:null,hls:null,timer:0,ready:false,failed:false,key:''};
  box.id='nxVideo';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Reprodutor: '+name);
  const head=document.createElement('header'),h=document.createElement('h2');h.textContent=name;c.fullBtn=button('Tela cheia',()=>full(c,true));
  const shut=button('Fechar',close,'','Fechar o reprodutor');head.append(h,button('Abrir em outro app',out(c)),c.fullBtn,shut);
  c.note=document.createElement('div');c.note.className='nxv-note';c.note.setAttribute('role','status');c.note.hidden=true;
  c.stage=document.createElement('div');c.stage.className='nxv-stage';
  box.append(head,c.stage,c.note,button('Sair da tela cheia',()=>full(c,false),'nxv-out'));
+ if(item.pedido)NX.endVoice&&NX.endVoice(); /* asked by voice: the microphone does not open again over the video */
  for(const e of document.body.children)if(!e.inert){e.inert=true;c.inert.push(e)}
  document.body.append(box);document.body.classList.add('nxv-open');window.NXScene&&NXScene.cover&&NXScene.cover(true);
  document.addEventListener('keydown',key,true);document.addEventListener('visibilitychange',away);shut.focus();
@@ -97,7 +98,7 @@ function start(c,pretty){
    controls:['play-large','rewind','play','fast-forward','progress','current-time','duration','mute','volume'].concat(m.querySelector('track')?['captions']:[],['settings']),
    settings:['speed'],speed:{selected:1,options:[.5,.75,1,1.25,1.5,2]},seekTime:10,captions:{active:true,language:'pt',update:false},keyboard:{focused:true,global:false},tooltips:{controls:false,seek:true},
    i18n:{play:'Tocar',pause:'Pausar',rewind:'Voltar {seektime} segundos',fastForward:'Avançar {seektime} segundos',seek:'Posição',seekLabel:'{currentTime} de {duration}',played:'Tocado',buffered:'Carregado',currentTime:'Tempo atual',duration:'Duração',volume:'Volume',mute:'Tirar o som',unmute:'Ligar o som',enableCaptions:'Mostrar legendas',disableCaptions:'Esconder legendas',settings:'Ajustes',speed:'Velocidade',normal:'Normal',captions:'Legendas',menuBack:'Voltar ao menu anterior',disabled:'Desligado',enabled:'Ligado'}});const box=c.player.elements.container;box.tabIndex=0;box.setAttribute('aria-label','Reprodutor. Espaço ou K toca e pausa; setas voltam e avançam; M tira o som; C legendas')}catch(e){m.controls=true;NX.nativeSend('js_error',{text:'reprodutor: '+e})}
- if(c.type==='hls')stream(c,m,bad);else{m.src=it.url;m.play().catch(()=>{})}
+ if(c.type==='hls')stream(c,m,bad);else{m.src=it.url;go(c)}
 }
 function stream(c,m,bad){
  script(HLS).then(()=>{if(cur!==c||c.media!==m)return;const H=window.Hls;
@@ -107,16 +108,24 @@ function stream(c,m,bad){
   const h=c.hls=new H({enableWorker:false,emeEnabled:false,renderTextTracksNatively:false,enableWebVTT:false,enableIMSC1:false,enableCEA708Captions:false,enableID3MetadataCues:false,enableEmsgMetadataCues:false,enableDateRangeMetadataCues:false,enableInterstitialPlayback:false,contentSteeringController:undefined,capLevelToPlayerSize:true,maxBufferLength:20,maxMaxBufferLength:40,backBufferLength:30});
   h.on(H.Events.ERROR,(_,d)=>{if(!d.fatal||c.hls!==h)return;if(d.type===H.ErrorTypes.NETWORK_ERROR&&!net++&&!/manifest/i.test(d.details))return h.startLoad();if(d.type===H.ErrorTypes.MEDIA_ERROR&&!media++)return h.recoverMediaError();
    fail(c,d.type===H.ErrorTypes.NETWORK_ERROR?'Não consegui baixar esta transmissão. O site pode estar fora do ar, pedir entrada, ou entregar o vídeo por outro servidor (por segurança, a ONIRA só aceita o do link).':'Esta transmissão usa um formato que o tablet não aceita.')});
-  h.on(H.Events.MANIFEST_PARSED,()=>m.play().catch(()=>{}));h.loadSource(c.item.url);h.attachMedia(m)},()=>fail(c,'Não consegui carregar a parte que toca transmissões .m3u8.'))
+  h.on(H.Events.MANIFEST_PARSED,()=>go(c));h.loadSource(c.item.url);h.attachMedia(m)},()=>fail(c,'Não consegui carregar a parte que toca transmissões .m3u8.'))
 }
 
+/* never over her voice: what was playing when she began to speak, or to listen, goes on by itself afterwards */
+const busy=()=>NX.speaking||NX.pending||NX.listening&&!NX.waiting;
+function go(c){if(cur!==c||!c.media)return;if(busy()){c.wait=true;later(c);return}c.wait=false;c.media.play().catch(()=>{})}
+function later(c){clearTimeout(c.back2);c.back2=setTimeout(()=>{if(cur===c&&c.wait&&!document.hidden)go(c)},900)}
 UI.hooks.push((t,v)=>{
  if(t==='video_open'){open(v);return true}
- if(t==='video_pause'){away();cur&&cur.media&&(keep(cur),cur.media.pause());return true}
+ if(t==='video_pause'){if(cur)cur.wait=false;away();cur&&cur.media&&(keep(cur),cur.media.pause());return true}
+ if(t==='video_play'){if(cur){cur.wait=true;later(cur)}return true}
+ if(t==='video_sair'){close();return true}
  if(!cur)return false;
  if(t==='home'){close();return true}
  /* a question that needs a yes must be seen; listening or speaking must not mix with the sound of the video */
- if(t==='agent_confirm')close();else if(t==='voice_start'||t==='speak_start')cur.media&&cur.media.pause();
+ if(t==='agent_confirm')close();
+ else if(t==='speak_start'||t==='voice_start'&&!(v&&v.mode==='wake')){const m=cur.media;if(m&&!m.paused){cur.wait=true;m.pause()}}
+ else if(cur.wait&&/^(speak_done|agent_reply|voice_(silence|error|stop|cancel|result))$/.test(t))later(cur);
  return false});
 window.NXvideo={open,close,kind,get current(){return cur}};
 })();

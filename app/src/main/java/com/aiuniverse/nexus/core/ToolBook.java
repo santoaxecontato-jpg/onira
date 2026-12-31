@@ -79,6 +79,7 @@ public final class ToolBook {
         "arquivos_repetidos|Arquivos|Encontra cópias iguais|Arquivos|tenho arquivos repetidos||arquivos||nenhuma|nenhum|0|nunca|conteúdo comparado|leitura|repete fala",
         "excluir_arquivo|Arquivos|Manda para a lixeira do NEXUS|Arquivos||caminho|arquivos||nenhuma|tira o arquivo do lugar|3|ferramenta|arquivo na lixeira|texto|",
         "abrir_arquivo|Arquivos|Abre um arquivo no app certo|Arquivos||caminho|arquivos||nenhuma|troca a tela|1|nunca|o arquivo abriu|texto|repete tela",
+        "reproduzir_video|Arquivos|Toca um vídeo do tablet ou de um link, dentro da ONIRA|Arquivos|reproduza o último vídeo; que vídeos eu tenho|nome?,onde?,ultimo?,url?,listar?,acao?|arquivos||nenhuma|abre o reprodutor|1|nunca|o reprodutor abriu|texto|repete tela",
         "claude_missao|Claude|Manda um trabalho ao Claude no computador|Projetos|no Claude, continue o projeto Site|texto,projeto?,modelo?,continuar?|computador|computador,assinatura Claude|PC ligado com a ponte aberta|usa o limite do plano|2|ferramenta|a missão foi criada|texto|fala",
         "claude_app|Claude|Pergunta ao Claude no app do tablet|Projetos|pergunte ao Claude…|pergunta,continuar?|controle_tela|internet,assinatura Claude|app do Claude com login|envia a pergunta|2|ferramenta|a resposta apareceu|texto|fala",
         "claude_status|Claude|Diz como estão as missões|Projetos|como estão as missões||computador|computador|ponte pareada|nenhum|0|nunca|estado lido do computador|leitura|repete fala",

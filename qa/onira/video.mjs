@@ -66,6 +66,12 @@ try{
  await run("native('home','')");await wait(200);ok(await run("!document.querySelector('#nxVideo')"),'botão voltar do Android fecha só o reprodutor');
 
  await open({id:'3',name:'b.webm',url:'/video/b.webm'});await playing('toca WebM (VP8 e Opus)');await run("native('agent_confirm',{id:'k',text:'Autoriza?'})");await wait(300);ok(await run("!document.querySelector('#nxVideo')&&!document.querySelector('#ask').hidden"),'pedido de autorização passa na frente');await run("document.querySelector('#askNo').click()");
+ // asked by voice: she speaks first, then it plays; the word detector alone never pauses it
+ await run("native('speak_start','')");await open({id:'5',name:'a.mp4',url:'/video/a.mp4',pedido:true});await until(`${M}&&${M}.readyState>1`,'abre por pedido de voz');await wait(500);ok(await run(M+".paused"),'espera ela terminar de falar');
+ await run("native('speak_done','')");await playing('toca quando ela termina de falar');await run("native('voice_start',{mode:'wake'})");await wait(400);ok(await run("!"+M+".paused"),'esperar pelo nome ONI não pausa o vídeo');await run("native('voice_stop','')");
+ await run("native('speak_start','')");await wait(200);ok(await run(M+".paused"),'a voz dela pausa');await run("native('speak_done','')");await until("!"+M+".paused",'e o vídeo continua sozinho');
+ await run("native('video_pause','')");await run("native('speak_start','');native('speak_done','')");await wait(1500);ok(await run(M+".paused"),'pausado a pedido fica pausado');await run("native('video_play','')");await until("!"+M+".paused",'continua a pedido');
+ await run("native('video_sair','')");await wait(200);ok(await run("!document.querySelector('#nxVideo')"),'fecha a pedido');
  await open({id:'4',name:'som.m4a',url:'/video/som.m4a'});await playing('toca áudio (M4A)');await closed('fecha o áudio');
 
  await open({name:'hls.m3u8',url:LINK+'hls.m3u8',link:true});await playing('toca HLS de um link https com hls.js');ok(await run("!!window.Hls&&"+M+".src.startsWith('blob:')"),'foi o hls.js que tocou');await run(M+".currentTime=30");await until(M+".currentTime>31",'avança na transmissão');await shot('2-hls');

@@ -58,6 +58,7 @@ public final class SoBase {
         public boolean desligar;
         /** "O que você acha disso": a question about knowing, nothing is changed. */ public boolean opiniao;
         /** "Consegue fazer isso": only says whether she can; nothing runs. */ public boolean capacidade;
+        /** Asked by the name of the command, "Academia". A command of the person's with that name wins. */ public boolean academia;
         /** What is left to be answered, in the person's own words; empty when only the mode was said. */ public String resto = "";
     }
     public static final int MINUTOS = 30;
@@ -65,7 +66,14 @@ public final class SoBase {
     private static final String SO = "(?:so|somente|apenas|unicamente|exclusivamente)";
     private static final String BASE = "(?:base|baze|basi|bases|vase)(?: de (?:dados?|conhecimentos?))?(?: propria| interna)?";
     private static final String OUTRA = "(?:ia|ias|i\\.? ?a\\.?s?|iais|is|ai|ais|ahi|aias|as|inteligencias?(?: artificia(?:l|is))?)";
-    private static final String MODO = "modo (?:de )?(?:" + SO + " )?(?:(?:a|na|da|de) )?(?:(?:sua|minha) )?(?:base|baze|basi|bases|sobase)";
+    private static final String MODO = "(?:modo (?:de )?(?:" + SO + " )?(?:(?:a|na|da|de) )?(?:(?:sua|minha) )?(?:base|baze|basi|bases|sobase)|(?:modo|comando) (?:da |de )?academia)";
+    /** The command "Academia" of the network, said only by its name. "Vou à academia" and "academia às 18h" stay out: the whole sentence has to be this. */
+    private static final String FRENTE = "^(?:(?:ok|ei|oi|ola|hey)[, ]+)?(?:(?:oni|onira|nexus)[,.!: ]+)?(?:por favor[, ]+)?", FIM = "(?: por favor| agora)?[\\s.!?]*$";
+    private static final Pattern ACADEMIA = Pattern.compile(FRENTE + "(?:(?:lig|ativ|inici|execut|rod|us|acion|abr|cham)\\w* (?:a |o )?|entr\\w+ na )?academia" + FIM),
+        ACADEMIA_FIM = Pattern.compile(FRENTE + "(?:deslig\\w+|desativ\\w+|encerr\\w+|par[ae]r?|sa[ie]r?(?: da)?|saia da|fech\\w+) (?:a |com a )?academia" + FIM),
+        ACADEMIA_PERGUNTA = Pattern.compile(FRENTE + "academia *[:;] *(?=\\S)");
+    /** Creating, changing or deleting a command that has this name is about the command. */
+    private static final Pattern MEXE_NO_COMANDO = Pattern.compile(FRENTE + "(?:cri|salv|grav|edit|mud|alter|refa|renome|apag|exclu|remov|delet|adicion|acrescent)\\w* .*\\b(?:comando|rotina)\\b.*");
     /** The words that may come glued before the request for the mode and go away with it. */
     private static final String ANTES = "(?:(?:e )?(?:responda|responde|responder|me (?:diga|responda|fale)|pense|resolva)(?: (?:isso|me))?[, ]+)?";
     private static Pattern p(String r) { return Pattern.compile("(?<![a-z0-9])(?:" + r + ")(?![a-z0-9])"); }
@@ -92,7 +100,7 @@ public final class SoBase {
     private static final Pattern GUARDANDO = Pattern.compile("^(?:(?:ok |ei |oi |ola )?(?:oni|onira|nexus)[,.!: ]+)?(?:anot\\w+|lembr\\w+|guard\\w+|memoriz\\w+|quando eu (?:disser|falar)|sempre que eu)\\b.*");
     private static final Pattern DESLIGA = p("(?:(?:pode )?(?:deslig\\w+|desativ\\w+|sai[ar]?(?: d[oe])?|encerr\\w+|par[ae]r?(?: com)?|cancel\\w+|tir[ae]r?|fim d[oe]) (?:o |do )?" + MODO + ")");
     private static final Pattern VOLTA = p("(?:volt[ae]r? (?:ao|pro|para o) (?:modo )?normal|modo normal|pode (?:voltar a )?(?:usar|consultar|chamar) (?:a |as )?(?:outras )?(?:internet|ias?|inteligencias?(?: artificia\\w+)?)(?: de novo| novamente)?)");
-    private static final Pattern LIGA = p("(?:lig\\w+|ativ\\w+|entr\\w+ n[oe]|inici\\w+|comec\\w+|use|usa|fiqu\\w+ n[oe]|fica n[oe]|coloqu?\\w* n[oe]) (?:o )?" + MODO);
+    private static final Pattern LIGA = p("(?:lig\\w+|ativ\\w+|execut\\w+|rod(?:a|e|ar)|acion\\w+|abr(?:a|e|ir)|entr\\w+ n[oe]|inici\\w+|comec\\w+|use|usa|fiqu\\w+ n[oe]|fica n[oe]|coloqu?\\w* n[oe]) (?:o )?" + MODO);
     private static final Pattern SEMPRE = p("(?:a partir de agora|de agora em diante|daqui (?:pra|para) (?:a )?frente|ate eu (?:mandar|falar|dizer) (?:o contrario|parar))");
     /** Asking about the mode itself is not asking for it: the manual answers. */
     private static final Pattern SOBRE_O_MODO = Pattern.compile("^(?:(?:oni|onira|nexus)[,.!: ]+)?(?:me )?(?:como|o que (?:e|faz)|para que serve|pra que serve|explique|explica|quando)\\b.*\\b" + MODO + "\\b.*");
@@ -107,7 +115,11 @@ public final class SoBase {
     /** Reads one sentence. Nothing is changed here. */
     public static Pedido ler(String said) {
         Pedido r = new Pedido(); String s = Text.tidy(said); if (s.isEmpty()) return r; String f = Text.fold(s);
-        if (SOBRE_O_MODO.matcher(f).matches() || LISTA_DO_QUE_SABE.matcher(f).matches() || GUARDANDO.matcher(f).matches()) { r.resto = s; return r; }
+        if (SOBRE_O_MODO.matcher(f).matches() || LISTA_DO_QUE_SABE.matcher(f).matches() || GUARDANDO.matcher(f).matches() || MEXE_NO_COMANDO.matcher(f).matches()) { r.resto = s; return r; }
+        r.academia = f.matches(".*\\bacademia\\b.*");
+        if (ACADEMIA_FIM.matcher(f).matches()) { r.desligar = true; return r; }
+        if (ACADEMIA.matcher(f).matches()) { r.pede = r.ligar = true; return r; }
+        Matcher dois = ACADEMIA_PERGUNTA.matcher(f); if (dois.find()) { r.pede = true; r.resto = limpa(s.substring(dois.end()).trim()); moldura(r); return r; }
         List<int[]> fora = new ArrayList<>();
         if (acha(DESLIGA, f, fora) | acha(VOLTA, f, fora)) { r.desligar = true; r.resto = sobra(s, fora); return r; }
         boolean liga = acha(LIGA, f, fora);

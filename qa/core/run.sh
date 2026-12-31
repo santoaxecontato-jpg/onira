@@ -25,6 +25,7 @@ $R.NuvemTest
 $R.ProcedimentoTest
 $R.FallbackTest
 $R.CriacaoTest
+$R.AssistirTest
 $R.ProgressoTest
 $R.SoBaseSaidasTest
 # The real Sched.java over a pretend Android (qa/core/agenda/fakes).

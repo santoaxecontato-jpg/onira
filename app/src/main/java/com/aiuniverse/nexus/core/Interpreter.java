@@ -220,7 +220,8 @@ public final class Interpreter {
         String s = strip(clause), f = Text.fold(s); if (f.isEmpty() || f.length() > 400) return null; int words = f.split(" ").length;
         if (Text.is(f, "(?:nao|nunca|jamais|evite|sem) .*")) return null;
         { Act b = field(s, false); if (b != null && !b.tool.startsWith("?") && b.skill.isEmpty()) return b; }
-        Act a = Conta.read(s); if (a != null) return a;
+        Act a = Assistir.ler(s); if (a != null) return a;
+        if ((a = Conta.read(s)) != null) return a;
         if (words <= 14 && (a = adjust(f)) != null) return a;
         if (words <= 12 && (a = facts(f)) != null) return a;
         if ((a = calendar(s, f)) != null) return a;

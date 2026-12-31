@@ -145,7 +145,7 @@ try{
   await run(`native('biz_panel',{empresas:[{id:'e',nome:'Padaria Aurora'}],empresa:'e',nome:'Padaria Aurora',cadastro:50,cartoes:[],perguntas:[],perfil:[]})`);await wait(600);
   ok(await run("(()=>{const h=document.querySelector('#businessView .rv h3'),b=h&&h.parentElement.querySelector('.row button.p'),r=h&&h.getBoundingClientRect();return!!b&&b.textContent==='Buscar concorrentes'&&r.top>=0&&r.top<innerHeight})()"),'a parte de concorrentes aparece na tela, com o botão de buscar')}
  await run("NX.showView('universe')");await wait(600);await item('Ações recomendadas');await wait(500);ok(await run("NX.view==='dashboard'"),'"Ações recomendadas" abre o Painel');
- await run("NX.showView('universe')");await wait(600);await item('Academia');await wait(600);ok(await run("document.querySelector('#nxCards').textContent.includes('analise o caixa')"),'"Academia" abre o cartão com exemplos');
+ await run("NX.showView('universe')");await wait(600);await item('Academia');await wait(600);ok(await run("document.querySelector('#nxCards').textContent.includes('analise o caixa')"),'"Academia" abre o cartão com exemplos');await run("[...document.querySelectorAll('#nxCards button')].find(b=>b.textContent.trim()==='Ligar').click()");await wait(300);ok(await run("sent.some(m=>m.action==='agent_run'&&JSON.stringify(m).includes('ligue a academia'))"),'o botão Ligar executa o comando Academia');
  ok(errors.length===0,'nenhum erro na página'+(errors.length?': '+errors.join(' | '):''));
 }catch(e){console.log(e.message);code=1}finally{proc.kill('SIGKILL');await wait(300);try{rmSync(profile,{recursive:true,force:true})}catch{}}
 process.exit(code);

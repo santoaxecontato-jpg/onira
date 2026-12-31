@@ -38,7 +38,8 @@ Tamanho = arquivo minificado do pacote no npm (entre parênteses, comprimido). "
 ## De onde vêm os vídeos
 - **Arquivos e criações da IA:** tocar em um vídeo na tela Arquivos, ou em "Abrir" no card de um vídeo pronto, abre o reprodutor (`file_open`). Legenda: arquivo `.vtt` com o mesmo nome ao lado.
 - **Anexos:** tocar na miniatura do vídeo ou áudio ao lado do campo de texto.
-- **Links:** endereço https que termina em extensão de vídeo, aberto pela tela (`open_url`). O pedido por voz "abrir ..." feito ao agente continua indo para o app externo.
+- **Links:** endereço https que termina em extensão de vídeo, aberto pela tela (`open_url`). Por voz ou texto também ("assista https://…mp4").
+- **Por pedido:** "reproduza o último vídeo", "abra o vídeo aniversário", "o vídeo que eu gravei", "que vídeos eu tenho", "feche o vídeo". Regras em `core/Assistir.java`; quem procura e abre é `AgentTools.video` (`reproduzir_video`). `abrir_arquivo` com um vídeo usa o mesmo reprodutor.
 
 ## Segurança
 - A página não recebe caminho de arquivo: recebe `/video/<código aleatório>`, atendido por `Videos.serve` (com trechos, para avançar).
