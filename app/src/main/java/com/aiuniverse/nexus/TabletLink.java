@@ -76,6 +76,7 @@ final class TabletLink implements AcoesTablet.Port {
     private static boolean model(Act a) { com.aiuniverse.nexus.core.ToolBook.Tool t = com.aiuniverse.nexus.core.ToolBook.get(a.tool); return a.said == null || a.said.isEmpty() || t != null && a.said.equals(t.about); }
     private boolean start(Intent i) { ScreenService s = ScreenService.get(); try { (s != null ? s : app).startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; } catch (RuntimeException e) { ErrLog.add("abrir " + i.getAction(), e); return false; } }
     private ScreenService touch() { ScreenService s = ScreenService.get(); if (s == null) throw new IllegalStateException("PERMISSAO: para isso eu preciso do controle de tela. Ative em Ajustes, Permissões, Controlar a tela."); return s; }
+    private void home() { start(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); }
     private static boolean wait(int ms, java.util.function.BooleanSupplier ok) throws InterruptedException { long end = SystemClock.uptimeMillis() + ms; while (!ok.getAsBoolean()) { if (SystemClock.uptimeMillis() > end) return false; Thread.sleep(100); } return true; }
 
     /* ---- The tablet ---- */
@@ -126,7 +127,11 @@ final class TabletLink implements AcoesTablet.Port {
     private String bluetooth(boolean on) throws Exception {
         if (!app.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH)) return NO + "Este tablet não tem Bluetooth."; java.util.function.BooleanSupplier is = () -> Settings.Global.getInt(app.getContentResolver(), "bluetooth_on", 0) != 0; String word = on ? "ligado" : "desligado";
         if (is.getAsBoolean() == on) return "O Bluetooth já está " + word + "."; ScreenService s = ScreenService.get();
-        if (s != null) { s.global("rapidos"); boolean hit = false; for (int i = 0; i < 8 && !hit; i++) { Thread.sleep(700); hit = s.tile("(?i)bluetooth\\b.*"); if (!hit && i == 4) s.swipe(true); } boolean ok = hit && wait(8000, () -> is.getAsBoolean() == on); s.global("fechar"); if (ok) return "Bluetooth " + word + "."; }
+        if (s != null) { s.global("rapidos"); boolean hit = false; for (int i = 0; i < 8 && !hit; i++) { Thread.sleep(700); hit = s.tile("(?i)bluetooth\\b.*"); if (!hit && i == 4) s.swipe(true); } boolean ok = hit && wait(8000, () -> is.getAsBoolean() == on); s.global("fechar"); if (ok) return "Bluetooth " + word + "."; Thread.sleep(900);
+            // No such button up there: the switch inside Settings, by its names on Android 13.
+            if (start(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)) && wait(8000, () -> s.currentPackage().contains("settings"))) { Thread.sleep(1500); String use = "(?i)(?:usar (?:o )?bluetooth|use bluetooth)\\b.*";
+                int row = find(s, use, false); if (row == 0 && press(s, "(?i)(?:prefer[êe]ncias de conex[ãa]o|connection preferences)\\b.*")) { Thread.sleep(1500); if (press(s, "(?i)bluetooth\\b.*")) Thread.sleep(1500); row = find(s, use, false); }
+                if (row > 0) { int key = s.switchOf(row); s.tap(key > 0 ? key : row, false); if (wait(8000, () -> is.getAsBoolean() == on)) { home(); return "Bluetooth " + word + "."; } } } }
         return start(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) ? NO + "Não consegui mudar o Bluetooth sozinha. Abri a tela: toque na chave." : NO + "Não consegui mudar o Bluetooth.";
     }
     private static final String DND = "PERMISSAO: para silenciar o tablet, ative “OFOM · notificações” em Ajustes, Permissões.";

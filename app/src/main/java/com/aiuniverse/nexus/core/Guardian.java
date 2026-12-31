@@ -26,7 +26,7 @@ public final class Guardian {
 
     /** The same data-changing request arriving twice in a row (double tap, voice echo) runs once. */
     boolean twice(List<Act> plan) {
-        StringBuilder k = new StringBuilder(); for (Act a : plan) { ToolBook.Tool t = ToolBook.get(a.tool); if (t != null && !t.repeatable && t.risk >= 1 && !a.tool.equals("midia") && !a.tool.equals("tecla")) k.append(a.key()).append('\n'); }
+        StringBuilder k = new StringBuilder(); for (Act a : plan) { ToolBook.Tool t = ToolBook.get(a.tool); if (t != null && !t.repeatable && t.risk >= 1 && !a.tool.equals("midia") && !a.tool.equals("tecla") && !a.tool.equals("aparelho") && !(a.tool.equals("tela_agir") && !a.arg("acao").matches("escrever|colar|enter")) /* two prints, or scrolling twice, is what was asked */) k.append(a.key()).append('\n'); }
         long now = env.clock(); boolean same = k.length() > 0 && k.toString().equals(lastKey) && lastAt >= 0 && now - lastAt < 5000; lastKey = k.toString(); lastAt = now; return same;
     }
 
