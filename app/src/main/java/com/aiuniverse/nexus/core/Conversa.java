@@ -102,7 +102,8 @@ public final class Conversa {
     private static String[] unit(String w) { for (String[] u : UNITS) if (w.matches(u[4])) return u; return null; }
     /** The answer, or null when the sentence is not surely a measure: other words, or things that cannot be compared. */
     private static String convert(String said) {
-        String s = Conta.clean(said); Matcher m = HEAT.matcher(s);
+        // "um metro e meio", "meio quilo": the half said in words
+        String s = Conta.clean(said).replaceAll("\\b(\\d+) (" + U + ") e meio\\b", "$1,5 $2").replaceAll("\\b(\\d+) e meio (" + U + ")\\b", "$1,5 $2").replaceAll("\\b(?:um |uma )?mei[oa] (" + U + ")\\b", "0,5 $1"); Matcher m = HEAT.matcher(s);
         if (m.matches()) { boolean c = m.group(3).startsWith("c"), to = m.group(4).startsWith("c"); if (c == to) return null; BigDecimal n = Conta.num(m.group(2)); if (m.group(1) != null) n = n.negate(); BigDecimal v = c ? n.multiply(new BigDecimal("1.8")).add(new BigDecimal(32)) : n.subtract(new BigDecimal(32)).divide(new BigDecimal("1.8"), MathContext.DECIMAL64); return Conta.show(n, false) + " graus " + (c ? "Celsius" : "Fahrenheit") + " são " + Conta.show(v, false) + " graus " + (to ? "Celsius" : "Fahrenheit") + "."; }
         String n, a, b; if ((m = TO.matcher(s)).matches()) { n = m.group(1); a = m.group(2); b = m.group(3); } else if ((m = HOW.matcher(s)).matches()) { b = m.group(1); n = m.group(2); a = m.group(3); } else return null;
         String[] x = unit(a), y = unit(b); if (x == null || y == null || x == y || !x[0].equals(y[0])) return null;

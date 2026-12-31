@@ -1,0 +1,174 @@
+# Conjunto NATIVO PRIMEIRO: frase real (digitada ou falada) e o que deve acontecer, sem IA externa quando dá.
+# categoria<TAB>esperado<TAB>frase
+# esperado: ferramentas aceitas separadas por | (a primeira ação nativa precisa ser uma delas), "?" = a ONIRA pergunta algo de volta, "*" = qualquer resposta nativa, "IA" = precisa de IA externa. Final "!" = defeito conhecido de outra frente (arquivo fora do núcleo, ver docs/SISTEMA.md): é contado à parte e não reprova.
+# Empresas e pessoas são inventadas (repositório público).
+volume	volume	aumenta o volume
+volume	volume	abaixa o som
+volume	volume	volume em 30
+volume	volume	coloca o volume no máximo
+volume	volume	tira o som
+volume	volume	deixa o som mais baixo por favor
+volume	volume	ONI, sobe o volume um pouco
+volume	volume	volume 70%
+volume	volume	tá muito alto
+volume	volume	põe o volume na metade
+volume	volume_de	abaixa o volume das notificações
+volume	volume_de	volume do alarme no máximo
+volume	volume_ver|volume|dispositivo	qual é o volume agora
+brilho	brilho	diminui o brilho
+brilho	brilho	brilho em 40
+brilho	brilho	deixa a tela mais clara
+brilho	brilho	tá muito claro
+brilho	brilho	brilho no mínimo
+brilho	brilho	liga o brilho automático
+brilho	brilho	escurece a tela um pouco
+brilho	brilho	abaxe o brio
+brilho	brilho|dispositivo	qual o brilho atual
+app	abrir_app	abre o youtube
+app	abrir_app	abra o Spotify
+app	abrir_app	abrir whatsapp business
+app	abrir_app	abre a calculadora
+app	abrir_app	inicia o waze
+app	abrir_app	abre o iutube
+app	abrir_app	abre o aplicativo do Gmail
+app	abrir_app	ONI, abre o Instagram por favor
+app	listar_apps	quais aplicativos eu tenho instalados
+app	painel	abre a agenda
+app	painel	mostra minhas finanças
+app	abrir_config	abre as configurações de wifi
+app	abrir_config	liga o bluetooth
+anotar	lembrar	anota que preciso comprar velas
+anotar	lembrar	anote que o fornecedor de incenso entrega na sexta
+anotar	lembrar	guarda isso: a senha do cadeado é a data do aniversário
+anotar	lembrar	lembre que a cliente Marta prefere entrega à tarde
+anotar	tarefa_criar	cria uma tarefa: revisar o estoque de guias
+anotar	tarefa_criar	adiciona a tarefa ligar para o contador
+anotar	?	anota aí
+ajuste	*	onde fica o modo escuro
+ajuste	*	como eu ligo a luz noturna
+ajuste	*	onde muda o tamanho da fonte
+ajuste	*	me leva até a economia de bateria
+ajuste	*	onde fica o não perturbe
+ajuste	*	como desativo a rotação automática da tela
+calcular	conta	quanto é 15% de 230
+calcular	conta	quanto é 1250 dividido por 4
+calcular	conta	quantos dias faltam para 25 de dezembro
+calcular	conta	quanto é 37 vezes 12
+calcular	conta	o dobro de 450
+calcular	conta	180 menos 20% de desconto
+calcular	conta	soma 120 mais 85 mais 40
+calcular	conta	quanto é a metade de 75
+calcular	conversa|conta	quantos centímetros tem um metro e meio
+calcular	conversa|conta	converte 3 quilos em gramas
+calcular	conversa	joga um dado
+calcular	conversa	tira cara ou coroa
+comando	tocar_playlist|noticias_painel|noticias_mundo|tarefas_recomendadas	abrir loja
+comando	*	crie o comando fechar loja: volume 20, diminua o brilho e leia o relatório do dia
+comando	*	o que faz o comando abrir loja
+comando	*	ensaie o comando abrir loja
+comando	*	desligue o comando abrir loja
+comando	*	ative o comando abrir loja
+comando	*	sempre que eu disser modo leitura, diminua o brilho e coloque o volume em 10
+comando	tarefas_recomendadas	tarefas recomendadas
+comando	tarefa_recomendada	marque a tarefa 2 como feita
+comando	tocar_playlist	toca a playlist da loja
+comando	comando_listar	quais são meus comandos
+comando	*	mude a playlist da loja para axé antigo
+memoria	anotacoes	o que eu anotei
+memoria	anotacoes	quais são minhas anotações
+memoria	anotacoes	o que eu anotei sobre velas
+memoria	anotacoes	qual é a senha do cadeado que eu guardei
+memoria	anotacoes	o que você guardou sobre a cliente Marta
+agenda	agenda_listar	o que eu tenho hoje
+agenda	agenda_listar	quais são meus compromissos amanhã
+agenda	agenda_listar	tenho alguma reunião na sexta
+agenda	agenda_listar	minha agenda da semana
+agenda	compromisso	marca reunião com o fornecedor amanhã às 15h
+agenda	compromisso	me lembra de pagar o aluguel dia 10 às 9h
+agenda	compromisso	agenda consulta no dentista quinta às 14h
+agenda	temporizador	timer de 10 minutos
+agenda	alarme	me acorda às 6h
+agenda	alarme	coloca um alarme para as 7 e meia
+agenda	agendar	todo dia às 8h leia o relatório do dia
+agenda	agendadas	quais são minhas ações agendadas
+agenda	agendada_mudar|?	pause a ação agendada das 8h
+agenda	*	por que não rodou a ação das 8h
+financas	fin_lancar	gastei 50 reais no mercado
+financas	fin_lancar!	vendi 3 guias por 120 reais no pix
+financas	fin_lancar	paguei 89,90 de internet
+financas	fin_lancar|fin_baixa|?	recebi 300 da Joana
+financas	fin_consulta	quanto eu gastei esse mês
+financas	fin_consulta	quanto entrou hoje
+financas	fin_consulta	quais contas vencem essa semana
+financas	fin_consulta	quanto eu tenho a receber
+financas	fin_desfazer|*	desfaz o último lançamento
+financas	fin_consulta!	qual meu saldo
+financas	fin_banco|fin_google	atualiza o extrato do banco
+empresas	*	como está a Exemplo Velas
+empresas	*	por que as vendas da Exemplo Velas caíram
+empresas	*	qual a margem da Exemplo Velas
+empresas	*	quais são as prioridades das empresas
+empresas	*	faça um diagnóstico da Exemplo Velas
+empresas	*!	quais produtos estão esgotados
+empresas	*	quanto a Exemplo Velas vendeu esse mês
+empresas	*!	quanto preciso vender para pagar as despesas da Exemplo Velas
+empresas	*	calcule o ROAS da Exemplo Velas
+empresas	*	cadastre a empresa Exemplo Ervas
+ela	*	o que você sabe fazer
+ela	*	quem é você
+ela	*	você funciona sem internet
+ela	*	como eu ligo a conversa contínua
+ela	*	você sabe abrir o youtube
+ela	*	quais inteligências estão ligadas
+ela	*	você ficou mais rápida
+ela	*	como eu crio um comando
+ela	*	você consegue ler PDF
+ela	*	como mando um arquivo para você
+ela	*	você mexe no meu banco
+ela	*	o que é o comando WhatsApp
+ela	*	quanto custa usar a Cloudflare
+ela	*	quero adicionar outra inteligência artificial
+ela	*	como funciona o Open Finance aqui
+sistema	bateria	quanto tem de bateria
+sistema	rede	estou na internet
+sistema	armazenamento	quanto espaço livre eu tenho
+sistema	hora	que horas são
+sistema	hora	que dia é hoje
+sistema	*	faça um diagnóstico do tablet
+sistema	*	o tablet está lento
+sistema	conversa	bom dia ONI
+sistema	conversa	obrigado
+sistema	midia	pausa a música
+sistema	midia	próxima música
+sistema	relatorio_dia|ler_painel	relatório do dia
+sistema	vitrine|noticias_mundo	quais são as notícias
+sistema	*	desfaz
+sistema	*	brilho em 30 e abre o youtube
+sistema	*	diminui o volume e me diz a bateria
+sistema	*	se a bateria estiver abaixo de 20%, diminua o brilho
+# ---- Estas precisam de IA externa e têm de continuar indo (nenhuma pode ser tomada) ----
+fora	IA	qual a capital da França
+fora	IA	escreva uma legenda para um banho de ervas
+fora	IA	me conte uma piada
+fora	IA	traduza "boa tarde, tudo bem?" para o inglês
+fora	IA	resuma a história do candomblé em três frases
+fora	IA	qual a diferença entre MEI e ME
+fora	IA	como tirar mancha de vinho da roupa
+fora	IA	me dá ideias de nome para uma loja de velas
+fora	IA	escreva um e-mail para o fornecedor pedindo desconto
+fora	IA	o que é inteligência artificial
+fora	IA	como faço bolo de cenoura
+fora	IA	quem ganhou a copa de 2002
+fora	IA!	explique o que é fluxo de caixa
+fora	IA	quanto custa um iphone
+fora	IA	me ajuda a responder uma cliente que reclamou do atraso
+fora	IA	qual o melhor horário para postar no instagram
+fora	IA	me recomende um livro sobre orixás
+fora	IA	cria um texto para o post de promoção de fim de ano
+fora	IA	o que significa sonhar com água
+fora	IA	qual é a previsão do tempo para amanhã
+fora	IA	pesquise o preço do quilo da cera de abelha
+fora	IA	como conquistar mais clientes no atacado
+fora	IA	não abra esse aplicativo agora
+fora	IA	não aumente o volume
+fora	IA	escreve uma mensagem de feliz aniversário para minha mãe

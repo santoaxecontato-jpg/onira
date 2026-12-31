@@ -19,11 +19,16 @@ public final class Core {
 
     public Core(Env e, Store s) {
         env = e; store = s; health = new Health(s); memory = new Memory(s); routines = new Routines(s); evolution = new Evolution(e, memory, s, health); interpreter = new Interpreter(e); runner = new Runner(e, new Guardian(e), health); abilities = new Abilities(e, health, memory, routines); runner.self = abilities; manual = new Manual(e, interpreter::read); ToolBook.add(manual.tools()); interpreter.last = manual; runner.fields.add(manual);
-        interpreter.routine = routines::find; interpreter.learned = evolution::use;
+        interpreter.routine = routines::find; interpreter.learned = evolution::use; interpreter.procedure = said -> evolution.steps(said, interpreter);
+        learnField(anotacoes);
         interpreter.heard = w -> { for (Map<String,Object> m : memory.in("preferencia", "disponivel")) if (w.equals(m.get("errado"))) return Json.str(m.get("certo")); return null; };
     }
     /** Plugs a field of knowledge into this same mind. */
     public void learnField(Specialty f) { ToolBook.add(f.tools()); interpreter.fields.add(f); runner.fields.add(f); evolution.fields.add(f); }
+    /** What the person asked ONIRA to write down, read back without a model. */
+    private final Anotacoes anotacoes = new Anotacoes();
+    /** The notes the screen sends with each request ("- título: texto" per line). Kept in memory only; null leaves the last ones. */
+    public void notes(String text) { anotacoes.set(text); }
     /** What she knows about herself: the last to be asked, before any model. */
     public final Manual manual;
     public void stop() { runner.stop(); }
@@ -48,15 +53,25 @@ public final class Core {
         if (!r.question.isEmpty()) { o.handled = true; o.text = r.question; return o; }
         if (!r.teach.isEmpty()) { o.handled = true; o.text = teach(r.teach, r.teachBody, k.matches(".*\\bcomando\\b.*")); return o; }
         List<Act> acts = r.routine.isEmpty() ? r.acts : routines.steps(r.routine, env.now());
-        if (r.toAi || acts.isEmpty()) { evolution.missed(said); return o; }
+        if (r.toAi || acts.isEmpty()) { evolution.missed(said); return offline(o, said); }
         boolean ai = false; for (Act a : acts) ai |= a.tool.equals(Act.AI); if (ai && !canAsk && acts.size() == 1) return o;
         if (!r.skill.isEmpty() && evolution.needsYes(r.skill)) { StringBuilder b = new StringBuilder(); for (Act a : acts) b.append(b.length() == 0 ? "" : " e ").append(a.meaning.isEmpty() ? a.said : a.meaning); if (!env.confirm("Entendi \"" + said.trim() + "\" como: " + b + ". É isso?")) { evolution.used(r.skill, false, false); o.handled = true; o.text = "Certo, não fiz nada e não vou mais entender assim."; return o; } }
-        List<Act> plan = r.routine.isEmpty() ? Planner.plan(acts) : acts; Runner.Result x = runner.run(plan); o.result = x; o.handled = true; o.text = r.routine.isEmpty() ? x.text : x.text + failures(x); o.forAi = x.forAi; o.done = x.done(); if (x.receipts.isEmpty() && x.forAi.isEmpty()) return o;
+        List<Act> plan = r.routine.isEmpty() ? Planner.plan(acts) : acts; Runner.Result x = runner.run(plan); o.result = x; o.handled = true; o.text = r.routine.isEmpty() ? x.text : x.text + failures(x); o.forAi = x.forAi; o.done = x.done();
+        if (!o.forAi.isEmpty() && "0".equals(env.probe("rede")) && !"1".equals(env.probe("ia_sem_internet"))) { o.text = (o.text + " O resto, \"" + o.forAi + "\", precisa de internet, e o tablet está sem conexão.").trim(); o.forAi = ""; } // the native part is done; nothing waits for a network that is not there
+        if (x.receipts.isEmpty() && x.forAi.isEmpty()) return o;
         // "Obrigado" is not work: it does not enter the autonomy number, and "desfaz" and "de novo" still mean what was done before it.
         if (plan.size() == 1 && Conversa.is(plan.get(0))) { health.count("consultas_evitadas", 1); health.save(true); return o; }
         last = x.receipts; List<Act> did = new ArrayList<>(); for (Receipt c : x.receipts) { if (c.state.done() && comandos != null && c.act.tool.equals("relatorio_dia")) comandos.rodou(c.act.tool); if (c.state.done()) did.add(c.act); else if (c.state == Receipt.State.FALHOU || c.state == Receipt.State.SEM_PERMISSAO) evolution.failed(c); } if (!did.isEmpty()) interpreter.remember(did);
         if (!x.cancelled) { health.count("nativas", 1); if (x.ok()) health.count("nativas_certas", 1); if (x.forAi.isEmpty()) health.count("consultas_evitadas", 1); } if (!r.skill.isEmpty()) evolution.used(r.skill, true, x.ok()); health.save(true); return o;
     }
+    /** Without internet a model cannot answer: say so at once instead of waiting for every provider to time out. A computer bridge on the same network still counts. */
+    private Answer offline(Answer o, String said) {
+        if (!"0".equals(env.probe("rede")) || "1".equals(env.probe("ia_sem_internet"))) return o;
+        o.handled = true; o.text = "Estou sem internet, e isso precisa de uma inteligência de fora. Sem internet eu faço volume, brilho, aplicativos, anotações, agenda, contas, finanças, empresas, comandos e perguntas sobre mim."; health.count("sem_internet", 1); return o;
+    }
+    /** A model solved this request using only native tools, every one of them worked, and nothing was said against it.
+     *  It is kept as a procedure for this same sentence; the first time it is reused the person confirms what it does. Dangerous steps, personal words and failures are never learned. */
+    public String learnProcedure(String said, List<Act> steps, boolean allWorked) { return evolution.procedure(said, steps, allWorked); }
     /** Says at the end which steps of a command did not work: the others went on. */
     private static String failures(Runner.Result x) {
         if (x.cancelled) return ""; List<String> bad = new ArrayList<>(); for (int i = 0; i < x.receipts.size(); i++) { Receipt c = x.receipts.get(i); if (!c.state.done() && c.state != Receipt.State.PULADO) bad.add((i + 1) + ", " + Runner.label(c.act)); }

@@ -21,3 +21,5 @@
 - Lista de ajuste: 83 de 85.
 - Lista de reserva, escrita sem olhar o manual: na primeira leitura, 18 de 31 atendidas, 15 com a resposta certa. As outras seguem com o trecho do manual quando há um próximo.
 - Perguntas de fora: 0 de 54 tomadas.
+- 31/12: assuntos novos `volumes`, `guia_android`, `contas_rapidas`, `velocidade`, `tarefas_recomendadas`; `anotacoes`, `evolution` e `offline` dizem o que mudou. As mesmas medidas acima continuam (83 de 85, 18 de 31, 0 de 54). Frases da reserva (`qa/core/manual/reserva.txt`) não foram copiadas para o manual.
+- Frase negativa ("não abra esse aplicativo") não é mais respondida pelo manual.

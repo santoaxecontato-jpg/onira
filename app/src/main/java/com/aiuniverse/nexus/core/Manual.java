@@ -87,13 +87,15 @@ public final class Manual implements Specialty {
         ABOUT = Pattern.compile("(?:(?:me )?(?:explique|explica|fale|fala|diga|conte)(?: sobre| o que e)?|o que (?:e|sao|voce (?:sabe|acha)(?: fazer com| sobre| d[eoa])?)|(?:pra|para) que serve|(?:voce |vc )?(?:conhece|usa|tem|consegue usar|sabe usar)|(?:da|vale a pena) (?:para |pra )?(?:usar|instalar)|vale a pena|(?:qual (?:e )?a |que )licenca (?:tem|d[aoe])|como (?:uso|instalo|funciona)|por que (?:voce )?nao usa) (?:o |a |os |as |um |uma )?(.{2,40})");
     /** Talk about the world, other people or a text to be written is not about her. */
     private static final Pattern NOT_ME = Pattern.compile(".*\\b(?:escreva|escreve|poema|legenda|traduz\\w*|receita|capital|presidente|historia|orixa\\w*|candomble|umbanda|namorad\\w+|futebol|filme|serie|iphone|windows|mac)\\b.*");
+    /** "Não abra esse aplicativo": an order not to do something is not a question about her. */
+    private static final Pattern NOT = Pattern.compile("(?:(?:por favor|agora) )?(?:nao|nunca|jamais) (?:abr|aument|diminu|abaix|baix|sub|mud|alter|toqu|toc|mex|lig|deslig|apag|exclu|delet|envi|mand|fac|faz|instal|desinstal|coloqu|bot|tir|fech|grav|respond|escrev)\\w*\\b.*");
     /** One word is only about her when it is the name of one of her parts: "como funciona o Pix" is a question about the world. */
     private static final Pattern SOLO = Pattern.compile(".*\\b(?:business|evolution|core|nucleo|conselho|mcps?|skills?|plugins?|anexos|backup|sons|missao|missoes|versao|modulos|rotinas?|comandos?|ajustes|financas|atualizacao|me devendo|me cobrar)\\b.*");
     private static final Pattern ME = Pattern.compile("(?:.* )?(?:voce|vc|sua|suas|te|onira|oni|nexus|aqui|meu extrato|meu email|meu gmail)(?: .*)?");
     private Topic named(String k) { Topic t = base().names.get(k); return t != null ? t : base().names.get(k.replaceFirst(" (?:no|na|do|da|para|pra|em) .*$", "")); }
 
     @Override public Act read(String said, boolean whole) {
-        if (!whole) return null; String k = Text.key(said); if (k.length() < 5 || k.length() > 160) return null; java.util.regex.Matcher m = ABOUT.matcher(k);
+        if (!whole) return null; String k = Text.key(said); if (k.length() < 5 || k.length() > 160 || NOT.matcher(k).matches()) return null; java.util.regex.Matcher m = ABOUT.matcher(k);
         if (m.matches()) { Topic t = named(m.group(1)); if (t != null) return act("ferramenta:" + t.id); }
         { Topic t = named(k); if (t != null) return act("ferramenta:" + t.id); }
         if (NOT_ME.matcher(k).matches()) return null; Set<String> q = words(said); if (q.isEmpty()) return null; boolean asks = ASKS.matcher(k).matches() || said.trim().endsWith("?") || k.matches(".* (?:como|o que) (?:eu )?\\w+(?: \\w+){0,3}"), me = ME.matcher(k).matches(); int odd = 0; for (String w : q) if (!base().seen.containsKey(w)) odd++; Hit h = find(q);
