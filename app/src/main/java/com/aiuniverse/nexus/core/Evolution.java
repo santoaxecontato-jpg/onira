@@ -116,7 +116,7 @@ public final class Evolution {
     /** Tools a procedure may hold: they only read or change something easy to undo, need no network, no screen control and no model, and ask nobody. */
     static boolean replayable(Act a) {
         ToolBook.Tool t = ToolBook.get(a.tool); if (t == null || a.tool.equals(Act.AI) || !ToolBook.check(a).isEmpty()) return false;
-        return t.risk <= 1 && !t.network && !t.screen && t.confirm.equals("nunca") && !Guardian.lasting(a.tool) && !a.tool.matches("claude_\\w+|conselho|lembrar|tarefa_criar|agendar|compromisso|agenda_criar|corrigir_palavra|capacidades|manual|conversa|instalar_app|desinstalar_app");
+        return t.risk <= 1 && !t.network && !t.screen && t.confirm.equals("nunca") && !Guardian.lasting(a.tool) && !a.tool.matches("acoes_\\w+|claude_\\w+|conselho|lembrar|tarefa_criar|agendar|compromisso|agenda_criar|corrigir_palavra|capacidades|manual|conversa|instalar_app|desinstalar_app");
     }
     /** Keeps what a model did with native tools for this same sentence. Returns what happened, in words, for the record. */
     String procedure(String said, List<Act> steps, boolean allWorked) {
