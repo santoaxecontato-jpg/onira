@@ -112,3 +112,4 @@ Pedido do Lucca: "pode sim, gravar em disco o remetente, o assunto, o prazo e o 
 
 ## 31/12/2026: modo só base
 Pedido do Lucca, para testar o conhecimento da ONIRA sem consultar nada externo. A garantia é uma trava nos pontos de saída (core/SoBase), não só o roteamento. Vale para o pedido da frase, ou por 30 minutos quando ligado. Detalhes em docs/SISTEMA.md. Medido na JVM, não no tablet.
+- 31/12/2026 (pedido do Lucca): reprodutor de vídeos próprio com Plyr 3.8.5 (descontinuado, só correções de segurança; escolhido por ser pequeno e fácil de revisar) e hls.js 1.7.4; DASH e AVI abrem em outro aplicativo. A rede da página só abre para o servidor do link em exibição (docs/onira/VIDEO.md).

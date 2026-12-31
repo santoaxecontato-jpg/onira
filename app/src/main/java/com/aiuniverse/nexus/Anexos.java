@@ -83,6 +83,7 @@ final class Anexos {
             case "anexo_pick": a.runOnUiThread(() -> choose(a, m.optString("tipo"))); break;
             case "anexo_tira": synchronized (this) { Item i = items.remove(m.optString("id")); if (i != null && !last.contains(i)) drop(i); } break;
             case "anexo_estado": state(); break;
+            case "anexo_ver": { Item i = item(m.optString("id")); if (i != null && i.file != null && (i.mime.startsWith("video/") || i.mime.startsWith("audio/"))) try { tell("video_open", Videos.offer(i.file, i.name, i.mime)); } catch (Exception ignored) {} break; }
             case "anexo_perguntar": prefs().edit().remove("ia").apply(); state(); break;
             default:
         }
