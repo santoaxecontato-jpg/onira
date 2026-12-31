@@ -89,6 +89,7 @@ public final class MainActivity extends Activity {
         Avisos.sink = o -> notesWork.execute(() -> { try { o.put("icon", icon(o.optString("package"))); } catch (Exception ignored) {} runOnUiThread(() -> send("tablet_note", o)); }); onFeed = o -> runOnUiThread(() -> send("bridge_dashboard", o));
         agent.onReply = (text, voice) -> runOnUiThread(() -> { if (voice) mouth.finish(screen, text); });
         agent.onPartial = (text, voice) -> runOnUiThread(() -> { if (voice) mouth.progress(screen, text); });
+        agent.onAviso = a -> runOnUiThread(() -> mouth.notice(screen, a, ear.active()));
         Vigia.start(this); ErrLog.init(this); { Thread.UncaughtExceptionHandler was = Thread.getDefaultUncaughtExceptionHandler(); Thread.setDefaultUncaughtExceptionHandler((t, e) -> { ErrLog.add("falha geral em " + t.getName(), e); if (was != null) was.uncaughtException(t, e); }); }
         Lat.init(this); Usage.init(this); ear = Ear.get(this, agent.router()); ear.to(words); mouth = Mouth.get(this);
         agent.router().pc = new AiRouter.PcModel() {
@@ -269,6 +270,7 @@ public final class MainActivity extends Activity {
                 if (!m.optBoolean("voice")) Lat.drop("asked"); else Lat.markOnce("asked"); mouth.begin(screen);
                 if (agent.run(m.optString("request_id"), m.optString("text"), m.optJSONArray("history"), m.optString("notes"), m.optBoolean("voice"), m.optString("target"), m.optJSONObject("heard"), m.optString("chat"), m.optJSONArray("anexos"))) { lastAsk = m.optString("request_id"); send("agent_ack", lastAsk); if (m.optBoolean("voice")) Sons.play(Cue.SENT); } else { ErrLog.add("pedido recusado", "ainda ocupado com o anterior"); try { send("agent_reply", new JSONObject().put("request_id", m.optString("request_id")).put("ok", false).put("refused", true).put("text", "Ainda estou terminando o pedido anterior. Toque em Parar ou espere um pouco.").put("provider", "NEXUS")); } catch (Exception ignored) {} }
                 break;
+            case "progress_mode": agent.modo(m.optString("value")); break;
             case "agent_stop": if (agent.isBusy() && !mouth.speaking()) Sons.play(Cue.CUT); agent.stop(); mouth.mine(screen); mouth.stop(true); break;
             case "agent_confirm_reply": agent.answer(m.optString("id"), m.optBoolean("yes")); break;
             case "speak_stop": mouth.mine(screen); mouth.stop(!m.optBoolean("end")); break;
