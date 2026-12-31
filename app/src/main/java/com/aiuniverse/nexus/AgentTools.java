@@ -315,43 +315,22 @@ final class AgentTools {
     /* Internet */
     private static String enc(String s) throws Exception { return URLEncoder.encode(s, "UTF-8"); }
     private static String clean(String s, int max) { s = s.replaceAll("\\s+", " ").trim(); return s.length() > max ? s.substring(0, max) + "…" : s; }
+    /** Search: the logic and the reading of each source live in core/Pesquisa, tested on the JVM. Here only the keys and the way out.
+     *  When the question is about a registered company, its public profile (segment, niche, city) goes with it, never its numbers. */
     private String search(String q) throws Exception {
-        String tavily = host.vault().get("ai:tavily"), gemini = host.router().keyOf("gemini");
-        StringBuilder out = new StringBuilder();
-        if (!tavily.isEmpty()) try {
-            Http.Response r = Http.request("https://api.tavily.com/search", Collections.singletonMap("Authorization", "Bearer " + tavily),
-                    new JSONObject().put("query", q).put("max_results", 5).put("include_answer", true).toString(), 25000, 1_000_000);
-            if (r.code == 200) {
-                JSONObject o = new JSONObject(r.text()); if (!o.isNull("answer")) out.append("Resumo: ").append(clean(o.optString("answer"), 700)).append('\n');
-                JSONArray a = o.optJSONArray("results");
-                for (int i = 0; a != null && i < a.length(); i++) { JSONObject x = a.getJSONObject(i); out.append("- ").append(x.optString("title")).append(" | ").append(x.optString("url")).append(" | ").append(clean(x.optString("content"), 420)).append('\n'); }
-                if (out.length() > 0) return out.toString();
-            }
-        } catch (Exception ignored) {}
-        if (!gemini.isEmpty()) try {
-            JSONObject body = new JSONObject().put("contents", new JSONArray().put(new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", "Pesquise e responda em português com fatos e datas: " + q)))))
-                    .put("tools", new JSONArray().put(new JSONObject().put("google_search", new JSONObject())));
-            Http.Response r = Http.request("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", Collections.singletonMap("x-goog-api-key", gemini), body.toString(), 45000, 2_000_000);
-            if (r.code == 200) {
-                JSONObject c = new JSONObject(r.text()).getJSONArray("candidates").getJSONObject(0); JSONArray parts = c.getJSONObject("content").getJSONArray("parts");
-                for (int i = 0; i < parts.length(); i++) out.append(parts.getJSONObject(i).optString("text"));
-                JSONObject g = c.optJSONObject("groundingMetadata"); JSONArray ch = g == null ? null : g.optJSONArray("groundingChunks");
-                if (ch != null && out.length() > 0) { out.append("\nFontes:"); for (int i = 0; i < Math.min(5, ch.length()); i++) { JSONObject w = ch.getJSONObject(i).optJSONObject("web"); if (w != null) out.append("\n- ").append(w.optString("title")).append(" | ").append(w.optString("uri")); } return clean4(out.toString()); }
-            }
-        } catch (Exception ignored) {}
-        // Keyless public sources: news headlines and encyclopedia.
-        out.setLength(0);
-        try {
-            String x = Http.page("https://news.google.com/rss/search?hl=pt-BR&gl=BR&ceid=BR:pt-419&q=" + enc(q), 600_000).text();
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?s)<item>.*?<title>(.*?)</title>.*?<link>(.*?)</link>.*?<pubDate>(.*?)</pubDate>").matcher(x);
-            for (int i = 0; i < 6 && m.find(); i++) out.append("- [notícia ").append(m.group(3)).append("] ").append(plain(m.group(1))).append(" | ").append(m.group(2)).append('\n');
-        } catch (Exception ignored) {}
-        try {
-            JSONArray w = new JSONObject(Http.page("https://pt.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=4&srsearch=" + enc(q), 300_000).text()).getJSONObject("query").getJSONArray("search");
-            for (int i = 0; i < w.length(); i++) out.append("- [Wikipédia] ").append(w.getJSONObject(i).optString("title")).append(" | https://pt.wikipedia.org/wiki/").append(enc(w.getJSONObject(i).optString("title").replace(' ', '_'))).append(" | ").append(clean(plain(w.getJSONObject(i).optString("snippet")), 260)).append('\n');
-        } catch (Exception ignored) {}
-        return out.length() == 0 ? "A pesquisa não retornou resultados. Verifique a internet." : out + "(Busca básica: notícias e Wikipédia. Para busca completa, a usuária pode adicionar chave Gemini ou Tavily em Ajustes.)";
+        String tavily = host.vault().get("ai:tavily"), gemini = host.router().keyOf("gemini"), note = "";
+        try { String[] dna = BusinessLink.get(app).context(q); if (dna != null) { q = dna[0]; note = dna[1]; } } catch (RuntimeException e) { ErrLog.add("pesquisa", e); }
+        com.aiuniverse.nexus.core.Pesquisa.Resultado r = new com.aiuniverse.nexus.core.Pesquisa(REDE, null, "", null).buscar(com.aiuniverse.nexus.core.Pesquisa.pedido(q), tavily, gemini);
+        return clean4((note.isEmpty() ? "" : "(" + note + ")\n") + r.texto());
     }
+    /** The way out of the searches. POST only to the two search services; reading through Http.page, which refuses the home network. */
+    static final com.aiuniverse.nexus.core.Pesquisa.Rede REDE = (url, headers, json) -> {
+        try {
+            if (json != null) { if (!url.equals(com.aiuniverse.nexus.core.Pesquisa.TAVILY) && !url.startsWith("https://generativelanguage.googleapis.com/")) throw new java.io.IOException("endereço não permitido");
+                Http.Response r = Http.request(url, headers, json, 45000, 2_000_000); return new com.aiuniverse.nexus.core.Pesquisa.Resposta(r.code, r.text(), r.retryAfter); }
+            Http.Response r = Http.page(url, 2_000_000); return new com.aiuniverse.nexus.core.Pesquisa.Resposta(r.code, r.text(), r.retryAfter);
+        } catch (java.io.IOException e) { throw e; } catch (Exception e) { throw new java.io.IOException(String.valueOf(e.getMessage()), e); }
+    };
     private static String clean4(String s) { return s.length() > 5000 ? s.substring(0, 5000) + "…" : s; }
     private static String plain(String html) { return Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT).toString().trim(); }
     private String readPage(String url) throws Exception {

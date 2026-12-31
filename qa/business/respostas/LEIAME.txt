@@ -1,0 +1,7 @@
+Respostas gravadas à mão, no formato das documentações oficiais, com empresas e lugares INVENTADOS.
+Nenhuma chamada real foi feita daqui (esta máquina não tem internet). Conferido em 31/12/2026:
+- Tavily: https://docs.tavily.com/documentation/api-reference/endpoint/search (campos results[].title/url/content/score/published_date,
+  answer, response_time, usage.credits, request_id; erros 400, 401, 422, 429, 432, 433, 434, 500 com {"detail":{"error":"..."}}).
+- Gemini: https://ai.google.dev/api/generate-content (candidates[].content.parts[].text, candidates[].groundingMetadata.groundingChunks[].web.uri/title, webSearchQueries).
+- Nominatim: https://nominatim.org/release-docs/latest/api/Search/ (format=jsonv2: lista com lat e lon em texto, display_name).
+- Overpass: https://wiki.openstreetmap.org/wiki/Overpass_API (out:json: elements com type, id, lat/lon ou center, tags).

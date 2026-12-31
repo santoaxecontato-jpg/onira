@@ -1,0 +1,5 @@
+{"candidates":[{"content":{"parts":[{"text":"Há lojas de artigos religiosos com venda online no Brasil, como Luz de Aruanda."}],"role":"model"},"finishReason":"STOP","index":0,
+"groundingMetadata":{"webSearchQueries":["lojas de artigos religiosos no Brasil"],"searchEntryPoint":{"renderedContent":"<div></div>"},
+"groundingChunks":[{"web":{"uri":"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AAA111","title":"lojaluzdearuanda.com.br"}},{"web":{"uri":"https://vertexaisearch.cloud.google.com/grounding-api-redirect/BBB222","title":"pt.wikipedia.org"}}],
+"groundingSupports":[{"segment":{"startIndex":0,"endIndex":40,"text":"Há lojas de artigos religiosos"},"groundingChunkIndices":[0]}]}}],
+"usageMetadata":{"promptTokenCount":20,"candidatesTokenCount":30,"totalTokenCount":50},"modelVersion":"gemini-flash-latest"}
