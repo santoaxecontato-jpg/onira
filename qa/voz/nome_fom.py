@@ -71,6 +71,8 @@ A=[w for w in APOIO]+'foi fomos fonte fundo forma foto fogo fora vão funk'.spli
 by=collections.defaultdict(collections.Counter)
 for t,x in calls:
     r=vosk.KaldiRecognizer(vm,16000);r.AcceptWaveform((np.clip(x,-1,1)*32767).astype(np.int16).tobytes());by[t][json.loads(r.FinalResult())['text'][:30]]+=1
-for t,c in by.items():print(repr(t),c.most_common(6),flush=True)
-for names in (['fone'],['fome'],['fone','fome'],['fon','fom','fone'],['fone','fome','fonte'],['font','fone','fome'],['fone','fome','som']):
-    for need in (3,6):test(names,REST+A,need)
+for t,c in by.items():print('ESCREVE',t,c.most_common(6),flush=True)
+SEM=lambda *w:[x for x in REST+A if x not in w]
+for rot,names,rest in (('fon, apoio cheio',['fon'],REST+A),('fon, sem fone no apoio',['fon'],SEM('fone')),('fon, sem som/bom/com/tom/dom',['fon'],SEM('som','bom','com','tom','dono','dom')),
+    ('fon+fome',['fon','fome'],REST+A),('fon+fome sem fone',['fon','fome'],SEM('fone')),('fon+fonte',['fon','fonte'],SEM('fonte')),('fon+von',['fon','von'],REST+A),('fon+omni+home',['fon','omni','home'],REST+A),('fon+fom antigo',['fon','fome','omni','home'],REST+A)):
+    for need in (3,8):print(rot,end=' ');test(names,rest,need)
