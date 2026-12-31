@@ -1,0 +1,19 @@
+# Atendimento (seção 7). Texto normalizado. TIPO ;; expressão
+NOVO_CLIENTE ;; primeira vez|primeiro contato|vi (?:o |a )?(?:seu|sua) (?:anuncio|loja|perfil|pagina)|me indicaram|indicacao d|conheci (?:voces|a loja)|voces sao de onde|queria conhecer
+PEDIDO ;; (?:quero|queria|gostaria de|vou querer|pode separar|separa) (?:\w+ )?(?:pedir|comprar|encomendar|\d+)|fazer (?:um )?pedido|meu pedido|o pedido|numero do pedido|pedido n?\d+|(?:mudar|alterar|trocar|cancelar|acrescentar|incluir) (?:\w+ )?(?:no |o )?pedido|me ve \d+
+ORCAMENTO ;; orcament\w+|cotacao|quanto (?:fica|custa|sai|voces cobram|cobra|esta o|esta a)|qual (?:o )?(?:valor|preco)|tabela de preco
+DUVIDA ;; duvida|como (?:funciona|faco|faz|usa)|voces? (?:tem|fazem|faz|vende|vendem|aceita|aceitam|entrega|entregam)|qual (?:o )?(?:prazo|horario|tamanho|material)|serve para|tem disponivel
+NEGOCIACAO ;; desconto|abatimento|melhorar (?:o )?(?:preco|valor)|faz por|fecha por|consegue por|esta caro|muito caro|parcela\w*|a vista|condicao de pagamento|contraproposta
+PAGAMENTO ;; paguei|pagamos|fiz o pix|comprovante|pagamento (?:feito|realizado|efetuado)|como (?:posso )?pag\w+|chave pix|aceita\w* (?:cartao|pix|boleto)
+COBRANCA ;; boleto (?:vence|vencido|em aberto|atrasado)|em aberto|segue (?:o )?boleto|fatura|cobranca|mensalidade|regularizar|debito pendente|pagamento pendente
+ENTREGA ;; entrega\w*|rastrei\w+|quando chega|frete|correios|transportadora|(?:nao|ainda nao) (?:chegou|recebi)
+TROCA ;; troca\w*|trocar (?:o |a |por )|tamanho errado|veio (?:o |a )?(?:tamanho|cor|modelo) errad\w
+DEVOLUCAO ;; devolu\w+|devolver|reembolso|estorno|dinheiro de volta|arrependimento|cancelar a compra
+REUNIAO ;; reuniao|reunir|videochamada|call|podemos conversar|podemos marcar|marcar um horario|agendar
+FORNECEDOR ;; fornecedor|somos (?:uma )?(?:distribuidora|fabrica|industria)|nossa tabela|novo lote|reajuste (?:de|nos) preco|representante comercial
+PARCERIA ;; parceria|parceiro|colaboracao|divulgar (?:junto|voces|sua)|permuta|publi\b|revender|revenda
+OPORTUNIDADE ;; atacado|grande quantidade|licitacao|evento (?:da|na) (?:empresa|escola|igreja)|para (?:a )?minha (?:empresa|loja)|todo mes|mensalmente|contrato anual|quero ser cliente fixo
+ACOMPANHAMENTO ;; alguma novidade|algum retorno|conseguiu (?:ver|fazer|verificar)|e ai (?:sobre|o)|sobre aquele|ficou de me|como ficou|retornando|passando para saber|so lembrando
+# pistas de conversa pessoal
+pessoal ;; \b(?:mae|pai|mano|mana|amor|vo|vovo|tia|tio|filh[oa]|saudades|beijos?|te amo|kkk+|rs rs|churrasco|futebol|aniversario|jantar em casa|almoco em casa|balada|cerveja|role|dormiu|novela|escola das criancas|bom fim de semana familia)\b
+comercial ;; \b(?:orcamento|pedido|preco|valor|pagamento|boleto|pix|entrega|frete|nota fiscal|cliente|produto|estoque|fornecedor|contrato|proposta|atacado|revenda|loja|compra|comprar|encomenda|servico|empresa|catalogo|rastreio|reembolso|fatura)\b
