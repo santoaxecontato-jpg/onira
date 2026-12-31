@@ -55,7 +55,7 @@ public final class Progresso {
             case FALHA: aberta = false; falhas++; if (!e.texto.isEmpty()) etapa = e.texto; break;
             case TROCA: aberta = true; ferramenta = e.ferramenta; if (!e.texto.isEmpty()) etapa = e.texto; break;
             case AUTORIZACAO: if (!e.texto.isEmpty()) etapa = e.texto; break;
-            case CONCLUIDO: if (aberta) feitas++; aberta = false; fim = true; break;
+            case CONCLUIDO: if (aberta) feitas++; aberta = false; fim = true; if (!e.texto.isEmpty()) etapa = e.texto; break; // the answer, as the result
             case CANCELADO: case DESISTENCIA: aberta = false; fim = true; if (!e.texto.isEmpty()) etapa = e.texto; break;
             default: break;
         }

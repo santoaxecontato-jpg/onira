@@ -22,20 +22,22 @@ final class ProgressoTest {
     }
 
     public static void main(String[] a) throws Exception {
+        // --trilha <file>: also writes, per case and mode, what Android says after each event, for the simulated Android of qa/voz/progresso.mjs.
+        StringBuilder trilha = new StringBuilder("{");
         Map<String,Object> all = Json.map(Json.parse(new String(Files.readAllBytes(Paths.get("qa/voz/progresso-casos.json")), StandardCharsets.UTF_8)));
         for (Object co : Json.list(all.get("casos"))) {
             Map<String,Object> c = Json.map(co); String nome = Json.str(c.get("nome")), tarefa = Json.str(c.get("tarefa"));
             boolean conversa = Boolean.TRUE.equals(c.get("conversa")), falada = Boolean.TRUE.equals(c.get("respostaFalada"));
-            Map<String,Object> falas = Json.map(c.get("falas"));
+            Map<String,Object> falas = Json.map(c.get("falas")); trilha.append(trilha.length() > 1 ? "," : "").append(Json.write(tarefa)).append(":{"); boolean firstMode = true;
             for (String modo : new String[]{"silencioso", "visual", "som", "resumida", "detalhada", "auto"}) {
-                Progresso p = new Progresso(); List<String> said = new ArrayList<>(); List<Object> aceitas = Json.list(c.get("aceitas")), feitas = Json.list(c.get("feitas")); int i = 0;
+                Progresso p = new Progresso(); List<String> said = new ArrayList<>(); List<String> each = new ArrayList<>(); List<Object> aceitas = Json.list(c.get("aceitas")), feitas = Json.list(c.get("feitas")); int i = 0;
                 for (Object eo : Json.list(c.get("eventos"))) {
                     Map<String,Object> m = Json.map(eo);
                     if (Boolean.TRUE.equals(m.get("cancela"))) { p.cancela(tarefa); continue; }
                     Etapa e = ev(tarefa, m); boolean took = p.aceita(e);
                     is(took == Boolean.TRUE.equals(aceitas.get(i)), nome + ": evento " + i + " (" + e.tipo + ") aceito=" + took);
                     is(p.feitas() == Json.num(feitas.get(i)), nome + ": etapas feitas depois do evento " + i + " = " + p.feitas());
-                    if (took) { Progresso.Aviso av = p.aviso(e, Progresso.Modo.de(modo, conversa), conversa, falada); if (av != null) said.add(av.toString()); }
+                    Progresso.Aviso av = took ? p.aviso(e, Progresso.Modo.de(modo, conversa), conversa, falada) : null; if (av != null) said.add(av.toString()); each.add(av == null ? null : av.toString());
                     // the card is always valid JSON, with the fields the page reads
                     Map<String,Object> v = Json.map(Json.parse(p.vista())); is(v.containsKey("feitas") && v.containsKey("rotulo") && Json.str(v.get("tarefa")).equals(tarefa), nome + ": vista");
                     i++;
@@ -47,7 +49,9 @@ final class ProgressoTest {
                 Map<String,Object> fim = Json.map(c.get("fim")), v = Json.map(Json.parse(p.vista()));
                 for (String k : fim.keySet()) is(Json.str(fim.get(k)).equals(Json.str(v.get(k))), nome + ": no fim, " + k + " = " + v.get(k) + ", esperado " + fim.get(k));
                 is(Boolean.TRUE.equals(v.get("fim")) && !p.ativa(), nome + ": terminou");
+                trilha.append(firstMode ? "" : ",").append(Json.write(modo)).append(':').append(Json.write(each)); firstMode = false;
             }
+            trilha.append('}');
             System.out.println("PASS " + nome);
         }
 
@@ -82,6 +86,7 @@ final class ProgressoTest {
         is(Progresso.motivo("PERMISSAO: ative") == Etapa.Falha.SEM_PERMISSAO && Progresso.motivo("Falhou: sem internet") == Etapa.Falha.SEM_INTERNET && Progresso.motivo("Falhou: 429 limite") == Etapa.Falha.LIMITE && Progresso.motivo("Falhou: x") == Etapa.Falha.TEMPORARIA, "motivo");
         for (Etapa.Tipo t : Etapa.Tipo.values()) is(!Progresso.rotulo(t, -1).isEmpty(), "rótulo de " + t);
         System.out.println("PASS frases curtas, sem IA, e o motivo de cada falha");
+        if (a.length > 1 && a[0].equals("--trilha")) Files.write(Paths.get(a[1]), (trilha + "}").getBytes(StandardCharsets.UTF_8));
         System.out.println("PROGRESSO_OK " + n);
     }
 }
