@@ -136,6 +136,12 @@ public final class Manual implements Specialty {
         StringBuilder b = new StringBuilder(); Set<String> had = new HashSet<>(); for (Object[] o : l) { Topic t = (Topic) o[1]; if (!had.add(t.title) || had.size() > 3) continue; String x = "- " + t.title + ": " + t.answer.replace("{conhecimento}", ""); if (b.length() + x.length() > max) break; b.append(x).append('\n'); } return b.toString();
     }
 
+    /** Title of the subject closest to a request she could not answer; empty when nothing is near. */
+    public String perto(String said) {
+        Set<String> q = words(said); if (q.isEmpty() || NOT_ME.matcher(Text.key(said)).matches()) return ""; Hit h = new Hit();
+        for (Topic t : base().topics.values()) { double s = best(q, t.asks); if (s > h.score) { h.score = s; h.topic = t; } } return h.score >= .34 ? h.topic.title : "";
+    }
+
     @Override public boolean owns(Map<String,Object> gap) { return false; }
     @Override public boolean solved(Map<String,Object> gap) { return false; }
     @Override public String lesson(Map<String,Object> gap) { return ""; }

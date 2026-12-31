@@ -115,6 +115,10 @@ Pedido do Lucca: "pode sim, gravar em disco o remetente, o assunto, o prazo e o 
 - Medido na JVM (não é o tablet): 10.000 avisos simulados deixam o arquivo em 56 KB, cerca de 2 ms por aviso.
 - 31/12/2026 (decisão do Lucca, 10h36): respostas aos agentes vão para um repositório privado novo, só para isso, com uma chave fine-grained criada por ele só para esse repositório (Contents: leitura e escrita) e digitada no campo da ONIRA. Nas palavras dele: "Pode ter chaves sem expiração sim, só tem que estar oculto e protegido". A chave sem validade é aceita, fica só no cofre do app, nunca é mostrada, registrada em log ou enviada a IA. Detalhes em docs/acao/PONTE.md e docs/acao/PASSO-A-PASSO.md.
 - 31/12/2026 (pedido do Lucca, "ela não conseguiu fazer imagem nem vídeo"): pedido claro de imagem ou vídeo ("faça uma imagem de…") chama a ferramenta direto, sem depender de um modelo escolher (`core/Criacao`). Pedido que depende da conversa ("disso", "minha loja") ou tem outro passo continua com a IA. O motivo da falha aparece inteiro no card, na resposta e em Ajustes. A foto na NVIDIA desiste em 90 s para não segurar a próxima ferramenta.
+
+## 31/12/2026: modo só base
+Pedido do Lucca, para testar o conhecimento da ONIRA sem consultar nada externo. A garantia é uma trava nos pontos de saída (core/SoBase), não só o roteamento. Vale para o pedido da frase, ou por 30 minutos quando ligado. Detalhes em docs/SISTEMA.md. Medido na JVM, não no tablet.
+- 31/12/2026 (pedido do Lucca): reprodutor de vídeos próprio com Plyr 3.8.5 (descontinuado, só correções de segurança; escolhido por ser pequeno e fácil de revisar) e hls.js 1.7.4; DASH e AVI abrem em outro aplicativo. A rede da página só abre para o servidor do link em exibição (docs/onira/VIDEO.md).
 - 31/12/2026 (pedido do Lucca, 12h33, ramo `nexus-24`):
   - Avisos podem ser lidos em voz alta no tablet ("leia meus avisos"), sem código e sem passar por IA. A leitura da barra pela tela continua bloqueada, porque ela iria para um modelo.
   - Pix avisado pelo banco entra sozinho em Finanças, com banco, valor, nome, data e hora, depois de liberado em Permissões.

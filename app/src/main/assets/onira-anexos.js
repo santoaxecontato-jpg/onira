@@ -22,6 +22,7 @@ function draw(){
   const d=document.createElement('div');d.className='anexo '+f.estado;d.setAttribute('role','listitem');
   let p;if(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f.mini||'')){p=new Image();p.src=f.mini;p.alt=''}else{p=document.createElement('i');p.textContent=((f.nome.match(/\.([a-z0-9]{2,4})$/i)||[])[1]||'arq').toUpperCase()}
   const s=document.createElement('span'),b=document.createElement('b'),m=document.createElement('small'),x=document.createElement('button');b.textContent=f.nome;m.textContent=f.estado==='lendo'?'Lendo…':f.resumo||'';s.append(b,m);
+  if(/^(VIDEO|AUDIO)$/.test(f.tipo||'')){p.setAttribute('role','button');p.tabIndex=0;p.setAttribute('aria-label','Tocar '+f.nome);p.style.cursor='pointer';p.style.outlineOffset='2px';p.onclick=()=>NX.nativeSend('anexo_ver',{id:f.id});p.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();p.onclick()}}}
   x.type='button';x.textContent='✕';x.setAttribute('aria-label','Tirar '+f.nome);x.onclick=()=>{list=list.filter(y=>y!==f);NX.nativeSend('anexo_tira',{id:f.id});draw()};d.append(p,s,x);strip.append(d)}
  bar()}
 function shut(){if(menu){menu.remove();menu=null;clip.setAttribute('aria-expanded','false')}}

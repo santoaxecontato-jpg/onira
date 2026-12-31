@@ -97,6 +97,7 @@ public final class Fallback {
 
     /** Tries one option after another, by the order above and the rules of each failure. Never spends on a paid one without {@link Opcao#autorizada}. */
     public <T> Resultado<T> executar(Pedido p, List<Opcao> todas, Tentativa<T> t) throws InterruptedException {
+        if (SoBase.fechado()) { Resultado<T> n = new Resultado<>(); n.texto = "Modo só base: não consulto nada de fora."; return n; }
         Resultado<T> r = new Resultado<>(); List<Opcao> fila = ordenar(p, todas), descansando = new ArrayList<>(); long t0 = relogio.getAsLong();
         Corrida c = new Corrida(); c.semNet = !p.internet; Historico.Tarefa h = historico.comecar(p, t0);
         diz(p, Etapa.Tipo.INICIO, frase(p.verbo), null, 0, fila.size(), null);

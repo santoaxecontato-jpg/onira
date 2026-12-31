@@ -124,6 +124,7 @@ final class AgentTools {
     }
 
     String run(String tool, JSONObject a) throws Exception {
+        if (com.aiuniverse.nexus.core.SoBase.externa(tool)) com.aiuniverse.nexus.core.SoBase.exigir(tool); // inclui as que abrem outro aplicativo para perguntar, sem passar por Http
         mark(tool);
         switch (tool) {
             case "painel": return panel(a.optString("nome"));

@@ -145,9 +145,12 @@ final class CoreDevice implements Env {
     private volatile List<Map<String,Object>> notes = Collections.emptyList();
 
     /** @return null when the whole request must go to a model, as before. */
-    Core.Answer handle(String text, boolean canAsk, JSONObject heard) throws InterruptedException {
+    Core.Answer handle(String text, boolean canAsk, JSONObject heard) throws InterruptedException { return handle(text, canAsk, heard, false); }
+    /** @param agendado a request scheduled before: the test mode of the person does not apply to it. */
+    Core.Answer handle(String text, boolean canAsk, JSONObject heard, boolean agendado) throws InterruptedException {
         List<String> doubts = new ArrayList<>(); org.json.JSONArray d = heard == null ? null : heard.optJSONArray("doubts"); for (int i = 0; d != null && i < d.length(); i++) doubts.add(d.optString(i));
-        Core.Answer a = core.handle(text, canAsk, doubts); if (!a.handled) return null;
+        Core.Answer a = core.handle(text, canAsk, doubts, agendado); if (!a.handled) return null;
+        if (a.soBase) return a; // "só a minha base": nothing goes to a model, whatever happened
         // One app that is not installed: the model may know another way, as it did before the core.
         return canAsk && a.result != null && a.result.receipts.size() == 1 && a.result.receipts.get(0).text.startsWith("NAO_ENCONTRADO") ? null : a;
     }

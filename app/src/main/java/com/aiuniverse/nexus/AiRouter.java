@@ -247,6 +247,7 @@ class AiRouter {
         return l;
     }
     Reply chat(JSONArray messages, String kind) throws Exception {
+        com.aiuniverse.nexus.core.SoBase.exigir("inteligência de fora"); // vale também para a ponte do PC, que não passa por Http
         List<Fallback.Opcao> ops = opcoes(kind);
         if (ops.isEmpty()) throw new IllegalStateException("Nenhuma IA está conectada. Abra Ajustes e adicione uma chave (Groq ou Gemini têm opção gratuita) ou ligue a ponte do PC.");
         for (int vez = 0; ; vez++) {

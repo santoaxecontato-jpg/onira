@@ -139,6 +139,7 @@ public final class Pesquisa {
     /* ---------------- the search ---------------- */
     /** @param tavily key or "" · @param gemini key or "" */
     public Resultado buscar(Pedido p, String tavily, String gemini) {
+        if (SoBase.fechado()) { Resultado n = new Resultado(); n.fonte = "nenhuma"; n.avisos.add("modo só base: não pesquisei nada de fora"); return n; }
         List<String> avisos = new ArrayList<>(); int sobra = (tavily.isEmpty() ? 0 : 1) + (gemini.isEmpty() ? 0 : 1) + 1;
         conta(Etapa.Tipo.INICIO, "Pesquisando: " + limpa(p.consulta, 80), "", 0, sobra, null);
         if (tavily.isEmpty()) avisos.add("sem chave da Tavily em Ajustes");

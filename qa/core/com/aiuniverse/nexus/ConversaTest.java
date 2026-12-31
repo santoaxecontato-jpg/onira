@@ -12,7 +12,7 @@ public final class ConversaTest {
     public static void main(String[] a) throws Exception {
         fresh();
         for (String t : new String[]{"oi", "Olá!", "Oi, OFOM", "opa"}) own(t, "No que posso ajudar");
-        for (String t : new String[]{"bom dia", "Fom, bom dia", "oi fom boa tarde", "ONI, bom dia", "Boa noite, ONIRA", "Boa noite, OFOM", "oi onira bom dia", "FOM, boa tarde"}) own(t, "Bom dia! No que"); // it is 10:00 in the test
+        for (String t : new String[]{"bom dia", "Fom, bom dia", "oi fom boa tarde", "Oni, bom dia", "Boa noite, Onira", "Boa noite, OFOM", "oi onira bom dia", "FOM, boa tarde"}) own(t, "Bom dia! No que"); // it is 10:00 in the test
         for (String t : new String[]{"oi onira tudo bem", "Tudo bem com você?", "como você está", "bom dia, tudo bem?"}) own(t, "Tudo certo por aqui");
         for (String t : new String[]{"obrigado", "Muito obrigada, OFOM", "valeu demais"}) own(t, "Por nada"); own("até amanhã", "Até logo"); own("você está aí?", "Estou aqui"); own("parabéns", "Obrigada");
         own("quem é você", "Sou a FOM"); own("qual é o seu nome?", "Sou a FOM"); own("o que é a OFOM", "Sou a FOM"); own("quem te criou", "Lucca"); own("você é uma inteligência artificial?", "não uma pessoa"); own("você é o ChatGPT?", "Não. Sou a FOM");

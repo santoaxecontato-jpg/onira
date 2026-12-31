@@ -18,7 +18,17 @@ import java.util.regex.Pattern;
 
 /** OFOM Business Academy: leva o pedido à área certa por regras, sem IA, e guarda os limites comuns a todas.
  *  Só é consultada quando nenhuma regra nativa entendeu, antes de qualquer IA externa (Core.handle). Ver docs/academia/ARQUITETURA.md. */
-public final class Academia implements java.util.function.BiFunction<String, LocalDate, String> {
+public final class Academia implements java.util.function.BiFunction<String, LocalDate, String>, com.aiuniverse.nexus.core.Core.Conhecido {
+    private volatile String ultima = "";
+    /** Which area gave the last answer of {@link #apply}. */
+    @Override public String area() { return ultima; }
+    /** The area closest to a request nobody answered, with something that can be asked there. Empty when it is not business. */
+    @Override public String perto(String said) {
+        List<String> l = porPalavras(limpo(said)); if (l.isEmpty()) return "";
+        String c = l.get(0), ex = ""; int melhor = 0; java.util.Set<String> q = new java.util.HashSet<>(java.util.Arrays.asList(limpo(said).split(" ")));
+        for (Comando x : comandos()) if (x.area.equals(c)) { int n = 0; for (String w : x.chave.split(" ")) if (w.length() > 3 && q.contains(w)) n++; if (ex.isEmpty() || n > melhor) { ex = x.frase.replaceFirst("^(?:OFOM|FOM), ", ""); melhor = n; } }
+        return "a minha área " + nome(c) + (ex.isEmpty() ? "" : ": por exemplo, \"" + ex.replaceFirst("[.?!]+$", "") + "\"");
+    }
     /** Áreas do registro: chave (o id da área), nome para a pessoa, classe (procurada pelo nome, para compilar e rodar sem ela), arquivo de prova. */
     static final String[][] REGISTRO = {
         {"tributario", "Tributário", "Tributario", "tributario"},
@@ -197,6 +207,7 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
         // "…da Padaria Sol" no fim só diz de qual empresa: sem isso o pedido é o mesmo que as áreas já conhecem.
         String sem = c.nomeEmpresa.isEmpty() ? pedido : pedido.replaceFirst("(?iu)\\s+(?:d[aeo]|n[ao])(?: empresa)? " + Pattern.quote(c.nomeEmpresa) + "(?=[\\s.!?]*$)", "");
         Resposta r = responder(sem, c); if (r == null) return null;
+        ultima = r.area;
         // Quem usou o cadastro diz de qual empresa e de quando são os números.
         String dito = r.texto + " " + String.join(" ", r.limites);
         if (!c.nomeEmpresa.isEmpty() && (dito.contains("cadastro") || dito.contains("O que os números"))) r.limite("Cadastro usado: " + c.nomeEmpresa + (c.dado("periodo") == null ? "." : ", números de " + c.dado("periodo") + "."));

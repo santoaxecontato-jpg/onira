@@ -103,6 +103,7 @@ public final class EnlaceRede {
     private Resposta um(Par p, String token, String caminho, String corpo, int espera, Chave[] viu) throws Erro {
         Chave c = new Chave(p); viu[0] = c; boolean enviado = false; HttpsURLConnection h = null;
         try {
+            SoBase.exigir("computador");
             if (!casa.test(p.host)) throw new Erro(Enlace.Falha.SEM_ROTA, false, null);
             SSLContext tls = SSLContext.getInstance("TLS"); tls.init(null, new TrustManager[]{c}, null); // nosemgrep: weak-ssl-context -- "TLS" no Android negocia 1.2 ou 1.3; 1.0 e 1.1 já vêm desligados
             h = (HttpsURLConnection) porta.abrir(java.net.URI.create("https://" + p.host + ":" + p.porta + caminho).toURL());
@@ -149,7 +150,7 @@ public final class EnlaceRede {
     /** Finds the PC again among these addresses, a few at a time. Only the holder of the paired key counts, and nobody receives a token here.
      *  @return the new address, already kept, or null. */
     public String procurar(List<String> onde, int linhas, int toque) {
-        Par p = par(); if (p == null || p.spki.isEmpty() || onde.isEmpty()) return null;
+        Par p = par(); if (SoBase.fechado() || p == null || p.spki.isEmpty() || onde.isEmpty()) return null;
         AtomicInteger i = new AtomicInteger(); AtomicReference<String> achou = new AtomicReference<>(); ExecutorService ex = Executors.newFixedThreadPool(Math.max(1, linhas));
         for (int k = 0; k < linhas; k++) ex.execute(() -> {
             for (int n; achou.get() == null && !Thread.currentThread().isInterrupted() && (n = i.getAndIncrement()) < onde.size(); ) {
