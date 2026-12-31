@@ -26,10 +26,13 @@ $R.ProcedimentoTest
 $R.FallbackTest
 $R.CriacaoTest
 $R.ProgressoTest
+$R.SoBaseSaidasTest
 # The real Sched.java over a pretend Android (qa/core/agenda/fakes).
 A=$(mktemp -d); javac -encoding UTF-8 -Xlint:all -Werror -cp "$O" -d "$A" $J/Sched.java $(find qa/core/agenda -name '*.java')
 java -Dstdout.encoding=UTF-8 -cp "$A:$O" com.aiuniverse.nexus.SchedTest
 # NATIVO PRIMEIRO e SEM INTERNET: o núcleo inteiro, com todas as especialidades na ordem do tablet (qa/core/nativa).
 N=$(mktemp -d); javac -encoding UTF-8 -Xlint:all -Werror -d "$N" $J/core/*.java $J/core/academia/*.java $J/core/acao/*.java $J/core/business/*.java $J/core/business/link/*.java $J/core/fin/*.java $J/core/fontes/*.java onira-business/robo/*.java $J/AgentLogic.java qa/core/com/aiuniverse/nexus/*.java qa/core/nativa/com/aiuniverse/nexus/*.java
 java -Dstdout.encoding=UTF-8 -cp "$N:app/src/main/resources" com.aiuniverse.nexus.NativaTest
+# "Só a minha base": o mesmo núcleo, sem nenhuma IA, pesquisa ou internet.
+java -Dstdout.encoding=UTF-8 -cp "$N:app/src/main/resources" com.aiuniverse.nexus.SoBaseTest
 for f in qa/core/frases-*.tsv; do $R.Phrases "$f" core -v | tee /dev/stderr | grep -q " 0 tratadas de forma diferente" ; done 2>&1
