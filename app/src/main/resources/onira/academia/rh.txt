@@ -1,0 +1,181 @@
+# RH e departamento pessoal: 16 campos por assunto. Cabeçalho: id | título | gatilhos.
+
+## recrutamento | Recrutamento e seleção | recrutamento;recrutar;entrevista;selecao de candidato;candidato;descricao de cargo
+resposta: Comece pela descrição do cargo: tarefas, conhecimentos, horário e salário. Faça as mesmas perguntas a todos e dê nota por critério ligado à função. Nunca filtre por sexo, idade, gravidez, cor, origem, estado civil ou deficiência. A escolha é sua.
+situacao: CONCEITO
+definicao: Atrair e escolher pessoas.
+finalidade: Contratar com justiça.
+aplicacoes: Vaga nova ou substituição.
+contexto: Pequena empresa brasileira.
+prerequisitos: Cargo definido.
+regras: Critérios iguais; sem discriminação (Lei 9.029/1995).
+formulas: Não há.
+procedimentos: Descrever; divulgar; triar; entrevistar; pontuar; decidir; responder.
+exemplos: Pergunta: conte um atendimento difícil que você resolveu.
+excecoes: Ações afirmativas previstas em lei.
+erros: Pedir teste de gravidez; decidir por simpatia.
+criterios: Nota por competência.
+fontes: Prática de gestão de pessoas
+data: 2026-12-31
+limitacoes: Orientação geral, não jurídica.
+testes: TrabalhoTest
+
+## contratacao | Modalidades de contratação | contratacao;contratar funcionario;contratar um funcionario;contrato de trabalho;estagio;estagiario;aprendiz;intermitente;temporario;terceirizacao;terceirizar
+resposta: Opções: prazo indeterminado; determinado (até 2 anos) e experiência (até 90 dias); intermitente (escrito, com valor da hora); temporário por empresa própria (até 180 dias, mais 90); terceirização; aprendiz (14 a 24 anos, em regra); estágio (até 6h por dia e 30h por semana no ensino médio e superior, até 2 anos, sem vínculo se cumprir a lei).
+situacao: VIGENTE
+definicao: Formas legais de ter gente trabalhando.
+finalidade: Escolher a forma certa.
+aplicacoes: Admissão.
+contexto: Pequena empresa brasileira.
+prerequisitos: Função, duração, jornada.
+regras: Cada forma tem requisitos; fraude gera vínculo.
+formulas: Não há.
+procedimentos: Definir necessidade; escolher; escrever contrato; registrar.
+exemplos: Experiência de 45 mais 45 dias.
+excecoes: Aprendizagem tem exceções de idade que não detalhei aqui.
+erros: Chamar de PJ quem é empregado.
+criterios: Há habitualidade, ordem e pessoalidade? Então avalie emprego.
+fontes: CLT arts. 428, 443, 445 e 452-A; Lei 11.788/2008; Lei 6.019/1974
+data: 2026-12-31
+limitacoes: Regras resumidas.
+testes: TrabalhoTest
+
+## admissao | Admissão e documentos | admissao;admitir;documentos para admissao;documentos de admissao;registrar funcionario
+resposta: Checklist de admissão: dados pessoais e CPF, carteira de trabalho digital, comprovantes necessários à função e aos benefícios, exame admissional, contrato assinado, envio ao eSocial antes de começar o trabalho (confirme o prazo com o contador), ficha de ponto, uniforme e acesso. Guarde só o necessário e proteja os dados.
+situacao: CONCEITO
+definicao: Entrada formal do empregado.
+finalidade: Evitar irregularidade.
+aplicacoes: Toda contratação.
+contexto: Pequena empresa brasileira.
+prerequisitos: Contrato escolhido.
+regras: Nada de exigência discriminatória; LGPD.
+formulas: Não há.
+procedimentos: Pedir documentos; examinar; registrar; assinar; integrar.
+exemplos: Pasta com checklist datado.
+excecoes: Funções com exigência especial.
+erros: Começar sem registro.
+criterios: Só o que a função exige.
+fontes: Prática de gestão de pessoas
+data: 2026-12-31
+limitacoes: Lista orientativa; prazos do eSocial não conferidos.
+testes: TrabalhoTest
+
+## onboarding | Integração | onboarding;integracao;integracao de novo;integrar o novo;primeiro dia;treinamento
+resposta: Integração em 4 passos: antes (acesso, material, responsável); primeiro dia (boas-vindas, regras, segurança); primeira semana (tarefas com acompanhamento); 30, 60 e 90 dias (conversa com metas e dúvidas).
+situacao: CONCEITO
+definicao: Adaptação do novo empregado.
+finalidade: Produzir bem e ficar.
+aplicacoes: Admissões.
+contexto: Pequena empresa brasileira.
+prerequisitos: Plano e responsável.
+regras: Treino conta como jornada quando obrigatório.
+formulas: Não há.
+procedimentos: Preparar; receber; treinar; acompanhar.
+exemplos: Padrinho na primeira semana.
+excecoes: Temporário: versão curta.
+erros: Jogar na operação sem treino.
+criterios: Metas do cargo.
+fontes: Prática de gestão de pessoas
+data: 2026-12-31
+limitacoes: Orientação geral, não jurídica.
+testes: TrabalhoTest
+
+## avaliacao | Avaliação e feedback | avaliacao de desempenho;feedback;metas do funcionario;desenvolvimento profissional;conflito;liderança;delegar
+resposta: Avalie por metas e comportamentos combinados antes, com exemplos concretos. No feedback: situação, o que foi feito, efeito e próximo passo. Em conflito, ouça cada lado e registre fatos. A ONIRA não dá nota final, punição nem promoção.
+situacao: CONCEITO
+definicao: Comparar o feito com o esperado.
+finalidade: Melhorar desempenho.
+aplicacoes: Ciclos trimestrais ou semestrais.
+contexto: Pequena empresa brasileira.
+prerequisitos: Metas claras.
+regras: Mesma régua para todos.
+formulas: Não há.
+procedimentos: Combinar; observar; conversar; planejar.
+exemplos: Na terça, a fila ficou 20 min; vamos combinar o revezamento.
+excecoes: Período de experiência pede ciclos curtos.
+erros: Feedback só quando dá errado.
+criterios: Evidência antes de opinião.
+fontes: Prática de gestão de pessoas
+data: 2026-12-31
+limitacoes: Orientação geral, não jurídica.
+testes: TrabalhoTest
+
+## clima | Clima, retenção e indicadores | clima organizacional;pesquisa de satisfacao;rotatividade;turnover;absenteismo;retencao;produtividade
+resposta: Meça rotatividade = ((admissões + desligamentos) / 2) / quadro, e absenteísmo = horas perdidas / horas previstas. Faça pesquisa curta e anônima, escolha até 3 ações e conte o resultado à equipe.
+situacao: CONCEITO
+definicao: Indicadores de gente.
+finalidade: Reter e reduzir faltas.
+aplicacoes: Acompanhamento mensal.
+contexto: Pequena empresa brasileira.
+prerequisitos: Registros de ponto e quadro.
+regras: Anonimato; não usar para punir.
+formulas: Ver resposta; divisor zero não tem resultado.
+procedimentos: Medir; ouvir; agir; medir de novo.
+exemplos: 1 admissão, 1 saída, 10 pessoas: 10%.
+excecoes: Equipe muito pequena: converse, não há anonimato.
+erros: Comparar períodos diferentes.
+criterios: Tendência, não um mês só.
+fontes: Prática de gestão de pessoas
+data: 2026-12-31
+limitacoes: Orientação geral, não jurídica.
+testes: TrabalhoTest
+
+## cultura | Cultura e comunicação | cultura organizacional;cultura da empresa;comunicacao interna;plano de carreira;cargos e salarios;beneficios
+resposta: Escreva 3 a 5 comportamentos esperados com exemplos, dê o exemplo e reconheça quem pratica. Para cargos e salários, defina níveis, faixa e critério de avanço; respeite piso e convenção e trate igual quem faz trabalho de igual valor.
+situacao: CONCEITO
+definicao: Jeito combinado de trabalhar.
+finalidade: Coerência e justiça.
+aplicacoes: Gestão diária.
+contexto: Pequena empresa brasileira.
+prerequisitos: Liderança comprometida.
+regras: Critérios públicos e iguais.
+formulas: Não há.
+procedimentos: Definir; comunicar; praticar; revisar.
+exemplos: Responder o cliente no mesmo dia.
+excecoes: Comissão e variável pedem regra escrita.
+erros: Valores só no papel.
+criterios: O que a liderança tolera.
+fontes: Prática de gestão de pessoas
+data: 2026-12-31
+limitacoes: Orientação geral, não jurídica.
+testes: TrabalhoTest
+
+## departamento_pessoal | Departamento pessoal e prazos | departamento pessoal;folha de pagamento;prazos;salario liquido;controle de ponto;ponto eletronico;bater ponto;atestado;afastamento;licenca
+resposta: Rotina mensal: fechar o ponto, conferir faltas e extras, calcular a folha, pagar o salário no prazo (confirme a data com o contador e a convenção), enviar o eSocial e recolher o FGTS até o dia 20. Ponto é obrigatório em estabelecimento com mais de 20 empregados, mas vale registrar sempre. Líquido exige as tabelas de INSS e IRRF do ano: peça ao contador.
+situacao: CONCEITO
+definicao: Administração do vínculo.
+finalidade: Pagar certo e no prazo.
+aplicacoes: Toda empresa com empregado.
+contexto: Pequena empresa brasileira.
+prerequisitos: Ponto, contratos, convenção.
+regras: Décimo terceiro e férias têm prazos próprios.
+formulas: Não há.
+procedimentos: Fechar; calcular; conferir; pagar; arquivar.
+exemplos: Calendário com vencimentos.
+excecoes: Doméstico usa guia própria.
+erros: Deixar para a véspera.
+criterios: Dupla conferência.
+fontes: Prática de gestão de pessoas
+data: 2026-12-31
+limitacoes: Tabelas de INSS e IRRF e o prazo de pagamento do salário não foram conferidos nesta rodada.
+testes: TrabalhoTest
+
+## saude_seguranca | Saúde e segurança | seguranca do trabalho;saude ocupacional;norma regulamentadora;advertencia;suspensao;medida disciplinar;convencao coletiva;acordo coletivo
+resposta: Siga as normas regulamentadoras do seu risco, faça os exames ocupacionais e registre treinamentos. Medida disciplinar exige fato comprovado, proporção e rapidez, e é decisão humana com apoio jurídico. Consulte sempre a convenção coletiva da categoria.
+situacao: CONCEITO
+definicao: Prevenção e disciplina.
+finalidade: Evitar acidente e injustiça.
+aplicacoes: Operação diária.
+contexto: Pequena empresa brasileira.
+prerequisitos: Atividade e categoria conhecidas.
+regras: Registrar por escrito.
+formulas: Não há.
+procedimentos: Identificar risco; prevenir; orientar; registrar.
+exemplos: Lista de presença de treinamento.
+excecoes: Grau de risco muda exigências.
+erros: Punir duas vezes o mesmo fato.
+criterios: Consultar profissional.
+fontes: Prática de gestão de pessoas
+data: 2026-12-31
+limitacoes: Não detalha cada NR.
+testes: TrabalhoTest
