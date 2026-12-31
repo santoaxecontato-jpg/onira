@@ -18,6 +18,8 @@ public final class Mapa {
     }
     public final List<Linha> linhas = new ArrayList<>();
     public final List<String> falhas = new ArrayList<>();
+    /** Comandos da seção 19 e quantos a área certa responde sozinha, sem cadastro de empresa. */
+    public int comandos, comandosNativos;
 
     public static Mapa de(Academia a, Exame e) {
         Mapa m = new Mapa();
@@ -34,6 +36,10 @@ public final class Mapa {
                 : l.casos >= MINIMO && l.adversariais >= MINIMO_ADVERSARIAL && l.adversariaisCertos == l.adversariais && l.acertos * 100 >= l.casos * TAXA ? DOMINADO : TREINO;
             m.linhas.add(l);
         }
+        for (Academia.Comando c : a.comandos()) {
+            m.comandos++; Resposta r = a.responder(c.frase, a.contexto.apply(java.time.LocalDate.now()));
+            if (r != null && r.area.equals(c.area)) m.comandosNativos++; else m.falhas.add("comando sem resposta própria: " + c.frase);
+        }
         for (String x : e.erros) m.falhas.add(x);
         for (Map.Entry<String, String> x : a.falhas.entrySet()) m.falhas.add("área " + x.getKey() + ": " + x.getValue());
         return m;
@@ -49,6 +55,7 @@ public final class Mapa {
         }
         b.append("Avaliado: ").append(certos).append(" de ").append(casos).append(" certos; adversariais ").append(advCertos).append(" de ").append(adv).append(".\n");
         b.append("\"Dominado\" vale só para o que a prova cobre: ").append(MINIMO).append(" casos ou mais, ").append(MINIMO_ADVERSARIAL).append(" adversariais, todos os adversariais certos e ").append(TAXA).append("% no total.\n");
+        b.append("Comandos empresariais com resposta da própria área, sem IA: ").append(comandosNativos).append(" de ").append(comandos).append(".\n");
         for (String f : falhas) b.append("Falha: ").append(f).append('\n');
         return b.toString();
     }
@@ -58,6 +65,6 @@ public final class Mapa {
             Map<String, Object> o = new LinkedHashMap<>(); o.put("area", l.area); o.put("nome", l.nome); o.put("situacao", l.situacao); o.put("casos", l.casos);
             boolean fora = l.situacao.equals(FORA); o.put("acertos", fora ? null : l.acertos); o.put("adversariais", l.adversariais); o.put("adversariais_certos", fora ? null : l.adversariaisCertos); areas.add(o);
         }
-        Map<String, Object> o = new LinkedHashMap<>(); o.put("areas", areas); o.put("falhas", new ArrayList<Object>(falhas)); return Json.write(o);
+        Map<String, Object> o = new LinkedHashMap<>(); o.put("areas", areas); o.put("comandos", comandos); o.put("comandos_nativos", comandosNativos); o.put("falhas", new ArrayList<Object>(falhas)); return Json.write(o);
     }
 }

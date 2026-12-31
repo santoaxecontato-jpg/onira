@@ -65,17 +65,21 @@ public final class ExameTest {
         check(r.handled && r.forAi.isEmpty() && r.text.contains("sonegação"), "sonegação não recusada pelo Core: " + r.text);
         check(!core.handle("quem descobriu o Brasil", true).handled, "pergunta do mundo deixou de ir à IA");
         check(!core.handle("envie um pix de 50 reais e abra o youtube", true).handled, "pedido composto foi tomado pela metade");
-        check(!core.handle("qual a diferença entre MEI e ME", true).handled, "comparação respondida pela metade");
+        r = core.handle("qual a diferença entre MEI e ME", true);
+        check(r.handled && r.forAi.isEmpty() && r.text.contains("MEI é uma modalidade") && r.text.contains("ME (microempresa)"), "MEI x ME pela metade: " + r.text);
         NativaTest.b.offline = true; r = core.handle("quero vender sem nota", true); NativaTest.b.offline = false;
         check(r.handled && r.text.contains("sonegação"), "sem internet: " + r.text);
-        int nativo = 0, academia = 0, fora = 0; List<String> l = new ArrayList<>();
+        int nativo = 0, academia = 0; List<String> l = new ArrayList<>(), fora = new ArrayList<>();
         for (Academia.Comando c : a.comandos()) {
             NativaTest.start(); r = NativaTest.core.handle(c.frase, true);
             String onde = NativaTest.outcome(r, true);
-            if (onde.equals("IA")) fora++; else if (onde.equals("*")) academia++; else nativo++;
+            if (onde.equals("IA")) fora.add(c.frase); else if (onde.equals("*")) academia++; else nativo++;
             l.add("  " + c.frase + " -> " + onde);
         }
-        System.out.println("NO NÚCLEO: " + nativo + " comandos já tinham ferramenta nativa, " + academia + " respondidos pela Academia, " + fora + " ainda vão à IA (área ausente ou sem resposta).");
-        if (Boolean.getBoolean("academia.ver")) l.forEach(System.out::println); else l.stream().filter(s -> !s.endsWith("-> IA")).forEach(System.out::println);
+        System.out.println("NO NÚCLEO: " + nativo + " comandos com ferramenta nativa, " + academia + " respondidos pela Academia, " + fora.size() + " vão à IA.");
+        if (Boolean.getBoolean("academia.ver")) l.forEach(System.out::println);
+        check(fora.isEmpty(), "comandos que vão à IA: " + fora);
+        NativaTest.start(); r = NativaTest.core.handle("ONIRA, calcule meu ponto de equilíbrio.", true);
+        check(r.text.contains("custo fixo"), "ponto de equilíbrio não chegou ao CFO: " + r.text);
     }
 }

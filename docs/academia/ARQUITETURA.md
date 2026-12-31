@@ -67,7 +67,7 @@ Colunas dos casos: `id`, `pergunta`, `deve_conter` (separados por `|`), `nao_pod
 "Dominado" = 10 casos ou mais, 3 adversariais, todos os adversariais certos e 90% no total. Vale só para o que a prova cobre; conferir trechos de texto não mede qualidade do conselho, que precisa de revisão de pessoa.
 
 ## Falta ligar
-- Vários comandos ainda não têm resposta própria na área e seguem para a IA (`qa/academia/run.sh` mostra quantos; `-Dacademia.ver=true` lista um a um).
+- Os 40 comandos têm resposta própria (`ComandosTest` e `ExameTest` exigem). Sem número no pedido, a área lê `resources/onira/academia/roteiros.txt` (`Roteiros`): diz o que falta e o passo a passo, só quando a frase inteira casa.
 - `Alertas.avaliar/novos` (frente CFO) ainda não é chamado por ninguém daqui.
 - Os dados da empresa ativa em `Academia.contexto` (hoje vai só a data).
 - Conversa em dois turnos: a resposta ao "qual é o seu faturamento?" ainda não volta sozinha para a área.
