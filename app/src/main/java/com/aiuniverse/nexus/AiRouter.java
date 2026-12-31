@@ -2,6 +2,9 @@ package com.aiuniverse.nexus;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import com.aiuniverse.nexus.core.Catalogo;
+import com.aiuniverse.nexus.core.Etapa;
+import com.aiuniverse.nexus.core.Fallback;
 import com.aiuniverse.nexus.core.Nuvem;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -44,6 +47,7 @@ class AiRouter {
     volatile PcModel pc;
 
     AiRouter(Context c, Vault v) { Usage.init(c); vault = v; prefs = c.getSharedPreferences("nexus_ai", Context.MODE_PRIVATE);
+        aprendizado = Fallback.Historico.de(prefs.getString("aprendizado", "")); aprendizado.guardar = j -> prefs.edit().putString("aprendizado", j).apply(); fallback = new Fallback(aprendizado);
         // Up to 12.0.320 the account and the token were one secret, "conta:token".
         if (v.has("ai:cloudflare") && !v.has(ACCOUNT)) { String[] o = Nuvem.old(v.get("ai:cloudflare")); if (o != null) try { v.put(ACCOUNT, o[0]); v.put("ai:cloudflare", o[1]); } catch (Exception ignored) {} } }
     private static final String ACCOUNT = "ai:cloudflare:conta";
@@ -121,6 +125,45 @@ class AiRouter {
         try { prefs.edit().putString("diag:cloudflare", new JSONObject().put("ok", ok).put("text", said).put("at", System.currentTimeMillis()).toString()).apply(); } catch (Exception ignored) {}
         return "Cloudflare: " + said;
     }
+    /** One picture from Cloudflare (FLUX.1 schnell), inside the same daily free quota and lock as the conversation. */
+    byte[] cloudImage(String prompt) throws Exception {
+        if (!ready("cloudflare") || !on("cloudflare")) throw new Fallback.Falhou(Etapa.Falha.CONFIGURACAO, "falta conectar a Cloudflare em Ajustes");
+        String model = Nuvem.IMAGEM; long max = Nuvem.imageCost(model, Nuvem.LADO, Nuvem.LADO, Nuvem.PASSOS), until = System.currentTimeMillis() + Nuvem.untilReset(System.currentTimeMillis());
+        synchronized (this) { if (!Nuvem.freeImage(model)) throw new Fallback.Falhou(Etapa.Falha.SEM_CAPACIDADE, "modelo fora da lista gratuita foi bloqueado"); if (spent() + max > Nuvem.CAP * 1000L) throw new Fallback.Falhou(Etapa.Falha.LIMITE, "a cota grátis da Cloudflare de hoje está no fim; volta às 21h de Brasília", false, until); spend(max); }
+        used("cloudflare"); Http.Response r;
+        try { r = Http.request(Nuvem.run(vault.get(ACCOUNT), model), auth(find("cloudflare")), new JSONObject().put("prompt", prompt.length() > 2048 ? prompt.substring(0, 2048) : prompt).put("steps", Nuvem.PASSOS).toString(), 120_000, 20_000_000); }
+        catch (Exception e) { if (unsent(e)) spend(-max); throw e; }
+        if (r.code == 200) {
+            // Without a count of what was used, what was set aside stays: it errs to the safe side.
+            byte[] img; if (r.type.startsWith("image/")) img = r.body; else { JSONObject o = new JSONObject(r.text()), x = o.optJSONObject("result"); String b = x == null ? "" : x.optString("image"); if (b.isEmpty()) throw new Fallback.Falhou(Etapa.Falha.BAIXA_QUALIDADE, "a Cloudflare não devolveu a imagem"); img = java.util.Base64.getMimeDecoder().decode(b); }
+            Usage.add("cloudflare", "imagem", 0, 0, true); return img;
+        }
+        spend(-max); Usage.add("cloudflare", "imagem", 0, 0, false); Nuvem.Why w = refused(r, model);
+        Etapa.Falha f = w == Nuvem.Why.QUOTA ? Etapa.Falha.LIMITE : w == Nuvem.Why.BUSY || w == Nuvem.Why.SERVER ? Etapa.Falha.TEMPORARIA : w == Nuvem.Why.REQUEST ? Etapa.Falha.FORMATO : w == Nuvem.Why.MODEL || w == Nuvem.Why.PAID ? Etapa.Falha.INDISPONIVEL : Etapa.Falha.CONFIGURACAO;
+        throw new Fallback.Falhou(f, Nuvem.say(w), false, f == Etapa.Falha.LIMITE ? until : 0);
+    }
+    /** Image options with their live state: NVIDIA first (made for it), Cloudflare after, inside its daily quota. */
+    List<Fallback.Opcao> opcoesImagem() {
+        List<Fallback.Opcao> l = new ArrayList<>(); long now = System.currentTimeMillis();
+        for (Catalogo.Item i : Catalogo.com("imagem-gerar")) {
+            Fallback.Opcao o = Fallback.Opcao.de(i); String p = i.id.contains("/") ? i.id.substring(0, i.id.indexOf('/')) : i.id;
+            if (!i.chamavel()) { o.pronta = false; if (i.classe != Catalogo.Classe.PAGA_NOVA) o.falta = "ainda não sei chamar"; }
+            else if (!ready(p)) { o.pronta = false; o.falta = "falta conectar " + title(p) + " em Ajustes"; }
+            else if (!on(p)) { o.pronta = false; o.falta = "está desligada em Ajustes"; }
+            long d = aprendizado.descansaAte(i.id, now); if (cloud(p) && spentOut()) d = Math.max(d, now + Nuvem.untilReset(now)); o.descansaAte = d;
+            o.autorizada = autorizado(i.id); o.preferida = p.equals(prefs.getString("first", ""));
+            l.add(o);
+        }
+        return l;
+    }
+    /** For the catalogue: the live state of one id, in words. */
+    String estado(String id) {
+        String p = id.contains("/") ? id.substring(0, id.indexOf('/')) : id; long now = System.currentTimeMillis();
+        if ("pc".equals(p)) return pc != null && pc.available() ? "computador conectado" : "computador desconectado";
+        if (!known(p)) return ""; if (!ready(p)) return "falta conectar"; if (!on(p)) return "desligada";
+        long d = aprendizado.descansaAte(id, now); if (resting(p) || d > now) return "descansando, atingiu o limite"; return "pronta";
+    }
+
     private String state(String url, P p) { try { Http.Response r = Http.request(url, auth(p), null, 12000, 100_000); if (r.code >= 500 || r.code == 429) return null; JSONObject o = new JSONObject(r.text()).optJSONObject("result"); return o == null ? "" : o.optString("status"); } catch (Exception e) { return null; } }
     private long neurons() { return (spent() + 999) / 1000; }
 
@@ -172,24 +215,61 @@ class AiRouter {
         for (String id : ids) { boolean ready = on(id) && ("pc".equals(id) ? pc != null && pc.available() : ready(id)); if (ready) (resting(id) ? later : ok).add(id); }
         if (ok.isEmpty()) ok.addAll(later); return ok;
     }
-    Reply chat(JSONArray messages, String kind) throws Exception {
-        List<String> order = order(kind);
-        if (order.isEmpty()) throw new IllegalStateException("Nenhuma IA está conectada. Abra Ajustes e adicione uma chave (Groq ou Gemini têm opção gratuita) ou ligue a ponte do PC.");
-        StringBuilder errors = new StringBuilder();
-        for (String id : order) {
-            if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
-            AgentLogic.Live shown = new AgentLogic.Live();
-            try { Reply r = "pc".equals(id) ? pc.chat(messages, kind) : call(find(id), messages, kind, shown); number("f:" + id, 0, 20); return r; }
-            catch (InterruptedException e) { throw e; }
-            catch (Exception e) {
-                if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
-                number("f:" + id, 1, 20); if (!resting(id)) rest(id, 45_000);
-                // Words already shown or spoken are not started again by another AI.
-                if (shown.text().length() > 60) return new Reply(shown.text() + "\n(A resposta foi interrompida: " + safe(e) + ".)", title(id), "");
-                errors.append("\n• ").append("pc".equals(id) ? "Ponte do PC" : title(id)).append(": ").append(safe(e));
-            }
+    /** A paid account already linked could answer, but only with the person's yes. The message is the question, ready to show or say. */
+    static final class Autorizar extends IllegalStateException { private static final long serialVersionUID = 1L; final String id; Autorizar(String pergunta, String id) { super(pergunta); this.id = id; } }
+    /** Asks the person and waits for the answer; set by the agent. Without it, the question goes up as {@link Autorizar} and nothing is spent. */
+    interface Sim { boolean sim(String pergunta) throws Exception; }
+    volatile Sim perguntar; volatile Etapa.Ouvinte ouvinte; volatile String tarefa = "";
+    final Fallback.Historico aprendizado; private final Fallback fallback;
+    private final Map<String,Long> sims = new HashMap<>();
+    /** The person's yes to one paid account lasts 30 minutes, for this account only. */
+    void autorizar(String id) { synchronized (sims) { sims.put(id, System.currentTimeMillis() + 1_800_000L); } }
+    private boolean autorizado(String id) { synchronized (sims) { Long t = sims.get(id); return t != null && t > System.currentTimeMillis(); } }
+    Fallback fallback() { fallback.ouvinte = ouvinte; return fallback; }
+
+    /** Text options in the order chosen by speed and privacy, plus linked paid accounts that are not allowed yet (they only make a question). */
+    private List<Fallback.Opcao> opcoes(String kind) {
+        List<Fallback.Opcao> l = new ArrayList<>(); String first = prefs.getString("first", ""); boolean free = false;
+        // "Only AI" means no free one is connected at all, resting or not.
+        for (P x : ALL) if (!paid(x.id) && ready(x.id) && on(x.id)) free = true;
+        List<String> ids = new ArrayList<>(order(kind)); for (String id : new String[]{"deepseek", "cerebras"}) if (!ids.contains(id) && ready(id) && prefs.getBoolean("on:" + id, true)) ids.add(id);
+        for (String id : ids) {
+            Catalogo.Item i = Catalogo.get(id); Catalogo.Classe c = "pc".equals(id) ? Catalogo.Classe.ASSINATURA : paid(id) ? Catalogo.Classe.PAGA_USO : i != null ? i.classe : Catalogo.Classe.GRATIS;
+            Fallback.Opcao o = new Fallback.Opcao(id, "pc".equals(id) ? "Claude" : title(id).replaceFirst(" \\(.*\\)$", ""), c, "texto"); o.preferida = id.equals(first);
+            o.internet = !"pc".equals(id); // the PC is reached through the local network
+            // A yes for paid services: the general switch for charged APIs, the person's preference or the PC as the only AI for the Claude plan, or a yes in this half hour.
+            o.autorizada = autorizado(id) || (c == Catalogo.Classe.PAGA_USO ? prefs.getBoolean("paid_ok", false) : c != Catalogo.Classe.ASSINATURA || o.preferida || !free);
+            l.add(o);
         }
-        throw new IllegalStateException("Nenhuma IA conseguiu responder agora." + errors);
+        return l;
+    }
+    Reply chat(JSONArray messages, String kind) throws Exception {
+        List<Fallback.Opcao> ops = opcoes(kind);
+        if (ops.isEmpty()) throw new IllegalStateException("Nenhuma IA está conectada. Abra Ajustes e adicione uma chave (Groq ou Gemini têm opção gratuita) ou ligue a ponte do PC.");
+        for (int vez = 0; ; vez++) {
+            Fallback.Pedido p = new Fallback.Pedido(tarefa, "texto", "responder"); p.maxTentativas = 10; p.prazo = 240_000; // the conversation itself is never kept in the log
+            StringBuilder errors = new StringBuilder(); String[] who = {""};
+            Fallback.Resultado<Reply> r = fallback().executar(p, ops, (o, ajuste) -> {
+                String id = o.id; who[0] = id; if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
+                AgentLogic.Live shown = new AgentLogic.Live(); long t0 = System.currentTimeMillis();
+                try { Reply x = "pc".equals(id) ? pc.chat(messages, kind) : call(find(id), messages, kind, shown); number("f:" + id, 0, 20); return x; }
+                catch (InterruptedException e) { throw e; }
+                catch (Exception e) {
+                    if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
+                    number("f:" + id, 1, 20); if (!resting(id)) rest(id, 45_000);
+                    // Words already shown or spoken are not started again, by another AI or by the same one.
+                    if (shown.text().length() > 60) return new Reply(shown.text() + "\n(A resposta foi interrompida: " + safe(e) + ".)", title(id), "");
+                    errors.append("\n• ").append("pc".equals(id) ? "Ponte do PC" : title(id)).append(": ").append(safe(e));
+                    Etapa.Falha f = Fallback.tipo(e); long until; synchronized (coolUntil) { Long u = coolUntil.get(id); until = u == null ? 0 : u; }
+                    // A slow failure is not tried again: the person is waiting.
+                    if (f == Etapa.Falha.TEMPORARIA && (System.currentTimeMillis() - t0 > 8000 || !shown.text().isEmpty())) f = Etapa.Falha.INDISPONIVEL;
+                    throw new Fallback.Falhou(f, safe(e), false, f == Etapa.Falha.LIMITE ? until : 0);
+                }
+            });
+            if (r.fim == Fallback.Fim.FEITO) return r.valor;
+            if (r.fim == Fallback.Fim.AUTORIZAR && vez == 0) { Sim s = perguntar; if (s != null && s.sim(r.texto)) { autorizar(r.pedir.id); r.pedir.autorizada = true; ops = java.util.Collections.singletonList(r.pedir); continue; } throw new Autorizar(r.texto, r.pedir.id); }
+            throw new IllegalStateException("Nenhuma IA conseguiu responder agora." + errors);
+        }
     }
     /** Opens the secure connection to the likely provider while the person is still speaking. */
     void warm() {

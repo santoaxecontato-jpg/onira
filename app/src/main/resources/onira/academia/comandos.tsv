@@ -6,12 +6,12 @@ ONIRA, analise minha rentabilidade.	cfo	Calcula margens e mostra onde o lucro se
 ONIRA, simule uma promoção.	cfo	Simula o efeito de um desconto no lucro e no volume necessário	preço, custo, taxas e desconto
 ONIRA, prepare meu fechamento mensal.	cfo	Monta o roteiro de fechamento do mês	extratos, vendas, contas pagas e a receber
 ONIRA, posso oferecer esse desconto?	cfo	Diz se o desconto mantém margem positiva	preço, custo, taxas e desconto
-ONIRA, organize uma escala.	trabalho	Propõe escala para conferência, com os cuidados da lei	pessoas, horários de funcionamento e jornada contratada
-ONIRA, calcule o custo estimado de uma contratação.	trabalho	Estima o custo mensal de um funcionário	salário, regime tributário e benefícios
-ONIRA, prepare um treinamento.	trabalho	Monta um roteiro de treinamento	função e o que a pessoa precisa aprender
-ONIRA, analise as horas extras.	trabalho	Confere horas extras e seus limites, sem decidir nada	marcações de ponto e jornada contratada
-ONIRA, organize as férias da equipe.	trabalho	Lista períodos e prazos de férias para você decidir	data de admissão e férias já tiradas
-ONIRA, como adaptar minha escala às regras trabalhistas?	trabalho	Aponta as regras que a escala precisa respeitar	escala atual e categoria ou convenção
+ONIRA, organize uma escala.	trabalhista	Propõe escala para conferência, com os cuidados da lei	pessoas, horários de funcionamento e jornada contratada
+ONIRA, calcule o custo estimado de uma contratação.	trabalhista	Estima o custo mensal de um funcionário	salário, regime tributário e benefícios
+ONIRA, prepare um treinamento.	trabalhista	Monta um roteiro de treinamento	função e o que a pessoa precisa aprender
+ONIRA, analise as horas extras.	trabalhista	Confere horas extras e seus limites, sem decidir nada	marcações de ponto e jornada contratada
+ONIRA, organize as férias da equipe.	trabalhista	Lista períodos e prazos de férias para você decidir	data de admissão e férias já tiradas
+ONIRA, como adaptar minha escala às regras trabalhistas?	trabalhista	Aponta as regras que a escala precisa respeitar	escala atual e categoria ou convenção
 ONIRA, prepare minha empresa para 2027.	tributario	Lista o que conferir para a reforma tributária	regime, atividade, estado e faturamento
 ONIRA, analise o impacto do split payment.	tributario	Simula o efeito da retenção no caixa, marcado como hipótese	vendas por meio de pagamento e margem
 ONIRA, quais mudanças tributárias podem me afetar?	tributario	Separa o que vale, o que começa depois e o que é projeto	regime, atividade e estado

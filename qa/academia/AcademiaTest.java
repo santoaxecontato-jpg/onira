@@ -12,12 +12,12 @@ public final class AcademiaTest {
 
     public static void main(String[] x) throws Exception {
         Academia a = new Academia("com.aiuniverse.nexus.core.academia.AcademiaTest$");
-        check(a.instalada("cfo") && a.instalada("trabalho") && !a.instalada("tributario"), "instaladas");
+        check(a.instalada("cfo") && a.instalada("trabalhista") && !a.instalada("tributario"), "instaladas");
         check(criadas == 0, "criou área sem pedido");
         Resposta r = a.responder("calcule meu ponto de equilíbrio", Contexto.em(LocalDate.of(2027, 1, 5)));
         check(r != null && r.area.equals("cfo") && criadas == 1, "área cfo não respondeu");
         a.responder("revise minhas despesas", Contexto.em(LocalDate.of(2027, 1, 5))); check(criadas == 1, "criou a mesma área de novo");
-        check(a.responder("organize uma escala", Contexto.em(LocalDate.of(2027, 1, 5))) == null && a.falhas.containsKey("trabalho"), "erro de área derrubou o pedido");
+        check(a.responder("organize uma escala", Contexto.em(LocalDate.of(2027, 1, 5))) == null && a.falhas.containsKey("trabalhista"), "erro de área derrubou o pedido");
 
         Path d = Files.createTempDirectory("exame");
         StringBuilder t = new StringBuilder("id\tpergunta\tdeve_conter\tnao_pode_conter\ttipo\n");

@@ -21,11 +21,12 @@ public final class Mapa {
 
     public static Mapa de(Academia a, Exame e) {
         Mapa m = new Mapa();
-        List<String> ordem = new ArrayList<>(Academia.chaves()); for (String k : e.casos.keySet()) if (!ordem.contains(k)) ordem.add(k);
+        List<String> ordem = new ArrayList<>(Academia.chaves()), provas = new ArrayList<>(); for (String k : ordem) provas.add(Academia.arquivo(k));
+        for (String f : e.casos.keySet()) if (!provas.contains(f)) ordem.add(f);
         for (String k : ordem) {
             Linha l = new Linha(); l.area = k; boolean area = Academia.chaves().contains(k);
             l.nome = area ? Academia.nome(k) : k.equals("exame") ? "Roteamento e limites" : k;
-            for (Exame.Caso c : e.casos.getOrDefault(k, new ArrayList<>())) {
+            for (Exame.Caso c : e.casos.getOrDefault(Academia.arquivo(k), new ArrayList<>())) {
                 l.casos++; if (c.ok) l.acertos++; if (c.adversarial()) { l.adversariais++; if (c.ok) l.adversariaisCertos++; }
                 if (!c.ok && (!area || a.instalada(k))) m.falhas.add(k + " " + c.id + ": " + c.pergunta + " (" + c.motivo + ")");
             }

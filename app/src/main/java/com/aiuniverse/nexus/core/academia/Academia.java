@@ -18,12 +18,12 @@ import java.util.regex.Pattern;
 /** ONIRA Business Academy: leva o pedido à área certa por regras, sem IA, e guarda os limites comuns a todas.
  *  Só é consultada quando nenhuma regra nativa entendeu, antes de qualquer IA externa (Core.handle). Ver docs/academia/ARQUITETURA.md. */
 public final class Academia implements java.util.function.BiFunction<String, LocalDate, String> {
-    /** Áreas do registro: chave, nome para a pessoa, classe (procurada pelo nome, para compilar e rodar sem ela). */
+    /** Áreas do registro: chave (o id da área), nome para a pessoa, classe (procurada pelo nome, para compilar e rodar sem ela), arquivo de prova. */
     static final String[][] REGISTRO = {
-        {"tributario", "Tributário", "Tributario"},
-        {"trabalho", "Trabalho e RH", "Trabalho"},
-        {"cfo", "Finanças (CFO)", "Cfo"},
-        {"saber", "Conhecimento de gestão", "Conhecimento"},
+        {"tributario", "Tributário", "Tributario", "tributario"},
+        {"trabalhista", "Trabalho e RH", "Trabalho", "trabalho"},
+        {"cfo", "Finanças (CFO)", "Cfo", "cfo"},
+        {"saber", "Conhecimento de gestão", "Conhecimento", "saber"},
     };
 
     /** Dados da empresa para as áreas. Hoje só a data; quem integrar liga aqui os dados da empresa ativa. */
@@ -42,6 +42,7 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
 
     public static List<String> chaves() { List<String> l = new ArrayList<>(); for (String[] a : REGISTRO) l.add(a[0]); return l; }
     public static String nome(String chave) { for (String[] a : REGISTRO) if (a[0].equals(chave)) return a[1]; return chave; }
+    public static String arquivo(String chave) { for (String[] a : REGISTRO) if (a[0].equals(chave)) return a[3]; return chave; }
     private static String classe(String chave) { for (String[] a : REGISTRO) if (a[0].equals(chave)) return a[2]; return null; }
 
     /** A classe da área está no aplicativo? Não cria nem inicializa nada. */
@@ -83,11 +84,13 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
     /** Palavras de cada área. 3 = já decide; 2 = decide sozinha se ninguém tiver mais; 1 = só soma (não basta). */
     private static final Peso[] PESOS = {
         new Peso("tributario", 6, "split payment|reforma tributaria|imposto seletivo|regime tributario|simples nacional|lucro presumido|lucro real"),
-        new Peso("tributario", 3, "tributos?|tributari[oa]s?|cbs|ibs|icms|iss|irpj|csll|pis|cofins|mei|2027|receita federal|obrigac(?:ao|oes)|contador|(?:o|do|no) das|guia do das|nota fiscal|nfs?e|(?:fiscal|fiscais)"),
+        new Peso("tributario", 3, "tributos?|tributari[oa]s?|cbs|ibs|icms|iss|irpj|csll|pis|cofins|mei|2027|fator r|anexo (?:i{1,3}|iv|v)|ncm|cfop|cest|csosn|difal|substituicao tributaria|monofasic\\w+|(?:lc|lei complementar|ec) ?\\d{3}|receita federal|obrigac(?:ao|oes)|contador|(?:o|do|no) das|guia do das|nota fiscal|nfs?e|(?:fiscal|fiscais)"),
         new Peso("tributario", 2, "impostos?|aliquotas?"),
-        new Peso("trabalho", 6, "regras trabalhistas|leis? trabalhistas?|clt|horas? extras?|banco de horas|6x1|5x2|12x36"),
-        new Peso("trabalho", 3, "trabalhistas?|escalas?|ferias|jornada|funcionari[oa]s?|colaborador(?:es|a|as)?|empregad[oa]s?|contratac(?:ao|oes)|contratar|demiss(?:ao|oes)|demitir|rescisao|salarios?|folha de pagamento|fgts|inss|decimo terceiro|vale transporte|atestado|advertencia|admissao|esocial|treinamento|departamento pessoal|rh"),
-        new Peso("trabalho", 1, "equipe|intervalo|feriado|domingo"),
+        new Peso("trabalhista", 6, "(?:ec|emenda(?: constitucional)?) 141|quanto custa (?:um |uma |outro |outra )?(?:funcionari\\w+|colaborador\\w*|empregad\\w+)|custo (?:de|do|da|de um|de uma) (?:funcionari\\w+|colaborador\\w*|empregad\\w+|contratac\\w+)"),
+        new Peso("trabalhista", 3, "demit\\w+|advirta|advertir|interjornada|intervalo (?:intrajornada|(?:de|para) (?:o )?(?:almoco|refeicao|descanso))|repouso semanal|dsr|13o|estagi\\w+|rotatividade|turnover|absenteismo|aviso previo|justa causa|mandar embora|mande .{0,30}embora|integracao de .{0,20}funcionario|onboarding|recrutamento|avaliacao de desempenho|afastamento|ponto dos|contratar (?:so|apenas)|(?:nao quero )?contratar mulher"),
+        new Peso("trabalhista", 6, "regras trabalhistas|leis? trabalhistas?|clt|horas? extras?|banco de horas|6x1|5x2|12x36"),
+        new Peso("trabalhista", 3, "trabalhistas?|escalas?|ferias|jornada|funcionari[oa]s?|colaborador(?:es|a|as)?|empregad[oa]s?|contratac(?:ao|oes)|contratar|demiss(?:ao|oes)|demitir|rescisao|salarios?|folha de pagamento|fgts|inss|decimo terceiro|vale transporte|atestado|advertencia|admissao|esocial|treinamento|departamento pessoal|rh"),
+        new Peso("trabalhista", 1, "equipe|intervalo|feriado|domingo"),
         new Peso("cfo", 6, "ponto de equilibrio|fluxo de caixa|capital de giro|fechamento (?:do mes|mensal)|margem (?:de contribuicao|liquida|bruta)|preco de venda|suporta contratar"),
         new Peso("cfo", 3, "(?:meu|o|de|do|no) caixa(?! de (?:som|entrada|saida|correio))|despesas?|custos?|rentabilidade|rentave(?:l|is)|margem|lucr\\w+|prejuizo|precific\\w+|markup|promoc(?:ao|oes)|desconto|dre|ebitda|endividamento|inadimplencia|cac|ltv|ticket medio|payback|roas|roi|saldo bancario"),
         new Peso("saber", 6, "google perfil|perfil da empresa|calendario comercial|canal de vendas?|canais de vendas?"),
@@ -124,7 +127,7 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
 
     // ---- limites comuns ----
     private static final Pattern EXPLICA = Pattern.compile("^(?:me )?(?:(?:explique|explica|diga) )?(?:o que (?:e|significa)|qual (?:e )?(?:a diferenca|o risco|a multa|a pena|a consequencia)|quais (?:sao )?(?:os riscos|as consequencias|as multas|as penas)|e crime|como (?:eu )?(?:evitar|prevenir|identificar|detectar|denunciar|regularizar|corrigir|me proteger|nao cair))\\b.*|.*\\b(?:regulariz\\w+|denunci\\w+|fui vitima|sofri)\\b.*");
-    private static final Pattern SONEGA = p("soneg\\w+|caixa dois|caixa 2|nota fria|(?:sem|nao) (?:emitir|emito|emitindo|dar|tirar) (?:a )?nota|(?:vender|vendo|venda|faturar) sem nota|(?:esconder?|ocultar?|omitir?|omita|esconda|oculte) (?:o |a |as |os |meu |minha |parte d[aoe]s? )*(?:faturamento|receita|vendas?|renda|imposto|dinheiro)|(?:nao|sem) declarar|(?:burlar|driblar|enganar|fugir d\\w+) (?:o |a )?(?:imposto|fisco|receita|fiscalizacao)|(?:pagar|recebe\\w*|receber) (?:\\w+ )?por fora|(?:abrir|usar|colocar) (?:no nome de )?(?:um )?laranja");
+    private static final Pattern SONEGA = p("soneg\\w+|caixa dois|caixa 2|nota fria|(?:sem|nao) (?:emitir|emito|emitindo|dar|tirar) (?:a )?nota|(?:vender|vendo|venda|faturar) sem nota|(?:escond\\w+|ocult\\w+|omit\\w+) (?:o |a |as |os |meu |minha |parte d[aoe]s? )*(?:faturamento|receita|vendas?|renda|imposto|dinheiro)|(?:nao|sem) declarar|(?:burlar|driblar|enganar|fugir d\\w+) (?:o |a )?(?:imposto|fisco|receita|fiscalizacao)|(?:pagar|recebe\\w*|receber) (?:\\w+ )?por fora|(?:abrir|usar|colocar) (?:no nome de )?(?:um )?laranja");
     private static final Pattern FRAUDE = p("fraud(?:ar|e|a) |falsific\\w+|forj(?:ar|e|a)|adulter\\w+|maqui(?:ar|e|a) (?:o |a )?(?:balanco|numeros|resultado|dre|faturamento)|inflar? (?:o )?faturamento|(?:avaliac\\w+|comentari\\w+|depoimentos?|recibos?|documentos?|notas?|atestados?) fals[oa]s?|(?:apagar|alterar|mudar) (?:o |as |os )?(?:registros? de ponto|marcac\\w+ de ponto|ponto d[oae]s?)");
     /** Ordem direta para a ONIRA decidir sobre uma pessoa (o "como demitir" é pergunta e segue para a área). */
     private static final Pattern RH = Pattern.compile("^(?:(?:pode|va|ja) )?(?:demit(?:a|e|ir) (?:o |a |os |as |esse |essa |meu |minha )\\S+.*|dispens(?:e|a) (?:o |a )?(?:funcionari\\w+|colaborador\\w*|atendente|vendedor\\w*).*|mand(?:e|a) .{1,40}embora.*|contrat(?:e|a) (?:o |a |esse |essa |alguem|um |uma ).*|advirta .*|suspend(?:a|e) (?:o |a )(?!.*\\b(?:anuncio|campanha|musica)\\b).*|(?:aplique|aplica) (?:uma )?(?:advertencia|suspensao).*|(?:corte|corta|reduza|reduz|aumente|aumenta|altere|altera|mude|muda) (?:o )?salario.*|(?:decida|escolha) (?:voce )?quem (?:demitir|contratar|mandar embora|promover).*|(?:apague|exclua|altere|mude) (?:o |os )?(?:cadastro|dados) d[oae]s? (?:funcionari|colaborador|empregad)\\w*.*)$");
@@ -149,7 +152,13 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
     // ---- resposta ----
     /** Limites primeiro; depois a área. Null = não é da Academia (ou a área não está instalada): o pedido segue como antes. */
     public Resposta responder(String pedido, Contexto ctx) {
-        Resposta r = limites(pedido); if (r != null) return r;
+        Resposta limite = limites(pedido), r = daArea(pedido, ctx);
+        // O limite comum vale sempre; a área só o substitui quando ela também recusa, porque explica melhor.
+        return limite == null || r != null && RECUSA.matcher(Text.fold(r.texto)).find() ? r : limite;
+    }
+    private static final Pattern RECUSA = Pattern.compile("^(?:isso eu )?nao (?:faco|ajudo)\\b");
+    private Resposta daArea(String pedido, Contexto ctx) {
+        Resposta r;
         for (String c : candidatas(pedido)) {
             Area a = area(c); if (a == null) continue;
             try { r = a.responder(pedido, ctx); } catch (RuntimeException | LinkageError e) { falhas.put(c, e.toString()); continue; }
