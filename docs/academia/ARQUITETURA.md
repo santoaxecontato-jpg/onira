@@ -44,7 +44,7 @@ Recusa, com o que pode fazer no lugar: sonegação, falsificação e fraude; dec
 ## Memória do VAIO TL10
 - Nada é carregado ao abrir o aplicativo. A tabela de comandos é lida no primeiro pedido que chega à Academia; cada área é criada só no primeiro pedido dela.
 - A área deve ler seus arquivos de `resources/onira/academia/` só quando precisar, guardar o mínimo e não usar biblioteca nova.
-- Os textos de `resources/onira/academia/` somam cerca de 0,5 MB no máximo previsto; cada área lê os seus no primeiro pedido.
+- Os arquivos de `resources/onira/academia/` somam cerca de 172 KB (31/12/2026); a ideia é cada área ler os seus só no primeiro pedido dela.
 - Ainda não medido no tablet: RAM, tempo e efeito na animação.
 
 ## Como acrescentar uma área
