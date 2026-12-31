@@ -96,9 +96,75 @@
     return el('div', '', null, el('h3', '', 'Alertas'), ul);
   }
 
+  /* ---- Business DNA and competitors ---- */
+  var CSS2 = '.ob .mk{display:inline-block;font-size:12px;line-height:1;padding:4px 8px;border-radius:999px;border:1px solid var(--onira-outline,#354256);margin-left:6px;white-space:nowrap;vertical-align:middle}.ob .mk-verificada{color:var(--onira-success,#65D9AD)}.ob .mk-estimada{color:var(--onira-info,#8CC4FF)}.ob .mk-hipotese{color:var(--onira-warning,#F7C76A)}.ob .mk-sem{color:var(--onira-text-muted,#AAB7C8)}' +
+    '.ob .rv-map{width:100%;max-width:420px;aspect-ratio:1;display:block;background:var(--onira-surface,#151D2A);border:1px solid var(--onira-outline,#354256);border-radius:12px;touch-action:manipulation}.ob .rv-map circle.p{fill:var(--onira-info,#8CC4FF);cursor:pointer}.ob .rv-map circle.p[aria-pressed=true]{fill:var(--onira-primary,#FF6B57)}.ob .rv-map text{font:4px Inter,system-ui,sans-serif;fill:var(--onira-text,#F4F5F2);pointer-events:none}' +
+    '.ob .rv-cards{display:grid;gap:10px}.ob .rv-card{border:1px solid var(--onira-outline,#354256);border-radius:12px;background:var(--onira-surface,#151D2A);touch-action:pan-y}.ob .rv-card>button{width:100%;border:0;background:none;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px}.ob .rv-card>button::after{content:"+";font-size:20px;color:var(--onira-text-muted,#AAB7C8);transition:transform .2s}.ob .rv-card[data-open=true]>button::after{transform:rotate(45deg)}' +
+    '.ob .rv-body{padding:0 16px 14px;display:grid;gap:6px}.ob .rv-card[data-open=false] .rv-body{display:none}.ob .rv-body .row button{min-height:40px}.ob .rv-plan td:first-child{min-width:220px}.ob .rv-plan th,.ob .rv-plan td:nth-child(n+2):nth-child(-n+6){white-space:nowrap}.ob .dna li{display:grid;grid-template-columns:minmax(140px,220px) 1fr auto;gap:10px;align-items:center}.ob .dna input{width:100%}@media (max-width:600px){.ob .dna li{grid-template-columns:1fr}}';
+  function mark(m) { var k = m === 'verificada' ? 'verificada' : m === 'estimada' ? 'estimada' : m === 'hipótese' ? 'hipotese' : 'sem'; return el('span', 'mk mk-' + k, m || 'sem dado'); }
+  /** The profile every search of this company uses. Each field is edited here or by voice. */
+  function dna(d, on) {
+    var box = el('div', '', null, el('h3', '', 'Perfil da empresa'), el('p', 'm', 'Usado em toda pesquisa desta empresa. Também dá para mudar falando: “anote no cadastro da ' + d.nome + ': nicho é …”.')), ul = el('ul', 'dna');
+    (d.perfil || []).forEach(function (f) {
+      var val = el('span', f.valor ? '' : 'm', f.valor || 'Não informado'), li = el('li', '', null, el('strong', '', f.rotulo), val);
+      if (on.send) li.appendChild(btn('Editar', function () { var i = el('input'); i.value = f.valor || ''; i.maxLength = 600; i.setAttribute('aria-label', f.rotulo); li.replaceChild(i, val); var save = btn('Salvar', function () { if (i.value.trim()) on.send('biz_dna', { campo: f.campo, valor: i.value.trim() }); }, 'p'); li.replaceChild(save, li.lastChild); i.focus(); }));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul); return box;
+  }
+  function open1(url, on) { if (!url) return; if (on.send) on.send('biz_link', { url: url }); else window.open(url, '_blank', 'noopener'); }
+  function km(x) { return String(x).replace('.', ',') + ' km'; }
+  /** One competitor. Opens by its button or by spreading two fingers on it; closes by pinching. */
+  function card(c, i, on, cards) {
+    var b = btn('', null), body = el('div', 'rv-body'), wrap = el('div', 'rv-card', null, b, body); wrap.dataset.open = 'false'; wrap.id = 'rv-' + i;
+    b.appendChild(el('span', '', null, el('strong', '', (c.x !== undefined ? (i + 1) + '. ' : '') + c.nome), el('span', 'm', c.km !== undefined ? ' · ' + km(c.km) : ''), mark(c.marca))); b.setAttribute('aria-expanded', 'false');
+    function set(v) { wrap.dataset.open = String(v); b.setAttribute('aria-expanded', String(v)); if (cards) cards.forEach(function (o) { if (o.dot && o.card === wrap) o.dot.setAttribute('aria-pressed', String(v)); }); }
+    b.onclick = function () { set(wrap.dataset.open !== 'true'); }; wrap.expand = set;
+    var t = {}, d0 = 0; wrap.addEventListener('pointerdown', function (e) { t[e.pointerId] = e; }); wrap.addEventListener('pointermove', function (e) { if (!t[e.pointerId]) return; t[e.pointerId] = e; var p = Object.keys(t).map(function (k) { return t[k]; }); if (p.length !== 2) return; var dd = Math.hypot(p[0].clientX - p[1].clientX, p[0].clientY - p[1].clientY); if (!d0) d0 = dd; else if (dd - d0 > 40) { set(true); d0 = dd; } else if (d0 - dd > 40) { set(false); d0 = dd; } });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (k) { wrap.addEventListener(k, function (e) { delete t[e.pointerId]; if (Object.keys(t).length < 2) d0 = 0; }); });
+    [c.endereco && 'Endereço: ' + c.endereco, c.horario && 'Horário no mapa: ' + c.horario, c.rede_social && 'Rede social: ' + c.rede_social, c.telefone_publico && 'Tem telefone público no mapa.', c.trecho && 'Trecho da página: ' + c.trecho, c.como && 'Como foi achado: ' + c.como, c.conhecido && 'Você já tinha citado este concorrente.'].forEach(function (x) { if (x) body.appendChild(el('p', '', x)); });
+    if (c.nota) body.appendChild(el('p', '', 'Nota ' + String(c.nota.valor).replace('.', ',') + (c.nota.avaliacoes ? ' em ' + c.nota.avaliacoes + ' avaliações' : '') + ', ' + c.nota.como + '.'));
+    var links = el('div', 'row'); [[c.site || c.url, 'Abrir site'], [c.mapa, 'Abrir no mapa'], [c.nota && c.nota.fonte !== (c.site || c.url) ? c.nota.fonte : '', 'Fonte da nota'], [c.fonte_url, 'Fonte: ' + (c.fonte || '')]].forEach(function (l) { if (l[0]) links.appendChild(btn(l[1], function () { open1(l[0], on); })); });
+    if (!c.fonte_url && c.fonte) body.appendChild(el('p', 'm', 'Fonte: ' + c.fonte + (c.em ? ', ' + day(c.em.slice(0, 10)) : '') + '.'));
+    if (links.children.length) body.appendChild(links); return wrap;
+  }
+  function rivals(d, on) {
+    var v = d.concorrencia, box = el('div', 'rv', null, el('h3', '', 'Concorrentes')), raio = String((v && v.raio_km) || 100), bar = el('div', 'row');
+    if (on.send) { bar.appendChild(choose('Raio', [['25', '25 km'], ['50', '50 km'], ['100', '100 km'], ['200', '200 km']], raio, function (x) { raio = x; })); bar.appendChild(btn(v ? 'Buscar de novo' : 'Buscar concorrentes', function () { on.send('biz_rivals', { raio: raio }); }, 'p')); box.appendChild(bar); }
+    if (!v) { box.appendChild(el('p', 'm', 'Ainda não buscou. Diga “buscar concorrentes” ou toque no botão. A ONIRA usa o perfil acima, o OpenStreetMap e a sua chave da Tavily ou do Gemini.')); return box; }
+    box.appendChild(el('p', '', v.resumo)); box.appendChild(el('p', 'm', 'Busca ' + v.versao + ', de ' + day(v.em.slice(0, 10)) + ' às ' + v.em.slice(11, 16) + (v.historico && v.historico.length > 1 ? '. ' + v.historico.length + ' buscas guardadas.' : '.')));
+    var ch = v.mudancas; if (ch) box.appendChild(el('p', '', 'Desde ' + day(String(ch.desde).slice(0, 10)) + ': ' + [ch.entraram.length ? 'entraram ' + ch.entraram.join(', ') : '', ch.sairam.length ? 'saíram ' + ch.sairam.join(', ') : '', ch.mudaram.length ? 'mudaram ' + ch.mudaram.join(', ') : ''].filter(Boolean).join('; ') + (ch.entraram.length + ch.sairam.length + ch.mudaram.length ? '.' : 'nada mudou.') + (ch.aviso ? ' ' + ch.aviso : '')));
+    var reg = v.regionais || [], all = [], two = el('div', 'two'), list = el('div', 'rv-cards');
+    if (v.centro && reg.length) {
+      var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), mk = function (t, a) { var e = document.createElementNS(NS, t); Object.keys(a).forEach(function (k) { e.setAttribute(k, a[k]); }); return e; };
+      svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('class', 'rv-map'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Mapa simples: a empresa no centro e ' + reg.length + ' concorrentes até ' + v.raio_km + ' km. Posição aproximada.');
+      svg.appendChild(mk('circle', { cx: 50, cy: 50, r: 46, fill: 'none', stroke: 'currentColor', 'stroke-opacity': '.25', 'stroke-dasharray': '2 2' })); svg.appendChild(mk('circle', { cx: 50, cy: 50, r: 23, fill: 'none', stroke: 'currentColor', 'stroke-opacity': '.15' }));
+      svg.appendChild(mk('rect', { x: 48, y: 48, width: 4, height: 4, fill: 'var(--onira-success,#65D9AD)' })); var me = mk('text', { x: 46, y: 57.5 }); me.textContent = 'Você'; svg.appendChild(me);
+      var edge = mk('text', { x: 51, y: 7 }), q = mk('text', { x: 72, y: 34 }); edge.textContent = v.raio_km + ' km'; q.textContent = (v.raio_km / 4) + ' km'; svg.appendChild(edge); svg.appendChild(q);
+      reg.forEach(function (c, i) { var dot = mk('circle', { cx: c.x, cy: c.y, r: 2.6, class: 'p', tabindex: 0, role: 'button', 'aria-label': c.nome + ', ' + km(c.km), 'aria-pressed': 'false' }), n = mk('text', { x: c.x + 3, y: c.y + 1.4 }); n.textContent = String(i + 1); var o = { dot: dot }; all.push(o);
+        var go = function () { o.card.expand(true); o.card.scrollIntoView({ block: 'nearest' }); o.card.querySelector('button').focus(); }; dot.addEventListener('click', go); dot.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); svg.appendChild(dot); svg.appendChild(n); });
+      two.appendChild(el('div', '', null, svg, el('p', 'm', 'Direção real; distância em escala comprimida perto do centro. Sem mapa de fundo. Toque num ponto para ver o card.')));
+    }
+    reg.forEach(function (c, i) { var w = card(c, i, on, all); all[i] = all[i] || {}; all[i].card = w; list.appendChild(w); });
+    if (reg.length) two.appendChild(el('div', '', null, el('h4', '', 'Na região'), list)); else box.appendChild(el('p', 'm', v.digital ? 'Negócio digital: sem mapa regional.' : 'Nenhum concorrente da região apareceu no mapa.'));
+    if (two.children.length) box.appendChild(two);
+    [['web_regional', 'Na web, da região'], ['nacionais', 'Referências nacionais']].forEach(function (k) { var l = v[k[0]] || []; if (!l.length) return; var g = el('div', 'rv-cards'); l.forEach(function (c, i) { g.appendChild(card(c, 100 * (k[0] === 'nacionais' ? 2 : 1) + i, on)); }); box.appendChild(el('div', '', null, el('h4', '', k[1]), g)); });
+    var by = {}, blocks = el('div', 'two'); (v.benchmark || []).forEach(function (p) { by[p.n] = p; });
+    [['Pontos fortes', [2, 5]], ['Pontos fracos', [1, 6, 7, 8, 9]], ['Oportunidades', [3, 4, 10, 11, 12, 14]], ['Gargalos', [13]]].forEach(function (g) { var ul = el('ul'); g[1].forEach(function (i) { var p = by[i]; if (p && p.marca !== 'sem dado') ul.appendChild(el('li', '', null, el('strong', '', p.ponto), mark(p.marca), el('p', '', p.texto))); }); if (ul.children.length) blocks.appendChild(el('div', '', null, el('h4', '', g[0]), ul)); });
+    if (blocks.children.length) box.appendChild(blocks);
+    var fold = el('details', 'fold', null, el('summary', '', 'Comparação completa, 14 pontos')), ul = el('ul'); (v.benchmark || []).forEach(function (p) { ul.appendChild(el('li', '', null, el('strong', '', p.n + '. ' + p.ponto), mark(p.marca), el('p', '', p.texto), p.evidencia ? el('p', 'm', 'Base: ' + p.evidencia + '.') : null)); }); fold.appendChild(ul); box.appendChild(fold);
+    if (v.plano && v.plano.length) { var tb = el('table', 'rv-plan'), h = el('tr'); ['Ação', 'Prioridade', 'Impacto', 'Dificuldade', 'Custo', 'Prazo', 'Evidência'].forEach(function (x) { h.appendChild(el('th', '', x)); }); tb.appendChild(h); v.plano.forEach(function (a) { tb.appendChild(el('tr', '', null, el('td', '', a.titulo + (a.autorizacao ? ' (tem custo: depende da sua autorização)' : '')), el('td', '', a.prioridade), el('td', '', a.impacto_txt), el('td', '', a.dificuldade_txt), el('td', '', a.custo_txt), el('td', '', a.prazo), el('td', 'm', a.evidencia))); }); box.appendChild(el('div', '', null, el('h4', '', 'Plano de ação'), el('div', 'w', null, tb))); }
+    if (v.sintese) box.appendChild(el('div', '', null, el('h4', '', 'Resumo escrito por IA'), mark(v.sintese.marca), el('p', '', v.sintese.texto), el('p', 'm', v.sintese.como + '.')));
+    var src = el('ul'); (v.fontes || []).forEach(function (f) { src.appendChild(el('li', '', null, btn(f.nome, function () { open1(f.url, on); }), el('span', 'm', ' ' + day(f.em.slice(0, 10))))); });
+    var crit = el('ul'); (v.criterios || []).forEach(function (x) { crit.appendChild(el('li', '', x)); });
+    var det = el('details', 'fold', null, el('summary', '', 'Critérios, fontes e avisos'), el('h4', '', 'Critérios de seleção'), crit, el('h4', '', 'Fontes'), src); box.appendChild(det); (v.avisos || []).forEach(function (x) { det.appendChild(el('p', 'av', x)); });
+    det.appendChild(el('p', 'm', 'Dados do mapa © colaboradores do OpenStreetMap (ODbL). Nenhum faturamento, campanha ou conversão de concorrente é conhecido: só o que está público e listado aqui.'));
+    return box;
+  }
+
   function mount(root, data, on) {
     on = on || {}; var d = typeof data === 'string' ? JSON.parse(data) : data; root.textContent = '';
-    if (!document.getElementById('ob-css')) { var st = el('style', '', CSS); st.id = 'ob-css'; document.head.appendChild(st); }
+    if (!document.getElementById('ob-css')) { var st = el('style', '', CSS + CSS2); st.id = 'ob-css'; document.head.appendChild(st); }
     var box = el('section', 'ob'); root.appendChild(box);
     if (!d.empresas || !d.empresas.length) { box.appendChild(el('h2', '', 'Nenhuma empresa cadastrada')); box.appendChild(el('p', 'm', 'Escreva o nome ou diga: “ONI, cadastre a empresa”, e o nome.')); if (on.send) box.appendChild(newer(on)); return; }
     if (!d.empresa) { box.appendChild(el('h2', '', 'Escolha a empresa')); box.appendChild(picker(d, on)); return; }
@@ -124,6 +190,7 @@
 
     if (d.campanhas && d.campanhas.length) { var tb = el('table'), h = el('tr'); ['Campanha', 'Gasto', 'Atribuída', 'ROAS', 'Precisa de', 'Situação'].forEach(function (x) { h.appendChild(el('th', '', x)); }); tb.appendChild(h); d.campanhas.forEach(function (c) { var s = KIND[c.estado] || ['m', '']; tb.appendChild(el('tr', '', null, el('td', '', c.nome), el('td', '', c.gasto), el('td', '', c.atribuida || '–'), el('td', '', c.roas || '–'), el('td', '', c.equilibrio || '–'), el('td', '', null, el('span', s[0], s[1]), el('div', 'm', c.porque)))); }); box.appendChild(el('div', '', null, el('h3', '', 'Campanhas'), el('div', 'w', null, tb), el('p', 'm', 'Atribuída é o que cada plataforma diz que vendeu, no total dela, sem recorte de período. Não é venda confirmada e não se soma.'))); }
     if (d.agenda && d.agenda.length) { var al = el('ul'); d.agenda.forEach(function (e) { function day(x) { return x.slice(8) + '/' + x.slice(5, 7); } al.appendChild(el('li', '', null, el('strong', '', e.nome + ', ' + day(e.inicio) + ' a ' + day(e.fim)), el('p', e.problemas.length ? 'av' : 'm', e.problemas.length ? e.problemas.join('. ') : 'Tudo combina'))); }); box.appendChild(el('div', '', null, el('h3', '', 'Calendário comercial'), al)); }
+    if (d.perfil) box.appendChild(dna(d, on)); box.appendChild(rivals(d, on));
     if (on.send && d.conexoes) box.appendChild(setup(d, on)); if (on.send && (d.conexoes || []).some(function (c) { return c.id === 'nuvemshop' && !c.ligado; }) && !(d.conexoes || []).some(function (c) { return c.id === 'revenda' && c.ligado; })) box.appendChild(guide(d, on)); if (on.send && d.avisos) box.appendChild(alerts(d, on)); if (on.send) box.appendChild(el('div', '', null, el('h3', '', 'Outra empresa'), newer(on)));
     box.appendChild(dlg);
   }

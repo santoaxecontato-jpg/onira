@@ -10,6 +10,17 @@ Eles aparecem no grupo **Comandos** da rede (modelo 3D) e da lista ao lado. Toqu
 | Comando WhatsApp | Responde clientes com o que está na base da empresa. Só liga quando você manda. | Ligar e desligar |
 | Relatório do dia | Lê e-mails e avisos dos agentes. | Nada, é fixo |
 | Abrir loja | Toca a playlist, lê as notícias do painel e do mundo e passa as tarefas recomendadas. | Passos, playlist, link, ligar, desligar, excluir |
+| Buscar concorrentes | Lê o perfil da empresa, procura concorrentes da região (OpenStreetMap, raio de 100 km) e referências nacionais (Tavily ou Gemini), compara em 14 pontos e monta um plano. Fica guardado na empresa e a próxima busca compara. | O raio: "buscar concorrentes num raio de 50 km". O perfil, em Empresas ou falando |
+
+## Buscar concorrentes
+
+É um comando nativo: está no código (`core/business/Rivals.java`), não na lista de comandos que você cria, porque precisa de internet e das contas dele.
+
+- "Buscar concorrentes", "buscar concorrentes da Padaria Sol", "buscar concorrentes num raio de 50 km", "quem são meus concorrentes".
+- "Mostre o benchmark dos concorrentes" lê o último salvo, sem internet.
+- Falta nicho ou cidade? Ela pergunta só isso. Negócio só digital não precisa de cidade: a busca olha o mercado onde vende.
+- Duas buscas iguais em menos de dois minutos devolvem o mesmo resultado, para não sobrecarregar as fontes grátis.
+- Tela: Empresas, Concorrentes. Mapa simples, cards (toque, Enter ou abrir os dedos), plano, fontes e critérios.
 
 ## Ensinar e mudar falando
 
