@@ -97,3 +97,4 @@
   - Boletos do Gmail e do Drive por um script na conta dele, só leitura. O MCP do Google Workspace fica de fora: exige projeto no Google Cloud e, em teste, perde o acesso a cada 7 dias.
   - Wi-Fi sem internet conta como sem internet. Sem internet e sem o pacote de português, o reconhecedor do detector do nome assume.
   - Ollama e ComfyUI não entram: não cabem no computador atual.
+- 31/12/2026 (decisão do Lucca, 10h36): respostas aos agentes vão para um repositório privado novo, só para isso, com uma chave fine-grained criada por ele só para esse repositório (Contents: leitura e escrita) e digitada no campo da ONIRA. Nas palavras dele: "Pode ter chaves sem expiração sim, só tem que estar oculto e protegido". A chave sem validade é aceita, fica só no cofre do app, nunca é mostrada, registrada em log ou enviada a IA. Detalhes em docs/acao/PONTE.md e docs/acao/PASSO-A-PASSO.md.
