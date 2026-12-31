@@ -32,7 +32,7 @@ regras: Cada forma tem requisitos; fraude gera vínculo.
 formulas: Não há.
 procedimentos: Definir necessidade; escolher; escrever contrato; registrar.
 exemplos: Experiência de 45 mais 45 dias.
-excecoes: Aprendiz com deficiência não tem limite de idade (confirmar).
+excecoes: Aprendizagem tem exceções de idade que não detalhei aqui.
 erros: Chamar de PJ quem é empregado.
 criterios: Há habitualidade, ordem e pessoalidade? Então avalie emprego.
 fontes: CLT arts. 428, 443, 445 e 452-A; Lei 11.788/2008; Lei 6.019/1974
@@ -141,7 +141,7 @@ limitacoes: Orientação geral, não jurídica.
 testes: TrabalhoTest
 
 ## departamento_pessoal | Departamento pessoal e prazos | departamento pessoal;folha de pagamento;prazos;salario liquido;controle de ponto;ponto eletronico;bater ponto;atestado;afastamento;licenca
-resposta: Rotina mensal: fechar o ponto, conferir faltas e extras, calcular a folha, pagar o salário até o 5º dia útil (confirme a convenção), enviar o eSocial e recolher o FGTS até o dia 20. Ponto é obrigatório em estabelecimento com mais de 20 empregados, mas vale registrar sempre. Líquido exige as tabelas de INSS e IRRF do ano: peça ao contador.
+resposta: Rotina mensal: fechar o ponto, conferir faltas e extras, calcular a folha, pagar o salário no prazo (confirme a data com o contador e a convenção), enviar o eSocial e recolher o FGTS até o dia 20. Ponto é obrigatório em estabelecimento com mais de 20 empregados, mas vale registrar sempre. Líquido exige as tabelas de INSS e IRRF do ano: peça ao contador.
 situacao: CONCEITO
 definicao: Administração do vínculo.
 finalidade: Pagar certo e no prazo.
@@ -157,7 +157,7 @@ erros: Deixar para a véspera.
 criterios: Dupla conferência.
 fontes: Prática de gestão de pessoas
 data: 2026-12-31
-limitacoes: Tabelas de INSS e IRRF e o prazo do salário não foram conferidos nesta rodada.
+limitacoes: Tabelas de INSS e IRRF e o prazo de pagamento do salário não foram conferidos nesta rodada.
 testes: TrabalhoTest
 
 ## saude_seguranca | Saúde e segurança | seguranca do trabalho;saude ocupacional;norma regulamentadora;advertencia;suspensao;medida disciplinar;convencao coletiva;acordo coletivo
