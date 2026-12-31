@@ -97,8 +97,6 @@
   - Boletos do Gmail e do Drive por um script na conta dele, só leitura. O MCP do Google Workspace fica de fora: exige projeto no Google Cloud e, em teste, perde o acesso a cada 7 dias.
   - Wi-Fi sem internet conta como sem internet. Sem internet e sem o pacote de português, o reconhecedor do detector do nome assume.
   - Ollama e ComfyUI não entram: não cabem no computador atual.
-<<<<<<< HEAD
-<<<<<<< HEAD
 
 ## 31/12/2026: rede sem a confirmação do Android conta como conectada
 Na base-347 a ONIRA passou a recusar na hora os pedidos que precisam de IA quando o Android dizia "sem internet". Ela usava o selo VALIDATED do Android, que algumas redes Wi-Fi nunca recebem mesmo navegando normalmente, e o Lucca recebeu "sem internet" com internet funcionando. Agora só conta como sem internet quando não há rede nenhuma; se a rede existe mas não foi confirmada, ela tenta, e a falha real é tratada pela troca inteligente (Smart Fallback).
@@ -109,9 +107,5 @@ Pedido do Lucca: "pode sim, gravar em disco o remetente, o assunto, o prazo e o 
 - Não era infinito: a Central já tinha teto de 200 cards, mas sem prazo. Agora os avisos do tablet têm teto próprio de 150 cards e 64 KB, saem 30 dias depois de encerrados (90 se abertos e parados) e a limpeza roda ao gravar. Detalhes em docs/SEGURANCA.md.
 - Só entra mensagem comercial que pede algo, de aplicativos de mensagem e e-mail; em notícia e propaganda o título é o próprio conteúdo.
 - Medido na JVM (não é o tablet): 10.000 avisos simulados deixam o arquivo em 56 KB, cerca de 2 ms por aviso.
-=======
 - 31/12/2026 (decisão do Lucca, 10h36): respostas aos agentes vão para um repositório privado novo, só para isso, com uma chave fine-grained criada por ele só para esse repositório (Contents: leitura e escrita) e digitada no campo da ONIRA. Nas palavras dele: "Pode ter chaves sem expiração sim, só tem que estar oculto e protegido". A chave sem validade é aceita, fica só no cofre do app, nunca é mostrada, registrada em log ou enviada a IA. Detalhes em docs/acao/PONTE.md e docs/acao/PASSO-A-PASSO.md.
->>>>>>> fix/ponte2
-=======
 - 31/12/2026 (pedido do Lucca, "ela não conseguiu fazer imagem nem vídeo"): pedido claro de imagem ou vídeo ("faça uma imagem de…") chama a ferramenta direto, sem depender de um modelo escolher (`core/Criacao`). Pedido que depende da conversa ("disso", "minha loja") ou tem outro passo continua com a IA. O motivo da falha aparece inteiro no card, na resposta e em Ajustes. A foto na NVIDIA desiste em 90 s para não segurar a próxima ferramenta.
->>>>>>> fix/midia

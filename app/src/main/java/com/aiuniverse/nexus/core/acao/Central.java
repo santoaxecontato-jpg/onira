@@ -43,13 +43,10 @@ public final class Central {
         public final Evento e = new Evento();
         public String tema = INFO, idOrigem = "", sessao = "", escopo = "", validade = "", criado = "", atualizado = "", adiadoAte = "", etapa = "", decisao = "", resposta = "";
         public int vezes = 1, piso; public boolean urgente, entregue, usada; public Integer fixada;
-<<<<<<< HEAD
         /** Veio de uma notificação do tablet (só na memória; depois de reiniciar o resumo já não existe). */
         boolean doTablet;
-=======
         /** Preenchido quando o card nasceu de um pedido estruturado (arquivo do agente ou missão do PC). */
         public Pedido pedido;
->>>>>>> fix/ponte2
         /** O que a pessoa registrou; {@code area} é a categoria que o próprio aplicativo deu (alertas das empresas). */
         public String delegado = "", lembrete = "", area = "";
         public final List<String> notas = new ArrayList<>(), historico = new ArrayList<>();
@@ -528,17 +525,13 @@ public final class Central {
         List<Object> t = new ArrayList<>(); for (Tipo x : e.tipos) t.add(x.name()); m.put("tipos", t); m.put("alertas", new ArrayList<Object>(e.alertas)); m.put("ferramentas", new ArrayList<Object>(e.ferramentas));
         m.put("idOrigem", i.idOrigem); m.put("sessao", i.sessao); m.put("escopo", i.escopo); m.put("validade", i.validade); m.put("criado", i.criado); m.put("atualizado", i.atualizado); m.put("adiadoAte", i.adiadoAte); m.put("etapa", i.etapa);
         m.put("decisao", i.decisao); m.put("resposta", i.resposta); m.put("entregue", i.entregue); m.put("usada", i.usada); m.put("vezes", i.vezes); m.put("urgente", i.urgente); if (i.fixada != null) m.put("fixada", i.fixada); m.put("delegado", i.delegado); m.put("lembrete", i.lembrete); m.put("area", i.area); m.put("piso", i.piso);
-<<<<<<< HEAD
+        if (i.pedido != null) { Pedido p = i.pedido; Map<String,Object> x = new LinkedHashMap<>(); x.put("chave", p.chave); x.put("marca", p.marca); x.put("contexto", p.contexto); x.put("consequencia", p.consequencia); x.put("rotuloSim", p.rotuloSim); x.put("rotuloNao", p.rotuloNao); x.put("efeitoSim", p.efeitoSim); x.put("efeitoNao", p.efeitoNao); x.put("respostaSim", p.respostaSim); x.put("respostaNao", p.respostaNao); x.put("responde", p.responde); x.put("decidido", p.decidido); m.put("pedido", x); }
         m.put("notas", new ArrayList<Object>(i.notas)); m.put("historico", new ArrayList<Object>(i.historico));
         if (oculto) { // só remetente, assunto classificado, prazo, estado, datas e o que a pessoa decidiu; o resto se refaz do assunto
             m.keySet().removeAll(Arrays.asList("assunto", "resumo", "acao", "sugestao", "autorizacao", "tipos", "ferramentas", "escopo", "historico", "sessao", "validade"));
             m.values().removeIf(v -> "".equals(v) || Boolean.FALSE.equals(v) || v instanceof List && ((List<?>) v).isEmpty());
         }
         return m;
-=======
-        if (i.pedido != null) { Pedido p = i.pedido; Map<String,Object> x = new LinkedHashMap<>(); x.put("chave", p.chave); x.put("marca", p.marca); x.put("contexto", p.contexto); x.put("consequencia", p.consequencia); x.put("rotuloSim", p.rotuloSim); x.put("rotuloNao", p.rotuloNao); x.put("efeitoSim", p.efeitoSim); x.put("efeitoNao", p.efeitoNao); x.put("respostaSim", p.respostaSim); x.put("respostaNao", p.respostaNao); x.put("responde", p.responde); x.put("decidido", p.decidido); m.put("pedido", x); }
-        m.put("notas", new ArrayList<Object>(i.notas)); m.put("historico", new ArrayList<Object>(i.historico)); return m;
->>>>>>> fix/ponte2
     }
     /** A limpeza dos avisos do aparelho por prazo e quantidade. Roda ao gravar e ao abrir: não há serviço em segundo plano. */
     private boolean limparAvisos(LocalDateTime now) {
