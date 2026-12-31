@@ -98,6 +98,7 @@ public final class MainActivity extends Activity {
         };
         FinLink.screen = (t, v) -> runOnUiThread(() -> send(t, v)); aux.execute(() -> { try { FinLink.get(this); } catch (Throwable e) { ErrLog.add("finanças", e); } });
         Anexos.screen = (t, v) -> runOnUiThread(() -> send(t, v));
+        AcaoLink.screen = (t, v) -> runOnUiThread(() -> send(t, v));
         BusinessLink.screen = (t, v) -> runOnUiThread(() -> send(t, v)); aux.execute(() -> { try { BusinessLink.get(this); } catch (Throwable e) { ErrLog.add("empresas", e); } });
         Updater.schedule(this); Feed.schedule(this); Sched.armAll(this);
         web = new WebView(this);
@@ -222,6 +223,7 @@ public final class MainActivity extends Activity {
         if (action.equals("fin")) { aux.execute(() -> { try { FinLink.get(this).ui(this, m); } catch (Throwable e) { ErrLog.add("finanças", e); } }); return; }
         if (action.startsWith("anexo_")) { Anexos.get(this).ui(this, action, m); return; }
         if (action.startsWith("biz_")) { aux.execute(() -> { try { BusinessLink.get(this).ui(this, action, m); } catch (Throwable e) { ErrLog.add("empresas " + action, e); } }); return; }
+        if (action.startsWith("acao_")) { aux.execute(() -> { try { AcaoLink.get(this).ui(this, action, m); } catch (Throwable e) { ErrLog.add("ações " + action, e); } }); return; }
         if (action.startsWith("core_")) { boolean busy = agent.isBusy(); aux.execute(() -> { try { CoreDevice.get(this, agent.tools, agent).ui(action, m, busy, (t, v) -> runOnUiThread(() -> send(t, v))); } catch (Throwable e) { ErrLog.add("núcleo " + action, e); } }); return; }
         if (action.equals("sys_catalog")) { SystemLink.catalog(new JSONObject().put("itens", m.optJSONArray("items")).toString()); return; }
         if (action.equals("sys_set_done")) { SystemLink.changed(m.optString("req"), m.optString("value")); return; }
@@ -636,7 +638,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         if (heat != null) getSystemService(android.os.PowerManager.class).removeThermalStatusListener(heat); ear.stop(false); mouth.stop(false); closePort(); if(bridge!=null)bridge.close(); aux.shutdown(); pcWork.shutdown();
-        Avisos.sink = null; onFeed = null; notesWork.shutdown(); if (agent != null) { agent.sink = null; BusinessLink.screen = null; FinLink.screen = null; Anexos.screen = null; agent.onReply = null; agent.router().pc = null; }
+        Avisos.sink = null; onFeed = null; notesWork.shutdown(); if (agent != null) { agent.sink = null; BusinessLink.screen = null; AcaoLink.screen = null; FinLink.screen = null; Anexos.screen = null; agent.onReply = null; agent.router().pc = null; }
         if (fileCallback!=null) { fileCallback.onReceiveValue(null); fileCallback=null; }
         if (web!=null) { web.destroy(); web=null; }
         if (live == this) live = null; super.onDestroy();
