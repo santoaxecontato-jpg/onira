@@ -470,7 +470,12 @@ public final class Fin implements Specialty {
     }
 
     /** A Pix notification. Saved as "to check"; the raw text is never kept. Null when it is not a finished Pix or was already seen. */
-    public synchronized Map<String,Object> notice(String app, String titulo, String texto, long quando) {
+    public synchronized Map<String,Object> notice(String app, String titulo, String texto, long quando) { return notice(app, titulo, texto, quando, false); }
+    /** What the notice says, without the rest of it: "Banco: Pix recebido de Fulano, R$ 50,00". Null when it is not one finished Pix. Nothing is stored. */
+    public static String said(String app, String titulo, String texto) { Aviso a = Aviso.read(titulo, texto); return a == null ? null : bank(app) + ": " + (a.in ? "Pix recebido" + (a.name.isEmpty() ? "" : " de " + a.name) : "Pix enviado" + (a.name.isEmpty() ? "" : " para " + a.name)) + ", " + com.aiuniverse.nexus.core.Anexo.money(a.value); }
+    private static String bank(String app) { String s = str(app).replaceAll("[\\p{Cntrl}<>]", " ").trim(); return s.isEmpty() ? "Banco" : s.length() > 30 ? s.substring(0, 30) : s; }
+    /** @param sozinho entra já lançado, sem esperar conferência (o dono liberou em Permissões); o que parecer repetido continua fora da soma até ele dizer. */
+    public synchronized Map<String,Object> notice(String app, String titulo, String texto, long quando, boolean sozinho) {
         if (!book.broken.isEmpty()) return null; Aviso a = Aviso.read(titulo, texto); if (a == null) return null;
         LocalDateTime at = quando > 0 ? LocalDateTime.ofInstant(Instant.ofEpochMilli(quando), ZoneId.systemDefault()) : port.now(); long sec = quando > 0 ? quando / 1000 : at.atZone(ZoneId.systemDefault()).toEpochSecond();
         String who = Nomes.key(a.name), sign = (a.in ? "e" : "s") + "|" + a.value + "|" + who;
@@ -478,8 +483,8 @@ public final class Fin implements Specialty {
         List<Object> seen = new ArrayList<>(); seen.add(sign); seen.add(sec); book.pixSeen().add(seen); while (book.pixSeen().size() > 300) book.pixSeen().remove(0);
         Livro.Op op = book.op("Pix"); String pid = ""; if (!a.name.isEmpty()) { List<String> l = people(a.name, "", !a.in); if (l.size() == 1) pid = l.get(0); }
         String cat = Cats.learned(book.table(Livro.REGRAS), a.name); if (cat.isEmpty()) cat = !a.in && vendor(pid) ? Cats.FORNECEDOR : Cats.ABERTA;
-        Map<String,Object> l = record(a.in ? "entrada" : "saida", at.toLocalDate(), a.in ? "Pix recebido" : "Pix enviado", a.value, cat, pid, "", new ArrayList<>(), "pix", "pix:" + sec + ":" + a.value, true, "Pix às " + String.format("%02d:%02d", at.getHour(), at.getMinute()));
-        if (pid.isEmpty()) l.put("pessoa", a.name); op.line(l); book.commit(op, false);
+        Map<String,Object> l = record(a.in ? "entrada" : "saida", at.toLocalDate(), a.in ? "Pix recebido" : "Pix enviado", a.value, cat, pid, "", new ArrayList<>(), "pix", "pix:" + sec + ":" + a.value, !sozinho, bank(app) + ", Pix às " + String.format("%02d:%02d", at.getHour(), at.getMinute()));
+        if (pid.isEmpty()) l.put("pessoa", a.name); l.put("banco", bank(app)); l.put("hora", String.format("%02d:%02d", at.getHour(), at.getMinute())); op.line(l); book.commit(op, false);
         Contas c = contas(); Contas.Row r = c.byId.get(Json.str(l.get("id"))); return r == null ? null : shown(r, c);
     }
 

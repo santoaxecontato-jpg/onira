@@ -180,7 +180,11 @@ public final class AgentDeviceTest extends Instrumentation {
         home(); AgentTools t = e.tools; t.reset();
         is(AgentTools.filesAllowed(), "acesso a arquivos");
         is(t.run("escrever_arquivo", new JSONObject().put("caminho", "Documents/nexus-teste.txt").put("texto", "olá axé")).contains("salvo"), "escrever");
+        approve = false; boolean refused = false; try { t.run("ler_arquivo", new JSONObject().put("caminho", "Documents/nexus-teste.txt")); } catch (Exception z) { refused = true; } is(refused, "arquivo foi para a IA sem o sim"); approve = true;
         is(t.run("ler_arquivo", new JSONObject().put("caminho", "Documents/nexus-teste.txt")).equals("olá axé"), "ler");
+        String day = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")); t.run("escrever_arquivo", new JSONObject().put("caminho", "Documents/onira-movimento.csv").put("texto", "Extrato da conta\nData;Lancamento;Valor\n" + day + ";Mercado Exemplo;-45,90\n" + day + ";Pix recebido Sicrano;120,00\n" + day + ";Posto Modelo;-80,00\n"));
+        String bank = t.run("ler_arquivo", new JSONObject().put("caminho", "Documents/onira-movimento.csv")); is(bank.contains("não vai para uma IA") && !bank.contains("Mercado"), "extrato para a IA: " + bank); t.run("excluir_arquivo", new JSONObject().put("caminho", "Documents/onira-movimento.csv")); pass("arquivo só vai à IA com o sim; extrato nunca");
+        t.run("tecla", new JSONObject().put("nome", "notificacoes")); SystemClock.sleep(1800); String shade = ScreenService.get().read(); shell("cmd statusbar collapse"); SystemClock.sleep(900); is(shade.contains("não lê os avisos"), "barra de avisos lida: " + shade); pass("barra de avisos nunca é lida"); home();
         is(t.run("buscar_arquivos", new JSONObject().put("nome", "nexus teste")).contains("nexus-teste.txt"), "buscar");
         approve = false; try { t.run("excluir_arquivo", new JSONObject().put("caminho", "Documents/nexus-teste.txt")); throw new AssertionError("exclusão sem autorização"); } catch (AgentTools.Denied ok) {}
         approve = true; is(t.run("excluir_arquivo", new JSONObject().put("caminho", "Documents/nexus-teste.txt")).contains("lixeira"), "lixeira");

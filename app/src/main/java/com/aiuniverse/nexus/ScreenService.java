@@ -51,10 +51,16 @@ public final class ScreenService extends AccessibilityService {
         if (root == null) return "A tela ainda não pôde ser lida. Espere um instante e tente de novo.";
         nodesPackage = String.valueOf(root.getPackageName());
         if (Protegido.is(this, nodesPackage)) return "Tela protegida (" + nodesPackage + "): o NEXUS não lê nem opera telas de banco ou de senhas.";
+        // The shade and the lock screen show other apps' notices, bank and codes included: they are never read here (notices have their own door, Avisos).
+        if (nodesPackage.equals("com.android.systemui") && shade(root, 0)) return "Barra de avisos ou tela de bloqueio: a ONIRA não lê os avisos por aqui.";
         StringBuilder out = new StringBuilder("App: ").append(nodesPackage).append('\n');
         walk(root, out, 0, false);
         if (nodes.isEmpty()) out.append("(nenhum elemento legível)");
         return out.toString();
+    }
+    private static boolean shade(AccessibilityNodeInfo n, int depth) {
+        if (n == null || depth > 30) return false; String id = n.getViewIdResourceName(); if (id != null && id.matches(".*:id/.*(?:notif|expanded|keyguard|shade|quick_settings|qs_|lock_icon).*")) return true;
+        for (int i = 0; i < n.getChildCount(); i++) if (shade(n.getChild(i), depth + 1)) return true; return false;
     }
     private void walk(AccessibilityNodeInfo n, StringBuilder out, int depth, boolean absorbed) {
         if (n == null || depth > 45 || nodes.size() >= maxNodes || out.length() > maxOut) return;
@@ -126,7 +132,7 @@ public final class ScreenService extends AccessibilityService {
         return true;
     }
     synchronized boolean scroll(boolean forward) {
-        AccessibilityNodeInfo best = largest(getRootInActiveWindow(), 0); if (best == null) return false; int how = forward ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD;
+        if (Protegido.is(this, currentPackage())) return false; AccessibilityNodeInfo best = largest(getRootInActiveWindow(), 0); if (best == null) return false; int how = forward ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD;
         // Screens with a collapsing title (Settings) put the real list inside another box that also says it scrolls but never moves.
         for (AccessibilityNodeInfo at = best; at != null; ) { AccessibilityNodeInfo in = null; for (int i = 0; i < at.getChildCount(); i++) { AccessibilityNodeInfo c = largest(at.getChild(i), 0); if (c != null && (in == null || area(c) > area(in))) in = c; } if (in == null || area(in) * 3L < area(best)) { if (!at.equals(best) && at.performAction(how)) return true; break; } at = in; }
         return best.performAction(how);

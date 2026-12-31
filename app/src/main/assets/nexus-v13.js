@@ -230,11 +230,11 @@ const who=s=>!s||s==='NEXUS'||s==='NEXUS local'?'ONI':s;
 const bare=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const spoken=c=>{const t=String(c.title||'').trim(),x=String(c.text||'').trim();if(!x)return t;if(!t||c.kind==='answer'||c.ask||(' '+bare(x)+' ').startsWith(' '+bare(t)+' '))return x;return t+(/[.!?…:]$/.test(t)?' ':'. ')+x};
 /* These come and go by themselves, like a notification of the phone. Whatever waits for a decision stays until it gets one. */
-const PUSH=new Set(['notify','app','media','sched']),TIMED=new Set([...PUSH,'answer']);
+const PUSH=new Set(['notify','app','media','sched','pix']),TIMED=new Set([...PUSH,'answer']);
 const life=c=>{const n=String(c.text||'').length;return c.kind==='media'?6000:c.kind==='answer'?clamp(6000+n*45,8000,30000):clamp(5500+n*28,6500,c.status==='fail'?16000:12000)};
 function remember(c){if(['edit','star','history','approve','media'].includes(c.kind))return;history.unshift({source:c.source,title:c.title,text:c.text||'',status:c.status||'info',time:c.time,kind:c.kind,ask:!!c.ask});history=history.slice(0,80);
- /* notifications of other apps are kept only while ONIRA is open */
- try{localStorage.setItem(HKEY,JSON.stringify(history.filter(h=>h.kind!=='app')))}catch(_){}unread++;syncBell()}
+ /* notifications of other apps, and money, are kept only while ONIRA is open: Finanças has its own encrypted book */
+ try{localStorage.setItem(HKEY,JSON.stringify(history.filter(h=>h.kind!=='app'&&h.kind!=='pix')))}catch(_){}unread++;syncBell()}
 let clock=null,finger=false;
 const held=()=>finger||document.hidden||!ov.hidden||(queue[0]?.kind==='answer'&&(NX.speaking||NX.pending));
 setInterval(()=>{if(!clock)return;const h=held();if(h&&clock.playState==='running')clock.pause();else if(!h&&clock.playState==='paused')clock.play()},200);
@@ -248,7 +248,7 @@ function renderDeck(){
  const foot=document.createElement('footer');
  const btn=(label,fn,cls='')=>{const b=document.createElement('button');b.className='btn '+cls;b.textContent=label;b.onclick=fn;foot.append(b);return b};
  const more=()=>expand(el,who(c.source),c.title,`<p class="nx-long">${esc(c.text)}</p>`,[...(c.actions||[]),{label:'🔊 Ler',fn:()=>NX.speak(spoken(c))}]);
- for(const a of(!slim||c.kind==='media'||c.status==='fail'?c.actions||[]:[])){const b=btn(a.label,()=>{if(a.keep!==true)close();a.fn&&a.fn()},a.primary?'primary':'');if(a.aria)b.setAttribute('aria-label',a.aria);if(a.svg)b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${a.svg}"/></svg>`}
+ for(const a of(!slim||c.kind==='media'||c.status==='fail'?c.actions||[]:[])){const b=btn(a.label,()=>{if(a.sure&&!b.dataset.sure){b.dataset.sure='1';b.textContent=a.sure;setTimeout(()=>{delete b.dataset.sure;b.textContent=a.label},4000);return}/* a form that refuses (returns false) stays open with what was typed */if(a.form){if(a.fn()!==false)close();return}if(a.keep!==true)close();a.fn&&a.fn()},a.primary?'primary':'');if(a.aria)b.setAttribute('aria-label',a.aria);if(a.svg)b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${a.svg}"/></svg>`}
  if(!slim){if(c.text&&c.kind!=='edit'){btn('🔊 Ler',()=>NX.speak(spoken(c)));btn('⤢ Detalhes',more)}btn(queue.length>1?'Próximo':'Fechar',close)}
  el.append(head);if(c.title)el.append(h);if(c.node||c.text)el.append(body);if(foot.children.length)el.append(foot);
  if(c.text&&c.kind!=='edit')el._detail=more;
@@ -396,7 +396,7 @@ function repName(it){const r=it.repeat||'daily',l=/^(week|month):/.test(r)?repDa
 function editSched(item){
  const f=document.createElement('div'),it=item||{text:'',time:'08:00',repeat:'daily',date:'',enabled:true};
  const today=new Date(),iso=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
- f.innerHTML='<label for="sqText">O que o NEXUS deve fazer</label><textarea id="sqText" rows="3" maxlength="600" placeholder="Ex.: me diga o tempo em São Paulo e meus compromissos de hoje"></textarea>'+
+ f.innerHTML='<label for="sqText">O que a ONIRA deve fazer</label><textarea id="sqText" rows="3" maxlength="600" placeholder="Ex.: me diga o tempo em São Paulo e meus compromissos de hoje"></textarea>'+
   '<div class="row"><div><label for="sqTime">Horário</label><input id="sqTime" type="time"></div><div><label for="sqRep">Repetir</label><select id="sqRep"><option value="daily">Todo dia</option><option value="weekdays">Dias úteis</option><option value="week">Dias da semana</option><option value="month">Dia do mês</option><option value="once">Uma vez</option></select></div></div>'+
   '<div id="sqWeekBox" class="row" role="group" aria-label="Dias da semana" style="flex-wrap:wrap">'+WD.map((d,i)=>`<label style="flex:0 0 auto"><input type="checkbox" value="${i+1}" style="width:auto;margin-right:6px">${d}</label>`).join('')+'</div>'+
   '<div id="sqMonthBox"><label for="sqMonth">Dia do mês (1 a 31; dois ou mais, separe com vírgula)</label><input id="sqMonth" type="text" inputmode="numeric" maxlength="40"><small>Em mês sem esse dia, uso o último dia do mês.</small></div>'+
@@ -407,10 +407,10 @@ function editSched(item){
   if(rep==='week'){const d=[...f.querySelectorAll('#sqWeekBox input:checked')].map(b=>b.value);if(!d.length){NX.toast('Marque pelo menos um dia da semana.');return false}rep='week:'+d.join(',')}
   if(rep==='month'){const d=q('#sqMonth').value.split(/[^\d]+/).filter(Boolean).map(Number);if(!d.length||d.some(n=>n<1||n>31)){NX.toast('Escreva o dia do mês, de 1 a 31.');return false}rep='month:'+[...new Set(d)].sort((a,b)=>a-b).join(',')}
   const out={id:it.id||'',text:q('#sqText').value.trim(),time:q('#sqTime').value,repeat:rep,date:q('#sqDate').value,enabled:q('#sqOn').checked};
-  if(!out.text){NX.toast('Escreva o que o NEXUS deve fazer.');return false}
-  if(!NX.nativeSend('sched_save',{item:out}))NX.toast('Abra o NEXUS no tablet para agendar.');else NX.toast('Ação agendada.');return true};
- const actions=[{label:'Salvar',primary:true,fn:save}];
- if(item){actions.push({label:'Testar agora',fn:()=>{NX.nativeSend('sched_run',{id:item.id});NX.toast('Executando…')}});actions.push({label:'Excluir',fn:()=>NX.nativeSend('sched_delete',{id:item.id})})}
+  if(!out.text){NX.toast('Escreva o que a ONIRA deve fazer.');return false}
+  if(!NX.nativeSend('sched_save',{item:out}))NX.toast('Abra a ONIRA no tablet para agendar.');else NX.toast('Ação agendada.');return true};
+ const actions=[{label:'Salvar',primary:true,form:true,fn:save}];
+ if(item){actions.push({label:'Testar agora',fn:()=>{NX.nativeSend('sched_run',{id:item.id});NX.toast('Executando…')}});actions.push({label:'Excluir',sure:'Excluir mesmo?',fn:()=>NX.nativeSend('sched_delete',{id:item.id})})}
  push({kind:'edit',source:'Ação agendada',title:item?'Editar ação da estrela':'Nova ação agendada',node:f,actions},true);
  setTimeout(()=>q('#sqText').focus(),80);
 }
@@ -520,37 +520,40 @@ window.NXboard=snap=>{
  ];
  b.innerHTML=cols.join('');
 };
-window.NXui={esc,push,expand,collapse,hooks,DETAIL,editSched,starCard,ago,scene,flash,get sched(){return sched},get running(){return running},get pages(){return PAGES},get history(){return history}};
+window.NXui={get opened(){return!ov.hidden},esc,push,expand,collapse,hooks,DETAIL,editSched,starCard,ago,scene,flash,get sched(){return sched},get running(){return running},get pages(){return PAGES},get history(){return history}};
 if(NX.view==='dashboard')window.NXboard(NX.snapshot);
 (()=>{const sv=document.getElementById('settingsView');if(!sv)return;const box=document.createElement('div');box.className='set';box.innerHTML='<h3>Desempenho</h3><div class="set-row"><div><b>Modo de efeitos</b><small>Automático: busca 60 quadros por segundo e ajusta a nitidez do desenho conforme o tablet aguenta. Leve: metade das estrelas e 30 quadros, para poupar bateria. Completo: nitidez máxima sempre.</small></div><select id="nxFx" class="field" style="max-width:180px"><option value="auto">Automático</option><option value="low">Leve</option><option value="high">Completo</option></select></div>';
  const nb=document.createElement('div');nb.className='set';nb.innerHTML='<h3>Notificações</h3><div class="set-row"><div><b>Som das notificações</b><small>Um “plop” suave quando chega um aviso. Fica mudo enquanto você faz um pedido por voz.</small></div><button class="btn" id="plopTry">Ouvir</button><button class="btn" id="plopSet"></button></div>';
  const lab=()=>{nb.querySelector('#plopSet').textContent=plopOn?'Desligar':'Ligar'};lab();nb.querySelector('#plopTry').onclick=()=>plop(true);nb.querySelector('#plopSet').onclick=()=>{NXplop.on=!plopOn;lab()};
  const more=document.getElementById('moreSlot');const anchor=more&&more.closest('.set');if(anchor){sv.insertBefore(nb,anchor);sv.insertBefore(box,anchor)}else sv.append(nb,box);const sel=box.querySelector('#nxFx');sel.value=fxPref;
  sel.onchange=()=>{fxPref=sel.value;try{localStorage.setItem('nx-fx',fxPref)}catch(_){}probe=[];applyFx();NX.toast&&NX.toast(window.NXlow?'Modo leve ligado.':'Efeitos completos ligados.')}})();
-/* measured on this very tablet: spins the planet for a few seconds with the previous drawing and with the new one */
+/* measured on this very tablet: the symbol turning in today's sharpness and one step below. The rhythm comes from the page; what
+   was late comes from Android, which also sees the video card. Until 12.0.347 this compared the drawing with itself */
 let perfWait=null;hooks.push((type,v)=>{if(type!=='perf')return false;if(perfWait){perfWait(v);perfWait=null}return true});
-const native=()=>new Promise(r=>{perfWait=r;if(!NX.nativeSend('perf')){perfWait=null;r(null);return}setTimeout(()=>{if(perfWait===r){perfWait=null;r(null)}},1500)});
-async function sampleSpin(ms){
- const before=await native(),iv=[],mah=[],host=NX.orbitHost;let run=true,last=0,d0=host.drawn,frames=0;if(scene)scene.bench(true);host.spin=1.1;
- const f=t=>{if(!run)return;if(last)iv.push(t-last);last=t;requestAnimationFrame(f)};requestAnimationFrame(f);
- const t0=performance.now();while(performance.now()-t0<ms){await new Promise(r=>setTimeout(r,1000));const n=await native();if(n&&n.current_ma)mah.push(n.current_ma)}
- run=false;host.spin=0;const el=(performance.now()-t0)/1000,b=scene?scene.bench(false):[];frames=scene?b.length:host.drawn-d0;const after=await native();iv.sort((a,b)=>a-b);
- const st=scene?scene.stats():null;return{motor:scene?'novo':'anterior',fps:Math.round(frames/el*10)/10,pior:Math.round((iv[Math.floor(iv.length*.95)]||0)*10)/10,engasgos:iv.filter(x=>x>34).length,js:st&&b.length?Math.round(b.reduce((a,x)=>a+x[1],0)/b.length*100)/100:null,gpu:st?st.gpu:null,tela:st?st.width+'×'+st.height:'',nivel:st?st.level:null,ram:after?.pss_mb??null,livre:after?.free_mb??null,ma:mah.length?Math.round(mah.reduce((a,x)=>a+x,0)/mah.length):null,chip:st?.gpuName||''}}
+const native=quadros=>new Promise(r=>{perfWait=r;if(!NX.nativeSend('perf',quadros?{quadros}:{})){perfWait=null;r(null);return}setTimeout(()=>{if(perfWait===r){perfWait=null;r(null)}},1500)});
 const setKey=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}},getKey=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
-async function benchStep(){
- let b;try{b=JSON.parse(getKey('nx-bench')||'null')}catch(_){b=null}if(!b)return;
- if(Date.now()-b.at>120000){setKey('nx-bench',null);if(getKey('nx-engine')==='classic'){setKey('nx-engine',null);location.reload()}return}
- NX.showView('universe');NX.toast(b.a?'Medindo o desenho anterior…':'Medindo o desenho novo… não toque na tela.');await new Promise(r=>setTimeout(r,3500));const r=await sampleSpin(8000);
- if(!b.a){setKey('nx-bench',JSON.stringify({at:Date.now(),a:r}));setKey('nx-engine','classic');location.reload();return}
- setKey('nx-bench',JSON.stringify({at:Date.now(),a:b.a,b:r,show:1}));setKey('nx-engine',null);location.reload();
-}
-function benchShow(b){const n=b.a,o=b.b,row=(t,x,y,u)=>x==null&&y==null?'':t+': '+(y==null?'—':y+u)+' → '+(x==null?'—':x+u)+'\n';
- const text='Anterior → novo, neste tablet, com o planeta girando por 8 segundos.\n\n'+row('Quadros por segundo',n.fps,o.fps,'')+row('Pior intervalo entre quadros',n.pior,o.pior,' ms')+row('Engasgos',n.engasgos,o.engasgos,'')+row('Consumo do tablet',n.ma,o.ma,' mA')+row('Memória do NEXUS',n.ram,o.ram,' MB')+(n.js!=null?'Processador por quadro, novo: '+n.js+' ms\n':'')+(n.gpu!=null?'Placa de vídeo por quadro, novo: '+n.gpu+' ms\n':'')+'Resolução do desenho novo: '+n.tela+(n.chip?'\nPlaca: '+n.chip:'');
- NX.nativeSend('perf_log',{text:JSON.stringify(b)});if(n.fps>0)NX.nativeSend('lat_marca',{etapa:'quadros',v:Math.round(n.fps*10)});push({kind:'info',source:'Desempenho',title:'Resultado da medição',text,status:'done'},true)}
-const startBench=()=>{setKey('nx-bench',JSON.stringify({at:Date.now()}));benchStep()};window.NXbench=startBench;
-setTimeout(()=>{let b;try{b=JSON.parse(getKey('nx-bench')||'null')}catch(_){b=null}if(b&&b.show){setKey('nx-bench',null);benchShow(b)}else if(b)benchStep();else if(scene)NX.nativeSend('perf_log',{text:JSON.stringify(scene.stats())})},6000);
-(()=>{const box=$('nxFx')?.closest('.set');if(!box)return;const r=document.createElement('div');r.className='set-row';r.innerHTML='<div><b>Agora</b><small id="nxPerf">Abra a tela do planeta para medir.</small></div><button class="btn" id="nxBench">Medir desempenho</button>';box.append(r);$('nxBench').onclick=startBench;
- setInterval(()=>{if(NX.view!=='settings'||document.hidden)return;if(!scene){$('nxPerf').textContent='Usando o desenho anterior, sem a cena única.';return}const s=scene.stats();$('nxPerf').textContent=`Na última vez no planeta: ${s.fps||'—'} quadros por segundo, ${s.js} ms de processador${s.gpu!=null?', '+s.gpu+' ms de placa de vídeo':''}, desenho em ${s.width}×${s.height}.`},1500)})();
+let measuring=false;
+async function sampleSpin(ms){
+ const iv=[],mah=[],host=NX.orbitHost,rest=x=>new Promise(r=>setTimeout(r,x));let run=true,last=0;await rest(1500);await native('medir');scene.bench(true);host.spin=1.1;
+ const f=t=>{if(!run)return;if(last)iv.push(t-last);last=t;requestAnimationFrame(f)};requestAnimationFrame(f);
+ const t0=performance.now();while(performance.now()-t0<ms){await rest(1000);if(NX.view!=='universe'||document.hidden){run=false;host.spin=0;scene.bench(false);await native('ler');return null}}
+ run=false;const el=(performance.now()-t0)/1000,b=scene.bench(false);host.spin=0;const after=await native('ler'),q=after?.quadros,st=scene.stats(),r1=x=>Math.round(x*10)/10;if(after?.current_ma)mah.push(after.current_ma);const sorted=iv.slice().sort((a,b)=>a-b);
+ return{fps:r1(b.length/el),tela:r1(1000/(sorted[sorted.length>>1]||16.7)),pior:r1(q?.pior??sorted[sorted.length-1]??0),pausas:iv.filter(x=>x>34).length,atraso:q?.atraso??null,tipico:q?.tipico??null,placa:q?.placa??st.gpu??null,js:b.length?Math.round(b.reduce((a,x)=>a+x[1],0)/b.length*100)/100:null,tamanho:st.width+'×'+st.height,ram:after?.pss_mb??null,ma:mah[0]??null,chip:st.gpuName||''}}
+const num=v=>String(v).replace('.',',');
+function benchShow(a,b){const row=(t,k,u='')=>a[k]==null?'':t+': '+num(a[k])+u+(b&&b[k]!=null?' → '+num(b[k])+u:'')+'\n';let old=null;try{old=JSON.parse(getKey('onira-medida')||'null')}catch(_){}
+ const better=b&&(a.atraso!=null&&b.atraso!=null?a.atraso-b.atraso>=10:b.fps-a.fps>=3);
+ const text='No seu tablet, com o símbolo girando por 6 segundos em cada nitidez.\n\n'+(b?'Nitidez de agora → um degrau abaixo\n':'')+row('Tamanho do desenho','tamanho')+row('Quadros por segundo','fps')+row('Quadros que chegaram atrasados','atraso','%')+row('Tempo típico de cada quadro','tipico',' ms')+row('Tempo da placa de vídeo','placa',' ms')+row('Quadro mais demorado','pior',' ms')+row('Pausas','pausas')+row('Memória da ONIRA','ram',' MB')+row('Consumo do tablet','ma',' mA')
+  +(b?'\n'+(better?'Com menos nitidez ela anda melhor.':'Baixar a nitidez não ajuda: a causa é outra.'):'')+(old?'\nMedição anterior, em '+old.dia+': '+num(old.fps)+' quadros por segundo'+(old.atraso!=null?', '+old.atraso+'% atrasados':'')+'.':'');
+ setKey('onira-medida',JSON.stringify({dia:new Date().toLocaleDateString('pt-BR').slice(0,5),fps:a.fps,atraso:a.atraso}));
+ NX.nativeSend('perf_log',{text:JSON.stringify({agora:a,abaixo:b})});if(a.fps>0)NX.nativeSend('lat_marca',{etapa:'quadros',v:Math.round(a.fps*10)});push({kind:'info',source:'Desempenho',title:'Resultado da medição',text,status:'done'},true)}
+async function startBench(){
+ if(measuring)return;if(!scene){NX.toast('O símbolo 3D não abriu neste tablet; não há o que medir.');return}measuring=true;let a=null,b=null;
+ try{NX.showView('universe');NX.toast('Medindo por uns 20 segundos. Não toque na tela.');await new Promise(r=>setTimeout(r,2500));a=await sampleSpin(6000);if(a&&scene.sharp(1))b=await sampleSpin(6000)}finally{scene.sharp(0);NX.orbitHost.spin=0;measuring=false}
+ if(!a||NX.view!=='universe'&&!b){NX.toast('Medição cancelada: a tela inicial precisa ficar aberta.');return}benchShow(a,b)}
+window.NXbench=startBench;setKey('nx-bench',null);setKey('nx-engine',null);
+setTimeout(()=>{if(scene)NX.nativeSend('perf_log',{text:JSON.stringify(scene.stats())})},6000);
+(()=>{const box=$('nxFx')?.closest('.set');if(!box)return;const r=document.createElement('div');r.className='set-row';r.innerHTML='<div><b>Agora</b><small id="nxPerf">Abra a tela inicial para medir.</small></div><button class="btn" id="nxBench">Medir desempenho</button>';box.append(r);$('nxBench').onclick=startBench;
+ setInterval(()=>{if(NX.view!=='settings'||document.hidden)return;if(!scene){$('nxPerf').textContent='O símbolo 3D não abriu neste tablet.';return}const s=scene.stats();$('nxPerf').textContent=`Na última vez na tela inicial: ${s.fps||'—'} quadros por segundo, ${s.js} ms de processador${s.gpu!=null?', '+s.gpu+' ms de placa de vídeo':''}, desenho em ${s.width}×${s.height}.`},1500)})();
 /* this version against the one before: the numbers and the verdict come ready from the tablet (core/Velocidade) */
 (()=>{const box=$('nxFx')?.closest('.set');if(!box)return;const d=document.createElement('div');d.id='nxVel';d.innerHTML='<div class="set-row"><div><b>Antes e depois</b><small id="nxVelInfo">Aparece depois das primeiras medidas neste tablet.</small></div></div><div id="nxVelTab"></div>';box.append(d);
  const val=(n,m,p,u)=>{if(!n)return '—';const f=v=>u==='q'?(v/10).toFixed(1).replace('.',','):v>=950?(v/1000).toFixed(1).replace('.',',')+' s':v+' ms';return f(m)+'<br><small>'+(u==='q'?'':'pior '+f(p)+' · ')+n+(n===1?' medida':' medidas')+'</small>'};

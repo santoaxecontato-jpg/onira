@@ -275,7 +275,7 @@ public final class MainActivity extends Activity {
             case "open_app": openApp(m.optString("package")); break;
             case "claude": { String id = m.optString("id"); JSONObject body = m.optJSONObject("body"); if (body == null) break;
                 pcWork.execute(() -> { JSONObject r = BridgeClient.claude(getApplicationContext(), body); runOnUiThread(() -> { try { send("claude", new JSONObject().put("id", id).put("result", r)); } catch (Exception ignored) {} }); }); break; }
-            case "perf": send("perf", perf()); break;
+            case "perf": { String q = m.optString("quadros"); JSONObject p = perf(); if ("ler".equals(q)) { p.put("quadros", frames.read()); frames.stop(); } else if ("medir".equals(q)) frames.start(this); send("perf", p); break; }
             case "perf_log": lastPerf = m.optString("text"); android.util.Log.i("NEXUS_PERF", lastPerf); break;
             case "running_list": { aux.execute(() -> { JSONObject r = Running.list(this); runOnUiThread(() -> send("running", r)); }); break; }
             case "app_close": { String p = m.optString("package"); aux.execute(() -> { String r = Running.close(this, p); runOnUiThread(() -> { send("notice", r); send("running", Running.list(this)); }); }); break; }
@@ -351,6 +351,7 @@ public final class MainActivity extends Activity {
     private JSONObject usage() {
         JSONObject o = new JSONObject(); try { o.put("days", Usage.days(30)); JSONArray on = new JSONArray(); JSONArray d = agent.router().describe(); for (int i = 0; i < d.length(); i++) { JSONObject x = d.getJSONObject(i); if (x.optBoolean("ready")) on.put(new JSONObject().put("id", x.optString("id")).put("name", x.optString("name")).put("on", x.optBoolean("on")).put("resting", x.optBoolean("resting")).put("paid", x.optBoolean("paid"))); } o.put("providers", on).put("paid_ok", getSharedPreferences("nexus_ai", MODE_PRIVATE).getBoolean("paid_ok", false)); if (bridge.paired()) o.put("pc", BridgeClient.claude(getApplicationContext(), new JSONObject().put("op", "summary"))); } catch (Exception ignored) {} return o;
     }
+    private final FrameLog frames = new FrameLog();
     static volatile String lastPerf = "";
     /** Real readings from the system for the performance card; anything Android does not report stays out. */
     private JSONObject perf() throws org.json.JSONException {
@@ -376,7 +377,7 @@ public final class MainActivity extends Activity {
             s.put("version", Updater.name(this));
             s.put("perms", new JSONObject().put("screen", ScreenService.get() != null).put("files", AgentTools.filesAllowed()).put("calendar", agent.tools.calendarAllowed())
                 .put("mic", checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED).put("install", getPackageManager().canRequestPackageInstalls())
-                .put("home", rm != null && rm.isRoleHeld(RoleManager.ROLE_HOME)).put("notify", getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()).put("notes", Avisos.allowed(this)).put("usage", Running.allowed(this)).put("brilho", Settings.System.canWrite(this)));
+                .put("home", rm != null && rm.isRoleHeld(RoleManager.ROLE_HOME)).put("notify", getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()).put("notes", Avisos.allowed(this)).put("pix", FinLink.pixReady(this)).put("usage", Running.allowed(this)).put("brilho", Settings.System.canWrite(this)));
             s.put("updateToken", agent.vault().has("github"));
             s.put("respRepo", RespostaLink.repo(this)); s.put("respKey", agent.vault().has(RespostaLink.CHAVE));
             send("status", s);
@@ -422,13 +423,14 @@ public final class MainActivity extends Activity {
         android.widget.LinearLayout box = new android.widget.LinearLayout(this); box.setOrientation(android.widget.LinearLayout.VERTICAL); int pad = (int)(20*getResources().getDisplayMetrics().density); box.setPadding(pad,0,pad,0);
         android.widget.EditText base = new android.widget.EditText(this), model = new android.widget.EditText(this), key = new android.widget.EditText(this);
         base.setHint("Endereço https da API (…/v1)"); model.setHint("Nome do modelo"); key.setHint("Cole a chave aqui"); key.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        if (custom) { box.addView(base); box.addView(model); } box.addView(key);
+        android.widget.CheckBox free = new android.widget.CheckBox(this); free.setText("Este serviço é grátis para mim. Sem marcar, a ONIRA pergunta antes de usar."); if (custom) { box.addView(base); box.addView(model); } box.addView(key); if (custom) box.addView(free);
         String title = known ? AiRouter.title(id) : "github".equals(id) ? "Chave de leitura do GitHub" : "Tavily (busca na internet)";
         String page = known ? AiRouter.keyPage(id) : "github".equals(id) ? "https://github.com/settings/personal-access-tokens/new" : "https://app.tavily.com/home";
         AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle(title).setMessage("github".equals(id) ? "Use uma chave com acesso somente leitura (Contents) ao repositório nexus-android. Ela fica criptografada neste tablet." : "A chave fica criptografada neste tablet e só é enviada ao próprio provedor.")
             .setView(box).setNegativeButton("Cancelar", null).setPositiveButton("Salvar", (d,w) -> {
                 String k = key.getText().toString().trim(); if (k.isEmpty()) return;
                 try {
+                    if (custom) agent.router().otherIsFree(free.isChecked());
                     if (known) { agent.router().save(id, k, base.getText().toString().trim(), model.getText().toString().trim()); String x = id; aux.execute(() -> { String r = agent.router().test(x); runOnUiThread(() -> { send("ai_test", r); sendAi(); }); }); }
                     else { agent.vault().put("github".equals(id) ? "github" : "ai:tavily", k); if ("github".equals(id)) { Updater.check(getApplicationContext(), true, null); feed(false); } else send("notice","Chave salva."); }
                 } catch (Exception e) { send("notice", e.getMessage() == null ? "Não foi possível salvar a chave." : e.getMessage()); }
@@ -502,6 +504,7 @@ public final class MainActivity extends Activity {
             case "install": startSafe(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, self)); break;
             case "home": requestHome(); break;
             case "notes": startSafe(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); break;
+            case "pix": FinLink.get(this).askPix(this, this::sendStatus); break;
             case "usage": startSafe(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)); break;
             case "brilho": startSafe(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, self)); break;
             case "notify": if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, CALENDAR_REQUEST); break;
@@ -675,7 +678,7 @@ public final class MainActivity extends Activity {
         if (web!=null) { sendStatus(); sendAi(); bridge.dashboard(); feed(false); send("resumed",""); if (VoiceChat.moved) { VoiceChat.moved = false; send("mind", VoiceChat.mind(this)); } }
         Intent ask = Updater.pendingScreen; if (ask != null) { Updater.pendingScreen = null; startSafe(ask); }
     }
-    @Override protected void onPause() { resumed = false; send("video_pause", ""); Vigia.mark("fundo", ""); web.removeCallbacks(pulse); Avisos.front(false); VoiceChat.appShown(false); stopVoice(true); super.onPause(); }
+    @Override protected void onPause() { resumed = false; send("video_pause", ""); frames.stop(); Vigia.mark("fundo", ""); web.removeCallbacks(pulse); Avisos.front(false); VoiceChat.appShown(false); stopVoice(true); super.onPause(); }
     @Override protected void onStop() { super.onStop(); Updater.installIfIdle(getApplicationContext()); }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent); touched(intent);
@@ -686,7 +689,7 @@ public final class MainActivity extends Activity {
         if (Intent.ACTION_MAIN.equals(intent.getAction()) && intent.hasCategory(Intent.CATEGORY_HOME)) send("home", "");
     }
     @Override public void onBackPressed() {
-        if (port!=null) send("home",""); else super.onBackPressed();
+        if (port!=null) send("back",""); else super.onBackPressed();
     }
     @Override protected void onDestroy() {
         if (heat != null) getSystemService(android.os.PowerManager.class).removeThermalStatusListener(heat); ear.stop(false); mouth.stop(false); closePort(); if(bridge!=null)bridge.close(); aux.shutdown(); pcWork.shutdown();

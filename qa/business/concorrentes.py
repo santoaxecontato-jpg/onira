@@ -26,10 +26,15 @@ with sync_playwright() as p:
     def pinch(a,b2):
         g.evaluate('''([sel,cx,cy,a,b])=>{const el=document.querySelectorAll('.rv-card')[1];const ev=(t,id,x)=>el.dispatchEvent(new PointerEvent(t,{pointerId:id,clientX:x,clientY:cy,bubbles:true,pointerType:'touch'}));ev('pointerdown',1,cx-a);ev('pointerdown',2,cx+a);for(let i=1;i<=5;i++){const d=a+(b-a)*i/5;ev('pointermove',1,cx-d);ev('pointermove',2,cx+d);}ev('pointerup',1,cx-b);ev('pointerup',2,cx+b);}''',['',cx,cy,a,b2])
     pinch(10,90); assert sec.get_attribute('data-open')=='true','pinça abre'; pinch(90,10); assert sec.get_attribute('data-open')=='false','pinça fecha'
-    # the profile: edit sends only the field
-    g.locator('.dna li').nth(1).get_by_text('Editar').click(); g.locator('.dna li').nth(1).locator('input').fill('velas artesanais'); g.locator('.dna li').nth(1).get_by_text('Salvar').click(); s2=g.evaluate('SENT'); assert s2[-1]==['biz_dna',{'campo':'nicho','valor':'velas artesanais'}],s2
+    # the DNA page: edit sends only the field
+    mountdna='d=>{const on={tab:"dna",folds:{},send:function(a,x){SENT.push([a,x])},company:function(){},filter:function(){},again:function(){}};OniraBusiness.mount(document.getElementById("p"),d,on)}'; g.evaluate(mountdna,d)
+    li=g.locator('.dna li[data-campo=nicho]'); li.locator('button').click(); li.locator('textarea').fill('velas artesanais'); li.get_by_text('Salvar').click(); s2=g.evaluate('SENT'); assert s2[-1]==['biz_dna',{'campo':'nicho','valor':'velas artesanais'}],s2
+    g.locator('.dna-page').screenshot(path=str(shots/'smart-perfil.png'))
+    for w in (1280,800,360):
+        g.set_viewport_size({'width':w,'height':800}); assert g.evaluate('document.documentElement.scrollWidth')<=w,w
+    g.set_viewport_size({'width':1280,'height':800}); d3=json.loads(json.dumps(d)); d3['dna'][1]['valor']=bad; d3['leitura'][0]['texto']=bad; g.evaluate(mountdna,d3); assert g.locator('.ob img').count()==0 and bad in g.locator('.dna-page').inner_text()
+    g.evaluate('d=>{OniraBusiness.mount(document.getElementById("p"),d,{send:function(a,x){SENT.push([a,x])},company:function(){},filter:function(){}})}',d); assert g.locator('.dna-page').count()==0
     g.get_by_text('Buscar de novo').click(); assert g.evaluate('SENT')[-1][0]=='biz_rivals'
-    g.locator('.dna').screenshot(path=str(shots/'smart-perfil.png'))
     for w in (1280,800,360):
         g.set_viewport_size({'width':w,'height':800}); assert g.evaluate('document.documentElement.scrollWidth')<=w,w
     g.locator('.rv').screenshot(path=str(shots/'smart-concorrentes-360.png'))

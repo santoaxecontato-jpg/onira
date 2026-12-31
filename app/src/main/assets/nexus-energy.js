@@ -47,7 +47,7 @@ function collect(){
  for(const m of miss.filter(m=>m.status==='done'&&now-Date.parse(m.updated)<864e5).slice(0,5))add('info','m'+m.id,m.title,.25,()=>NXmissions.open(m.id));
  // AIs with a key on this tablet
  for(const p of ais.filter(p=>p.ready&&p.on!==false)){const working=!!NX.pending&&lastAi===p.name;add('ai',p.id,p.name,working?1:p.resting?0:.25,()=>card('Inteligência artificial',p.name,(p.resting?'Em pausa: atingiu o limite ou falhou há pouco. O NEXUS usa outra enquanto isso.':'Conectada e disponível.')+(p.model?'\nModelo: '+p.model:'')+(p.p50?'\nPrimeira palavra: '+(p.p50/1000).toFixed(1).replace('.',',')+' s na metade das vezes.':''),[{label:'Ajustes',fn:()=>NX.showView('settings')}],p.resting?'wait':'info'))}
- if(NX.pending)add('ai','agora','NEXUS trabalhando',1,()=>card('NEXUS','Respondendo ao seu pedido',($('caption')?.textContent||'').trim()||'Trabalhando.',[{label:'Parar',fn:()=>NX.nativeSend('agent_stop')}],'run'),{show:true,s:4.2});
+ if(NX.pending)add('ai','agora','ONI trabalhando',1,()=>card('ONI','Respondendo ao seu pedido',($('caption')?.textContent||'').trim()||'Trabalhando.',[{label:'Parar',fn:()=>NX.nativeSend('agent_stop')}],'run'),{show:true,s:4.2});
  for(const m of media.filter(m=>m.state==='run'||now-m.at<36e5).slice(-6))add(m.state==='run'?'ai':m.state==='done'?'info':'alert','x'+m.id,(m.kind==='video'?'Vídeo: ':'Imagem: ')+m.prompt,m.state==='run'?1:.3,()=>mediaCard(m),{show:m.state==='run'});
  // agents that reported to the panel in the last day
  const src=new Map();for(const n of(S.notifications||[]))if(!src.has(n.source))src.set(n.source,n);
@@ -61,7 +61,7 @@ function collect(){
  const R=UI.running;if(R.granted)for(const a of(R.apps||[]).slice(0,9))add('app',a.package,a.label,.35,()=>UI.starCard({app:a}));else add('app','uso','Mostrar apps em uso',.1,()=>UI.starCard({usage:true}));
  for(const p of UI.pages)add('app','p'+p[0],p[1],0,()=>UI.starCard({page:p}),{s:2.4});
  // permissions that stop something from working
- if(status?.perms&&status.perms.screen===false)add('alert','tela','Controle de tela desligado',.3,()=>card('Permissão','O controle de tela está desligado','Sem ele, o NEXUS não consegue tocar e escrever em outros aplicativos.',[{label:'Abrir Ajustes',primary:true,fn:()=>NX.showView('settings')}],'wait'));
+ if(status?.perms&&status.perms.screen===false)add('alert','tela','Controle de tela desligado',.3,()=>card('Permissão','O controle de tela está desligado','Sem ele, a ONIRA não consegue tocar e escrever em outros aplicativos.',[{label:'Abrir Ajustes',primary:true,fn:()=>NX.showView('settings')}],'wait'));
  return out}
 let points=[];
 function sync(){

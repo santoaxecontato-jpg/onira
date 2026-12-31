@@ -97,6 +97,12 @@
   - Boletos do Gmail e do Drive por um script na conta dele, só leitura. O MCP do Google Workspace fica de fora: exige projeto no Google Cloud e, em teste, perde o acesso a cada 7 dias.
   - Wi-Fi sem internet conta como sem internet. Sem internet e sem o pacote de português, o reconhecedor do detector do nome assume.
   - Ollama e ComfyUI não entram: não cabem no computador atual.
+- 31/12/2026 (revisões pedidas pelo Lucca, ramo `nexus-24`): auditoria do prometido e revisão da interface. Nenhuma regra mudou; o código passou a cumprir as que já existiam.
+  - Conteúdo de arquivo só vai a uma IA com o sim, um por arquivo; extrato é recusado e segue pelo anexo. Barra de avisos e tela de bloqueio nunca são lidas; tela protegida também não é rolada.
+  - "Outro compatível" conta como pago até ele marcar que é grátis.
+  - Ações recomendadas dizem só o que fazem: a resposta ao agente fica guardada, sem canal de entrega.
+  - "Medir desempenho" comparava o desenho com ele mesmo desde a troca do símbolo, e a página não vê o atraso da placa de vídeo. Agora mede a nitidez de hoje e um degrau abaixo, com os números do próprio Android (`FrameLog`). A nitidez automática só muda depois dessa medida no VAIO.
+  - Voltar fecha o que está por cima, um de cada vez. Silêncio depois do nome volta a esperar o nome.
 
 ## 31/12/2026: rede sem a confirmação do Android conta como conectada
 Na base-347 a ONIRA passou a recusar na hora os pedidos que precisam de IA quando o Android dizia "sem internet". Ela usava o selo VALIDATED do Android, que algumas redes Wi-Fi nunca recebem mesmo navegando normalmente, e o Lucca recebeu "sem internet" com internet funcionando. Agora só conta como sem internet quando não há rede nenhuma; se a rede existe mas não foi confirmada, ela tenta, e a falha real é tratada pela troca inteligente (Smart Fallback).
@@ -113,3 +119,7 @@ Pedido do Lucca: "pode sim, gravar em disco o remetente, o assunto, o prazo e o 
 ## 31/12/2026: modo só base
 Pedido do Lucca, para testar o conhecimento da ONIRA sem consultar nada externo. A garantia é uma trava nos pontos de saída (core/SoBase), não só o roteamento. Vale para o pedido da frase, ou por 30 minutos quando ligado. Detalhes em docs/SISTEMA.md. Medido na JVM, não no tablet.
 - 31/12/2026 (pedido do Lucca): reprodutor de vídeos próprio com Plyr 3.8.5 (descontinuado, só correções de segurança; escolhido por ser pequeno e fácil de revisar) e hls.js 1.7.4; DASH e AVI abrem em outro aplicativo. A rede da página só abre para o servidor do link em exibição (docs/onira/VIDEO.md).
+- 31/12/2026 (pedido do Lucca, 12h33, ramo `nexus-24`):
+  - Avisos podem ser lidos em voz alta no tablet ("leia meus avisos"), sem código e sem passar por IA. A leitura da barra pela tela continua bloqueada, porque ela iria para um modelo.
+  - Pix avisado pelo banco entra sozinho em Finanças, com banco, valor, nome, data e hora, depois de liberado em Permissões.
+  - Aba DNA em Empresas (`core/business/Dna.java`): as respostas do cadastro num lugar só, editáveis, com perigos, correções, próximos passos e pontos a favor. Cada conclusão diz se vem de número, do cadastro, se é hipótese ou se falta resposta.

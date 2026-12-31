@@ -7,3 +7,4 @@ java -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp "$O:app/src/main/resour
 java -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp "$O:app/src/main/resources" com.aiuniverse.nexus.TogetherTest
 java -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp "$O:app/src/main/resources" com.aiuniverse.nexus.PesquisaTest
 java -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp "$O:app/src/main/resources" com.aiuniverse.nexus.RivalsTest
+java -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp "$O:app/src/main/resources" com.aiuniverse.nexus.DnaTest

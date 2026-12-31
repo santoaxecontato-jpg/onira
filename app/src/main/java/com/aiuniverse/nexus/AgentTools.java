@@ -161,12 +161,12 @@ final class AgentTools {
             case "ler_tela": return readScreen();
             case "tocar": return tap(a.optInt("id"), a.optBoolean("segurar"));
             case "digitar": return type(a.optInt("id"), a.optString("texto"), a.optBoolean("enter"));
-            case "rolar": return ok(screen().scroll(!"cima".equals(a.optString("direcao"))), "Rolei a tela.", "Não há o que rolar.");
+            case "rolar": if (Protegido.is(app, screen().currentPackage())) return "Tela protegida."; return ok(screen().scroll(!"cima".equals(a.optString("direcao"))), "Rolei a tela.", "Não há o que rolar.");
             case "tecla": return key(AgentLogic.norm(a.optString("nome")));
             case "esperar": Thread.sleep(Math.max(1, Math.min(10, a.optInt("segundos", 2))) * 1000L); return "Pronto.";
             case "listar_arquivos": return listFiles(a.optString("pasta"));
             case "buscar_arquivos": return findFiles(need(a, "nome", 120));
-            case "ler_arquivo": sawPrivate = true; sawOutside = true; return readFile(path(need(a, "caminho", 500)));
+            case "ler_arquivo": sawPrivate = true; sawOutside = true; return toModel(path(need(a, "caminho", 500)));
             case "escrever_arquivo": return writeFile(path(need(a, "caminho", 500)), a.optString("texto"));
             case "copiar_arquivo": return copy(path(need(a, "de", 500)), path(need(a, "para", 500)));
             case "arquivos_grandes": return big();
@@ -416,6 +416,13 @@ final class AgentTools {
     private String findFiles(String name) throws Exception {
         List<File> h = find(name, 25); sawPrivate = true; if (h.isEmpty()) return "Nenhum arquivo com esse nome.";
         StringBuilder s = new StringBuilder(); for (File f : h) s.append(line(f)).append('\n'); return s.toString();
+    }
+    private final java.util.Set<String> released = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+    /** What this returns goes to a cloud AI: a bank statement never, any other file only with the person's yes (docs/SEGURANCA.md). */
+    private String toModel(File f) throws Exception {
+        String t = readFile(f); if (!f.isFile() || t.equals(SECRET) || t.startsWith("Não leio") || t.equals("Arquivo vazio.") || t.equals("Documento sem texto.")) return t;
+        if (com.aiuniverse.nexus.core.Anexo.statement(f.getName(), t, FinLink.get(app).moves(f.getName(), t))) return "Isso é um extrato de banco. Extrato não vai para uma IA. Diga à pessoa para anexar o arquivo pelo clipe: a ONIRA lê no próprio tablet e lança em Finanças.";
+        String mark = f.getPath() + ":" + f.lastModified(); if (!released.contains(mark)) { if (!host.confirm("Mandar o conteúdo de " + rel(f) + " para a IA em nuvem ler?")) throw new Denied(); released.add(mark); } return t;
     }
     private String readFile(File f) throws Exception {
         if (!f.isFile()) return "Arquivo não encontrado."; String n = f.getName().toLowerCase(Locale.ROOT); if (com.aiuniverse.nexus.core.Sigilo.secretFile(f.getName())) return SECRET;
