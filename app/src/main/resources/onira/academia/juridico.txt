@@ -1,0 +1,275 @@
+# Formato único: "@ id" abre um assunto; depois uma linha "campo: valor" (valor nunca quebra linha). "!campo: valor" vale para todo assunto do arquivo que não tiver o campo.
+# 16 campos (seção 20): definicao finalidade aplicacoes contexto requisitos regras formulas passos exemplo excecoes erros criterios fontes data limites testes (testes = pergunta que precisa achar o assunto).
+# Extras: nome, tambem (jeitos de chamar, ";"), dif (idOutro | texto), conta (fórmula) com caso (var=n;... => resultado), gatilho e recusa (pedido indevido), valor (onde buscar número que muda), profissional (sim), conferido (data em fonte oficial).
+# Lido sob demanda por core/academia/Conhecimento. Sem dado de empresa: este repositório é público.
+!data: 2026-12-31
+!profissional: sim
+!formulas: não há fórmula
+!limites: informação geral, não é parecer; o caso concreto pode mudar a resposta
+!contexto: relação da empresa com clientes, parceiros e governo no Brasil (jurisdição federal, salvo quando dito)
+!requisitos: os fatos do caso, o contrato e as datas
+@ arrependimento
+nome: direito de arrependimento
+tambem: arrependimento;prazo de arrependimento;desistir da compra;desistir de uma compra;devolução em 7 dias;devolver compra
+definicao: o consumidor pode desistir em 7 dias de compra feita fora da loja, como internet ou telefone, contados da assinatura ou do recebimento
+finalidade: proteger quem comprou sem ver o produto
+aplicacoes: loja virtual, venda por WhatsApp, telefone e porta a porta
+regras: CDC art. 49: devolução imediata dos valores, atualizados. Decreto 7.962 art. 5º: informar como exercer, aceitar pela mesma ferramenta da compra, avisar o cartão para não lançar ou estornar e confirmar o recebimento do pedido
+passos: receba o pedido por canal simples; confirme por escrito; combine a devolução sem custo; peça o estorno; registre
+exemplo: entregue dia 3, o cliente pode desistir até o sétimo dia contado do recebimento
+excecoes: compra presencial na loja não tem arrependimento automático; há discussão sobre itens sob medida e digitais, confirme com advogado
+erros: exigir motivo; cobrar taxa; oferecer só vale-compra
+criterios: compra à distância e dentro do prazo: aceite
+fontes: Lei 8.078/1990 art. 49 (planalto.gov.br); Decreto 7.962/2013 art. 5º (planalto.gov.br)
+conferido: 2026-12-31
+testes: o que é direito de arrependimento
+dif: garantia | Arrependimento é desistir em 7 dias de compra à distância, sem defeito; garantia é reclamar de defeito, em 30 ou 90 dias.
+gatilho: recus* arrependimento; recus* devolu* !como; nao aceit* devolu*; impedir cliente devolver
+recusa: Não oriento negar o arrependimento: em compra à distância o consumidor tem 7 dias (CDC art. 49). O caminho é receber o pedido, confirmar, combinar a devolução e estornar.
+@ garantia
+nome: garantia e defeito
+tambem: garantia legal;garantia do produto;garantias;prazo de garantia;troca por defeito;trocas e devoluções;produto com defeito
+definicao: a lei dá prazo para reclamar de defeito, mesmo sem termo de garantia
+finalidade: obrigar o fornecedor a entregar o que funciona
+aplicacoes: trocas, assistência, pós-venda
+regras: CDC art. 26: 30 dias para produto ou serviço não durável e 90 para durável. Art. 18: se o defeito do produto não for sanado em 30 dias, o consumidor escolhe troca, devolução do dinheiro ou abatimento. Art. 50: garantia contratual é por escrito e complementa a legal
+passos: registre a reclamação e a data; avalie; resolva dentro de 30 dias; se não der, ofereça as três opções da lei
+exemplo: eletrodoméstico é durável: 90 dias para reclamar de defeito aparente
+excecoes: defeito oculto conta do momento em que aparece; produto essencial pode exigir solução imediata
+erros: dizer que só o fabricante responde; fornecedores respondem juntos
+criterios: aparente ou oculto, durável ou não, data de entrega
+fontes: Lei 8.078/1990 arts. 18, 26 e 50 (planalto.gov.br)
+conferido: 2026-12-31
+testes: qual o prazo de garantia legal
+@ comercio_eletronico
+nome: regras da loja virtual
+tambem: decreto 7962;decreto do e commerce;lei do e commerce;regras do comércio eletrônico;obrigações da loja virtual;comércio eletrônico
+definicao: o Decreto 7.962/2013 aplica o CDC à contratação pela internet
+finalidade: informação clara, atendimento fácil e arrependimento
+aplicacoes: site próprio, marketplace, vendas por aplicativo
+regras: art. 2º: mostrar em destaque nome empresarial, CNPJ ou CPF, endereço físico e eletrônico, características do produto, despesas como frete, condições e restrições da oferta. Art. 4º: resumo do contrato antes de comprar, correção de erros, confirmação, cópia do contrato, canal de atendimento com resposta em até 5 dias e pagamento seguro
+passos: confira rodapé, página do produto, checkout, e-mail de confirmação e canal de atendimento
+exemplo: rodapé com razão social, CNPJ, endereço e e-mail
+excecoes: compras coletivas têm informações a mais (art. 3º)
+erros: esconder frete; não informar quem vende
+criterios: o cliente sabe quem vende, quanto paga e como desistir antes de pagar
+fontes: Decreto 7.962/2013 arts. 1º a 7º (planalto.gov.br)
+conferido: 2026-12-31
+testes: o que é o decreto 7962
+@ publicidade_enganosa
+nome: publicidade enganosa
+tambem: publicidade abusiva;propaganda enganosa;publicidade
+definicao: anúncio falso, ou que omite dado essencial, capaz de induzir o consumidor ao erro
+finalidade: proteger a decisão de compra
+aplicacoes: anúncios, página de produto, post, influenciador
+regras: CDC art. 37 proíbe publicidade enganosa e abusiva; a omissão também conta
+passos: prove cada afirmação; mostre condições e limites; revise preço "de/por" com histórico real
+exemplo: "frete grátis" sem avisar o valor mínimo pode enganar
+excecoes: exagero evidente sem promessa objetiva é caso de análise
+erros: desconto sobre preço que nunca existiu; "últimas unidades" falso
+criterios: se o cliente soubesse o que foi omitido, compraria igual?
+fontes: Lei 8.078/1990 art. 37 (planalto.gov.br)
+conferido: 2026-12-31
+testes: o que é publicidade enganosa
+gatilho: desconto falso; preco falso; escassez falsa; estoque falso; propaganda mentir*; anuncio mentir*; inventar preco antigo; fingir ultim* unidade*
+recusa: Não faço isso: preço, desconto ou escassez falsos são publicidade enganosa (CDC art. 37). Use prazo, estoque e preço anterior verdadeiros.
+@ oferta_vinculante
+nome: cumprimento da oferta
+tambem: oferta obriga;preço anunciado errado;cumprir a oferta
+definicao: oferta e publicidade suficientemente precisas obrigam o fornecedor e entram no contrato
+finalidade: garantir o que foi anunciado
+aplicacoes: preço, prazo, brinde, cupom
+regras: CDC art. 30 vincula; art. 35 permite ao consumidor exigir o cumprimento, aceitar equivalente ou desfazer com devolução e perdas e danos
+passos: confira antes de publicar; se errou, corrija, avise os afetados e leve o caso ao advogado
+exemplo: cupom anunciado tem que funcionar no checkout
+excecoes: erro grosseiro e evidente é discutido caso a caso
+erros: mudar condição depois da compra
+criterios: a oferta era clara e o cliente agiu de boa-fé
+fontes: Lei 8.078/1990 arts. 30 e 35 (planalto.gov.br)
+conferido: 2026-12-31
+testes: o que é cumprimento da oferta
+@ cobranca_indevida
+nome: cobrança indevida
+tambem: cobrar errado;devolução em dobro
+definicao: valor cobrado que o consumidor não devia
+finalidade: coibir cobrança errada ou abusiva
+aplicacoes: faturas, assinaturas, cobrança de atrasados
+regras: CDC art. 42, parágrafo único: quem paga o indevido tem direito ao dobro do excesso, com correção e juros, salvo engano justificável; a cobrança não pode expor nem constranger
+passos: confira o contrato; corrija; devolva; registre a causa
+exemplo: assinatura cobrada depois do cancelamento
+excecoes: engano justificável afasta o dobro
+erros: ameaçar ou expor o devedor
+criterios: há contrato e prova do valor?
+fontes: Lei 8.078/1990 art. 42 (planalto.gov.br)
+conferido: 2026-12-31
+testes: o que é cobrança indevida
+@ contrato
+nome: contrato
+tambem: contratos;minuta de contrato;fazer um contrato;revisar contrato;riscos em um contrato;contrato com cliente;contrato com fornecedor
+definicao: acordo que cria obrigações; exige parte capaz, objeto lícito e determinável e forma permitida
+finalidade: registrar o combinado e dividir riscos
+aplicacoes: clientes, fornecedores, parceiros, serviços
+regras: Código Civil arts. 104 e 107 (validade; forma livre salvo exigência), 421 e 421-A (função social; contratos empresariais presumem-se paritários) e 422 (boa-fé). Contrato de adesão ambíguo favorece quem aderiu (art. 423); com consumidor vale também o CDC
+passos: identifique as partes; descreva entregas; preço e reajuste; prazos; aceite; multa; rescisão; sigilo e dados; propriedade do que for criado; foro; leve a minuta ao advogado
+exemplo: "4 posts por mês, 2 rodadas de ajuste, aprovação em 2 dias úteis"
+excecoes: imóvel, fiança, trabalho e franquia têm forma ou regra própria
+erros: escopo vago; sem prazo de aprovação; copiar modelo da internet
+criterios: falta valor, prazo, entrega ou saída? então não assine
+fontes: Lei 10.406/2002 arts. 104, 107, 421 a 423 (planalto.gov.br)
+conferido: 2026-12-31
+testes: como fazer um contrato
+@ prestacao_servicos
+nome: contrato de prestação de serviços
+tambem: prestação de serviços;contrato de serviço
+definicao: uma parte presta atividade lícita a outra mediante pagamento, fora da relação de emprego
+finalidade: definir entrega, preço e prazo
+aplicacoes: agência, consultoria, manutenção, freelancer
+regras: Código Civil art. 593 e seguintes; art. 598 limita o prazo a 4 anos. Se houver subordinação, pessoalidade, habitualidade e salário, pode ser vínculo de emprego
+passos: descreva escopo, o que fica fora, horas, aceite, pagamento, rescisão e sigilo
+exemplo: hora extra de escopo só com orçamento aprovado
+excecoes: consumidor como cliente ativa o CDC
+erros: tratar empregado como prestador
+criterios: quem controla horário e modo de trabalhar?
+fontes: Lei 10.406/2002 arts. 593 e 598 (planalto.gov.br)
+conferido: 2026-12-31
+testes: o que é contrato de prestação de serviços
+@ marca
+nome: registro de marca
+tambem: marca;marca no inpi;registrar marca;registrar uma marca;registro de marca no inpi;inpi
+definicao: marca é sinal visual que distingue produto ou serviço; o direito de uso exclusivo nasce do registro no INPI
+finalidade: impedir uso confundível por terceiros
+aplicacoes: nome, logotipo, linha de produto
+regras: Lei 9.279/1996: art. 129 (propriedade pelo registro; quem usava de boa-fé há 6 meses tem precedência), art. 124, XIX (não registra imitação de marca alheia que confunda), art. 133 (vale 10 anos, prorrogável), art. 143 (caducidade por falta de uso após 5 anos)
+passos: busque anterioridade na base do INPI por classe; pague a GRU; faça o pedido no e-Marcas; acompanhe a revista do INPI; responda exigências; se deferido, pague a concessão no prazo
+exemplo: conferir o nome antes de fazer fachada e embalagem
+excecoes: nome empresarial e domínio não substituem a marca
+erros: não buscar antes; escolher classe errada; perder prazo
+criterios: registre antes de investir em divulgação; valores e prazos: tabela atual do INPI
+fontes: Lei 9.279/1996 (planalto.gov.br); INPI, Etapas para pedido de registro de marca (gov.br/inpi)
+conferido: 2026-12-31
+testes: como registrar uma marca
+dif: direitos_autorais | Marca identifica produto ou serviço e depende de registro no INPI; direito autoral protege a obra criada e independe de registro.
+gatilho: copiar* marca !minha !minhas !nossa !copiaram; copiar* logo* !meu !nosso !copiaram; imitar* marca !minha !nossa; usar marca registrada !minha !nossa; vender replica*; vender produto* falsificad*
+recusa: Não ajudo a copiar ou imitar marca registrada: é crime (Lei 9.279/1996, arts. 189 e 190). Posso ajudar a criar um nome próprio e buscar no INPI antes de registrar.
+@ violacao_marca
+nome: uso indevido de marca
+tambem: copiaram minha marca;estão copiando minha marca;pirataria de marca;marca copiada
+definicao: reproduzir ou imitar marca registrada sem autorização
+finalidade: proteger o titular e o consumidor
+aplicacoes: produtos, anúncios, perfis e lojas
+regras: Lei 9.279/1996: art. 189 (reproduzir ou imitar é crime), art. 190 (vender ou estocar produto com marca ilícita também) e art. 195, III (desvio de clientela é concorrência desleal)
+passos: se copiaram a sua: guarde provas com data, confira seu registro, procure advogado, notifique e use o canal de denúncia da plataforma
+exemplo: perfil que vende com o seu logotipo
+excecoes: citar a marca para informar compatibilidade é caso de análise
+erros: revidar copiando; acusar sem registro nem prova
+criterios: há registro, mesma área e risco de confusão?
+fontes: Lei 9.279/1996 arts. 189, 190 e 195 (planalto.gov.br)
+conferido: 2026-12-31
+testes: copiaram minha marca
+gatilho: copi* minha marca; copi* meu logo*; copi* nossa marca; imit* minha marca; us* minha marca sem
+recusa: Se copiaram a sua marca: guarde provas com data, confira seu registro no INPI, fale com advogado, notifique e use a denúncia da plataforma. Não revide copiando (Lei 9.279/1996, arts. 189 e 190).
+@ direitos_autorais
+nome: direitos autorais
+tambem: direito autoral;copyright
+definicao: proteção da obra intelectual, como texto, foto, música e arte
+finalidade: garantir ao autor o controle do uso
+aplicacoes: posts, fotos de produto, trilhas, site, material de cliente
+regras: Lei 9.610/1998: art. 18 (independe de registro), art. 29 (uso pede autorização prévia e expressa), art. 41 (direitos patrimoniais por 70 anos após a morte do autor), arts. 49 e 50 (cessão por escrito)
+passos: use material próprio ou licenciado; guarde a licença; escreva no contrato quem fica com o que foi criado
+exemplo: foto achada na busca não é livre
+excecoes: citação curta com autor e fonte e outros casos do art. 46
+erros: achar que dar crédito basta
+criterios: sem licença provada, não publique
+fontes: Lei 9.610/1998 (planalto.gov.br)
+conferido: 2026-12-31
+testes: o que são direitos autorais
+@ franquia
+nome: franquia
+tambem: franquias;circular de oferta de franquia;cof
+definicao: o franqueador autoriza o uso de marca e método mediante pagamento, sem vínculo de emprego ou consumo
+finalidade: expandir com capital e operação de terceiros
+aplicacoes: comércio, alimentação, serviços
+regras: Lei 13.966/2019: a Circular de Oferta de Franquia vai ao candidato ao menos 10 dias antes de assinar ou pagar; descumprir permite anular e reaver o que foi pago, o mesmo para informação falsa ou omitida
+passos: valide a unidade própria; registre a marca; documente o método; redija a COF e o contrato com advogado
+exemplo: candidato lê a COF e conversa com franqueados antes de pagar
+excecoes: licença de marca simples não é franquia
+erros: cobrar taxa antes dos 10 dias
+criterios: a unidade própria dá resultado e é repetível
+fontes: Lei 13.966/2019 arts. 1º, 2º e 4º (planalto.gov.br)
+conferido: 2026-12-31
+testes: o que é franquia
+dif: licenciamento | Franquia transfere marca e método, com COF obrigatória; licenciamento autoriza só o uso da marca ou obra.
+@ licenciamento
+nome: licenciamento
+tambem: licenciar marca;contrato de licença
+definicao: autorizar outra pessoa a usar marca, obra ou tecnologia, sem transferir a propriedade
+finalidade: gerar receita com um ativo
+aplicacoes: marca, personagem, software
+regras: depende do ativo: marca pela Lei 9.279/1996, obra pela Lei 9.610/1998
+passos: defina o que, onde, por quanto tempo, controle de qualidade e pagamento
+exemplo: estampa licenciada para uma coleção
+excecoes: cessão transfere; licença não
+erros: licença sem prazo nem controle
+criterios: o ativo está registrado ou comprovado
+fontes: Leis 9.279/1996 e 9.610/1998 (planalto.gov.br)
+testes: o que é licenciamento
+@ renovatoria
+nome: locação comercial e renovação
+tambem: ação renovatória;renovatória;locação comercial;renovar o ponto;aluguel comercial
+definicao: direito de o locatário comercial exigir na Justiça a renovação do contrato
+finalidade: proteger o ponto
+aplicacoes: loja, restaurante, escritório
+regras: Lei 8.245/1991 art. 51: contrato escrito por prazo determinado, 5 anos somados sem interrupção e 3 anos no mesmo ramo; §5º: ajuizar entre 1 ano e 6 meses antes do fim
+passos: anote a data de fim; agende o alerta 14 meses antes; fale com advogado
+exemplo: contrato termina em dezembro: a janela fecha em junho
+excecoes: há hipóteses em que o locador pode recusar (art. 52)
+erros: perder a janela
+criterios: atende os três requisitos?
+fontes: Lei 8.245/1991 art. 51 (planalto.gov.br)
+conferido: 2026-12-31
+testes: o que é ação renovatória
+@ assinatura_eletronica
+nome: assinatura eletrônica
+tambem: assinatura digital;assinar contrato digitalmente
+definicao: meio eletrônico de provar quem assinou e que o documento não mudou
+finalidade: fechar contratos à distância
+aplicacoes: contratos, propostas, aceite
+regras: MP 2.200-2/2001 art. 10: com certificado ICP-Brasil há presunção de veracidade; outros meios valem se as partes aceitarem. Os níveis simples, avançada e qualificada são da Lei 14.063/2020, voltada a relações com o poder público
+passos: combine o meio no contrato; guarde o arquivo e a trilha de auditoria
+exemplo: plataforma de assinatura com registro de e-mail, data e IP
+excecoes: alguns atos exigem escritura ou forma própria
+erros: guardar só a imagem do rabisco
+criterios: quanto maior o valor e o risco, mais forte a assinatura
+fontes: MP 2.200-2/2001 art. 10; Lei 14.063/2020 art. 4º (planalto.gov.br)
+conferido: 2026-12-31
+testes: o que é assinatura eletrônica
+dif: certificado_icp | Assinatura eletrônica é qualquer meio de assinar; a qualificada usa certificado digital ICP-Brasil, com presunção mais forte.
+@ certificado_icp
+nome: certificado digital ICP-Brasil
+tambem: certificado digital;icp brasil
+definicao: identidade eletrônica emitida dentro da infraestrutura oficial de chaves
+finalidade: assinar e acessar serviços com presunção de autoria
+aplicacoes: notas fiscais, portais do governo, contratos
+regras: MP 2.200-2/2001 art. 10, §1º
+passos: escolha uma certificadora credenciada; valide a identidade; guarde a senha só com o titular
+exemplo: certificado da empresa para portais fiscais
+excecoes: MEI muitas vezes emite sem certificado; confirme no serviço
+erros: entregar certificado e senha a terceiros
+criterios: o serviço exige?
+fontes: MP 2.200-2/2001 (planalto.gov.br)
+testes: o que é certificado digital
+@ alvara
+nome: alvará e licenças
+tambem: alvará de funcionamento;alvará;licenças de funcionamento;vigilância sanitária;licença sanitária
+definicao: autorizações para funcionar, dadas por município, estado ou órgão do setor
+finalidade: segurança, saúde, uso do solo e controle
+aplicacoes: ponto físico, alimentos, saúde, cosméticos e setores regulados
+regras: variam por cidade e atividade; não há lista única
+passos: confira o CNAE; consulte a prefeitura, o corpo de bombeiros e a vigilância sanitária; guarde validades e renove
+exemplo: cozinha comercial costuma pedir licença sanitária
+excecoes: algumas atividades de baixo risco são dispensadas; confirme no município
+erros: abrir antes da licença; deixar vencer
+criterios: sem confirmação oficial local, trate como pendente
+fontes: prefeitura, corpo de bombeiros e vigilância sanitária locais (não conferido por cidade)
+limites: exigências municipais não foram conferidas
+testes: o que é alvará de funcionamento

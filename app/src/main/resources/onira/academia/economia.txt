@@ -1,0 +1,116 @@
+# Formato único: "@ id" abre um assunto; depois uma linha "campo: valor" (valor nunca quebra linha). "!campo: valor" vale para todo assunto do arquivo que não tiver o campo.
+# 16 campos (seção 20): definicao finalidade aplicacoes contexto requisitos regras formulas passos exemplo excecoes erros criterios fontes data limites testes (testes = pergunta que precisa achar o assunto).
+# Extras: nome, tambem (jeitos de chamar, ";"), dif (idOutro | texto), conta (fórmula) com caso (var=n;... => resultado), gatilho e recusa (pedido indevido), valor (onde buscar número que muda), profissional (sim), conferido (data em fonte oficial).
+# Lido sob demanda por core/academia/Conhecimento. Sem dado de empresa: este repositório é público.
+!data: 2026-12-31
+!fontes: Banco Central do Brasil (bcb.gov.br) e IBGE (ibge.gov.br)
+!limites: número de mercado muda; busque o valor na fonte oficial com a data
+!contexto: efeito do ambiente econômico no caixa, no preço e na demanda
+!requisitos: saber custos, dívidas e clientes expostos
+!regras: nunca usar número sem data e fonte; notícia especulativa não vira alarme
+!excecoes: efeito varia por setor
+!formulas: não há fórmula
+@ selic
+nome: taxa Selic
+tambem: selic;taxa selic;selic meta
+definicao: taxa básica de juros da economia; a meta é definida pelo Copom
+finalidade: controlar a inflação
+aplicacoes: crédito, aplicações, custo de parcelamento e antecipação
+passos: veja a taxa dos seus contratos; simule alta e baixa; adie dívida cara
+exemplo: alta da Selic tende a encarecer capital de giro
+erros: achar que o juro do banco é igual à Selic
+criterios: comparar o custo efetivo total
+fontes: Banco Central, SGS série 432 (dadosabertos.bcb.gov.br)
+conferido: 2026-12-31
+testes: o que é selic
+valor: Não guardo a taxa Selic e não confirmo número de cabeça. Consulte a meta atual no Banco Central, série 432 do SGS: api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json
+dif: cdi | A Selic é a taxa básica ligada à política do Banco Central; o CDI é a taxa de empréstimos entre bancos, que costuma andar muito perto dela.
+@ ipca
+nome: IPCA e inflação
+tambem: ipca;inflação;índice de inflação
+definicao: inflação é a alta geral de preços; o IPCA, do IBGE, é o índice oficial
+finalidade: medir perda de poder de compra
+aplicacoes: reajuste, preço, salário, contrato
+passos: compare seus custos com o índice; reajuste por custo e mercado; escreva o índice no contrato
+exemplo: contrato com reajuste anual pelo IPCA
+erros: repassar o índice sem olhar o próprio custo
+criterios: margem real depois da alta de custos
+fontes: IBGE, SIDRA tabela 1737 (sidra.ibge.gov.br/tabela/1737)
+conferido: 2026-12-31
+testes: o que é ipca
+valor: Não guardo o IPCA e não confirmo número de cabeça. Consulte no IBGE, SIDRA tabela 1737 (mensal e acumulado em 12 meses): sidra.ibge.gov.br/tabela/1737
+dif: igpm | O IPCA é o índice oficial ao consumidor, do IBGE; o IGP-M, da FGV, pesa mais preços no atacado e aparece em contratos de aluguel.
+@ igpm
+nome: IGP-M
+tambem: igpm;igp m
+definicao: índice geral de preços calculado pela FGV
+finalidade: reajuste contratual
+aplicacoes: aluguel e contratos antigos
+passos: confira qual índice está no contrato; negocie se oscilar demais
+exemplo: aluguel reajustado pelo índice do contrato
+erros: trocar de índice sem aditivo
+criterios: o contrato manda
+fontes: FGV IBRE (portalibre.fgv.br), citado de memória
+testes: o que é igpm
+valor: Não guardo o IGP-M. Consulte a divulgação oficial da FGV IBRE (portalibre.fgv.br) e use o período escrito no seu contrato.
+@ cdi
+nome: CDI
+tambem: cdi;taxa di
+definicao: taxa de referência de empréstimos de um dia entre instituições financeiras
+finalidade: referência de rendimento e de crédito
+aplicacoes: aplicações, empréstimos, antecipação
+passos: converta a proposta para custo anual; compare
+exemplo: rendimento informado como percentual do CDI
+erros: comparar taxa ao mês com taxa ao ano
+criterios: mesmo prazo e mesma base
+testes: o que é cdi
+valor: Não guardo o CDI. Consulte o Banco Central (SGS) ou a B3 e confira a data.
+@ cambio
+nome: câmbio
+tambem: câmbio;dólar;cotação do dólar;taxa de câmbio;euro
+definicao: preço de uma moeda em outra
+finalidade: trocar valores entre países
+aplicacoes: importação, insumo cotado em dólar, assinaturas de software, exportação
+passos: liste o que é cotado em moeda estrangeira; simule variação; guarde margem
+exemplo: dólar em alta encarece produto importado com atraso
+erros: precificar com a cotação antiga
+criterios: exposição maior pede folga ou contrato em reais
+fontes: Banco Central, cotação PTAX e SGS série 1 (dólar venda) (bcb.gov.br)
+conferido: 2026-12-31
+testes: o que é câmbio
+valor: Não guardo cotação e não confirmo número de cabeça. Consulte o Banco Central, PTAX ou SGS série 1 (dólar, venda): api.bcb.gov.br/dados/serie/bcdata.sgs.1/dados/ultimos/1?formato=json
+@ credito
+nome: crédito e juros
+tambem: crédito;juros;empréstimo para empresa;custo efetivo total
+definicao: dinheiro antecipado com custo; o custo efetivo total soma juros, tarifas e seguros
+finalidade: financiar giro ou investimento
+aplicacoes: capital de giro, antecipação de recebíveis, parcelamento
+passos: saiba para que e como pagar; compare o custo efetivo total; simule a parcela no caixa ruim
+exemplo: antecipar cartão tem custo, mesmo sem parecer empréstimo
+erros: crédito para cobrir prejuízo sem corrigir a causa
+criterios: o retorno supera o custo e a parcela cabe
+testes: o que é custo efetivo total
+@ poder_compra
+nome: poder de compra e consumo
+tambem: poder de compra;consumo;desemprego
+definicao: quanto a renda consegue comprar; emprego e renda movem o consumo
+finalidade: antecipar demanda
+aplicacoes: mix, preço, estoque
+passos: acompanhe suas vendas por faixa de preço; compare com IBGE; ajuste o mix
+exemplo: cliente migrando para embalagem menor
+erros: tirar conclusão de um mês
+criterios: tendência nos seus dados confirmada por dado oficial
+fontes: IBGE (ibge.gov.br): PNAD Contínua e Pesquisa Mensal de Comércio
+testes: o que é poder de compra
+@ fatores_externos
+nome: fatores externos
+tambem: notícias econômicas;impacto de notícia na empresa;mudanças de mercado;acompanhar a economia
+definicao: lei, economia, tecnologia e comportamento que afetam a empresa de fora
+finalidade: preparar em vez de reagir
+aplicacoes: planejamento e alertas
+passos: confirme na fonte primária; veja se é lei, projeto ou boato; identifique quem é afetado; estime o efeito; decida monitorar, investigar ou agir
+exemplo: mudança tributária de uma categoria: listar produtos afetados e falar com o contador
+erros: agir por manchete
+criterios: confirmado, com data de início e efeito no seu negócio
+fontes: Banco Central, IBGE, Receita Federal, Sebrae e Diário Oficial
+testes: como acompanhar a economia

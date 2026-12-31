@@ -1,0 +1,239 @@
+# Formato único: "@ id" abre um assunto; depois uma linha "campo: valor" (valor nunca quebra linha). "!campo: valor" vale para todo assunto do arquivo que não tiver o campo.
+# 16 campos (seção 20): definicao finalidade aplicacoes contexto requisitos regras formulas passos exemplo excecoes erros criterios fontes data limites testes (testes = pergunta que precisa achar o assunto).
+# Extras: nome, tambem (jeitos de chamar, ";"), dif (idOutro | texto), conta (fórmula) com caso (var=n;... => resultado), gatilho e recusa (pedido indevido), valor (onde buscar número que muda), profissional (sim), conferido (data em fonte oficial).
+# Lido sob demanda por core/academia/Conhecimento. Sem dado de empresa: este repositório é público.
+!data: 2026-12-31
+!fontes: síntese própria de gestão de operações (memória), sem página oficial aberta nesta revisão
+!limites: orientação geral; prazos e consumo precisam vir dos seus dados
+!contexto: rotina de loja, produção, serviço e expedição
+!formulas: não há fórmula
+!requisitos: conhecer como o trabalho é feito hoje
+!regras: uma pessoa responsável por processo
+@ mapeamento_processos
+nome: mapeamento de processos
+tambem: mapear processos;mapear um processo;bpmn;fluxograma;fluxogramas
+definicao: desenhar início, passos, decisões e responsáveis; BPMN é a notação padrão para isso
+finalidade: enxergar espera, retrabalho e gargalo
+aplicacoes: pedido, atendimento, compra
+passos: escolha um processo; observe quem faz; desenhe como é; marque problemas; desenhe como deve ser; teste
+exemplo: pedido pago, separar, conferir, embalar, postar, avisar
+excecoes: processo raro pode ser só uma lista
+erros: desenhar o ideal e chamar de real
+criterios: comece pelo que mais dói no cliente ou no caixa
+testes: como mapear um processo
+dif: pop | O mapa mostra o fluxo e quem faz; o POP ensina como executar uma tarefa.
+@ pop
+nome: POP
+tambem: procedimento operacional padrão;pops;procedimento padrão
+definicao: instrução escrita e curta de como executar uma tarefa
+finalidade: mesmo resultado com qualquer pessoa treinada
+aplicacoes: abertura, expedição, limpeza, atendimento
+passos: objetivo; quem faz; material; passos numerados; o que fazer se der errado; data e revisão
+exemplo: POP de embalagem com foto de cada etapa
+excecoes: trabalho criativo pede guia, não roteiro rígido
+erros: texto longo que ninguém lê
+criterios: um novato consegue seguir?
+testes: como criar um pop
+dif: checklist | POP explica como fazer; checklist só confere se foi feito.
+@ checklist
+nome: checklist
+tambem: lista de verificação;check list
+definicao: lista curta de itens a conferir
+finalidade: não esquecer o crítico
+aplicacoes: antes de lançar, abrir, entregar
+passos: liste só o que dá problema se faltar; ordene; marque na hora
+exemplo: preço, estoque, cupom e link antes da campanha
+excecoes: tarefa de um passo não precisa
+erros: marcar tudo sem olhar
+criterios: cada item evita um erro real
+testes: o que é checklist
+@ raci
+nome: matriz RACI
+tambem: raci;matriz de responsabilidades
+definicao: por tarefa: quem Realiza, quem Aprova, quem é Consultado e quem é Informado
+finalidade: acabar com "achei que era com você"
+aplicacoes: projetos e processos com várias pessoas
+passos: liste tarefas e pessoas; marque letras; garanta um único A por tarefa
+exemplo: post: redator R, gerente A, cliente C, vendas I
+excecoes: uma pessoa só não precisa
+erros: dois aprovadores; todos consultados
+criterios: toda tarefa tem R e um A
+testes: o que é matriz raci
+@ delegacao
+nome: delegação
+tambem: delegar tarefas;gestão de tarefas
+definicao: passar resultado esperado, prazo e autoridade a outra pessoa
+finalidade: liberar o dono e formar a equipe
+aplicacoes: rotina e projetos
+passos: explique o resultado; dê prazo e limite de decisão; combine checagem; dê retorno
+exemplo: responder clientes, com alçada de desconto definida
+excecoes: decisão legal ou financeira sensível fica com o responsável
+erros: delegar e sumir; microgerenciar
+criterios: risco baixo delega inteiro
+testes: como delegar tarefas
+@ kaizen
+nome: Kaizen
+tambem: melhoria contínua
+definicao: melhorias pequenas e frequentes feitas por quem executa
+finalidade: progresso sem grande investimento
+aplicacoes: qualquer rotina
+passos: ouça a equipe; escolha um incômodo; teste; meça; padronize
+exemplo: mudar a bancada para reduzir passos
+excecoes: problema estrutural pede projeto
+erros: mutirão sem continuidade
+criterios: melhora medida antes e depois
+testes: o que é kaizen
+@ cinco_s
+nome: 5S
+tambem: programa 5s;metodologia 5s
+definicao: utilização, ordenação, limpeza, padronização e disciplina
+finalidade: ambiente que mostra o que falta e o que sobra
+aplicacoes: estoque, cozinha, oficina, arquivos
+passos: separe o inútil; dê lugar a cada coisa; limpe; padronize; mantenha com rotina
+exemplo: prateleira com etiqueta de SKU
+excecoes: não substitui norma de segurança
+erros: só uma faxina
+criterios: acha qualquer item rápido?
+testes: o que é 5s
+@ qualidade
+nome: gestão de qualidade
+tambem: controle de qualidade
+definicao: definir o que é certo, conferir e corrigir a causa dos erros
+finalidade: menos devolução e retrabalho
+aplicacoes: produto, serviço, expedição
+passos: defina o padrão; confira amostras; registre defeitos; ache a causa; previna
+exemplo: conferir o item antes de fechar a caixa
+excecoes: risco à saúde pede controle total
+erros: só culpar a pessoa
+criterios: defeitos por cem pedidos caindo
+testes: o que é gestão de qualidade
+@ estoque_seguranca
+nome: estoque de segurança
+tambem: estoque mínimo de segurança
+definicao: reserva para variação de venda e atraso do fornecedor
+finalidade: evitar ruptura
+aplicacoes: itens de giro alto ou fornecedor lento
+formulas: segurança = venda máxima diária x prazo máximo - venda média diária x prazo médio
+conta: venda_max * prazo_max - venda_media * prazo_medio
+caso: venda_max=8;prazo_max=10;venda_media=5;prazo_medio=7 => 45
+passos: meça vendas e prazos reais; calcule; revise a cada mudança de estação
+exemplo: 8 x 10 - 5 x 7 = 45 unidades
+excecoes: perecível e moda pedem reserva menor
+erros: mesmo mínimo para tudo
+criterios: custo de faltar contra custo de parar dinheiro
+testes: o que é estoque de segurança
+dif: ponto_reposicao | Estoque de segurança é a reserva; ponto de reposição é o nível que dispara a compra e já inclui essa reserva.
+@ ponto_reposicao
+nome: ponto de reposição
+tambem: ponto de pedido;quando repor o estoque
+definicao: saldo em que é hora de pedir de novo
+finalidade: pedir antes de faltar
+aplicacoes: compras
+formulas: ponto = venda média diária x prazo de reposição + segurança
+conta: venda_media * prazo + seguranca
+caso: venda_media=5;prazo=7;seguranca=45 => 80
+passos: calcule por SKU; some o pedido já a caminho; revise o prazo do fornecedor
+exemplo: 5 x 7 + 45 = 80 unidades
+excecoes: demanda sazonal usa a média da estação
+erros: ignorar pedido em trânsito
+criterios: saldo mais a caminho abaixo do ponto: comprar, se o caixa permitir
+testes: o que é ponto de reposição
+@ curva_xyz
+nome: curva XYZ
+tambem: analise xyz
+definicao: classifica itens pela previsibilidade da venda: X estável, Y variável, Z irregular
+finalidade: definir política de estoque
+aplicacoes: junto da curva ABC
+passos: meça a variação das vendas por item; classifique; ajuste reserva e revisão
+exemplo: item AZ pede atenção: vale muito e é imprevisível
+excecoes: item novo não tem histórico
+erros: usar poucos períodos
+criterios: quanto mais irregular, menor a aposta
+testes: o que é curva xyz
+dif: curva_abc | A curva ABC separa por peso no faturamento; a XYZ, por previsibilidade.
+@ curva_abc
+nome: curva ABC (uso no estoque)
+tambem: classificação abc
+definicao: separa itens pelo peso no resultado: poucos A, médios B, muitos C
+finalidade: controlar mais o que pesa mais
+aplicacoes: compras e inventário
+passos: some venda ou margem por item; ordene; acumule; classifique
+exemplo: itens A conferidos toda semana
+excecoes: item C indispensável não pode faltar
+erros: classificar uma vez e nunca rever
+criterios: cortes de 80 e 95% do acumulado são convenção, não lei
+testes: o que é classificação abc
+@ inventario
+nome: inventário
+tambem: contagem de estoque;fazer inventário
+definicao: contar o estoque físico e comparar com o sistema
+finalidade: achar perda, erro e desvio
+aplicacoes: geral ou rotativo
+passos: pare a movimentação ou registre-a; conte às cegas; reconte divergências; ajuste com motivo e aprovação
+exemplo: rotativo: alguns itens A por dia
+excecoes: exigência fiscal de inventário: confirme com o contador
+erros: ajustar sem investigar
+criterios: divergência repetida vira causa a tratar
+testes: como fazer inventário
+@ ruptura
+nome: ruptura e produto parado
+tambem: ruptura de estoque;produtos parados;estoque parado o que e
+definicao: ruptura é faltar item procurado; parado é item sem giro
+finalidade: equilibrar venda perdida e dinheiro preso
+aplicacoes: compras, anúncios, liquidação
+passos: liste faltas e sem venda; pause anúncio do que faltou; repare a compra; liquide o parado com margem conhecida
+exemplo: kit para girar item parado
+excecoes: sazonal parado fora da época pode esperar
+erros: recomprar o que não gira
+criterios: idade do estoque e margem
+testes: o que é ruptura de estoque
+@ frete
+nome: frete e transportadoras
+tambem: fretes;custos logísticos;prazo de entrega;rastreio;escolher transportadora
+definicao: custo e prazo para levar o pedido, com acompanhamento
+finalidade: entregar no prazo sem perder margem
+aplicacoes: e-commerce, distribuição
+regras: prazo e frete informados antes da compra (Decreto 7.962, art. 2º)
+passos: cote por região e peso; compare prazo real; informe; envie rastreio; trate atrasos ativamente
+exemplo: duas opções: econômica e rápida
+excecoes: retirada local e entrega própria
+erros: peso cadastrado errado; prometer prazo sem separação
+criterios: custo, prazo cumprido e avaria
+testes: como escolher transportadora
+@ logistica_reversa
+nome: logística reversa
+definicao: caminho do produto de volta do cliente, ou de resíduos ao fabricante
+finalidade: devolver, trocar, reaproveitar e cumprir obrigação
+aplicacoes: trocas e certos resíduos com regra ambiental própria
+passos: autorize; gere a postagem; receba e inspecione; destine; estorne
+exemplo: código de postagem para troca
+excecoes: obrigação ambiental depende do setor
+erros: receber sem conferir
+criterios: rastrear cada devolução até o fim
+testes: o que é logística reversa
+@ fornecedores
+nome: gestão de fornecedores
+tambem: avaliar fornecedor;avaliação de fornecedores;escolher fornecedor;nível de serviço;sla
+definicao: escolher, acompanhar e substituir quem abastece; SLA é o nível de serviço combinado
+finalidade: não parar por falha de terceiro
+aplicacoes: mercadoria, sistema, frete
+passos: peça condições e referências; teste; meça prazo, defeito e preço; tenha plano B
+exemplo: nota trimestral por prazo e qualidade
+excecoes: fornecedor único pede estoque maior ou contrato
+erros: escolher só por preço
+criterios: custo total e risco de dependência
+testes: como avaliar fornecedor
+@ dropshipping
+nome: dropshipping
+tambem: drop shipping;venda sem estoque
+definicao: a loja vende e o fornecedor envia direto ao cliente
+finalidade: vender sem comprar estoque antes
+aplicacoes: teste de catálogo, revenda
+regras: para o consumidor a loja responde pela venda, com prazo, garantia e arrependimento (CDC)
+passos: escolha fornecedor confiável; confira estoque e prazo; teste um pedido; combine devolução por escrito
+exemplo: pedido repassado no mesmo dia com rastreio
+excecoes: importação direta tem tributos e prazo próprios
+erros: anunciar o que o fornecedor não tem
+criterios: margem após taxas e anúncio, com prazo honesto
+fontes: Lei 8.078/1990 (planalto.gov.br); síntese própria
+testes: o que é dropshipping

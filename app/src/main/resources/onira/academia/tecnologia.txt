@@ -1,0 +1,134 @@
+# Formato único: "@ id" abre um assunto; depois uma linha "campo: valor" (valor nunca quebra linha). "!campo: valor" vale para todo assunto do arquivo que não tiver o campo.
+# 16 campos (seção 20): definicao finalidade aplicacoes contexto requisitos regras formulas passos exemplo excecoes erros criterios fontes data limites testes (testes = pergunta que precisa achar o assunto).
+# Extras: nome, tambem (jeitos de chamar, ";"), dif (idOutro | texto), conta (fórmula) com caso (var=n;... => resultado), gatilho e recusa (pedido indevido), valor (onde buscar número que muda), profissional (sim), conferido (data em fonte oficial).
+# Lido sob demanda por core/academia/Conhecimento. Sem dado de empresa: este repositório é público.
+!data: 2026-12-31
+!fontes: síntese própria de tecnologia (memória), sem página oficial aberta nesta revisão
+!limites: custo, limite e licença de cada ferramenta precisam ser conferidos na fonte dela
+!contexto: pequenas e médias empresas com orçamento curto
+!formulas: não há fórmula
+!requisitos: saber qual trabalho manual se quer resolver
+!regras: chave e senha nunca em planilha ou conversa; nada pago sem autorização
+@ automacao
+nome: automação de processos
+tambem: automatizar;automação;automatizar tarefas;o que automatizar
+definicao: deixar um programa executar tarefa repetitiva com regra clara
+finalidade: ganhar tempo e reduzir erro
+aplicacoes: cadastro, relatórios, cobrança, atendimento, documentos, sincronização
+passos: liste tarefas repetidas; meça tempo e erros; veja o que o sistema atual já faz; procure integração ou API; teste pequeno; meça
+exemplo: cadastro repetido de produto: importar planilha ou integrar sistemas
+excecoes: decisão sobre pessoas, dinheiro ou lei continua humana
+erros: automatizar processo bagunçado
+criterios: benefício, custo, segurança, complexidade, dependências, tempo, manutenção e retorno
+testes: como automatizar tarefas
+@ erp
+nome: ERP
+tambem: sistema de gestão;sistema erp
+definicao: sistema que integra estoque, vendas, compras, fiscal e financeiro
+finalidade: uma fonte única de dados
+aplicacoes: comércio e indústria
+passos: liste necessidades; teste com dados reais; migre limpo; treine; concilie
+exemplo: pedido gera nota e baixa estoque
+excecoes: negócio muito pequeno começa com planilha
+erros: comprar o maior; migrar cadastro sujo
+criterios: integra com seus canais e exporta seus dados
+testes: o que é erp
+@ api
+nome: API
+tambem: interface de programação
+definicao: porta documentada para um programa pedir dados ou ações a outro
+finalidade: integrar sem digitar de novo
+aplicacoes: loja, ERP, pagamento, frete
+passos: leia a documentação; obtenha chave com o mínimo de permissão; respeite o limite; trate erro
+exemplo: ler pedidos da loja a cada hora
+excecoes: sem API, use exportação de arquivo
+erros: chave no código público; repetir sem parar quando falha
+criterios: começar só lendo
+testes: o que é api
+dif: webhook | Na API você pergunta quando quer; no webhook o sistema avisa quando algo acontece.
+@ webhook
+nome: webhook
+tambem: webhooks
+definicao: aviso automático que um sistema envia a um endereço quando há um evento
+finalidade: reagir na hora
+aplicacoes: pagamento aprovado, pedido novo
+passos: crie um endereço seguro; confira a assinatura; ignore repetidos; registre falhas
+exemplo: pagamento aprovado libera a separação
+excecoes: sem servidor, consulte pela API de tempos em tempos
+erros: confiar no aviso sem validar
+criterios: evento urgente pede webhook
+testes: o que é webhook
+@ integracao
+nome: integração de sistemas
+tambem: integrações;integrar sistemas;sincronização de sistemas
+definicao: fazer sistemas trocarem dados sem redigitação
+finalidade: dados iguais em todo lugar
+aplicacoes: canais, estoque, financeiro
+passos: defina quem é dono de cada dado; escolha conector pronto, API ou arquivo; teste; monitore
+exemplo: um sistema manda no estoque e os outros leem
+excecoes: volume baixo pode ser importação manual
+erros: duas fontes de verdade
+criterios: manutenção que alguém consegue fazer
+testes: como integrar sistemas
+@ banco_dados
+nome: banco de dados
+tambem: bancos de dados
+definicao: armazenamento organizado para consultar e alterar dados com segurança
+finalidade: guardar sem duplicar
+aplicacoes: sistemas e aplicativos
+passos: modele o mínimo; controle acesso; faça backup; teste a restauração
+exemplo: tabela de pedidos ligada a produtos
+excecoes: planilha serve para pouco volume e um usuário
+erros: sem backup
+criterios: várias pessoas gravando pedem banco
+testes: o que é banco de dados
+@ planilha
+nome: importação e exportação de arquivos
+tambem: importar csv;processamento de planilhas;exportar dados;importar planilha
+definicao: levar dados entre sistemas por arquivo CSV ou planilha
+finalidade: integrar sem programar
+aplicacoes: catálogo, extrato, vendas
+passos: exporte; confira colunas, datas e separadores; teste com poucas linhas; importe; confira totais
+exemplo: total do arquivo igual ao do sistema de origem
+excecoes: arquivo com dado pessoal pede cuidado e descarte
+erros: sobrescrever sem cópia
+criterios: frequência alta pede integração
+testes: como importar planilha
+@ mcp
+nome: MCP em empresas
+tambem: mcp para empresas;servidor mcp
+definicao: protocolo aberto que liga assistentes de IA a ferramentas e dados
+finalidade: dar à IA acesso controlado
+aplicacoes: consultas e ações em sistemas
+passos: conecte só o necessário; comece por leitura; exija confirmação para gravar
+exemplo: assistente que lê pedidos, sem poder apagar
+excecoes: integração direta simples pode ser melhor
+erros: permissão total para a IA
+criterios: menor acesso possível
+fontes: modelcontextprotocol.io (citado de memória)
+testes: o que é mcp para empresas
+@ ia_negocios
+nome: inteligência artificial nos negócios
+tambem: ia nos negócios;ia na empresa;usar ia na empresa
+definicao: uso de modelos para escrever, resumir, classificar e apoiar atendimento
+finalidade: produtividade com revisão humana
+aplicacoes: conteúdo, triagem, análise de texto
+regras: conta se faz com código; dado pessoal só vai a serviço externo com base legal
+passos: escolha uma tarefa de baixo risco; teste com exemplos; revise; meça
+exemplo: rascunho de resposta que uma pessoa aprova
+excecoes: decisão que afeta direitos pede revisão humana
+erros: acreditar em número ou lei sem fonte
+criterios: errar aqui custa quanto?
+testes: como usar ia na empresa
+@ codigo_aberto
+nome: ferramentas de código aberto
+tambem: open source;software livre;ferramentas gratuitas
+definicao: programas com código disponível sob licença que permite uso
+finalidade: reduzir custo e dependência
+aplicacoes: gestão, automação, documentos, análise
+passos: confira licença, manutenção e segurança; some custo de hospedagem e suporte
+exemplo: grátis de licença, mas com servidor para manter
+excecoes: licença pode limitar uso comercial
+erros: achar que grátis não tem custo
+criterios: comunidade ativa e alguém para cuidar
+testes: o que é open source

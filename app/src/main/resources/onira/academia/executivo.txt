@@ -1,0 +1,207 @@
+# Formato único: "@ id" abre um assunto; depois uma linha "campo: valor" (valor nunca quebra linha). "!campo: valor" vale para todo assunto do arquivo que não tiver o campo.
+# 16 campos (seção 20): definicao finalidade aplicacoes contexto requisitos regras formulas passos exemplo excecoes erros criterios fontes data limites testes (testes = pergunta que precisa achar o assunto).
+# Extras: nome, tambem (jeitos de chamar, ";"), dif (idOutro | texto), conta (fórmula) com caso (var=n;... => resultado), gatilho e recusa (pedido indevido), valor (onde buscar número que muda), profissional (sim), conferido (data em fonte oficial).
+# Lido sob demanda por core/academia/Conhecimento. Sem dado de empresa: este repositório é público.
+!data: 2026-12-31
+!fontes: síntese própria de administração geral (memória), sem página oficial aberta nesta revisão
+!limites: orientação geral; não considera os números da sua empresa
+!formulas: não há fórmula
+@ planejamento_estrategico
+nome: planejamento estratégico
+tambem: planejamento anual;planejamento trimestral;plano estratégico
+definicao: escolher onde a empresa quer chegar, o que não vai fazer e como medir o caminho
+finalidade: concentrar dinheiro e tempo em poucas prioridades
+aplicacoes: plano do ano, ciclo de 90 dias, abertura de unidade
+contexto: serve do MEI à empresa com várias unidades; muda o tamanho, não a lógica
+requisitos: números dos últimos meses e clareza de quem decide
+regras: poucos objetivos, cada um com dono, prazo e medida
+passos: olhe o resultado atual; liste forças e riscos; escolha até três objetivos; defina ação, dono e prazo; revise todo mês
+exemplo: objetivo do trimestre: aumentar a recompra, com um responsável e revisão quinzenal
+excecoes: negócio em validação planeja em semanas, não em anos
+erros: lista longa; meta sem número; nunca revisar
+criterios: entra o que tem maior efeito no resultado e cabe no caixa
+testes: como fazer planejamento estratégico
+dif: metas_okr | Planejamento estratégico escolhe o rumo; OKR é um jeito de acompanhar esse rumo por trimestre.
+@ metas_okr
+nome: metas e acompanhamento
+tambem: metas do trimestre;gestão de metas;definir metas
+definicao: transformar o objetivo em resultado medível com prazo
+finalidade: saber cedo se o plano está funcionando
+aplicacoes: metas de venda, atendimento, entrega
+contexto: depois do plano, antes da rotina
+requisitos: número atual confiável
+regras: meta sem ponto de partida não é meta
+passos: anote o número de hoje; defina o alvo e a data; escolha quem responde; acompanhe toda semana
+exemplo: reduzir o prazo de resposta de um dia para duas horas até o fim do trimestre
+excecoes: área nova sem histórico começa medindo antes de prometer
+erros: meta de atividade no lugar de resultado; muitas metas
+criterios: ambiciosa, mas possível com os recursos que existem
+testes: como definir metas
+@ missao_visao_valores
+nome: missão, visão e valores
+tambem: visão;valores da empresa;missão e visão
+definicao: missão é para que a empresa existe; visão é onde quer chegar; valores são o que não se negocia
+finalidade: orientar decisão e contratação
+aplicacoes: marca, atendimento, seleção de pessoas
+contexto: útil quando muda decisão do dia a dia
+requisitos: saber quem a empresa atende
+regras: frase curta e verdadeira
+passos: escreva para quem e que problema resolve; descreva o que quer ser em alguns anos; liste três comportamentos exigidos
+exemplo: "entregar no prazo combinado" é valor testável; "excelência" sozinho não é
+excecoes: MEI pode resolver em três linhas
+erros: copiar frase genérica; colar na parede e ignorar
+criterios: se não ajuda a dizer não a algo, reescreva
+testes: o que é missão visão e valores
+@ posicionamento
+nome: posicionamento
+tambem: posicionamento de marca;posicionamento de mercado
+definicao: o lugar que a marca quer ocupar na cabeça de um público específico
+finalidade: ser escolhida por um motivo claro, não só por preço
+aplicacoes: preço, comunicação, produto, canal
+contexto: decisão de estratégia que o marketing executa
+requisitos: público escolhido e concorrentes conhecidos
+regras: uma promessa que a empresa consegue provar
+passos: escolha o público; veja o que os concorrentes prometem; escolha a diferença que você entrega; escreva em uma frase; teste com clientes
+exemplo: "bolos sob encomenda para quem precisa de entrega com hora marcada"
+excecoes: mercado de necessidade imediata pode competir por proximidade
+erros: falar com todo mundo; prometer o que não entrega
+criterios: a diferença importa para o cliente e é difícil de copiar
+testes: o que é posicionamento
+@ vantagem_competitiva
+nome: vantagem competitiva
+tambem: diferencial competitivo;diferencial
+definicao: motivo durável pelo qual o cliente prefere a empresa e o concorrente não copia fácil
+finalidade: proteger margem
+aplicacoes: estratégia, investimento, contratação
+contexto: avaliada contra concorrentes reais do mesmo público
+requisitos: ouvir clientes
+regras: o que todos fazem não é diferencial
+passos: pergunte a clientes por que compram; compare com três concorrentes; reforce o que só você faz bem
+exemplo: atendimento especializado que leva anos para formar
+excecoes: vantagem por novidade dura pouco
+erros: chamar "qualidade" de diferencial sem prova
+criterios: valioso, raro e difícil de imitar
+testes: o que é vantagem competitiva
+@ governanca
+nome: governança
+tambem: governança corporativa;governança empresarial
+definicao: regras de quem decide o quê, como se presta conta e como se fiscaliza
+finalidade: evitar decisão sem dono e conflito entre sócios
+aplicacoes: sociedade, família na empresa, múltiplas unidades ou empresas
+contexto: cresce com o número de pessoas e de dinheiro envolvido
+requisitos: contrato social atualizado
+regras: separar dinheiro e dados de cada empresa e da pessoa física
+passos: defina alçadas de gasto; registre decisões; faça reunião fixa de resultado; documente o acordo entre sócios com advogado
+exemplo: acima de um valor combinado, o gasto precisa de dois sócios
+excecoes: empresa de uma pessoa só precisa ao menos separar as contas
+erros: misturar caixa pessoal; decisão importante só de boca
+criterios: quanto maior o risco, mais de uma aprovação
+testes: o que é governança
+@ gestao_crises
+nome: gestão de crises
+tambem: gerenciar uma crise;crise na empresa
+definicao: resposta organizada a um evento que ameaça caixa, operação ou reputação
+finalidade: reduzir dano e voltar ao normal
+aplicacoes: reclamação viral, fornecedor que para, sistema fora, vazamento
+contexto: preparada antes, usada sob pressão
+requisitos: contatos e responsáveis definidos
+regras: fato confirmado antes de afirmar; uma pessoa fala pela empresa
+passos: proteja pessoas; contenha o dano; reúna fatos; avise os afetados; registre; depois corrija a causa
+exemplo: entrega atrasada em massa: avisar antes de o cliente perguntar e oferecer opção
+excecoes: incidente com dados pessoais tem prazo legal próprio (veja incidente com dados)
+erros: silêncio; promessa sem base; apagar reclamação verdadeira
+criterios: prioridade por risco a pessoas, depois dinheiro, depois imagem
+testes: como fazer gestão de crises
+@ priorizacao
+nome: priorização
+tambem: gestão de prioridades;matriz de eisenhower;priorizar tarefas
+definicao: ordenar o que fazer por efeito e urgência
+finalidade: gastar tempo no que muda o resultado
+aplicacoes: lista da semana, fila de pedidos, projetos
+contexto: falta de tempo e de caixa
+requisitos: lista completa do que está aberto
+regras: urgente com prazo legal ou de cliente vem antes
+passos: separe em importante e urgente; faça, agende, delegue ou descarte; limite o que está em andamento
+exemplo: nota fiscal travada vence antes de melhorar o layout
+excecoes: emergência de segurança fura a fila
+erros: tudo é prioridade; só apagar incêndio
+criterios: efeito, prazo, esforço e risco de não fazer
+testes: como priorizar tarefas
+@ validacao_ideia
+nome: validação de ideia
+tambem: validar uma ideia;testar uma ideia de negócio;teste de demanda;validar ideia de negócio
+definicao: testar se há quem pague antes de investir pesado
+finalidade: descobrir cedo que a hipótese é fraca
+aplicacoes: produto novo, cidade nova, serviço novo
+contexto: primeira etapa de um negócio novo (método EMP-CRIAR)
+requisitos: problema, cliente, local e limite de gasto escritos
+regras: elogio não é evidência; pedido, sinal ou pré-venda é; nunca coletar dado sem avisar
+passos: escreva a hipótese e o que faria desistir; converse com clientes; ofereça uma versão mínima; meça quem paga ou pede; decida seguir, mudar ou parar
+exemplo: lista de encomendas com sinal antes de montar a cozinha
+excecoes: atividade regulada precisa de licença antes de vender
+erros: perguntar só a amigos; mudar o critério depois do resultado
+criterios: o critério de falha é definido antes do teste
+testes: como validar uma ideia
+@ tamanho_mercado
+nome: tamanho de mercado
+tambem: tam sam som;dimensionamento de mercado;dimensionar o mercado
+definicao: TAM é todo o mercado; SAM a parte que seu modelo alcança; SOM a parte que dá para conquistar no prazo
+finalidade: ver se o negócio cabe no esforço
+aplicacoes: plano de negócio, expansão
+contexto: depois de definir cliente e região
+requisitos: fonte para cada número (IBGE, Sebrae, setor)
+regras: número sem fonte é hipótese
+passos: conte clientes possíveis na região; estime compra por ano; aplique a fatia alcançável; anote premissas
+formulas: mercado = clientes x compras por ano x ticket
+conta: clientes * compras_ano * ticket
+caso: clientes=1000;compras_ano=2;ticket=50 => 100000
+exemplo: 1000 clientes, 2 compras de R$ 50 dão R$ 100 mil por ano
+excecoes: produto novo não tem mercado medido; use substitutos
+erros: usar 1% de um número enorme como prova
+criterios: SOM precisa pagar custos com folga
+testes: o que é tam sam som
+@ viabilidade
+nome: viabilidade do negócio
+tambem: estudo de viabilidade;análise de viabilidade
+definicao: verificar se o negócio é possível de vender, operar, financiar e é permitido
+finalidade: não abrir o que não fecha a conta
+aplicacoes: abertura, expansão, nova linha
+contexto: entre a validação e o investimento
+requisitos: preço, custos, capacidade e licenças levantados
+regras: três cenários, o pessimista conta
+passos: confira demanda; desenhe a operação; calcule equilíbrio e caixa; veja exigências legais locais; decida com critério escrito
+exemplo: loja só abre se o cenário pessimista paga o fixo em até um prazo definido
+excecoes: teste pequeno e reversível pede estudo menor
+erros: esquecer retirada do dono e capital de giro
+criterios: caixa aguenta até o equilíbrio no cenário ruim
+testes: como fazer estudo de viabilidade
+@ escalabilidade
+nome: escalabilidade
+tambem: negócio escalável;escalar o negócio
+definicao: crescer a receita sem o custo crescer na mesma proporção
+finalidade: ganhar margem com volume
+aplicacoes: software, produto digital, processos, franquia
+contexto: só depois de a operação funcionar pequena
+requisitos: processo documentado e margem positiva por venda
+regras: não escalar venda que dá prejuízo
+passos: meça a margem por venda; ache o gargalo; padronize; automatize; cresça em degraus
+exemplo: curso gravado escala mais que consultoria por hora
+excecoes: serviço artesanal cresce por preço, não por volume
+erros: confundir vender mais com lucrar mais
+criterios: a margem se mantém quando o volume dobra
+testes: o que é escalabilidade
+@ monetizacao
+nome: modelos de monetização
+tambem: monetização;modelo de receita;formas de cobrar
+definicao: como o negócio recebe: venda única, assinatura, comissão, licença, anúncio ou serviço
+finalidade: casar a cobrança com o valor entregue
+aplicacoes: produto digital, SaaS, marketplace, serviço
+contexto: decisão do modelo de negócio
+requisitos: saber o que o cliente usa e com que frequência
+regras: assinatura exige cancelamento claro
+passos: liste as formas possíveis; teste a mais simples; compare margem e retenção
+exemplo: manutenção mensal no lugar de cobrar só por chamado
+excecoes: compra rara não sustenta assinatura
+erros: esconder renovação automática
+criterios: previsibilidade, margem e facilidade de o cliente entender
+testes: o que são modelos de monetização
