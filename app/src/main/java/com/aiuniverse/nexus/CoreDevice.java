@@ -50,11 +50,20 @@ import java.util.concurrent.TimeUnit;
 final class CoreDevice implements Env {
     /** Facts other parts of NEXUS can tell (providers, accounts, running work). Null when unknown. */
     interface Facts { String get(String what); }
-    private static CoreDevice shared; private final Context app; private final AgentTools tools; private final AgentTools.Host host; final Core core; final com.aiuniverse.nexus.core.Sistema system; final Comandos comandos; final com.aiuniverse.nexus.core.fin.Fin fin; volatile Facts facts = w -> null;
+    private static CoreDevice shared; private final Context app; private final AgentTools tools; private final AgentTools.Host host; final Core core; final com.aiuniverse.nexus.core.Sistema system; final Comandos comandos; final com.aiuniverse.nexus.core.fin.Fin fin; final com.aiuniverse.nexus.core.fontes.Fontes fontes; volatile Facts facts = w -> null;
     private volatile long appsAt; private volatile List<String> labels = Collections.emptyList(), packages = Collections.emptyList();
 
     static synchronized CoreDevice get(Context c, AgentTools t, AgentTools.Host h) { if (shared == null) shared = new CoreDevice(c.getApplicationContext(), t, h); return shared; }
-    private CoreDevice(Context c, AgentTools t, AgentTools.Host h) { app = c; tools = t; host = h; Files own = new Files(new File(c.getFilesDir(), "nexus_core")); core = new Core(this, own); system = new com.aiuniverse.nexus.core.Sistema(this, new SystemLink(app, t), own); core.learnField(system); core.learnField(new com.aiuniverse.nexus.core.Agendadas(this, Sched.book(app, () -> host.ui("sched_changed", "")), ZoneId.systemDefault())); core.learnField(new com.aiuniverse.nexus.core.Guia(this, new GuiaLink(app))); Lat.init(app); core.learnField(new com.aiuniverse.nexus.core.Velocidade(Lat::history, Lat.version())); fin = FinLink.book(app); if (fin != null) core.learnField(fin); comandos = new Comandos(this, own, new Shop()); comandos.attach(core); if (fin != null) comandos.contas = this::bills; }
+    private CoreDevice(Context c, AgentTools t, AgentTools.Host h) { app = c; tools = t; host = h; Files own = new Files(new File(c.getFilesDir(), "nexus_core")); core = new Core(this, own); system = new com.aiuniverse.nexus.core.Sistema(this, new SystemLink(app, t), own); core.learnField(system); core.learnField(new com.aiuniverse.nexus.core.Agendadas(this, Sched.book(app, () -> host.ui("sched_changed", "")), ZoneId.systemDefault())); core.learnField(new com.aiuniverse.nexus.core.Guia(this, new GuiaLink(app))); Lat.init(app); core.learnField(new com.aiuniverse.nexus.core.Velocidade(Lat::history, Lat.version())); fin = FinLink.book(app); if (fin != null) core.learnField(fin); fontes = new com.aiuniverse.nexus.core.fontes.Fontes(this, FontesLink.port(app), own, com.aiuniverse.nexus.core.business.link.Net.WEB, FontesLink.keys(new Vault(app))); if (fin != null) core.learnField(fontes); core.learnField(new com.aiuniverse.nexus.core.Volumes(sounds)); comandos = new Comandos(this, own, new Shop()); comandos.attach(core); if (fin != null) comandos.contas = this::bills; }
+    /** The sounds of Android that are not the media: each one keeps its own level. */
+    private final com.aiuniverse.nexus.core.Volumes.Port sounds = new com.aiuniverse.nexus.core.Volumes.Port() {
+        private int stream(String w) { switch (w) { case "notificacoes": return AudioManager.STREAM_NOTIFICATION; case "alarme": return AudioManager.STREAM_ALARM; case "chamada": return AudioManager.STREAM_VOICE_CALL; case "toque": return AudioManager.STREAM_RING; default: return AudioManager.STREAM_SYSTEM; } }
+        public int read(String w) { AudioManager m = app.getSystemService(AudioManager.class); int max = m.getStreamMaxVolume(stream(w)); return max <= 0 ? -1 : Math.round(m.getStreamVolume(stream(w)) * 100f / max); }
+        public String write(String w, int percent) {
+            AudioManager m = app.getSystemService(AudioManager.class); int s = stream(w), max = m.getStreamMaxVolume(s); if (m.isVolumeFixed()) return "Este tablet não deixa mudar o volume.";
+            try { m.setStreamVolume(s, Math.max(m.getStreamMinVolume(s), Math.round(percent * max / 100f)), AudioManager.FLAG_SHOW_UI); return ""; } catch (SecurityException e) { return "O Android bloqueou esse volume, por causa do modo Não perturbe. Mude nas configurações de som."; }
+        }
+    };
     /** Bills of Finanças for the list of tasks: what is due soon or late. What others owe is for the person to charge, so it stays in Finanças. */
     private List<Map<String,Object>> bills() { List<Map<String,Object>> l = new ArrayList<>(); for (Object o : fin.due(3)) { Map<String,Object> b = Json.map(o), x = new LinkedHashMap<>(); if (!"saida".equals(Json.str(b.get("tipo")))) continue; x.put("titulo", Json.str(b.get("titulo")).replaceFirst("^Pagar ", "")); x.put("vencimento", b.get("vence")); x.put("centavos", b.get("valor")); x.put("paga", false); l.add(x); } return l; }
 
@@ -192,7 +201,7 @@ final class CoreDevice implements Env {
             default: return true;
         }
     }
-    private static final List<String> OWN = java.util.Arrays.asList("brilho","bateria","rede","armazenamento","dispositivo","abrir_config","compromisso","projetos","capacidades","hora","conta","conversa","comparar_velocidade");
+    private static final List<String> OWN = java.util.Arrays.asList("brilho","bateria","rede","armazenamento","dispositivo","abrir_config","compromisso","projetos","capacidades","hora","conta","conversa","comparar_velocidade","manual","volume_de","volume_ver","fin_banco","fin_google");
     public String probe(String w) {
         try {
             if (w.startsWith("tem:")) { String t = w.substring(4); if (OWN.contains(t) || GUIDE.contains("\n" + t + "{") || com.aiuniverse.nexus.core.Sistema.GUIDE.contains("\n" + t + "{") || AgentTools.GUIDE.contains(t + "{")) return "1"; for (Media.Cap c : Media.ALL) if (c.tool.startsWith(t + "{")) return "1"; return "0"; }

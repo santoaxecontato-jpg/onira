@@ -91,3 +91,9 @@
   - Nada entra em Finanças ou Empresas sem um sim; um sim só vale para o extrato inteiro quando nenhuma linha ficou em dúvida entre entrada e saída; as duvidosas ou parecidas com outras ficam de fora.
   - Anexo comum: uma autorização para usar a IA em nuvem, que pode ser retirada no menu do anexo. Com dado pessoal ou de dinheiro: pergunta a cada vez.
 - 30/12/2026 (pedido do Lucca, 22h16, ramo `nexus-23`): Cloudflare Workers AI com Account ID e API Token em campos separados, teste real, diagnóstico por código de erro e trava da cota grátis em 9.000 de 10.000 neurons por dia. Só modelos sem exigência de plano pago; a permissão geral de serviços pagos não vale para ela. Detalhes em docs/PROVEDORES.md.
+- 30/12/2026 (pedidos do Lucca, 21h23 e 21h24, ramo `nexus-saber`):
+  - O que ela sabe de si mesma mora no aplicativo (`resources/onira/manual`) e é consultado antes de qualquer IA. Função nova entra no manual no mesmo envio.
+  - Muda a regra dos bancos, só para leitura: extrato pelo Open Finance (Pluggy), com autorização e códigos digitados por ele. Tela de banco, senha, Pix e pagamento continuam proibidos.
+  - Boletos do Gmail e do Drive por um script na conta dele, só leitura. O MCP do Google Workspace fica de fora: exige projeto no Google Cloud e, em teste, perde o acesso a cada 7 dias.
+  - Wi-Fi sem internet conta como sem internet. Sem internet e sem o pacote de português, o reconhecedor do detector do nome assume.
+  - Ollama e ComfyUI não entram: não cabem no computador atual.

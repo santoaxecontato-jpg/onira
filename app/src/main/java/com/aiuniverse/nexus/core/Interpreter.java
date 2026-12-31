@@ -23,6 +23,7 @@ public final class Interpreter {
 
     /** Fields of knowledge that also read requests. */
     public final List<Specialty> fields = new ArrayList<>();
+    /** Asked only when no rule understood, before a model is called: what she knows about herself. */ public Specialty last;
     private Act field(String s, boolean whole) { for (Specialty f : fields) { Act a = f.read(s, whole); if (a != null) return a; } return null; }
 
     private final Env env; private Act lastAdjust; private long lastAt = -1; private List<Act> lastPlan;
@@ -53,11 +54,13 @@ public final class Interpreter {
     private static final String[][] HEARD = {{"iutube","youtube"},{"yutube","youtube"},{"utube","youtube"},{"iutubi","youtube"},{"you tube","youtube"},{"abaxe","abaixe"},{"abaxa","abaixa"},{"brio","brilho"},{"briu","brilho"},{"brilio","brilho"},{"uaifai","wifi"},{"wi-fi","wifi"},{"wi fi","wifi"},{"blutufe","bluetooth"},{"blutuf","bluetooth"},{"istagram","instagram"},{"instagran","instagram"},{"uatsap","whatsapp"},{"watsap","whatsapp"},{"zapzap","whatsapp"}};
 
     // ---- reading ----
+    /** The manual asks these same rules what a tool takes; it is not asked again inside. */ private boolean asking;
     public Reading read(String said) {
         long t0 = System.nanoTime(); seen.remove(); Reading r = pass(said, false);
         // A second look, with corrected words, only when the first one did not understand.
         if (r.toAi || r.acts.isEmpty() && r.teach.isEmpty() && r.question.isEmpty()) { Reading b = new Reading(); String c = correct(Text.tidy(said), b); if (!b.fixed.isEmpty()) { Reading s = pass(c, false); if (!s.toAi) { s.fixed.putAll(b.fixed); r = s; } } }
         if (r.toAi) { String[] k = learned.apply(core(said)); if (k != null) { Reading s = pass(k[1], true); if (!s.toAi && !s.acts.isEmpty()) { s.skill = k[0]; r = s; } } }
+        if (r.toAi && last != null && !asking) { asking = true; try { Act a = last.read(strip(Text.tidy(said)), true); if (a == null) a = last.read(Text.tidy(said), true); if (a != null) { a.said = Text.tidy(said); r = new Reading(); r.acts.add(a); } } finally { asking = false; } }
         r.original = said; r.micros = (System.nanoTime() - t0) / 1000; return r;
     }
     /** The request without greeting and courtesy, as learned patterns compare it. */
@@ -242,7 +245,7 @@ public final class Interpreter {
     private static final String ASKS = "(?:(?:me )?(?:diga|diz|fal(?:a|e)|cont(?:a|e)|mostr(?:a|e|ar)|inform(?:a|e))|ver|veja|verifi\\w+|consult\\w+|chec\\w+|cheque|qual|quais|quant[oa]s?|como|tem|tenho|estou|to|esta|ha|existe|sobrou|resta)";
     private Act facts(String f) {
         if (Text.is(f, "(?:e )?" + ASKS + "\\b.*\\bbateria\\b.*|(?:nivel (?:da|de) |carga da )?bateria(?: do tablet)?|" + ASKS + " .*\\bcarga\\b.*") && !Text.is(f, ".*\\b(?:app|aplicativo|troc\\w+|econom\\w+|melhor|dur\\w+|abr\\w+)\\b.*")) return new Act("bateria");
-        if (Text.is(f, ASKS + "\\b.*\\b(?:internet|wifi|wi-fi|conexao|conectad[oa]|rede|online)\\b.*") && !Text.is(f, ".*\\b(?:senha|pesquis\\w+|na internet .+|sobre|configurac\\w+|vend\\w+|social)\\b.*") || Text.is(f, "(?:status|estado) da (?:internet|conexao|rede)")) return new Act("rede");
+        if (Text.is(f, ASKS + "\\b.*\\b(?:internet|wifi|wi-fi|conexao|conectad[oa]|rede|online)\\b.*") && !Text.is(f, ".*\\b(?:senha|pesquis\\w+|na internet .+|sobre|configurac\\w+|vend\\w+|social|neural)\\b.*") || Text.is(f, "(?:status|estado) da (?:internet|conexao|rede)")) return new Act("rede");
         if (Text.is(f, ASKS + "\\b.*\\b(?:espaco|armazenamento|memoria livre|memoria interna)\\b.*") && !Text.is(f, ".*\\b(?:sideral|libera\\w*|abr\\w+|sobre)\\b.*") || Text.is(f, "(?:espaco|armazenamento)(?: livre| do tablet)*")) return new Act("armazenamento");
         if (Text.is(f, "(?:" + ASKS + " )?(?:sao )?(?:as |o |a )?(?:informacoes|dados|modelo|versao|status|estado)(?: do android)? (?:do|deste|desse) (?:tablet|dispositivo|aparelho|android)|que tablet e esse|como esta o tablet|(?:qual (?:e )?)?o (?:brilho|volume)(?: atual)?(?: esta| ta)?(?: em)? quanto|em quanto (?:esta|ta) o (?:brilho|volume)|qual (?:e )?o (?:brilho|volume)(?: atual| agora)?|quanto (?:esta|ta) o (?:brilho|volume)")) return new Act("dispositivo");
         if (Text.is(f, "(?:me )?(?:diga|diz|fala|fale)? ?(?:as |que |quantas )horas(?: sao| tem)?(?: agora)?|(?:que |qual (?:e )?(?:o )?)dia (?:e |de )?hoje|que horas sao")) return new Act("hora");
@@ -292,6 +295,7 @@ public final class Interpreter {
     private static Act ask(String q) { return new Act("?compromisso", "pergunta", q); }
 
     private static Act notes(String s, String f) {
+        if (Text.is(f, "(?:" + MAKE + "|fac\\w+|faz\\w*|abr\\w+|escrev\\w+)(?: (?:uma|a|nova|outra))* (?:nova )?anotacao(?: nova)?|anot(?:a|e|ar)(?: (?:uma coisa|algo|isso|ai))?")) return new Act("?lembrar", "pergunta", "O que devo anotar? Diga assim: anote que preciso comprar velas.");
         Matcher m = Text.re("^(?:anot(?:a|e|ar)|lembr(?:a|e|ar)(?:-se)?|guard(?:a|e|ar)|memoriz(?:a|e|ar)|registr(?:a|e|ar))(?: ai| isso| na memoria)*(?: (?:que|de que|o seguinte|de))?\\s*:? (.{3,})$").matcher(f);
         if (m.find() && !Text.is(f, "guard\\w+ (?:o |a |os |as )?(?:arquivo|pasta|foto|imagem).*")) return new Act("lembrar", "texto", s.substring(m.start(1), m.end(1)));
         m = Text.re("^(?:" + MAKE + "|coloc\\w+|coloque|anot\\w+)(?: (?:uma|a|nova))* tarefa(?: (?:de|para|chamada|que))?\\s*:? (.{3,})$").matcher(f);

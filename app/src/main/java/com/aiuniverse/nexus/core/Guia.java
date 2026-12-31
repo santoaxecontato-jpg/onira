@@ -43,6 +43,7 @@ public final class Guia implements Specialty {
         HOME = "android.settings.SETTINGS", KEYB = "android.settings.INPUT_METHOD_SETTINGS", DATE = "android.settings.DATE_SETTINGS", APPS = "android.settings.MANAGE_APPLICATIONS_SETTINGS";
 
     private static final Map<String,Item> ALL = new LinkedHashMap<>();
+    static int count() { return ALL.size(); }
     /** id | name in Settings | other names (;) | what it is | what it is for | risk | action | steps | type | state (G:, S: or Y: key) */
     private static void add(String line) {
         String[] f = line.split("\\|", -1); if (f.length != 10) throw new IllegalStateException("Função incompleta: " + line);

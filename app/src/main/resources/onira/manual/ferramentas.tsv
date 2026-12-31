@@ -1,0 +1,49 @@
+# Ferramentas de fora que a ONIRA conhece. Separado por TAB. Licenças lidas no arquivo de licença de cada repositório oficial em 30/12/2026.
+# nome	outros nomes (;)	tipo	situação (em uso, vale instalar, reserva, não cabe, fora)	para que serve	por que está assim	licença
+Vosk	vosk api	biblioteca de voz	em uso	ouvir o nome e entender fala sem internet	é o detector do nome, dentro do tablet	Apache 2.0
+Whisper	whisper turbo;groq whisper	modelo de voz	em uso	transcrever a fala com precisão	usado pela Groq, com chave grátis; sem internet não funciona	serviço da Groq
+ML Kit	leitor de texto do google	biblioteca do Android	em uso	ler texto em foto e documento escaneado	funciona dentro do tablet, sem custo	termos do Google
+Open Finance da Pluggy	pluggy;meu pluggy;pluggy passport	serviço com API	pronta	trazer o extrato do banco, só leitura	espera você autorizar o banco e colar os códigos	serviço da Pluggy
+Google Apps Script	apps script;google workspace;gmail e drive	serviço do Google	pronta	ler boletos do Gmail e do Drive, e o conector da Revenda	espera você instalar o script na sua conta	termos do Google
+Claude Code	claude no computador;claude code	agente no computador	em uso	trabalhar em arquivos e problemas difíceis	usa a sua assinatura, pelo programa oficial	programa da Anthropic
+Ollama	olama;modelos locais no computador	servidor de modelos	não cabe	rodar inteligência no computador, sem internet	o seu computador tem 8 GB de memória, não tem placa de vídeo e tem cerca de 9 GB livres; só um modelo pequeno rodaria, devagar	MIT
+llama.cpp	lhama cpp;llama cpp	motor de modelos	não cabe	rodar modelos compactos	mesmo motivo do Ollama	MIT
+ComfyUI	comfy ui;confi ui	programa de imagem	não cabe	gerar imagem e vídeo no computador	precisa de placa de vídeo, e a sua é a integrada HD 520	GPL 3
+Hugging Face Transformers	transformers;hugging face	biblioteca de modelos	reserva	classificar texto e buscar por sentido	útil quando houver computador mais forte; hoje minhas regras fazem o mesmo gastando nada	Apache 2.0
+sentence-transformers	sentence transformers;embeddings	biblioteca de busca	reserva	achar textos parecidos pelo sentido	o manual ainda é pequeno, e a busca por palavras resolve	Apache 2.0
+ONNX Runtime	onnx	motor de modelos	reserva	rodar modelo pequeno dentro do tablet	só entra se um teste no tablet mostrar ganho	MIT
+sherpa-onnx	sherpa;sherpa onnx	biblioteca de voz	reserva	palavra de ativação e voz sem internet	é a candidata para trocar o detector; falta comparar no tablet com a sua voz	Apache 2.0
+whisper.cpp	whisper cpp	motor de voz	não cabe	transcrever sem internet	o modelo que acerta leva segundos por frase neste tipo de processador	MIT
+Piper	piper tts	voz sintética	reserva	falar sem internet	o Android já fala sem internet	MIT
+Playwright	playwright mcp;play wright	automação de navegador	em uso	testar telas e sites	usado pelos testes do projeto, não dentro do tablet	Apache 2.0
+Context7	context 7;contexto 7	servidor MCP	vale instalar	dar ao Claude a documentação atual das bibliotecas	leve e só para o Claude do computador; não acrescenta nada ao tablet	MIT
+GenOffice	gen office	pacote de escritório	vale instalar	criar documento, planilha, apresentação e PDF no computador	tem comando para o Claude usar; é novo, então testar antes de confiar	Apache 2.0
+n8n	n oito n;n8n	automação	fora	ligar serviços em fluxos	pesado para o seu computador, precisa ficar sempre ligado, e a licença limita revender	Sustainable Use, não é código aberto
+Node-RED	node red	automação	reserva	ligar serviços em fluxos	mais leve que o n8n; minhas ações agendadas já fazem o que você usa hoje	Apache 2.0
+Supabase	supa base	banco de dados	reserva	guardar dados de vários clientes na nuvem	só faz sentido na versão comercial; hoje tudo fica no tablet e funciona sem internet	Apache 2.0
+CrewAI	crew ai	orquestrador de agentes	fora	dividir tarefas entre agentes	repetiria o meu roteador e o quadro dos agentes	MIT
+Open WebUI	open web ui	interface para modelos	fora	administrar modelos locais	só serve com modelos locais, e a licença obriga a manter a marca deles	licença própria com cláusula de marca
+Origin Pilot	origem pilot	sistema de computador quântico	fora	operar computadores quânticos	não é um servidor de inteligência artificial; não serve para mim	não conferida
+Strix	strix cybersecurity	teste de invasão com IA	reserva	procurar falhas nos próprios sistemas	gasta muita inteligência paga; as conferências fixas vêm antes	Apache 2.0
+Semgrep	sem grep	conferência de código	vale instalar	achar erro de segurança no código	roda de graça nos testes do projeto	LGPL 2.1
+Gitleaks	git leaks	conferência de segredos	vale instalar	achar chave esquecida no código	leve, e o projeto é público	MIT
+Trivy	trivi	conferência de dependências	reserva	achar biblioteca com falha conhecida	o projeto quase não tem bibliotecas de fora	Apache 2.0
+Tesseract	tesseract ocr	leitor de imagem	fora	ler texto em imagem	o ML Kit já faz no tablet	Apache 2.0
+PaddleOCR	paddle ocr	leitor de imagem	reserva	ler tabelas e documentos difíceis	pesado; só se o ML Kit falhar muito	Apache 2.0
+Docling	docling	leitor de documentos	reserva	transformar documento complicado em texto	para o computador, quando houver arquivo que eu não leia	MIT
+LibreOffice	libre office	pacote de escritório	reserva	converter documento e planilha no computador	útil para o Claude converter arquivos; ocupa mais de 1 GB, e o disco está cheio	MPL 2 e GPL
+Apache Tika	tika	leitor de documentos	fora	tirar texto de muitos formatos	repetiria o que já leio	Apache 2.0
+PyMuPDF	py mu pdf	leitor de PDF	fora	ler PDF no computador	a licença obriga a abrir o código do produto; uso outra biblioteca	AGPL 3
+FFmpeg	ff mpeg	edição de áudio e vídeo	vale instalar	cortar, juntar e converter vídeo no computador	leve e útil ao Claude; não cria vídeo do nada	LGPL ou GPL
+OpenShot	open shot	editor de vídeo	fora	editar vídeo à mão	o CapCut do tablet já resolve	GPL 3
+OpenCV	open cv	visão computacional	fora	analisar imagem	nada do que você usa precisa dela	Apache 2.0
+SQLite FTS5	sqlite;fts5	busca em texto	reserva	buscar em milhares de textos dentro do tablet	entra quando a memória crescer; hoje a leitura direta é mais rápida	domínio público
+Qdrant	qdrante	banco de busca	fora	buscar por sentido em milhões de textos	volume muito acima do seu	Apache 2.0
+pgvector	pg vector	busca em banco de dados	fora	buscar por sentido no Postgres	só com o Supabase, na versão comercial	licença PostgreSQL
+DuckDB	duck db	análise de dados	reserva	analisar planilha grande no computador	minhas contas já dão conta dos seus arquivos	MIT
+Pandas	panda	análise de dados	reserva	analisar planilha no computador	o Claude usa quando precisa	BSD
+Metabase	meta base	painel de dados	fora	painéis de empresa	pesado, e Empresas já mostra os seus números	AGPL 3 ou comercial
+Apache Superset	superset	painel de dados	fora	painéis de empresa	mesmo motivo do Metabase	Apache 2.0
+SearXNG	searx	buscador próprio	fora	pesquisar sem depender de um buscador	precisa de servidor ligado o dia todo	AGPL 3
+Appium	apium	teste de Android	fora	testar aplicativos	os testes no Android simulado já fazem isso	Apache 2.0
+Free Claude Code	fcc;free cloud code	ponte de inteligências	fora	usar modelos grátis no Claude Code	você já usa no computador; dentro de mim não entra, porque o login do ChatGPT dele se passa por outro programa	não se aplica

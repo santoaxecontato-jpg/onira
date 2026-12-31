@@ -18,12 +18,14 @@ public final class Core {
     private final Env env; private final Store store; public final Interpreter interpreter; public final Memory memory; public final Routines routines; public final Evolution evolution; public final Abilities abilities; public final Health health; private final Runner runner; private List<Receipt> last = new ArrayList<>();
 
     public Core(Env e, Store s) {
-        env = e; store = s; health = new Health(s); memory = new Memory(s); routines = new Routines(s); evolution = new Evolution(e, memory, s, health); interpreter = new Interpreter(e); runner = new Runner(e, new Guardian(e), health); abilities = new Abilities(e, health, memory, routines); runner.self = abilities;
+        env = e; store = s; health = new Health(s); memory = new Memory(s); routines = new Routines(s); evolution = new Evolution(e, memory, s, health); interpreter = new Interpreter(e); runner = new Runner(e, new Guardian(e), health); abilities = new Abilities(e, health, memory, routines); runner.self = abilities; manual = new Manual(e, interpreter::read); ToolBook.add(manual.tools()); interpreter.last = manual; runner.fields.add(manual);
         interpreter.routine = routines::find; interpreter.learned = evolution::use;
         interpreter.heard = w -> { for (Map<String,Object> m : memory.in("preferencia", "disponivel")) if (w.equals(m.get("errado"))) return Json.str(m.get("certo")); return null; };
     }
     /** Plugs a field of knowledge into this same mind. */
     public void learnField(Specialty f) { ToolBook.add(f.tools()); interpreter.fields.add(f); runner.fields.add(f); evolution.fields.add(f); }
+    /** What she knows about herself: the last to be asked, before any model. */
+    public final Manual manual;
     public void stop() { runner.stop(); }
     /** Facts the NEXUS screen sends to the core (today: "projetos"). Data only; it is never read as an order. */
     public void facts(String name, String json) { if (name.matches("projetos") && json != null && json.length() < 400_000 && Json.object(json) != null) store.write("tela." + name, json); }
@@ -70,7 +72,7 @@ public final class Core {
         if (Text.key(body).matches(".*\\bcomando (?:do )?whats.*")) return "Não salvei: o Comando WhatsApp só liga quando você manda, nunca dentro de outro comando.";
         Reading steps = interpreter.read(body), alone = interpreter.read(name);
         // "abrir loja" reads as "open the app called loja": with no such app it is free to be a command's name.
-        boolean free = alone.acts.size() > 0; for (Act a : alone.acts) free &= Conversa.is(a) || a.tool.equals("abrir_app") && env.app(a.arg("nome")) == null; if (free || Routines.name(name).equals(Comandos.ABRIR_LOJA)) alone = new Reading(); // the person asked for this name, even where "loja" is also an app
+        boolean free = alone.acts.size() > 0; for (Act a : alone.acts) free &= Conversa.is(a) || a.tool.equals("manual") || a.tool.equals("abrir_app") && env.app(a.arg("nome")) == null; if (free || Routines.name(name).equals(Comandos.ABRIR_LOJA)) alone = new Reading(); // the person asked for this name, even where "loja" is also an app
         if (!steps.operational() && steps.teach.isEmpty()) {
             List<String> no = new ArrayList<>(); for (String p : body.split("\\s*[,;]\\s*|\\s+e\\s+|\\s+depois\\s+")) if (!p.trim().isEmpty() && !interpreter.read(p).operational()) no.add(p.trim());
             boolean risky = Text.key(String.join(" ", no)).matches(".*\\b(?:envi\\w+|mand\\w+|compr\\w+|pag\\w+|pix|apag\\w+|exclu\\w+|delet\\w+|instal\\w+|desinstal\\w+|whats\\w*)\\b.*");

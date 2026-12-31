@@ -68,7 +68,10 @@ final class Ear {
     private static JSONObject o(Object... kv) { JSONObject j = new JSONObject(); try { for (int i = 0; i < kv.length; i += 2) j.put((String) kv[i], kv[i + 1] == null ? JSONObject.NULL : kv[i + 1]); } catch (Exception ignored) {} return j; }
 
     /* ---- Which engine ---- */
-    private boolean online() { ConnectivityManager m = app.getSystemService(ConnectivityManager.class); NetworkCapabilities n = m == null ? null : m.getNetworkCapabilities(m.getActiveNetwork()); return n != null && n.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET); }
+    private boolean online() { ConnectivityManager m = app.getSystemService(ConnectivityManager.class); NetworkCapabilities n = m == null ? null : m.getNetworkCapabilities(m.getActiveNetwork()); return n != null && n.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && n.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED); } // Wi-Fi without internet is not internet
+    /** Can the tablet itself understand speech without internet? Android may say yes with the Portuguese package missing: {@link #deaf} remembers that it failed. */
+    private boolean alone() { return Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(app) && System.currentTimeMillis() - deaf > 600_000; }
+    private volatile long deaf;
     private boolean resting(String k) { Long t = rest.get(k); return t != null && t > System.currentTimeMillis(); }
     private boolean key(String id) { return router.on(id) && !router.keyOf(id).isEmpty(); }
     private static final int DAY = 100, DAY_SECONDS = 7200;
@@ -79,7 +82,7 @@ final class Ear {
     private boolean androidReady() { return stand != null || SpeechRecognizer.isRecognitionAvailable(app) || Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(app); }
     /** "proprio": NEXUS records and sends to a speech service. "android": the tablet's own recognizer listens. */
     private boolean own(Mode m) {
-        if (m == Mode.TEST || m == Mode.BENCH || m == Mode.WAKE) return true; String e = p.getString("engine", "auto"); if (!online()) return !androidReady() && Wake.installed(app);
+        if (m == Mode.TEST || m == Mode.BENCH || m == Mode.WAKE) return true; String e = p.getString("engine", "auto"); if (!online()) return stand == null && Wake.installed(app) && !alone();
         if (e.equals("android") && androidReady()) return false; if (e.equals("gemini") && gemini()) return true; return groq() || !androidReady() && (gemini() || Wake.installed(app));
     }
 
@@ -225,7 +228,7 @@ final class Ear {
     /* ---- From sound to text: one service at a time, never a paid one ---- */
     private Stt.Heard hear(short[] pcm, int speechMs, String before, boolean dict) throws Exception {
         byte[] wav = Stt.wav(pcm, pcm.length, Stt.gain(pcm, pcm.length)); String hint = Stt.hint(vocab.all(), before); Exception last = null; String e = p.getString("engine", "auto");
-        List<String> order = new ArrayList<>(); if (online()) { if (e.equals("gemini") && gemini()) order.add("gemini"); if (key("groq")) { order.add(Stt.TURBO); order.add(Stt.LARGE); } if (gemini() && !order.contains("gemini")) order.add("gemini"); } if (p.getBoolean("file_ok", true) && androidReady()) order.add("android"); if (Wake.installed(app)) order.add("local");
+        List<String> order = new ArrayList<>(); if (online()) { if (e.equals("gemini") && gemini()) order.add("gemini"); if (key("groq")) { order.add(Stt.TURBO); order.add(Stt.LARGE); } if (gemini() && !order.contains("gemini")) order.add("gemini"); } if (p.getBoolean("file_ok", true) && androidReady() && (online() || alone())) order.add("android"); if (Wake.installed(app)) order.add("local");
         for (String m : order) { if (resting(m)) continue;
             try { Stt.Heard h = m.equals("gemini") ? Stt.gemini(router.keyOf("gemini"), wav, hint) : m.equals("android") ? fromAndroid(pcm, true) : m.equals("local") ? fromLocal(pcm) : Stt.groq(router.keyOf("groq"), m, wav, speechMs, hint);
                 // A weak reading asks the larger Whisper once, on the same service, and keeps the surer one.
@@ -277,7 +280,9 @@ final class Ear {
                         if (finish && had.isEmpty()) { end(id, "voice_cancel", ""); return; } if (quiet || finish) { if (mode == Mode.DICT && !finish && System.currentTimeMillis() - began < 600_000 && (had.isEmpty() ? System.currentTimeMillis() - began < 60_000 : System.currentTimeMillis() - had.get(had.size() - 1).fromMs < 90_000)) { listen(id, mode, network, had, seq, began); return; } if (!had.isEmpty()) { done(had, had.get(had.size() - 1).text, null); return; } end(id, "voice_silence", "Não ouvi nada."); return; }
                         // The other service of the tablet gets one chance.
                         if (net && seq == 0 && System.currentTimeMillis() - began < 12_000) { listen(id, mode, !network, had, seq, began - 12_000); return; } if (!had.isEmpty()) { done(had, "", null); return; }
-                        fail(id, e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || e == SpeechRecognizer.ERROR_AUDIO ? "O microfone está em uso. Tente de novo em um instante." : net ? "O reconhecimento do tablet está sem conexão." : "Não consegui reconhecer a fala (código " + e + ").");
+                        // No internet and no Portuguese package: the small recognizer of the name detector takes the request instead of losing it.
+                        if (net && !online()) { deaf = System.currentTimeMillis(); if (Wake.installed(app)) { int was = turn; start(mode, o("turn", was)); return; } }
+                        fail(id, e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || e == SpeechRecognizer.ERROR_AUDIO ? "O microfone está em uso. Tente de novo em um instante." : net ? "Sem internet eu ainda não consigo ouvir. Pelo teclado, os comandos do tablet funcionam. Para falar sem internet, instale o Detector do nome em Ajustes, Voz e áudio." : "Não consegui reconhecer a fala (código " + e + ").");
                     }
                     public void onResults(Bundle b) {
                         if (!mine()) return; over = true; Usage.add("android", "voz", 0, (System.currentTimeMillis() - from) / 1000.0, true); ArrayList<String> h = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION); float[] c = b.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES); if (h == null || h.isEmpty()) { onErrorQuiet(); return; }
