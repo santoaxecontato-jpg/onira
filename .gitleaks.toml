@@ -15,3 +15,8 @@ description = "Código do conector Revenda ou Google da ONIRA"
 regex = '''ONIRA[12]\|[^|\s]*\|[A-Za-z0-9]{32,128}'''
 entropy = 3.0
 keywords = ["onira1|", "onira2|"]
+
+# Values invented for tests, each one written out whole. A new fake value needs a line here, with the reason.
+[[allowlists]]
+description = "Chave inventada do teste da Nuvemshop (qa/business/.../LinkTest.java): só dígitos em sequência"
+regexes = ['''^0123456789abcdef0123456789abcdef01234567$''']
