@@ -34,6 +34,8 @@ public final class Evolution {
         String why = r.state == Receipt.State.SEM_PERMISSAO ? "permissão não concedida" : r.text.startsWith("NAO_ENCONTRADO") ? "aplicativo não instalado" : "a ferramenta falhou"; ToolBook.Tool t = ToolBook.get(r.act.tool); if (t == null) return;
         memory.add("falha", t.id + ": " + why, of("descricao", t.about + ": " + why, "causa", why, "ferramentas", t.id, "permissoes", String.join(", ", t.needs), "solucao", r.state == Receipt.State.SEM_PERMISSAO ? r.text : "", "origem", "execução", "objetivo", "estabilidade"), now());
     }
+    /** Smart Fallback (core/Fallback) judged a tool unable to do something, after enough evidence: {tool, capacity, cause}. Recorded to tell, not to learn by itself. */
+    public void ferramenta(String[] f) { if (f == null || f.length < 3) return; memory.add("falha", f[0] + ": não consegue " + f[1], of("descricao", f[0] + " falhou várias vezes em " + f[1] + ": " + f[2], "causa", f[2], "ferramentas", f[0], "origem", "troca de ferramenta", "objetivo", "estabilidade"), now()); }
     static boolean personal(String s) { String f = Text.fold(s); return f.matches(".*(?:@|\\d{5,}|https?:|senha|cpf|cnpj|cartao|pix|r\\$|endereco|telefone|whatsapp d[aeo]).*") || f.contains("\""); }
     private static boolean order(String k) { return !k.matches("(?:o que|quem|qual|quais|quando|onde|por que|porque|como|quanto|conte|conta|explique|explica|me (?:conte|conta|explica|explique|fale|fala|diga)|escreva|escreve|traduz\\w*|resum\\w+|analis\\w+|compar\\w+|nao) .*"); }
 
