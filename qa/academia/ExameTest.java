@@ -79,7 +79,7 @@ public final class ExameTest {
         int nativo = 0, academia = 0; List<String> l = new ArrayList<>(), fora = new ArrayList<>();
         for (Academia.Comando c : a.comandos()) {
             NativaTest.start(); r = NativaTest.core.handle(c.frase, true);
-            String onde = NativaTest.outcome(r, true);
+            String onde = NativaTest.outcome(c.frase, r, true);
             if (onde.equals("IA")) fora.add(c.frase); else if (onde.equals("*")) academia++; else nativo++;
             l.add("  " + c.frase + " -> " + onde);
         }
