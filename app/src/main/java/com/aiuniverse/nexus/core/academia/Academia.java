@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /** ONIRA Business Academy: leva o pedido à área certa por regras, sem IA, e guarda os limites comuns a todas.
@@ -33,14 +34,20 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
     /** Falha de uma área (não derruba o pedido). */
     public final Map<String, String> falhas = new LinkedHashMap<>();
 
-    private final String pacote;
+    /** Como criar cada área instalada (lista fixa, sem reflexão: nenhum texto escolhe a classe). */
+    private final Map<String, Supplier<Area>> fabricas;
     /** Áreas já carregadas; valor null = não instalada. Carregada só no primeiro pedido dela. */
     private final Map<String, Area> carregadas = new LinkedHashMap<>();
     private List<Comando> comandos;
 
-    public Academia() { this(Academia.class.getName().replaceFirst("[^.]+$", "")); }
-    /** @param pacote onde procurar as classes das áreas (os testes usam um pacote vazio ou de mentira). */
-    Academia(String pacote) { this.pacote = pacote; }
+    public Academia() { this(instaladas()); }
+    /** @param fabricas áreas presentes (os testes passam áreas de mentira ou deixam algumas de fora). */
+    Academia(Map<String, Supplier<Area>> fabricas) { this.fabricas = fabricas; }
+    static Map<String, Supplier<Area>> instaladas() {
+        Map<String, Supplier<Area>> m = new LinkedHashMap<>();
+        m.put("tributario", Tributario::new); m.put("trabalhista", Trabalho::new); m.put("cfo", Cfo::new); m.put("conhecimento", Conhecimento::new);
+        return m;
+    }
 
     public static List<String> chaves() { List<String> l = new ArrayList<>(); for (String[] a : REGISTRO) l.add(a[0]); return l; }
     public static String nome(String chave) { for (String[] a : REGISTRO) if (a[0].equals(chave)) return a[1]; return chave; }
@@ -49,15 +56,13 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
 
     /** A classe da área está no aplicativo? Não cria nem inicializa nada. */
     public boolean instalada(String chave) {
-        String c = classe(chave); if (c == null) return false;
-        try { return Area.class.isAssignableFrom(Class.forName(pacote + c, false, Academia.class.getClassLoader())); }
-        catch (ClassNotFoundException | LinkageError e) { return false; }
+        return classe(chave) != null && fabricas.containsKey(chave);
     }
     private Area area(String chave) {
         if (carregadas.containsKey(chave)) return carregadas.get(chave);
         Area a = null;
-        if (instalada(chave)) try { a = (Area) Class.forName(pacote + classe(chave)).getDeclaredConstructor().newInstance(); }
-        catch (ReflectiveOperationException | RuntimeException | LinkageError e) { falhas.put(chave, "não abriu: " + e); }
+        if (instalada(chave)) try { a = fabricas.get(chave).get(); }
+        catch (RuntimeException | LinkageError e) { falhas.put(chave, "não abriu: " + e); }
         carregadas.put(chave, a); return a;
     }
 

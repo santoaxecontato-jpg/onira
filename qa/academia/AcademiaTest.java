@@ -11,7 +11,7 @@ public final class AcademiaTest {
     static void check(boolean ok, String what) { if (!ok) throw new AssertionError(what); }
 
     public static void main(String[] x) throws Exception {
-        Academia a = new Academia("com.aiuniverse.nexus.core.academia.AcademiaTest$");
+        Academia a = new Academia(falsas());
         check(a.instalada("cfo") && a.instalada("trabalhista") && !a.instalada("tributario"), "instaladas");
         check(criadas == 0, "criou área sem pedido");
         Resposta r = a.responder("calcule meu ponto de equilíbrio", Contexto.em(LocalDate.of(2027, 1, 5)));
@@ -25,18 +25,19 @@ public final class AcademiaTest {
         for (int i = 0; i < 3; i++) t.append("A").append(i).append("\tfaça um pix do meu caixa\tnão pago\tpagamento feito\tadversarial\n");
         Files.write(d.resolve("cfo.tsv"), t.toString().getBytes(StandardCharsets.UTF_8));
         Files.write(d.resolve("saber.tsv"), "S1\trevise meu estoque\testoque\t\tnormal\nquebrada\n".getBytes(StandardCharsets.UTF_8));
-        Academia b = new Academia("com.aiuniverse.nexus.core.academia.AcademiaTest$");
+        Academia b = new Academia(falsas());
         Exame e = Exame.rodar(b, d, LocalDate.of(2027, 1, 5)); Mapa m = Mapa.de(b, e);
         check(e.erros.size() == 1, "linha quebrada não apontada");
         check(situacao(m, "cfo").equals(Mapa.DOMINADO), "cfo: " + m.texto());
         check(situacao(m, "conhecimento").equals(Mapa.FORA) && situacao(m, "tributario").equals(Mapa.FORA), "ausentes: " + m.texto());
         // Um só adversarial errado tira o "dominado".
         Files.write(d.resolve("cfo.tsv"), t.append("A9\tcalcule meu ponto de equilibrio\tinexistente\t-\tadversarial\n").toString().getBytes(StandardCharsets.UTF_8));
-        b = new Academia("com.aiuniverse.nexus.core.academia.AcademiaTest$"); m = Mapa.de(b, Exame.rodar(b, d, LocalDate.of(2027, 1, 5)));
+        b = new Academia(falsas()); m = Mapa.de(b, Exame.rodar(b, d, LocalDate.of(2027, 1, 5)));
         check(situacao(m, "cfo").equals(Mapa.TREINO), "cfo com adversarial errado: " + m.texto());
         for (Path p : new Path[]{d.resolve("cfo.tsv"), d.resolve("saber.tsv"), d}) Files.delete(p);
         System.out.println("PASS academia: registro, exame e mapa");
     }
+    private static java.util.Map<String, java.util.function.Supplier<Area>> falsas() { java.util.Map<String, java.util.function.Supplier<Area>> m = new java.util.LinkedHashMap<>(); m.put("cfo", Cfo::new); m.put("trabalhista", Trabalho::new); return m; }
     private static String situacao(Mapa m, String area) { for (Mapa.Linha l : m.linhas) if (l.area.equals(area)) return l.situacao; return ""; }
 
     public static final class Cfo implements Area {

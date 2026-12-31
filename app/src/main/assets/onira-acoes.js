@@ -46,9 +46,17 @@
   function title(e) { return e.assunto || e.resumo || e.acao || 'Sem título'; }
   function isTask(e) { return !!e.precisaAutorizacao || !!e.recado || (e.tipos || []).some(function (t) { return TASK.test(t); }); }
   /* what a confirmation was given to: if any of it changes, the pending confirmation is dropped */
-  function scope(e) { return JSON.stringify([e.revisao, e.resumo, e.acao, e.botoes, e.recado]); }
+  /* stable text of a value (keys sorted), used only to notice that a card changed */
+  function stable(v) {
+    if (v === null || v === undefined) return "null";
+    if (Array.isArray(v)) return "[" + v.map(stable).join(",") + "]";
+    if (typeof v === "object") return "{" + Object.keys(v).sort().map(function (k) { return stable(k) + ":" + stable(v[k]); }).join(",") + "}";
+    if (typeof v === "string") return '"' + v.replace(/["\\]/g, "\\$&") + '"';
+    return String(v);
+  }
+  function scope(e) { return stable([e.revisao, e.resumo, e.acao, e.botoes, e.recado]); }
   function state(e) {
-    var s = local[e.id], now = scope(e), json = JSON.stringify(e), mark = JSON.stringify([e.estado, e.entrega, e.evidencia]);
+    var s = local[e.id], now = scope(e), json = stable(e), mark = stable([e.estado, e.entrega, e.evidencia]);
     if (!s) s = local[e.id] = { scope: now, json: json, mark: mark };
     if (s.scope !== now) { s = local[e.id] = { scope: now, json: json, mark: mark, changed: !!(s.mode || s.sent) }; }
     else if (s.json !== json) {
@@ -186,7 +194,7 @@
 
   /* a card that did not change keeps its element: what is being typed and the focus stay */
   function node(e) {
-    var s = state(e), key = JSON.stringify([e, s.mode, s.more, s.sent, s.note, s.changed, past(e.prazo), e.recado && past(e.recado.validade)]), c = cache[e.id];
+    var s = state(e), key = stable([e, s.mode, s.more, s.sent, s.note, s.changed, past(e.prazo), e.recado && past(e.recado.validade)]), c = cache[e.id];
     if (!c || c.key !== key) c = cache[e.id] = { key: key, el: card(e, false) };
     return c.el;
   }
@@ -240,7 +248,7 @@
     if (!full || !full.host.isConnected || !NXui_open()) return;
     var e = find(full.id);
     var held = document.activeElement, key = held && full.host.contains(held) ? held.dataset.k : '';
-    var sig = e ? JSON.stringify([e, state(e).mode, state(e).more, state(e).sent, state(e).note, state(e).changed]) : '';
+    var sig = e ? stable([e, state(e).mode, state(e).more, state(e).sent, state(e).note, state(e).changed]) : '';
     if (sig === full.sig) return; // what is being typed in an unchanged card stays
     full.sig = sig;
     full.host.replaceChildren(e ? card(e, true) : el('p', '', 'Esta ação saiu da lista.'));
