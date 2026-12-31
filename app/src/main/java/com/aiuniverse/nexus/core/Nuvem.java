@@ -35,6 +35,19 @@ public final class Nuvem {
     /** High on purpose: Portuguese takes about four letters per token. */
     public static long tokens(int chars) { return (chars + 1) / 2; }
 
+    /** Image models of the free allocation, with their price: neurons per 512x512 tile and per step. Source: platform/pricing and models/flux-1-schnell, read on 30/12/2026.
+     *  The API takes only the description and the steps (1 to 8); the picture comes square. */
+    public static final String IMAGEM = "@cf/black-forest-labs/flux-1-schnell"; public static final int PASSOS = 4, LADO = 1024;
+    private static final Map<String,int[]> IMAGES = Collections.singletonMap(IMAGEM, new int[]{4_800, 9_600});
+    public static boolean freeImage(String model) { return IMAGES.containsKey(model); }
+    /** Thousandths of a neuron, high on purpose: the price of a step is counted once for each tile. */
+    public static long imageCost(String model, int width, int height, int steps) {
+        int[] r = IMAGES.get(model); if (r == null) throw new IllegalArgumentException("modelo de imagem fora da lista gratuita");
+        long tiles = (long) Math.ceil(Math.max(1, width) / 512.0) * (long) Math.ceil(Math.max(1, height) / 512.0); return tiles * r[0] + tiles * Math.max(1, steps) * r[1];
+    }
+    /** Address of a model run by the REST API (not the OpenAI-compatible one). */
+    public static String run(String account, String model) { if (!account.matches("[0-9a-f]{32}")) throw new IllegalArgumentException("Account ID inválido"); return HOST + "accounts/" + account + "/ai/run/" + model; }
+
     /** The number of the account, also from a pasted dashboard address. Empty when there is none or more than one. */
     public static String account(String s) { if (s == null) return ""; Matcher m = HEX.matcher(s.trim()); if (!m.find()) return ""; String a = m.group().toLowerCase(java.util.Locale.ROOT); while (m.find()) if (!m.group().equalsIgnoreCase(a)) return ""; return a; }
     public static String token(String s) { return s == null ? "" : s.trim().replaceFirst("(?i)^(?:authorization:\\s*)?bearer\\s+", "").trim(); }
