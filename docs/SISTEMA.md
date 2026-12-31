@@ -53,3 +53,49 @@ Tudo sem IA. `core/Repeat.java` (quando repete), `core/Missed.java` (o que fazer
 - **Contas**: porcentagem, desconto, soma, subtração, vezes, dividido, metade, dobro, dias entre datas. Misturar soma com multiplicação falada é ambíguo e vai para a IA. Indicadores de empresa continuam no Business.
 - **Relatório do dia**: "nenhum aviso" só é dito quando a pasta `novidades/` do ramo `painel` foi lida. Pasta que não existe ou não abriu é dita assim. Painel que não chegou não apaga mais o último bom.
 - Testes: `qa/core/run.sh` (`AgendaTest` e `SchedTest`, este com o `Sched.java` real sobre um Android simulado). Alarme, reinício e botão da notificação de verdade só se confirmam no tablet.
+
+## Nativo primeiro e sem internet (31/12/2026)
+**Caminho real de um pedido** (digitado, falado na tela, falado no botão flutuante ou agendado), até a decisão de chamar IA de fora:
+1. Entrada: `MainActivity` (`agent_run`, digitado e voz da tela), `VoiceChat` (botão flutuante; com "fale com o Claude" ligado vai como `claude+`), `Sched` (ações agendadas). Todos chamam `AgentEngine.run` → `work`.
+2. `AgentEngine.work`: anexo primeiro (`Anexos`), depois Comando WhatsApp (`ZapLink.voice`), depois o núcleo (`CoreDevice.handle` → `Core.handle`). No chat do Claude o núcleo só faz ordens simples do tablet; conversa é do Claude.
+3. `Core.handle`: desfazer; apagar/ligar comando; "o que faz o comando X"; `Interpreter.read`; pergunta de volta; ensinar comando; execução com recibo.
+4. `Interpreter.read`, nesta ordem: ensinar comando → **comando programado e rotina** → conversa própria → "de novo"/"mais um pouco" → **especialidades** (Sistema, Agendadas, Guia do Android, Velocidade, Finanças, Fontes, Volumes, Comandos, **Anotações**, Empresas) → **contas, medidas e datas** → capacidades → agendar → **ferramentas nativas e combinações** ("abaixe o brilho e abra o YouTube") → segunda leitura com palavras ouvidas errado → **outros jeitos de dizer** (`Interpreter.SAME`) → **habilidade aprendida** (`Evolution.use`) → **procedimento validado** (`Evolution.steps`) → manual dela (`Manual`). Só o que passou por tudo isso vai à IA.
+5. Sem internet (`rede` = 0 e sem ponte do PC pareada): `Core.offline` responde na hora o que falta, sem esperar provedor. Parte nativa de um pedido misto é feita e o resto é dito como "precisa de internet". Ferramenta marcada com `internet` não é tentada (`Runner.step`).
+
+**Medida** (`qa/core/nativa`, JVM, núcleo completo com todas as especialidades e o mesmo critério de `CoreDevice.handle`; `qa/core/run.sh` roda e reprova):
+| | Antes (código de 1e11bb1) | Depois |
+|---|---|---|
+| `frases.tsv`: 144 nativas que foram à IA sem precisar | 20 | 0 |
+| ferramenta nativa errada | 3 | 0 |
+| 25 que precisam de IA, tomadas | 1 ("não abra esse aplicativo agora" ia para o manual) | 0 |
+| Sem internet: nativas que responderam | 121 de 144 | 144 de 144 |
+| Sem internet: das 25 de IA, avisaram na hora | 1 | 25 (pior tempo 50 ms, JVM) |
+| `reserva.tsv` (53, escrita depois das correções): à IA sem precisar / erradas | 7 / 1 | 3 / 1 na primeira leitura; 0 / 0 depois |
+- Defeitos que são de outras frentes ficam marcados com `!` no conjunto e contam à parte (6): ver "Achados" abaixo.
+- Corrigido no núcleo: anotações lidas sem IA; brilho automático pela própria ferramenta (o guia pedia controle de tela); "inicia o Waze"; "abre o iutube" quando o nome errado não está instalado; "quais aplicativos eu tenho instalados"; "minha agenda da semana"; volume do alarme e das notificações sem verbo; "tá escura demais"; "bota o YouTube Music"; desconto com "de desconto"; "soma 120 mais 85"; "um metro e meio"; "quanto gastei…" não é mais lido como consumo da ONIRA (`Abilities`); frase negativa não vai ao manual; outros jeitos (`Interpreter.SAME`): "quanto entrou hoje", "contas que vencem", "me leva até…", "rotação automática", "o tablet está lento", "quanto a empresa vendeu", "prioridades das empresas", "silencia as notificações".
+- Frase nova em `SAME` só entra com caso em `qa/core/nativa/frases.tsv`; ela só é tentada quando nada entendeu e só vale se a frase reescrita for lida inteira.
+
+## Anotações sem IA
+`core/Anotacoes.java`: "o que eu anotei", "minhas anotações", "o que eu anotei sobre velas", "qual a senha do cadeado que eu guardei". A lista vem da tela a cada pedido (`Core.notes`), fica só na memória e não vai para IA (`Runner` a trata como dado pessoal). Enquanto a lista não chega, nada muda: o pedido segue como antes.
+
+## Procedimentos aprendidos
+Quando uma IA resolve um pedido usando só ferramentas nativas e todas dão certo, `Core.learnProcedure` guarda os passos para **aquela mesma frase** (`Evolution.procedure`). Estado `experimental`: no primeiro uso a ONIRA diz o que vai fazer e pergunta "É isso?"; com o sim vira `disponivel` e passa a rodar sem IA; com o não fica `desativada` e não é aprendida de novo. Nunca entram: passo que falhou, risco acima de 1, confirmação, internet, controle de tela, IA, agenda, anotação, instalar, frase pessoal ou que depende da conversa ("isso", "de novo"). Regra nativa sempre vence. Teste: `ProcedimentoTest` ("registrar uma habilidade aprendida").
+
+## Auditoria das funções de 29 a 31/12
+| Função | A ONIRA sabe (saber.tsv) | Como aciona | Permissão | Sem internet | PC | Custo/cota | Teste |
+|---|---|---|---|---|---|---|---|
+| Comandos programados, Abrir loja | criar_comando, mudar_comando, abrir_loja | "crie o comando…", o nome | notificações (Spotify), agenda | sim; notícias do mundo usam a última cópia | não | grátis | ComandosTest, NativaTest |
+| Tarefas recomendadas | tarefas_recomendadas (nova) | "tarefas recomendadas", "marque a tarefa 2 como feita" | agenda, notificações | sim | não | grátis | ComandosTest |
+| Finanças | financas, lancar_venda, lancar_gasto, quem_deve, das, pix, extrato | "gastei 50 no mercado", "quanto eu gastei" | arquivos cifrados | sim | não | grátis | ContaFinTest, NativaTest |
+| Open Finance e Google só leitura | open_finance, contas_google | "atualiza o extrato do banco" (pede sim) | chave da pessoa | não, e não avisa antes de tentar (achado) | não | conforme o provedor | Fontes nos testes do Business |
+| Anexos | anexos, ler_pdf | botão de anexo | arquivos | sim | não | grátis | AnexoTest |
+| Manual próprio | 75 assuntos | perguntas sobre ela | nenhuma | sim | não | grátis | ManualTest |
+| Volumes separados | volumes (nova) | "volume do alarme em 50", "silencia as notificações" | Não perturbe pode bloquear | sim | não | grátis | NativaTest; agora a IA de fora também pode chamar (`CoreDevice.GUIDE`) |
+| Inteligência própria (conversa, contas, medidas) | nucleo, contas_rapidas (nova) | frase inteira | nenhuma | sim | não | grátis | ConversaTest, NativaTest |
+| Guia do Android | guia_android (nova) | "onde fica…", "me leva até…" | controle de tela só para mudar | sim | não | grátis | GuiaTest |
+| Cloudflare Workers AI | cloudflare (mais jeitos de perguntar o custo) | Ajustes, Provedores | chave e Account ID | não | não | cota grátis diária com trava | NuvemTest |
+| Velocidade antes e depois | velocidade (nova) | "você ficou mais rápida" | nenhuma | sim | não | grátis | VelocidadeTest |
+| Anotações lidas | anotacoes (atualizada) | "o que eu anotei sobre…" | nenhuma | sim | não | grátis | NativaTest |
+| Procedimentos aprendidos | evolution (atualizada) | sozinho, com o sim no primeiro uso | nenhuma | sim | não | grátis | ProcedimentoTest |
+- `CoreDevice.probe("tem:")` não via as ferramentas das especialidades: Finanças, Empresas, Comandos, volumes e anotações sumiam de "o que você sabe fazer" e da contagem do manual. Corrigido.
+- De propósito, a IA de fora não chama Finanças, Fontes e Empresas: dinheiro e dado de empresa não voltam para modelo. `Fin.GUIDE` existe mas não é usado em lugar nenhum (decidir: apagar ou documentar).

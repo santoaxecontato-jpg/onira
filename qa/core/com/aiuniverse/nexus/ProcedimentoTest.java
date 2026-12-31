@@ -41,6 +41,7 @@ public final class ProcedimentoTest {
         ok(c.learnProcedure("manda meu cpf 12345678900 pro contador", Arrays.asList(act("volume", "nivel", "10")), true).startsWith("Não guardei"), "pessoal");
         ok(c.learnProcedure("toca na tela no botão azul", Arrays.asList(act("tocar", "texto", "azul")), true).startsWith("Não guardei"), "controle de tela");
         ok(c.learnProcedure("deixa tudo pronto pra live", Arrays.asList(act(Act.AI, "texto", "x")), true).startsWith("Não guardei"), "parte de IA");
+        ok(c.learnProcedure("faz aquilo de novo com o volume", Arrays.asList(act("volume", "nivel", "20")), true).contains("conversa de antes"), "depende da conversa");
         System.out.println("PASS perigoso, pessoal, com falha, de internet ou de tela não vira procedimento (" + n + " verificações)");
     }
 }

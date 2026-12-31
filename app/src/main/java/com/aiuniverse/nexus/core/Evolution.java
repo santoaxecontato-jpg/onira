@@ -121,6 +121,7 @@ public final class Evolution {
         String s = Interpreter.core(said), k = Text.key(s); int words = k.isEmpty() ? 0 : k.split(" ").length;
         if (!allWorked) return "Não guardei: algum passo falhou."; if (steps == null || steps.isEmpty() || steps.size() > 8) return "Não guardei: nenhum passo, ou passos demais.";
         if (words < 2 || words > 14 || personal(said)) return "Não guardei: o pedido é curto, longo ou pessoal demais.";
+        if (k.matches(".*\\b(?:isso|isto|esse|essa|este|esta|aquilo|aquele|aquela|ele|ela|eles|elas|tambem|outro|outra|de novo|novamente|mesmo|mesma|anterior|ultimo|ultima|dele|dela|nele|nela)\\b.*")) return "Não guardei: o pedido depende da conversa de antes.";
         for (Act a : steps) if (!replayable(a)) return "Não guardei: \"" + a.tool + "\" não entra em procedimento (precisa de internet, da tela, de confirmação ou mexe em dados).";
         List<Object> list = new ArrayList<>(); StringBuilder say = new StringBuilder(); for (Act a : steps) { Map<String,Object> m = of("ferramenta", a.tool, "args", new LinkedHashMap<String,Object>(a.args)); list.add(m); say.append(say.length() == 0 ? "" : " e ").append(label(a)); }
         Map<String,Object> e = memory.add("habilidade", s, of("objetivo", "autonomia", "estado", "incapacidade", "origem", "procedimento de uma IA", "descricao", "Fazer: " + s), now()); if (e == null) return "Não guardei: a memória recusou.";
