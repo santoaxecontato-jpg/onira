@@ -213,11 +213,13 @@ public final class Rivals {
     /** Same business by name: all the words of the shorter name are in the other. */
     static Map<String,Object> match(List<Map<String,Object>> l, String titulo) { String t = " " + Text.key(titulo) + " "; for (Map<String,Object> m : l) { String n = Text.key(Json.str(m.get("nome"))); if (n.length() >= 4 && t.contains(" " + n + " ")) return m; } return null; }
     static Map<String,Object> matchList(List<Map<String,Object>> l, String nome) { String k = Company.slug(nome); for (Map<String,Object> m : l) { String n = Company.slug(Json.str(m.get("nome"))); if (k.length() >= 4 && (n.contains(k) || k.contains(n) && n.length() >= 4)) return m; } return null; }
-    static String nomeDe(String titulo, String dominio) { String t = titulo.split("\\s[|–—-]\\s")[0].trim(); return Pesquisa.limpa(t.isEmpty() ? dominio : t, 80); }
-    /** Position on a square map, 0 to 100, with the company in the middle and the radius at the edge. Flat projection: fine for a few hundred km. */
+    /** The brand in a page title: usually the first part, but the last one when the first is the title of an article. */
+    static String nomeDe(String titulo, String dominio) { String[] p = titulo.split("\\s[|–—-]\\s"); String t = p[0].trim(); if (p.length > 1 && Text.key(t).matches("(?:como|o que|por que|porque|guia|dicas?|melhores|top|\\d+)\\b.*")) t = p[p.length - 1].trim(); return Pesquisa.limpa(t.isEmpty() ? dominio : t, 80); }
+    /** Position on a square map, 0 to 100, with the company in the middle and the radius at the edge. The direction is true;
+     *  the distance is on a square-root scale, so shops a few km away do not all fall on the centre. The ring at 23 is a quarter of the radius. */
     static void project(List<Map<String,Object>> l, Map<String,Object> centro, int raio) {
         double la = (Double) centro.get("lat"), lo = (Double) centro.get("lon"), kx = 111.32 * Math.cos(Math.toRadians(la)), ky = 110.57;
-        for (Map<String,Object> m : l) { double dx = ((Double) m.get("lon") - lo) * kx, dy = ((Double) m.get("lat") - la) * ky; m.put("x", Math.round((50 + dx / raio * 46) * 10) / 10.0); m.put("y", Math.round((50 - dy / raio * 46) * 10) / 10.0); }
+        for (Map<String,Object> m : l) { double dx = ((Double) m.get("lon") - lo) * kx, dy = ((Double) m.get("lat") - la) * ky, d = Math.hypot(dx, dy), r = d == 0 ? 0 : Math.sqrt(Math.min(1, d / raio)) * 46 / d; m.put("x", Math.round((50 + dx * r) * 10) / 10.0); m.put("y", Math.round((50 - dy * r) * 10) / 10.0); }
     }
 
     /* ================= comparison ================= */

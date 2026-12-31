@@ -29,6 +29,7 @@ import com.aiuniverse.nexus.core.Json;
 import com.aiuniverse.nexus.core.business.Business;
 import com.aiuniverse.nexus.core.business.Company;
 import com.aiuniverse.nexus.core.business.Intake;
+import com.aiuniverse.nexus.core.business.Rivals;
 import com.aiuniverse.nexus.core.business.Sheet;
 import com.aiuniverse.nexus.core.business.Sync;
 import com.aiuniverse.nexus.core.business.link.Bling;
@@ -54,7 +55,20 @@ final class BusinessLink {
     static final int FILE = 7431, JOB = 1741; private static BusinessLink shared; private final Context app; final Business z; private final Vault vault; private final ExecutorService net = Executors.newSingleThreadExecutor(); private volatile Sheet waiting; private volatile Login login; private volatile String running = "";
     static volatile BiConsumer<String,Object> screen;
     static synchronized BusinessLink get(Context c) { if (shared == null) shared = new BusinessLink(c.getApplicationContext()); return shared; }
-    private BusinessLink(Context c) { app = c; AgentEngine e = AgentEngine.get(c); CoreDevice d = CoreDevice.get(c, e.tools, e); vault = e.vault(); z = new Business(d, d.core.memory, new CoreDevice.Files(new java.io.File(c.getFilesDir(), "nexus_core"))); d.core.learnField(z); schedule(); }
+    private BusinessLink(Context c) { app = c; AgentEngine e = AgentEngine.get(c); CoreDevice d = CoreDevice.get(c, e.tools, e); vault = e.vault(); z = new Business(d, d.core.memory, new CoreDevice.Files(new java.io.File(c.getFilesDir(), "nexus_core"))); d.core.learnField(z); wire(e); schedule(); }
+    /** Way out of "buscar concorrentes": the same as the web search, keys read at the moment, and the real steps to the screen. */
+    private void wire(AgentEngine e) {
+        z.fontes = new Rivals.Fontes() {
+            public com.aiuniverse.nexus.core.Pesquisa.Rede rede() { return AgentTools.REDE; }
+            public String tavily() { return vault.get("ai:tavily"); }
+            public String gemini() { return e.router().keyOf("gemini"); }
+            public String escrever(String pedido) throws java.io.IOException { String k = gemini(); if (k.isEmpty()) return ""; Map<String,String> h = new HashMap<>(); h.put("x-goog-api-key", k);
+                com.aiuniverse.nexus.core.Pesquisa.Resposta r = AgentTools.REDE.chamar(com.aiuniverse.nexus.core.Pesquisa.GEMINI, h, com.aiuniverse.nexus.core.Pesquisa.corpoTexto(pedido)); if (r.codigo != 200) throw new java.io.IOException("Gemini " + r.codigo); return com.aiuniverse.nexus.core.Pesquisa.lerGemini(r.texto).resumo; }
+        };
+        z.etapas = x -> { try { tell("task_step", new JSONObject(x.json())); } catch (Exception ex) { ErrLog.add("etapas", ex); } };
+    }
+    /** The question of a web search with the public profile of the company it is about, and a note saying so; null when it is about none. */
+    String[] context(String question) { return z.context(question); }
     private final Net.Keys keys = new Net.Keys() { public String get(String n) { return vault.get("biz:" + n); } public void put(String n, String v) { try { vault.put("biz:" + n, v); } catch (Exception e) { ErrLog.add("cofre", e); } } };
     private void schedule() { JobScheduler js = app.getSystemService(JobScheduler.class); if (js.getPendingJob(JOB) == null) js.schedule(new JobInfo.Builder(JOB, new ComponentName(app, Job.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(60 * 60_000L).setPersisted(true).build()); }
     private static void tell(String type, Object v) { BiConsumer<String,Object> s = screen; if (s != null) s.accept(type, v); }
@@ -81,6 +95,9 @@ final class BusinessLink {
             case "biz_login_paste": if (c != null) a.runOnUiThread(() -> paste(a, c)); break;
             case "biz_forget": if (c != null) a.runOnUiThread(() -> new AlertDialog.Builder(a).setTitle("Desconectar").setMessage("A chave é apagada deste tablet. Os números já lidos continuam aqui.").setNegativeButton("Cancelar", null).setPositiveButton("Desconectar", (d, w) -> net.execute(() -> { if (m.optString("sistema").equals("bling")) bling(id).forget(); else if (m.optString("sistema").equals("revenda")) revenda(id).forget(); else store(id).forget(); showSafe(id); })).show()); break;
             case "biz_sync": if (c != null) sync(id, m.optString("sistema")); break;
+            case "biz_dna": { if (c == null) break; String field = m.optString("campo"), value = m.optString("valor").trim(); boolean known = false; for (String[] f : Rivals.PERFIL) known |= f[0].equals(field); if (!known || value.isEmpty() || value.length() > 600) { tell("notice", "Escreva o valor do campo."); break; } tell("notice", z.run(new com.aiuniverse.nexus.core.Act("cadastro_gravar", "empresa", id, "campo", field, "valor", value)).replace("SEM_DADOS: ", "")); show(id, null); break; }
+            case "biz_rivals": { if (c == null) break; String raio = m.optString("raio").replaceAll("[^0-9]", ""); if (raio.length() > 3) raio = ""; String rr = raio; java.util.List<String> miss = Rivals.falta(c); if (!miss.isEmpty()) { tell("notice", String.join(" ", miss)); break; } tell("notice", "Buscando concorrentes de " + c.name() + ". Pode levar um minuto."); net.execute(() -> { try { String r = z.run(rr.isEmpty() ? new com.aiuniverse.nexus.core.Act("buscar_concorrentes", "empresa", id) : new com.aiuniverse.nexus.core.Act("buscar_concorrentes", "empresa", id, "raio", rr)); tell("notice", r.replace("SEM_DADOS: ", "")); showSafe(id); } catch (Exception e) { ErrLog.add("concorrentes", e); tell("notice", "A busca de concorrentes falhou."); } }); break; }
+            case "biz_link": { String url = m.optString("url"); boolean ok; synchronized (z) { ok = c != null && url.startsWith("https://") && Rivals.known(c, url); } if (!ok) { tell("notice", "Esse endereço não é do benchmark salvo."); break; } a.runOnUiThread(() -> { try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)); } catch (android.content.ActivityNotFoundException e) { tell("notice", "Não encontrei um navegador."); } }); break; }
             default: tell("notice", "Comando não permitido.");
         }
     }

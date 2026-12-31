@@ -112,6 +112,11 @@ public final class Pesquisa {
         Map<String,Object> tool = new LinkedHashMap<>(); tool.put("google_search", new LinkedHashMap<>()); List<Object> tools = new ArrayList<>(); tools.add(tool);
         Map<String,Object> m = new LinkedHashMap<>(); m.put("contents", contents); m.put("tools", tools); return Json.write(m);
     }
+    /** A plain question to Gemini, with no search: only for writing a summary from data already collected. */
+    public static String corpoTexto(String pedido) {
+        Map<String,Object> part = new LinkedHashMap<>(); part.put("text", pedido); List<Object> parts = new ArrayList<>(); parts.add(part); Map<String,Object> content = new LinkedHashMap<>(); content.put("parts", parts); List<Object> contents = new ArrayList<>(); contents.add(content);
+        Map<String,Object> m = new LinkedHashMap<>(); m.put("contents", contents); return Json.write(m);
+    }
     /** Text and grounding sources of a generateContent answer. Text with no source is kept, and marked as such. */
     public static Resultado lerGemini(String corpo) {
         Resultado r = new Resultado(); r.fonte = "Gemini com Google Search"; Map<String,Object> o = Json.object(corpo); if (o == null) { r.parou = Etapa.Falha.FORMATO; return r; }

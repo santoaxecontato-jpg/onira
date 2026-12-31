@@ -3,3 +3,7 @@ indicadores | fórmulas do protocolo do dono e definições gerais de finanças 
 metodos | autores citados em cada linha | memoria | 2026-12-29 | revisar em 2027-12
 integracoes | páginas oficiais citadas em cada linha | primaria | 2026-12-29 | revisar em 2027-03
 problemas, processos, estrategias, segmentos | síntese própria | memoria | 2026-12-29 | revisar conforme resultado
+pesquisa: Tavily (search, códigos 400/401/422/429/432/433/434/500, 1 crédito por busca basic, 1.000 grátis por mês) | https://docs.tavily.com/documentation/api-reference/endpoint/search e https://docs.tavily.com/documentation/api-credits | primaria | 2026-12-31 | revisar em 2027-03
+pesquisa: Gemini generateContent com google_search e groundingMetadata.groundingChunks | https://ai.google.dev/api/generate-content e https://ai.google.dev/gemini-api/docs/google-search | primaria | 2026-12-31 | revisar em 2027-03
+concorrentes: Nominatim, no máximo 1 consulta por segundo, aplicativo identificado, resultado guardado | https://operations.osmfoundation.org/policies/nominatim/ | primaria | 2026-12-31 | revisar em 2027-06
+concorrentes: Overpass API, instância pública só para uso não substancial; aplicativos que só leem são desencorajados | https://wiki.openstreetmap.org/wiki/Overpass_API | primaria | 2026-12-31 | revisar em 2027-03

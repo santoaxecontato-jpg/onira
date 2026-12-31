@@ -85,6 +85,7 @@ public class RivalsTest {
         calls = net.calls.size(); t = say("buscar concorrentes de novo"); for (String u : net.calls.subList(calls, net.calls.size())) ok(!u.startsWith(Rivals.NOMINATIM), "cidade guardada, sem nova consulta ao Nominatim");
         v = Rivals.view(z.books.get(x.id)); Map<String,Object> d = Json.map(v.get("mudancas")); eq(v.get("versao"), 2); eq(d.get("entraram"), "[Ervas da Serra]"); eq(d.get("sairam"), "[Santuário das Ervas]"); has(Json.write(d.get("mudaram")), "Casa Estrela do Mar (horário)"); has(t, "Desde a busca de 05/01: 1 novo e 1 sumiu"); eq(Json.list(v.get("historico")).size(), 2);
         has(say("mostre o benchmark dos concorrentes"), "Benchmark de 06/01");
+        if (a.length > 0) java.nio.file.Files.write(java.nio.file.Paths.get(a[0]), z.panel(x.id).getBytes("UTF-8")); // screen sample for qa/business/concorrentes.py
         pass("memória da empresa: versões com data e fontes; nova busca compara (entrou, saiu, mudou); sem rajada em menos de dois minutos");
 
         // 6. radius by voice
@@ -111,6 +112,11 @@ public class RivalsTest {
         Map<String,Object> panel = Json.object(z.panel(x.id)); ok(panel.get("concorrencia") != null && Json.list(panel.get("perfil")).size() == Rivals.PERFIL.length, "painel com benchmark e perfil");
         ok(Rivals.known(z.books.get(x.id), "https://www.casaestreladomar.com.br/") && !Rivals.known(z.books.get(x.id), "https://exemplo.com/phishing"), "a tela só abre endereços do próprio benchmark");
         pass("painel recebe perfil e benchmark; só endereços salvos podem ser abertos");
+        // 11. with every specialty of the app, as in CoreDevice: the command reaches the business area, the question about it the manual
+        TogetherTest.s = null; TogetherTest.start(); Company y = TogetherTest.z.books.add("Padaria Inventada"); y.know("nicho", "pães artesanais", "confirmado", "dono", java.time.LocalDate.of(2027, 1, 5)); y.know("localizacao", "Vila Serena", "confirmado", "dono", java.time.LocalDate.of(2027, 1, 5)); TogetherTest.z.books.save(y);
+        for (String f : new String[]{"buscar concorrentes", "ONIRA, buscar concorrentes num raio de 50 km", "quem são os meus concorrentes"}) { Core.Answer an = TogetherTest.core.handle(f, true); ok(an.handled, f); has(an.text, "só funciona no tablet"); }
+        has(TogetherTest.core.handle("como funciona a busca de concorrentes", true).text, "OpenStreetMap"); has(TogetherTest.core.handle("mostre o benchmark dos concorrentes", true).text, "Ainda não busquei");
+        pass("com todas as especialidades juntas: o comando chega a Empresas; a pergunta sobre ele, ao manual");
         System.out.println("PASS " + n + " verificações de concorrentes");
     }
 }

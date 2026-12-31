@@ -60,6 +60,34 @@ Limites conhecidos:
 - Não há comando de voz para abrir a apresentação; é pelo botão Apresentar.
 - `telas-ficticias.json` sai de `ScreenSample`.
 
+## Quarta etapa (31/12/2026): pesquisa, Business DNA e Buscar concorrentes (ramo `smart/pesquisa`)
+### Auditoria da pesquisa (`AgentTools.search`, antes em 5adfdf1)
+- Suspeita de devolver só o primeiro resultado da Tavily: **não confirmada**. O `return` vinha depois do laço; `PesquisaTest` roda uma transcrição da lógica antiga com resposta gravada e ela já devolvia os 5.
+- Defeitos reais: erro da Tavily (chave errada 401, cota 429/432/433, pedido 400/422, servidor 5xx) e queda de rede eram engolidos sem dizer nada; sem internet ainda tentava o Gemini; o texto do Gemini sem páginas era jogado fora; a resposta não dizia qual fonte foi usada.
+- Agora: `core/Pesquisa.java`, testável na JVM. Cada falha vira `Etapa.Falha` (401 Configuração, 429/432/433 Limite, 400/422 Formato, 434 Indisponível, 5xx e demora Temporária, sem rede Sem internet). Outra fonte só quando ajuda: sem internet para na hora. A resposta começa com "Fonte usada" e termina com o motivo de cada fonte pulada. Chave nunca aparece no texto.
+- Tavily conferida em docs.tavily.com em 31/12/2026: `POST /search`, `Authorization: Bearer`, `topic` general/news/finance, `time_range`, `country` só com general, `include_domains`/`exclude_domains`, `search_depth` basic custa 1 crédito e advanced 2, plano grátis de 1.000 créditos por mês. Busca usa basic.
+### Business DNA
+`Company.FIELDS` ganhou nicho, formato (digital ou físico) e atuação. Apelidos falados: cidade, área de atuação, objetivos, canais, público alvo. Tela: "Perfil da empresa" em Empresas, com Editar em cada campo (`biz_dna`). Pesquisa na internet sobre uma empresa cadastrada leva nicho e cidade dela, nunca números (`Business.context`).
+### Buscar concorrentes (`Rivals.java`)
+| Parte | Como ficou |
+|---|---|
+| Voz | "buscar concorrentes", "... num raio de 50 km", "quem são meus concorrentes", "mostre o benchmark dos concorrentes" |
+| Faltou dado | pergunta só nicho e cidade; digital não precisa de cidade |
+| Regionais | Nominatim acha a cidade (guardada, uma consulta por cidade); Overpass lista lojas do tipo certo no raio (tabela `TIPOS`); com nome, sem a própria empresa, do mais perto ao mais longe, até 15 |
+| Web e nacionais | Tavily, senão Gemini com Google Search; um site por domínio; marketplaces viram sinal de canal; notícia, enciclopédia, governo e listas ficam fora |
+| Avaliações | só nota escrita no trecho de uma página obtida, com o endereço; Google Perfil não é lido |
+| Benchmark | 14 pontos, cada um verificada, estimada, hipótese ou sem dado, com a base |
+| Plano | impacto×3 − dificuldade − custo; prioridade, prazo, evidência; ação com custo pede autorização |
+| IA de fora | só o resumo, com nomes, sites e trechos públicos, nicho e cidade; marcado hipótese |
+| Memória | `concorrencia.versoes` na empresa, até 5, com data, raio, critérios e fontes; a nova compara (entrou, saiu, mudou) |
+| Sem rajada | mesma busca em menos de 2 minutos devolve a anterior |
+| Etapas | `Business.etapas` recebe `core/Etapa` (início, ferramenta, falha, troca, concluído) |
+| Tela | mapa SVG sem biblioteca (direção real, distância em raiz quadrada), cards por botão, ponto, teclado e pinça, links só do benchmark salvo (`biz_link`), forças, fraquezas, oportunidades, plano, resumo, critérios e fontes |
+
+Provas (JVM e Chromium, empresa e cidade inventadas, respostas gravadas em `qa/business/respostas/`): `bash qa/business/run.sh` (PesquisaTest 65, RivalsTest 226), `python3 qa/business/concorrentes.py [pasta]`.
+Não provado: nenhuma chamada real (esta máquina não tem internet); `BusinessLink` e `AgentTools` só compilam no CI; tablet.
+Atenção: a política da instância pública do Overpass desencoraja aplicativos que só leem dados. Aqui é uma consulta por busca pedida pela pessoa; se crescer, trocar por provedor próprio.
+
 ## Provas (nesta máquina, não no tablet)
 - `bash qa/business/run.sh`: 2.974 verificações, empresas fictícias e servidores simulados.
 - `python3 qa/business/painel.py`: painel no Chromium. `python3 qa/business/tela.py <projeto já ligado>`: tela dentro da ONIRA, 19 conferências.
