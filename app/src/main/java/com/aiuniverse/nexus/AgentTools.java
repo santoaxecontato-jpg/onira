@@ -309,7 +309,7 @@ final class AgentTools {
         }
         if (name.isEmpty()) { ScreenService s = ScreenService.get(); if (s != null) pkg = String.valueOf(s.currentPackage()); }
         CoreDevice.quiet(app, pkg); boolean away = !MainActivity.resumed;
-        if (away) { start(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); for (int t = 0; t < 4000 && !MainActivity.resumed; t += 100) Thread.sleep(100); if (!MainActivity.resumed) return "O Android não me deixou voltar para a frente. Deslize de baixo para cima para sair" + (label.isEmpty() ? "." : " do " + label + "."); }
+        if (away) { start(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); for (int t = 0; t < 4000 && !MainActivity.resumed; t += 100) Thread.sleep(100); if (!MainActivity.resumed && ScreenService.get() != null && ScreenService.get().key("inicio")) return "Fechei " + (label.isEmpty() ? "o aplicativo" : label) + " e voltei para a tela inicial."; if (!MainActivity.resumed) return "O Android não me deixou voltar para a frente. Deslize de baixo para cima para sair" + (label.isEmpty() ? "." : " do " + label + "."); }
         return label.isEmpty() ? "Pronto, saí dos aplicativos. Só a OFOM está na tela." : "Fechei " + label + (away ? " e voltei para a OFOM." : ". Ele não está mais na tela nem tocando.");
     }
     String openApp(String name) {

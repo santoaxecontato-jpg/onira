@@ -111,7 +111,7 @@ final class Feed {
                 if (r.code != 200 && found == 0) return;
                 s.put("notifications", merged).put("avisos", missing ? "erro" : found > 0 ? "ok" : "ausente");
                 prefs(c).edit().putString("last", s.toString()).apply();
-                announce(c, s.getJSONArray("notifications"));
+                announce(c, s.getJSONArray("notifications"), missing);
                 if (after != null) after.accept(wrap(s));
                 try { AcaoLink.get(c).painel(s.toString()); } catch (Throwable e) { ErrLog.add("ações", e); }
             } catch (Exception ignored) {
@@ -126,7 +126,7 @@ final class Feed {
     /** Delivers what was decided, on the same single thread that reads the files. */
     static void ciclo(Context c) { WORK.execute(() -> respond(c)); }
     private static void respond(Context c) { try { AcaoLink.get(c).ciclo(); } catch (Throwable e) { ErrLog.add("respostas", e); } }
-    private static void announce(Context c, JSONArray list) throws Exception {
+    private static void announce(Context c, JSONArray list, boolean missing) throws Exception {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (!nm.areNotificationsEnabled()) return;
         Set<String> seen = new LinkedHashSet<>(prefs(c).getStringSet("notified", new LinkedHashSet<>())), now = new LinkedHashSet<>();
@@ -136,7 +136,7 @@ final class Feed {
             now.add(n.optString("id"));
             if (!seen.contains(n.optString("id"))) { if (fresh == 0) title = n.optString("title"); fresh++; }
         }
-        prefs(c).edit().putStringSet("notified", now).apply();
+        prefs(c).edit().putStringSet("notified", com.aiuniverse.nexus.core.Novidades.avisadas(seen, now, missing)).apply();
         if (fresh == 0 || MainActivity.resumed) return; // on screen OFOM already shows it
         nm.createNotificationChannel(new NotificationChannel("novidades", "Novidades do painel", NotificationManager.IMPORTANCE_HIGH));
         PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);

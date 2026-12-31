@@ -10,6 +10,8 @@ public final class Pacote {
         String e = expected == null ? "" : expected.trim().toLowerCase(java.util.Locale.ROOT); if (!e.matches("sha256:[0-9a-f]{64}")) return "a versão foi publicada sem o resumo que comprova o arquivo";
         return e.equals(actual) ? "" : "arquivo corrompido";
     }
+    /** Whether the published version has to be fetched, given the installed one and the one already downloaded (0 = none). */
+    public static boolean baixar(long instalado, long baixado, long publicado) { return publicado > Math.max(instalado, baixado); }
     /** @param mine signing certificates of the installed app @param theirs those of the file, with its history; empty when Android could not tell */
     public static String signature(Collection<String> mine, Collection<String> theirs) {
         if (mine.isEmpty() || theirs.isEmpty()) return ""; // the installer of Android refuses another signature anyway

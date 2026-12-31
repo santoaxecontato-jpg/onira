@@ -38,6 +38,9 @@ public final class Criacao {
         return new Pedido(video ? "criar_video" : "criar_imagem", d, forma, seg);
     }
 
+    /** Vision models of Groq, in order of preference, for photos when Gemini cannot answer. */
+    public static final String[] VISAO_GROQ = {"qwen/qwen3.8-27b"};
+
     /** What an error number of NVIDIA means. The words are also what {@link Fallback#tipo} reads. */
     public static String erroNvidia(int code, String oQue) {
         if (code == 401 || code == 403) return "sua chave da NVIDIA não tem acesso ao modelo de " + oQue + "; abra a página do modelo e aceite o uso";

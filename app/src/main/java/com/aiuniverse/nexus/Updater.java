@@ -66,30 +66,32 @@ final class Updater {
     static void check(Context c, boolean asked, Runnable after) {
         WORK.execute(() -> {
             try {
-                if (ready(c) == 0) {
-                    String token = AgentEngine.get(c).vault().get("github");
-                    Map<String,String> h = new HashMap<>(); h.put("Accept", "application/vnd.github+json"); if (!token.isEmpty()) h.put("Authorization", "Bearer " + token);
-                    String api = "https://api.github.com/repos/" + REPO; long code; String tag; JSONObject asset = null;
-                    Map<String,String> raw = new HashMap<>(h); raw.put("Accept", "application/vnd.github.raw+json");
-                    // Builds signed outside GitHub are kept in the "versoes" branch: versao.json + NEXUS.apk.
-                    Http.Response v = Http.request(api + "/contents/versao.json?ref=versoes", raw, null, 20000, 20_000);
-                    if (v.code == 200) {
-                        JSONObject o = new JSONObject(v.text()); code = o.getLong("code"); tag = o.optString("name", String.valueOf(code));
-                        asset = new JSONObject().put("url", api + "/contents/NEXUS.apk?ref=versoes").put("accept", "application/vnd.github.raw+json").put("digest", "sha256:" + o.getString("sha256").toLowerCase(Locale.ROOT));
-                    } else {
-                        Http.Response r = Http.request(api + "/releases/latest", h, null, 20000, 1_000_000);
-                        if (r.code == 401 || r.code == 403 || r.code == 404) { tell(c, "blocked", token.isEmpty() ? "Falta a chave de leitura do GitHub para receber atualizações." : "O GitHub não liberou as atualizações com esta chave."); return; }
-                        if (r.code != 200) throw new IllegalStateException("GitHub respondeu " + r.code);
-                        JSONObject rel = new JSONObject(r.text()); tag = rel.optString("tag_name"); code = Long.parseLong(tag.substring(tag.lastIndexOf('.') + 1));
-                        JSONArray a = rel.getJSONArray("assets"); for (int i = 0; i < a.length(); i++) if ("NEXUS.apk".equals(a.getJSONObject(i).optString("name"))) asset = a.getJSONObject(i);
-                    }
-                    if (code <= current(c)) { tell(c, "current", "Você está na versão mais recente (" + name(c) + ")."); return; }
+                // An update that is waiting to be installed does not stop the search: a newer one may have been published since.
+                long waiting = ready(c);
+                String token = AgentEngine.get(c).vault().get("github");
+                Map<String,String> h = new HashMap<>(); h.put("Accept", "application/vnd.github+json"); if (!token.isEmpty()) h.put("Authorization", "Bearer " + token);
+                String api = "https://api.github.com/repos/" + REPO; long code; String tag; JSONObject asset = null;
+                Map<String,String> raw = new HashMap<>(h); raw.put("Accept", "application/vnd.github.raw+json");
+                // Builds signed outside GitHub are kept in the "versoes" branch: versao.json + NEXUS.apk.
+                Http.Response v = Http.request(api + "/contents/versao.json?ref=versoes", raw, null, 20000, 20_000);
+                if (v.code == 200) {
+                    JSONObject o = new JSONObject(v.text()); code = o.getLong("code"); tag = o.optString("name", String.valueOf(code));
+                    asset = new JSONObject().put("url", api + "/contents/NEXUS.apk?ref=versoes").put("accept", "application/vnd.github.raw+json").put("digest", "sha256:" + o.getString("sha256").toLowerCase(Locale.ROOT));
+                } else {
+                    Http.Response r = Http.request(api + "/releases/latest", h, null, 20000, 1_000_000);
+                    if (r.code != 200 && waiting > 0) { tell(c, "ready", "Nova versão pronta para instalar."); return; }
+                    if (r.code == 401 || r.code == 403 || r.code == 404) { tell(c, "blocked", token.isEmpty() ? "Falta a chave de leitura do GitHub para receber atualizações." : "O GitHub não liberou as atualizações com esta chave."); return; }
+                    if (r.code != 200) throw new IllegalStateException("GitHub respondeu " + r.code);
+                    JSONObject rel = new JSONObject(r.text()); tag = rel.optString("tag_name"); code = Long.parseLong(tag.substring(tag.lastIndexOf('.') + 1));
+                    JSONArray a = rel.getJSONArray("assets"); for (int i = 0; i < a.length(); i++) if ("NEXUS.apk".equals(a.getJSONObject(i).optString("name"))) asset = a.getJSONObject(i);
+                }
+                if (com.aiuniverse.nexus.core.Pacote.baixar(current(c), waiting, code)) {
                     if (asset == null) throw new IllegalStateException("versão publicada sem APK");
                     tell(c, "downloading", "Baixando a versão " + tag + "…"); download(asset, token, apk(c));
                     if (ready(c) != code) { apk(c).delete(); throw new IllegalStateException("arquivo da versão não confere"); }
-                }
+                } else if (waiting == 0) { tell(c, "current", "Você está na versão mais recente (" + name(c) + ")."); return; }
                 tell(c, "ready", "Nova versão pronta para instalar.");
-            } catch (Exception e) { if (asked) tell(c, "error", "Não consegui atualizar: " + AiRouter.safe(e)); }
+            } catch (Exception e) { if (ready(c) > 0) tell(c, "ready", "Nova versão pronta para instalar."); else if (asked) tell(c, "error", "Não consegui atualizar: " + AiRouter.safe(e)); }
             finally { if (after != null) after.run(); }
         });
     }

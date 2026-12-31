@@ -29,6 +29,9 @@ $R.AssistirTest
 $R.AplicativosTest
 $R.ProgressoTest
 $R.SoBaseSaidasTest
+$R.AtualizacaoTest
+$R.NovidadesTest
+$R.VisaoTest
 # The real Sched.java over a pretend Android (qa/core/agenda/fakes).
 A=$(mktemp -d); javac -encoding UTF-8 -Xlint:all -Werror -cp "$O" -d "$A" $J/Sched.java $(find qa/core/agenda -name '*.java')
 java -Dstdout.encoding=UTF-8 -cp "$A:$O" com.aiuniverse.nexus.SchedTest

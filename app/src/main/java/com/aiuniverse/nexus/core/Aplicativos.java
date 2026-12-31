@@ -80,7 +80,7 @@ public final class Aplicativos {
         boolean noun = NOUN.matcher(rest).find(), loja = Pattern.compile("\\b(?:play ?store|google play|loja de aplicativos)\\b").matcher(rest).find(); String nome = nome(rest);
         if (tool.equals("fechar_app") && (rest.matches("(?:tudo|todos)(?: (?:os|o que).*)?") || noun && nome.matches("(?:todos|tudo)?(?: os)?(?: abert\\w+)?"))) { Act a = new Act(tool); if (rest.matches(".*\\b(?:tudo|todos|apps|aplicativos|jogos)\\b.*")) a.args.put("nome", "todos"); r.acts.add(a); return true; }
         // "Abra a Play Store": the store itself, when nothing is left as a name.
-        if (nome.isEmpty()) { if (loja && tool.equals("abrir_app")) { r.acts.add(new Act(tool, "nome", "Play Store")); return true; } if (tool.equals("fechar_app") || vague || !noun && !(sure && rest.isEmpty())) return false; r.falta = tool; return true; }
+        if (nome.isEmpty()) { if (loja && tool.equals("abrir_app")) { r.acts.add(new Act(tool, "nome", "Play Store")); return true; } if (tool.equals("fechar_app") || vague || !sure && rest.matches(".*\\b(?:apps|aplicativos|programas|jogos|aplicacoes|joguinhos)\\b.*") || !noun && !(sure && rest.isEmpty())) return false; r.falta = tool; return true; }
         // "Meu Instagram" is Instagram, but "Meu Ônibus" is the whole name.
         if (app.apply(nome) == null && nome.matches("(?:meu|minha|nov[oa]) .+")) { String c = nome(nome.substring(nome.indexOf(' ') + 1)); if (app.apply(c) != null || famoso(c)) nome = c; }
         String achado = app.apply(nome); boolean conhecido = achado != null && parecido(nome, achado) || famoso(nome);
