@@ -1,0 +1,281 @@
+# Trabalho: 16 campos por assunto. Cabeçalho: id | título | gatilhos. Conferido nas fontes oficiais na data indicada.
+
+## jornada | Jornada e EC 141 | jornada;emenda 141;ec 141;emenda constitucional 141;fim da escala 6x1;fim da 6x1;40 horas;42 horas;44 horas;limite semanal
+resposta: A EC 141/2026 existe e está em vigor. Desde 16/12/2026 a jornada geral é de até 8h por dia e 42h por semana, com 2 repousos semanais; a partir de 16/12/2027 são 40h. O salário não pode ser reduzido. Sem norma coletiva contrária, até 15/12/2027 as 42h podem ser 5 dias de 8h24. O STF (ADIs 8041 e 8042) manteve o cronograma em 15/12/2026; o mérito ainda não tinha decisão final na conferência.
+situacao: VIGENTE
+definicao: Tempo máximo de trabalho por dia e por semana.
+finalidade: Proteger saúde e descanso.
+aplicacoes: Escalas, hora extra, contratos.
+contexto: Emenda promulgada em 16/10/2026; efeitos em 16/12/2026.
+prerequisitos: Data de referência, categoria, contrato e norma coletiva.
+regras: 8h/dia; 42h (40h em 16/12/2027); 2 repousos, um de preferência domingo; sem redução salarial.
+formulas: Divisor 210 (42h) e 200 (40h).
+procedimentos: Conferir horas atuais; ajustar escala; renegociar contrapartidas em 90 dias de 16/12/2026.
+exemplos: 5x2 com 8h24 soma 42h.
+excecoes: Curso superior e salário de 2,5 tetos do INSS ou mais (art. 8º); 12x36; turnos de revezamento de 6h; lei complementar para MEI/ME/EPP ainda não existe.
+erros: Achar que 6x1 ainda é regra; reduzir salário; esperar 2027 para agir.
+criterios: Regra da categoria mais favorável prevalece.
+fontes: EC 141/2026 arts. 1º, 2º, 6º, 8º e 10; Decreto 13.173/2026; Portaria MTE 2.041/2026; STF ADIs 8041/8042
+data: 2026-12-31
+limitacoes: Mérito no STF pendente; regimes especiais dependem de lei.
+testes: TrabalhoTest
+
+## escalas | Escalas | escala;escalas;revezamento;plantao
+resposta: Posso simular 6x1, 5x2, 4x3, 12x36 ou outra: diga o modelo, quantas pessoas, os dias de funcionamento e o horário. Desde 16/12/2026 a regra geral é 2 repousos por semana e 42h; a 6x1 comum não atende, salvo exceção ou média mensal em norma coletiva.
+situacao: VIGENTE
+definicao: Padrão de dias trabalhados e de folga.
+finalidade: Cobrir o funcionamento com descanso legal.
+aplicacoes: Comércio, plantões, serviços.
+contexto: EC 141 mudou o repouso.
+prerequisitos: Pessoas, dias, horário, mínimo por dia.
+regras: 2 repousos de 24h; 11h entre jornadas; domingo 1 em 3 no comércio e preferencialmente 1 em 4 nas demais.
+formulas: Pessoas mínimas = teto(mínimo x dias abertos / dias por pessoa).
+procedimentos: Simular; revisar com contador ou advogado; comunicar.
+exemplos: 4 pessoas em 5x2, segunda a sábado: pelo menos 3 por dia.
+excecoes: Norma coletiva, categorias especiais.
+erros: Folga fixa sem rodízio de domingo; esquecer intervalo.
+criterios: Escolher a que cobre o pico sem violar.
+fontes: CF art. 7º XV; Portaria MTE 2.041/2026 arts. 4º e 5º; CLT arts. 66 e 386
+data: 2026-12-31
+limitacoes: Não prevê faltas, férias nem movimento por hora.
+testes: TrabalhoTest
+
+## hora_extra | Horas extras | hora extra;horas extras
+resposta: Hora extra paga no mínimo 50% a mais que a normal e, na regra geral, são até 2 por dia. Com 42h semanais o divisor do salário mensal é 210; com 40h, 200. Convenção pode dar adicional maior.
+situacao: VIGENTE
+definicao: Trabalho além da jornada.
+finalidade: Remunerar o excedente.
+aplicacoes: Folha e banco de horas.
+contexto: Divisor mudou com a EC 141.
+prerequisitos: Salário, jornada, ponto.
+regras: Mínimo 50%; até 2h por dia por acordo; compensação conforme art. 59.
+formulas: Valor = salário/divisor x 1,5 x horas.
+procedimentos: Registrar ponto; calcular; refletir no repouso.
+exemplos: R$ 2.100 / 210 = R$ 10; extra R$ 15.
+excecoes: Força maior (art. 61); alta remuneração (EC 141 art. 8º).
+erros: Pagar por fora; usar divisor 220.
+criterios: Divisor mais favorável prevalece.
+fontes: CF art. 7º XVI; CLT arts. 59 e 61; Decreto 13.173/2026 art. 5º
+data: 2026-12-31
+limitacoes: Reflexos não calculados.
+testes: TrabalhoTest
+
+## banco_horas | Banco de horas | banco de horas;compensacao de horas
+resposta: O banco de horas compensa hora extra com folga: por acordo individual escrito, em até 6 meses; prazo de até 1 ano pede norma coletiva; compensação no mesmo mês admite acordo tácito. Se o contrato acabar com saldo não compensado, paga-se como hora extra.
+situacao: VIGENTE
+definicao: Saldo de horas a compensar.
+finalidade: Ajustar ao movimento.
+aplicacoes: Sazonalidade.
+contexto: Reforma de 2017 criou o acordo individual.
+prerequisitos: Ponto confiável e acordo.
+regras: 6 meses individual; 1 ano coletivo; até 10h no dia.
+formulas: Saldo = extras - folgas.
+procedimentos: Acordar; registrar; informar saldo; quitar no prazo.
+exemplos: 2h extras hoje, 2h a menos na semana que vem.
+excecoes: Norma coletiva com regra própria.
+erros: Banco sem registro; saldo vencido.
+criterios: Quitar antes do prazo.
+fontes: CLT arts. 59 e 59-B
+data: 2026-12-31
+limitacoes: Não controla saldo real.
+testes: TrabalhoTest
+
+## intervalo | Intervalos | intervalo;interjornada;horario de almoco
+resposta: Jornada acima de 6h pede intervalo de 1h a 2h; de 4h a 6h, 15 minutos; entre uma jornada e outra, 11h seguidas. Intervalo não dado é pago só no tempo suprimido, com 50%.
+situacao: VIGENTE
+definicao: Pausas dentro e entre jornadas.
+finalidade: Descanso e segurança.
+aplicacoes: Toda escala.
+contexto: Reforma de 2017 mudou o pagamento do suprimido.
+prerequisitos: Duração da jornada.
+regras: Arts. 66 e 71.
+formulas: Suprimido x hora x 1,5.
+procedimentos: Prever na escala e no ponto.
+exemplos: 9h de casa a casa com 1h de almoço = 8h.
+excecoes: Redução por norma coletiva; acima de 2h com acordo escrito.
+erros: Almoço de 30 min sem norma.
+criterios: Descanso efetivo, sem atender.
+fontes: CLT arts. 66 e 71
+data: 2026-12-31
+limitacoes: Categorias têm pausas próprias.
+testes: TrabalhoTest
+
+## dsr | Repouso semanal e domingos | dsr;repouso semanal;descanso semanal;domingo;domingos;feriado
+resposta: São 2 repousos semanais de 24h, um de preferência no domingo; podem ser seguidos. No comércio em geral o repouso cai no domingo ao menos 1 vez a cada 3 semanas; nas demais atividades, preferencialmente 1 a cada 4. Trabalho no dia de repouso permitido é pago em dobro, salvo folga compensatória na mesma semana.
+situacao: VIGENTE
+definicao: Descanso remunerado.
+finalidade: Saúde e convívio.
+aplicacoes: Escalas, folha.
+contexto: Passou de 1 para 2 em 16/12/2026.
+prerequisitos: Escala mensal de revezamento.
+regras: Portaria 2.041 arts. 4º e 5º; mulheres: domingo quinzenal.
+formulas: Falta sem justificativa na semana tira a remuneração do repouso (Lei 605 art. 6º).
+procedimentos: Montar escala de domingo; registrar.
+exemplos: Folga segunda e domingo.
+excecoes: Média mensal só por norma coletiva, com 1 repouso a cada 6 dias no máximo.
+erros: Trabalhar 7 dias seguidos.
+criterios: Feriado e repouso no mesmo dia não somam.
+fontes: CF art. 7º XV; Lei 605/1949; Portaria MTE 2.041/2026
+data: 2026-12-31
+limitacoes: Feriado local e convenção do comércio.
+testes: TrabalhoTest
+
+## doze_trinta_seis | Escala 12x36 | 12x36;doze por trinta e seis
+resposta: A 12x36 (12h de trabalho e 36h de descanso) continua permitida, por acordo individual escrito ou norma coletiva. Se a média do mês passar do limite semanal (180h em mês de 30 dias na fase de 42h), é preciso compensar ou pagar hora extra.
+situacao: VIGENTE
+definicao: Turno longo alternado.
+finalidade: Cobertura contínua.
+aplicacoes: Saúde, portaria, vigilância.
+contexto: EC 141 manteve.
+prerequisitos: Acordo escrito.
+regras: Intervalo concedido ou indenizado.
+formulas: Limite mensal = dias/7 x 42.
+procedimentos: Acordar; controlar média.
+exemplos: 15 plantões de 12h = 180h.
+excecoes: Norma coletiva própria.
+erros: Emendar plantões.
+criterios: Contar o intervalo.
+fontes: CLT art. 59-A; Decreto 13.173/2026 art. 3º
+data: 2026-12-31
+limitacoes: Insalubridade tem regra própria.
+testes: TrabalhoTest
+
+## ferias | Férias | ferias
+resposta: Após 12 meses há até 30 dias de férias, com 1/3 a mais; faltas sem justificativa reduzem. Concedidas nos 12 meses seguintes (senão, em dobro), podem ser em até 3 partes (uma de 14 dias ou mais, outras de 5 ou mais) com concordância, sem começar nos 2 dias antes de feriado ou repouso, e pagas até 2 dias antes.
+situacao: VIGENTE
+definicao: Descanso anual pago.
+finalidade: Recuperação.
+aplicacoes: Todo empregado.
+contexto: CLT com fracionamento de 2017.
+prerequisitos: Período aquisitivo e faltas.
+regras: 30/24/18/12 dias para até 5/14/23/32 faltas; venda de 1/3 a pedido.
+formulas: Proporcional = salário x meses/12 x 4/3.
+procedimentos: Controlar vencimentos; avisar; pagar.
+exemplos: 6 meses de R$ 1.800: R$ 1.200.
+excecoes: Justa causa perde a proporcional.
+erros: Deixar vencer; pagar no retorno.
+criterios: Fração de 15 dias conta mês.
+fontes: CLT arts. 129 a 147; CF art. 7º XVII
+data: 2026-12-31
+limitacoes: Médias de variável não calculadas.
+testes: TrabalhoTest
+
+## decimo_terceiro | 13º salário | 13o;13º;decimo terceiro
+resposta: O 13º é 1/12 da remuneração por mês trabalhado no ano (15 dias ou mais contam). A primeira metade sai entre fevereiro e novembro e o restante até 20 de dezembro.
+situacao: VIGENTE
+definicao: Gratificação anual.
+finalidade: Renda extra garantida.
+aplicacoes: Folha e rescisão.
+contexto: Lei de 1962.
+prerequisitos: Meses trabalhados.
+regras: Adiantamento de metade; pode sair com férias se pedido em janeiro.
+formulas: Salário x meses/12.
+procedimentos: Provisionar 1/12 por mês.
+exemplos: R$ 2.400 x 5/12 = R$ 1.000.
+excecoes: Justa causa não recebe o proporcional (art. 3º trata da dispensa sem justa causa).
+erros: Esquecer a provisão.
+criterios: Contar 15 dias.
+fontes: Lei 4.090/1962; Lei 4.749/1965; CF art. 7º VIII
+data: 2026-12-31
+limitacoes: Médias não calculadas.
+testes: TrabalhoTest
+
+## rescisao | Rescisão | rescisao;multa do fgts;justa causa;verbas rescisorias;demissao;demitir
+resposta: Os tipos principais são: sem justa causa, pedido de demissão, justa causa (art. 482) e acordo (art. 484-A), além da rescisão indireta (art. 483). Na dispensa sem justa causa a multa do FGTS é de 40% dos depósitos (20% no acordo). As verbas são pagas em até 10 dias. Há estabilidades que não conferi aqui (por exemplo gestante e acidente): confirme antes. Quem decide é você.
+situacao: VIGENTE
+definicao: Fim do contrato.
+finalidade: Acertar direitos.
+aplicacoes: Desligamentos.
+contexto: Reforma criou o acordo.
+prerequisitos: Motivo, datas, salário, FGTS.
+regras: Sem justa causa: aviso, 13º, férias, multa de 40%; acordo: metade do aviso e 20%.
+formulas: Ver simulador.
+procedimentos: Juntar fatos; calcular; revisar; pagar; informar eSocial.
+exemplos: Acordo com saque de 80% do FGTS e sem seguro.
+excecoes: Estabilidade, prazo determinado.
+erros: Justa causa sem prova.
+criterios: Só com orientação jurídica.
+fontes: CLT arts. 477, 482, 483, 484-A; Lei 8.036/1990 art. 18
+data: 2026-12-31
+limitacoes: Não avalia o mérito da justa causa.
+testes: TrabalhoTest
+
+## aviso_previo | Aviso prévio | aviso previo
+resposta: O aviso prévio é de 30 dias mais 3 por ano na mesma empresa, até 90. O aviso indenizado conta como tempo de serviço; se quem pediu demissão não cumprir, o salário do período pode ser descontado.
+situacao: VIGENTE
+definicao: Comunicação antecipada do fim.
+finalidade: Dar tempo de se organizar.
+aplicacoes: Contrato sem prazo.
+contexto: Lei de 2011.
+prerequisitos: Data de admissão.
+regras: 30 a 90 dias; pela metade se indenizado no acordo.
+formulas: 30 + 3 x anos completos (interpretação usual).
+procedimentos: Avisar por escrito.
+exemplos: 2 anos completos: 36 dias.
+excecoes: Justa causa não tem.
+erros: Esquecer a projeção.
+criterios: Conferir convenção.
+fontes: CF art. 7º XXI; Lei 12.506/2011; CLT arts. 484-A e 487
+data: 2026-12-31
+limitacoes: Contagem dos anos tem interpretações.
+testes: TrabalhoTest
+
+## adicional_noturno | Adicional noturno | adicional noturno;trabalho noturno
+resposta: No trabalho urbano, das 22h às 5h, o adicional é de no mínimo 20% e a hora noturna conta 52 minutos e 30 segundos.
+situacao: VIGENTE
+definicao: Acréscimo pelo trabalho à noite.
+finalidade: Compensar desgaste.
+aplicacoes: Turnos noturnos.
+contexto: Regra da CLT.
+prerequisitos: Ponto.
+regras: Art. 73.
+formulas: Hora noturna x 1,2.
+procedimentos: Separar horas no ponto.
+exemplos: 7h de relógio valem 8h.
+excecoes: Rural e categorias têm regra própria.
+erros: Ignorar a hora reduzida.
+criterios: Convenção mais favorável.
+fontes: CLT art. 73
+data: 2026-12-31
+limitacoes: Prorrogação após 5h depende de análise.
+testes: TrabalhoTest
+
+## reforma_2017 | Reforma trabalhista | reforma trabalhista;reforma de 2017;lei 13467
+resposta: A reforma de 2017 (Lei 13.467, em vigor 120 dias após 14/07/2017) criou o trabalho intermitente e a rescisão por acordo, regulou teletrabalho, 12x36 e banco de horas individual, deu prevalência à norma coletiva em temas listados e tornou a contribuição sindical dependente de autorização.
+situacao: VIGENTE
+definicao: Mudança ampla da CLT.
+finalidade: Atualizar contratos.
+aplicacoes: Jornada, contrato, processo.
+contexto: Publicada em 14/07/2017.
+prerequisitos: Data do fato.
+regras: Arts. 59, 59-A, 443, 452-A, 484-A, 611-A, 611-B.
+formulas: Não há.
+procedimentos: Revisar contratos antigos.
+exemplos: Acordo do art. 484-A.
+excecoes: Direitos do art. 611-B não se negociam para menos.
+erros: Tratar acordo coletivo como ilimitado.
+criterios: Ver data e categoria.
+fontes: Lei 13.467/2017
+data: 2026-12-31
+limitacoes: Jurisprudência posterior não coberta.
+testes: TrabalhoTest
+
+## esocial_fgts | eSocial e FGTS Digital | esocial;fgts digital;fgts
+resposta: O eSocial é a escrituração digital das obrigações trabalhistas, previdenciárias e fiscais. O FGTS é de 8% da remuneração, recolhido até o dia 20 do mês seguinte pelo FGTS Digital (em uso desde março de 2024); se o dia 20 não for útil, antecipa.
+situacao: VIGENTE
+definicao: Sistemas de informação e recolhimento.
+finalidade: Cumprir obrigações.
+aplicacoes: Toda empresa com empregado.
+contexto: FGTS Digital usa dados do eSocial.
+prerequisitos: Cadastro e certificado ou acesso gov.br.
+regras: 8% até o dia 20; multa de 40% na dispensa sem justa causa.
+formulas: Remuneração x 8%.
+procedimentos: Enviar eventos; conferir guia; pagar.
+exemplos: Salário R$ 2.000: FGTS R$ 160.
+excecoes: Aprendiz e doméstico têm alíquotas próprias, não conferidas aqui.
+erros: Atrasar evento e gerar guia errada.
+criterios: Conferir antes de pagar.
+fontes: Decreto 8.373/2014; Lei 8.036/1990 art. 15; Lei 14.438/2022
+data: 2026-12-31
+limitacoes: Prazos de cada evento do eSocial não conferidos.
+testes: TrabalhoTest
