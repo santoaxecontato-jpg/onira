@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 /** Everything Android lets an application do by order of the person, without any model: print, lock, torch, silence, screen time, letters, clipboard, files by name,
  *  contacts, maps, clock, information and touching what is written on the screen. Lucca, 31/12/2026: an action on the tablet is always hers.
  *  Here are the sentences and the contracts; the tablet does it through {@link Port} (TabletLink). A new action: one line in RULES, one in TabletLink, one test in the emulator. */
-public final class Tablet implements Specialty {
+public final class AcoesTablet implements Specialty {
     public interface Port { /** Does it and says what happened, already checked. "SEM_DADOS: …" when it could not. */ String faz(Act a) throws Exception; }
     private static final String AREA = "Tablet";
     private static final String[] TOOLS = {
@@ -23,7 +23,7 @@ public final class Tablet implements Specialty {
     };
     public static final String GUIDE = "\naparelho{acao:print|bloquear|menu_desligar|ajustes_rapidos|fechar_avisos|dividir_tela|lanterna|silencioso|vibrar|som_normal|nao_perturbe|tempo_tela|fonte|girar|limpar_avisos|copiar|copiado|limpar_copia|foto|video|gravar_audio|pular,valor?} ações do Android; print com valor tira do aplicativo com esse nome\naparelho_info{o:carga|temperatura|ip|wifi|alarme|mais_usados}\ntela_agir{acao:rolar|ler|tocar|segurar|escrever|colar|enter|deslizar,texto?} age pelo que está escrito, sem número de elemento\narquivo_nome{acao:abrir|procurar|listar|pasta|renomear|mover|copiar|apagar|compartilhar|imprimir|esvaziar_lixeira,nome?,para?} arquivos pelo nome; nome pode ser \"ultimo print\", \"ultima foto\", \"ultimo baixado\"\ncontato{acao:telefone|ligar|sms|email|criar,nome?,numero?,texto?}\nrelogio{acao:mostrar|desligar|adiar|parar_timer|cronometro}\napp_pagina{nome,acao:abrir|parar|cache}";
 
-    private final Port port; public Tablet(Port p) { port = p; }
+    private final Port port; public AcoesTablet(Port p) { port = p; }
     @Override public String[] tools() { return TOOLS; }
     @Override public String run(Act a) throws Exception { return a.tool.equals("aparelho") && a.arg("acao").equals("nao_sei") ? "SEM_DADOS: Entendi que é uma ação no tablet, mas ainda não sei fazer \"" + a.arg("valor") + "\". Não passei para outra IA. Anotei para aprender. Diga \"o que você consegue fazer\" para ver o que já faço." : port.faz(a); }
 

@@ -6,7 +6,7 @@ import java.util.*;
 /** Actions of the tablet in many ways of speaking, and sentences that only look like one. */
 public final class TabletTest {
     static final TestEnv E = new TestEnv(); static int n;
-    static String v(String s) { Act a = Tablet.ler(s, E); return a == null ? "-" : a.tool + a.args; }
+    static String v(String s) { Act a = AcoesTablet.ler(s, E); return a == null ? "-" : a.tool + a.args; }
     static void eq(String s, String want) { n++; String g = v(s); if (!g.equals(want)) throw new AssertionError(s + ": esperado " + want + ", veio " + g); }
     public static void main(String[] x) throws Exception {
         String[] open = {"", "Fom, ", "fon ", "por favor ", "você pode ", "quero que você ", "eu preciso que você "}, end = {"", " por favor", " pra mim", " agora"};
@@ -18,7 +18,7 @@ public final class TabletTest {
         // Not an order for the tablet: other tools of hers, or a model, read these.
         for (String s : new String[]{"como tiro um print", "não tire print", "o que é um print", "analise esse print", "imprima esse documento", "compartilhe esse arquivo", "copie a legenda do concorrente", "toque uma música", "toque Djavan", "toque no assunto do preço", "segure o preço", "ligue o som das notificações", "qual o contato do fornecedor", "me leve até as finanças", "limpe o texto que eu mandei", "apague a tarefa de hoje",
             "desligue", "para", "abra a agenda", "mude o preço do produto", "troque o nome da empresa", "crie um contato comercial com a loja", "renove o contrato", "passe para o próximo assunto", "mande mensagem para a Maria no WhatsApp", "diminua o texto do post", "aumente o texto da legenda", "faça uma foto de um gato", "tire a foto do anúncio", "procure uma imagem de vela", "leia a página do site"}) eq(s, "-");
-        if (Tablet.semFerramenta("Fom, coloca um widget na tela") == null || Tablet.semFerramenta("crie um widget para o site") != null || Tablet.semFerramenta("me ajude a escolher um tablet") != null) throw new AssertionError("ação sem ferramenta");
+        if (AcoesTablet.semFerramenta("Fom, coloca um widget na tela") == null || AcoesTablet.semFerramenta("crie um widget para o site") != null || AcoesTablet.semFerramenta("me ajude a escolher um tablet") != null) throw new AssertionError("ação sem ferramenta");
         System.out.println("PASS tablet: " + n + " pedidos de ação no Android");
     }
 }

@@ -32,7 +32,7 @@ import android.provider.ContactsContract;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import com.aiuniverse.nexus.core.Act;
-import com.aiuniverse.nexus.core.Tablet;
+import com.aiuniverse.nexus.core.AcoesTablet;
 import com.aiuniverse.nexus.core.Text;
 import java.io.File;
 import java.nio.file.Files;
@@ -47,8 +47,8 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** The tablet side of {@link Tablet}. Only what Android gives to an ordinary application: no root, no adb, no protected setting. Each action is looked at again before it is called done. */
-final class TabletLink implements Tablet.Port {
+/** The tablet side of {@link AcoesTablet}. Only what Android gives to an ordinary application: no root, no adb, no protected setting. Each action is looked at again before it is called done. */
+final class TabletLink implements AcoesTablet.Port {
     private static final Locale PT = new Locale("pt", "BR"); private static final String NO = "SEM_DADOS: ";
     private static final Pattern LINE = Pattern.compile("^(\\d+) \\[([^\\]]+)\\] (.*)$");
     private final Context app; private final AgentTools tools; private final AgentTools.Host host;

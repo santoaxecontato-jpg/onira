@@ -28,5 +28,5 @@ Rode `bash qa/core/run.sh` (`GuiaTest` confere as linhas e que nenhuma frase ant
 - Conferido no Android 13 emulado (tela em inglês): Sons de toque e Mostrar toques, ligar, conferir e desligar. No VAIO ainda não.
 
 ## Ações (31/12/2026)
-`core/Tablet.java` tem as frases e os contratos; `TabletLink.java` faz e confere. Lido antes de qualquer outra regra. Para acrescentar: uma linha em `RULES`, um caso em `TabletLink`, frases em `qa/core/nativa/frases.tsv` e uma prova em `acoesDoTablet` (teste no Android).
+`core/AcoesTablet.java` tem as frases e os contratos; `TabletLink.java` faz e confere. Lido antes de qualquer outra regra. Para acrescentar: uma linha em `RULES`, um caso em `TabletLink`, frases em `qa/core/nativa/frases.tsv` e uma prova em `acoesDoTablet` (teste no Android).
 O Android não deixa um aplicativo: desligar ou reiniciar sozinho (só abre o menu), saber o nome do Wi-Fi sem localização, mandar SMS ou ligar sem a pessoa tocar, tirar print de tela protegida.
