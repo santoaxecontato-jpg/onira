@@ -1,0 +1,61 @@
+# Padrões por oração (texto normalizado). INTENCAO ;; peso ;; marcas ;; expressão
+# marcas: n = a negação faz parte do sentido (não inverter); b = só a oração inteira
+# --- pedido
+PEDIDO ;; 0.85 ;; - ;; \b(?:me )?(?:manda|mande|mandar|envia|envie|enviar|passa|passe|passar)\b(?! ver)
+PEDIDO ;; 0.85 ;; - ;; ^(?:(?:por favor|oi|ola|bom dia|boa tarde|boa noite|ai) )*(?:faz|faca|prepara|prepare|confere|confira|verifica|verifique|olha|olhe|ve|veja|liga|ligue|agenda|agende|marca|marque|atualiza|atualize|troca|troque|cancela|cancele|separa|separe|responde|responda|avisa|avise|chama|chame|resolve|resolva|paga|pague|assina|assine|revisa|revise|emite|emita|gera|gere|inclui|inclua|apaga|apague|delete|publica|publique)\b
+PEDIDO ;; 0.82 ;; - ;; \b(?:preciso|precisamos|gostaria|gostariamos|queria|quero|queremos) (?:de |que (?:voce |voces )?)?(?:urgente |muito |urgentemente )?(?!saber\b)(?:um|uma|uns|umas|o|a|do|da|disso|me|fazer|pedir|comprar|encomendar|receber|que|\d+|orcamento|ajuda|falar|conversar|marcar|trocar|cancelar|devolver|mais)\b
+PEDIDO ;; 0.82 ;; - ;; \b(?:pode|poderia|consegue|conseguiria|da para|daria para|tem como|teria como) (?:me |nos )?(?:mandar|enviar|fazer|passar|ver|verificar|conferir|ligar|trocar|separar|atualizar|preparar|emitir|marcar|agendar|avisar|confirmar|cancelar|devolver)\b
+PEDIDO ;; 0.8 ;; - ;; \b(?:por favor|por gentileza)\b.*\b\w+(?:ar|er|ir)\b
+PEDIDO ;; 0.75 ;; n ;; \bnao (?:deixe|deixa|esqueca|esquece|esquecam) de (?:me )?(?:mandar|enviar|avisar|ligar|confirmar|pagar|conferir|fazer)\b
+PEDIDO ;; 0.8 ;; - ;; \b(?:precisamos|vamos|temos que|temos de) (?:conversar|falar|discutir|alinhar)\b
+# --- pergunta
+PERGUNTA ;; 0.85 ;; n ;; ^(?:(?:e|mas|oi|ola|bom dia|boa tarde|boa noite|ai|entao|voce|voces) )*(?:quanto|qual|quais|quando|como|onde|quem|por que|sera que|cade|voces? (?:tem|fazem|faz|vendem|vende|entregam|entrega|aceitam|aceita|trabalham)|tem como|teria como|da para|posso|podemos|consigo|consegue)\b
+PERGUNTA ;; 0.8 ;; n ;; \b(?:queria|quero|gostaria de) saber\b
+# --- autorizacao
+AUTORIZA ;; 0.92 ;; - ;; \b(?:autorizo|autorizado|autorizada|aprovo|aprovado|aprovada|aprovei|autorizei|aprovamos|liberado|esta liberado|confirmado|confirmo)\b
+AUTORIZA ;; 0.88 ;; - ;; \b(?:pode|podem|pode sim) (?:\w+ )?(?:continuar|prosseguir|seguir|fazer|fechar|tocar|mandar ver|executar|aplicar|publicar|enviar|pagar|comprar|emitir|produzir|comecar|iniciar|subir|rodar)\b(?! para (?:amanha|depois|segunda|terca|quarta|quinta|sexta))
+AUTORIZA ;; 0.88 ;; - ;; \b(?:manda ver|manda bala|pode mandar(?=$| sim| entao| ai)|toca ficha|segue o baile|fechado|negocio fechado|fechou|de acordo|autoriza sim|aceito a proposta|aceito o orcamento|aceito|vamos fechar|bora fechar|quero fechar|pode ir em frente|sinal verde)\b
+# "autorize", "libere": quem escreve está PEDINDO a autorização, não dando.
+AGUARDA ;; 0.8 ;; - ;; (?<!\beu )\b(?:autorize|libere|aprove)\b
+AGUARDA ;; 0.88 ;; n ;; \b(?:voce|vc) (?:me )?(?:autoriza|aprova|libera|confirma)\b|\b(?:precisa|precisam|falta) (?:autorizar|aprovar|confirmar|liberar)\b
+AUTORIZA ;; 0.75 ;; - ;; ^(?:(?:sim|ok|beleza|certo) )?(?:pode|bora|segue|continua)(?: sim| entao)?$
+# --- negacao
+NEGA ;; 0.9 ;; - ;; \b(?:nego|negado|negada|recuso|recusado|recusada|reprovo|reprovado|reprovada|vetado|rejeitado|rejeito|recusei|reprovei|indeferido)\b
+NEGA ;; 0.9 ;; n ;; \b(?:nao|nem|nunca) (?:(?:autorize|libere|aprove|quero que (?:voce )?(?:envie|mande|faca|pague|publique|altere|apague|compre|cancele))\b|mande|envie|manda|envia|faca|faz|pague|paga|apague|apaga|delete|altere|altera|mude|muda|mexa|mexe|publique|publica|cancele|cancela|compre|compra|continue|continua|prossiga|siga|libere|libera|confirme|confirma|instale\b|suba\b|troque)\b
+NEGA ;; 0.88 ;; n ;; \b(?:melhor nao|deixa quieto|deixa para la|esquece isso|desisti|desistimos|nao quero mais|nao vai rolar|nao vou querer|nao quero nao|nem pensar|favor nao \w+(?:ar|er|ir)|nao (?:vou|posso|consigo) (?:poder )?(?:ir|participar|comparecer))\b
+NEGA ;; 0.85 ;; b ;; ^(?:nao|nao obrigado|nao obrigada|de jeito nenhum|negativo|nem pensar)$
+NEGA ;; 0.8 ;; - ;; \b(?:suspende|suspenda|suspender|interrompe|interrompa|segura a|segura o|para tudo|pare tudo|aguarda antes de)\b
+# --- adiamento
+ADIA ;; 0.9 ;; - ;; \b(?:deixa|deixar|deixe|fica|ficar|passa|passar|joga|jogar|empurra|empurrar) (?:\w+ ){0,3}?para (?:amanha|depois|semana que vem|a semana|proxima|mes que vem|segunda|terca|quarta|quinta|sexta|sabado|outro dia|mais tarde|o dia|dia \d)
+ADIA ;; 0.9 ;; - ;; \b(?:adia|adie|adiar|adiado|adiamos|remarca|remarque|remarcar|reagenda|reagendar|postergar|posterga|prorrogar|prorroga)\b
+ADIA ;; 0.8 ;; - ;; \b(?:depois (?:eu )?(?:vejo|falo|resolvo|respondo)|vejo (?:isso )?depois|mais tarde (?:eu )?(?:vejo|falo|resolvo)|agora nao (?:da|posso|consigo))\b
+# --- reclamacao
+RECLAMACAO ;; 0.92 ;; n ;; \b(?:ainda )?(?:nao|nunca) (?:recebi|recebemos|chegou|chegaram|entregaram|veio|vieram|funciona|funcionou|responderam|respondeu|resolveram|resolveu|consegui)\b
+RECLAMACAO ;; 0.92 ;; - ;; \b(?:atrasad\w|atraso|atrasou|quebrad\w|quebrou|defeito|estragad\w|rasgad\w|amassad\w|errad\w|faltando|veio faltando|pessim\w|horrivel|absurdo|descaso|falta de respeito|reclamac\w+|insatisfeit\w|decepcionad\w|decepcao|procon|cobrado duas vezes|cobraram duas vezes|cobranca indevida|nao era o que|ninguem responde|ninguem me responde|sem resposta|ate agora nada|nunca mais compro|perdeu (?:a |o )?(?:meu|minha)|extraviad\w|extraviou|sumiu|(?:sistema|site|servidor|app|internet) (?:\w+ )?caiu|fora do ar|parou de funcionar)\b
+RECLAMACAO ;; 0.85 ;; n ;; \b(?:cade (?:o |a )?(?:meu|minha)|veio sem|esta demorando|ta demorando|demorou demais|demoram muito|nao gostei|nao foi o que|nao aguento mais)\b
+# --- elogio, sugestao, opiniao
+ELOGIO ;; 0.9 ;; - ;; \b(?:gostei|gostamos|amei|amamos|adorei|adoramos|parabens|excelente|otim\w|maravilh\w+|perfeit\w|sensacional|top demais|muito bom|muito boa|nota 10|impecavel|caprichad\w|recomendo|ficou lindo|ficou linda|ficou show|show de bola|superou|voces sao (?:demais|incriveis))\b
+SUGESTAO ;; 0.88 ;; n ;; \b(?:sugiro|sugestao|uma dica|que tal|poderiam?|voces podiam|podiam|deveriam|devia ter|deveria ter|seria (?:bom|legal|interessante|melhor) (?:se|ter|voces)|por que nao (?!recebi)|porque nao (?:colocam|fazem|criam|vendem|oferecem))\b(?! (?:mandar|enviar|me ))
+OPINIAO ;; 0.8 ;; n ;; \b(?:acho|achei|na minha opiniao|^para mim|penso que|acredito que|prefiro|preferia|curti|nao curti)\b
+# --- prazo, compromisso, obrigacao, urgencia
+PRAZO ;; 0.88 ;; - ;; \b(?:vence|vencem|venceu|vencimento|vencendo|prazo|data limite|expira|expiram|ultimo dia)\b
+PRAZO ;; 0.85 ;; - ;; \bate (?:as |o dia |dia )?(?:hoje|amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|semana|fim|final|o fim|o final|\d)
+COMPROMISSO ;; 0.82 ;; - ;; \b(?:vou|vamos|irei|iremos) (?:te |lhe |voces? )?(?:mandar|enviar|ligar|passar|pagar|entregar|fazer|resolver|confirmar|retornar|chegar|estar)\b
+COMPROMISSO ;; 0.82 ;; - ;; \b(?:te|lhe) (?:ligo|mando|envio|retorno|aviso|pago|entrego|confirmo|respondo|falo)\b
+COMPROMISSO ;; 0.82 ;; - ;; \b(?:combinado|marcad[oa]|agendad[oa]|reuniao (?:sera |fica |ficou )?(?:as|dia|amanha|hoje|segunda|terca|quarta|quinta|sexta)|te espero|estarei|compromisso)\b
+COMPROMISSO ;; 0.8 ;; - ;; \ba gente se (?:fala|ve|encontra)\b|\beu (?:ja )?(?:pago|mando|envio|entrego|ligo|faco|passo|retorno)\b
+OBRIGACAO ;; 0.85 ;; - ;; \b(?:tem que|tenho que|temos que|tenho de|precisa|preciso|precisamos|devo|devemos|deve|e obrigatorio|obrigatoriamente) (?:\w+ )?(?:pagar|assinar|entregar|renovar|declarar|enviar o (?:documento|comprovante)|regularizar|recolher|apresentar)\b
+OBRIGACAO ;; 0.82 ;; n ;; \bnao (?:posso|podemos|pode) (?:deixar de|atrasar)\b
+URGENCIA ;; 0.92 ;; - ;; \b(?:urgente|urgencia|urgentemente|o quanto antes|o mais rapido|imediat\w+|correndo|para ontem|agora mesmo|emergencia|socorro|sem falta|nao demora)\b
+# --- espera e recebimento
+AGUARDA ;; 0.92 ;; n ;; \b(?:aguardo|aguardando|aguardamos|esperando|no aguardo|fico no aguardo|espero (?:sua|seu|o seu|a sua|um|uma)|na espera|dependo de|dependemos de|falta (?:sua|seu|a sua|o seu|voce)|so falta (?:voce|sua|seu))\b
+AGUARDA ;; 0.85 ;; n ;; \b(?:me |nos )?(?:confirma|confirme|autoriza|libera|aprova)(?=$| para| por favor| ai| se| ou)
+AGUARDA ;; 0.85 ;; n ;; \b(?:preciso|precisamos) (?:da |de )?(?:sua |seu )?(?:autorizacao|aprovacao|confirmacao|ok|liberacao)\b
+CONFIRMA_RECEBIMENTO ;; 0.9 ;; - ;; \b(?:recebi|recebemos|chegou|chegaram)\b(?! (?:errad|quebrad|faltando|sem|com defeito|amassad|rasgad|estragad|atrasad))
+# --- assuntos que tambem sao intencao
+ORCAMENTO ;; 0.9 ;; - ;; \b(?:orcament\w+|cotac\w+|quanto (?:fica|custa|sai|voces cobram|cobra|esta o|esta a)|qual (?:o )?(?:valor|preco)|saber (?:o )?(?:valor|preco)|(?:valor|preco) (?:ficou|esta) (?:muito )?(?:alto|caro|salgado)|(?:manda|passa|envia|mande|passe|envie) (?:\w+ )?(?:o |os )?(?:valor|preco|valores|precos))\b
+PAGAMENTO ;; 0.88 ;; - ;; \b(?:pagament\w+|boleto\w*|pix|fatura|parcela\w*|paguei|pagamos|pagou|pagar|pague|paga|pago|no cartao|cobranca|comprovante|reembolso|estorno|transferencia)\b
+ENTREGA ;; 0.85 ;; - ;; \b(?:entrega\w*|entregue\w*|entregou|rastrei\w+|frete|correios|transportadora|quando chega|(?:recebi|recebemos|chegou|chegaram) (?:o |a )?(?:meu |minha |nosso )?(?:pedido|encomenda|produto|mercadoria)|(?:pedido|encomenda|produto) (?:\w+ )?(?:chegou|chega|nao chegou|enviado|saiu))\b
+REUNIAO ;; 0.88 ;; - ;; \b(?:reuniao|reunioes|reunir|videochamada|call)\b
+# --- informe
+INFORMA ;; 0.75 ;; n ;; \b(?:informo|informamos|segue (?:o|a|em anexo)|atualizacao|foi concluid\w|concluido|finalizado|enviado com sucesso|esta pronto|ficou pronto|relatorio disponivel|disse que|falou que|avisou que)\b
