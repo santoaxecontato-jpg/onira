@@ -31,7 +31,9 @@ public final class Company {
     List<Object> list(String k) { Object o = all.get(k); if (!(o instanceof List)) { o = new ArrayList<>(); all.put(k, o); } return Json.list(o); }
 
     // ---- profile ----
-    static String field(String said) { String k = Text.key(said).replace(' ', '_'); for (String[] a : ALIASES) if (a[0].equals(k)) return a[1]; for (String[] f : FIELDS) if (f[0].equals(k) || f[0].startsWith(k) && k.length() > 4 || k.startsWith(f[0].substring(0, Math.min(6, f[0].length()))) && k.length() > 4) return f[0]; return null; }
+    /** Dados que só as contas e a lei usam: guardados quando ditos, sem entrar nas perguntas do cadastro. */
+    static final String[] EXTRA = {"regime", "atividade", "uf", "funcionarios", "anexo"};
+    static String field(String said) { String k = Text.key(said).replace(' ', '_'); for (String x : EXTRA) if (x.equals(k)) return x; for (String[] a : ALIASES) if (a[0].equals(k)) return a[1]; for (String[] f : FIELDS) if (f[0].equals(k) || f[0].startsWith(k) && k.length() > 4 || k.startsWith(f[0].substring(0, Math.min(6, f[0].length()))) && k.length() > 4) return f[0]; return null; }
     public boolean know(String field, String value, String certainty, String source, LocalDate at) { if (!CERTAINTY.contains(certainty) || value == null || value.trim().isEmpty() || value.length() > 2000) return false; Map<String,Object> old = Json.map(part("dna").get(field)), f = new LinkedHashMap<>(); // a guess never replaces what was confirmed
         if ("confirmado".equals(old.get("estado")) && !certainty.equals("confirmado")) return false; f.put("valor", value.trim()); f.put("estado", certainty); f.put("fonte", source); f.put("em", at.toString()); if (!old.isEmpty()) f.put("antes", old.get("valor")); part("dna").put(field, f); return true; }
     public String dna(String field) { return Json.str(Json.map(part("dna").get(field)).get("valor")); }

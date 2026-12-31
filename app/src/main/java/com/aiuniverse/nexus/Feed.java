@@ -99,7 +99,7 @@ final class Feed {
                         Http.Response x = Http.request(api + f.getString("path") + "?ref=painel", h, null, 20000, 60_000); if (x.code != 200) { missing = true; continue; }
                         try { JSONObject o = new JSONObject(x.text()); JSONArray n = o.optJSONArray("notifications"); found++;
                             for (int k = 0; n != null && k < n.length() && k < 10; k++) { JSONObject e = n.optJSONObject(k); if (e == null || e.optString("id").isEmpty() || !ids.add(e.optString("id"))) continue;
-                                if (e.optString("source").isEmpty()) e.put("source", o.optString("agente", "Agente")); merged.put(e); } } catch (Exception e) { missing = true; }
+                                if (e.optString("source").isEmpty()) e.put("source", o.optString("agente", "Agente")); e.put("canal", "agente"); merged.put(e); } } catch (Exception e) { missing = true; }
                     }
                 }
                 JSONArray base = s.getJSONArray("notifications");
@@ -109,6 +109,7 @@ final class Feed {
                 prefs(c).edit().putString("last", s.toString()).apply();
                 announce(c, s.getJSONArray("notifications"));
                 if (after != null) after.accept(wrap(s));
+                try { AcaoLink.get(c).painel(s.toString()); } catch (Throwable e) { ErrLog.add("ações", e); }
             } catch (Exception ignored) {
                 // Offline or unreadable: keep the last good panel.
             } finally { if (after == null) synchronized (Feed.class) { Feed.class.notifyAll(); } }

@@ -42,7 +42,9 @@ public final class Central {
     public static final class Item {
         public final Evento e = new Evento();
         public String tema = INFO, idOrigem = "", sessao = "", escopo = "", validade = "", criado = "", atualizado = "", adiadoAte = "", etapa = "", decisao = "", resposta = "";
-        public int vezes = 1; public boolean urgente, entregue, usada; public Integer fixada;
+        public int vezes = 1, piso; public boolean urgente, entregue, usada; public Integer fixada;
+        /** O que a pessoa registrou; {@code area} é a categoria que o próprio aplicativo deu (alertas das empresas). */
+        public String delegado = "", lembrete = "", area = "";
         public final List<String> notas = new ArrayList<>(), historico = new ArrayList<>();
         public boolean aberto() { return e.estado != Estado.RESOLVIDO && e.estado != Estado.NEGADO && e.estado != Estado.EXPIRADO; }
         /** Card é o que pede alguma coisa: elogio e aviso informativo ficam registrados, sem card. */
@@ -83,7 +85,7 @@ public final class Central {
             if (n.tema.equals(AUTORIZACAO)) substituir(n);
             alvo = n;
         }
-        if (!visto.isEmpty()) { vistos.put(visto, alvo.e.id); while (vistos.size() > 300) vistos.remove(vistos.keySet().iterator().next()); }
+        if (!visto.isEmpty()) { vistos.put(visto, alvo.e.id); while (vistos.size() > 400) vistos.remove(vistos.keySet().iterator().next()); }
         pontuar(alvo, now); podar(); salvar(); return alvo;
     }
 
@@ -210,9 +212,9 @@ public final class Central {
     /* ---------------- tempo ---------------- */
     private void pontuar(Item i, LocalDateTime now) {
         long horas = ChronoUnit.HOURS.between(LocalDateTime.parse(i.criado), now);
-        i.e.prioridade = i.fixada != null ? i.fixada : Prioridade.calcular(i.e, i.tema, i.urgente, horas, now.toLocalDate(), aprendido(i.tema));
+        i.e.prioridade = i.fixada != null ? i.fixada : Math.max(i.piso, Prioridade.calcular(i.e, i.tema, i.urgente, horas, now.toLocalDate(), aprendido(i.tema)));
         boolean urgente = i.e.prioridade >= Prioridade.URGENTE;
-        i.e.categoria = urgente ? Categoria.URGENTES : categoria(i);
+        i.e.categoria = urgente ? Categoria.URGENTES : i.area.isEmpty() ? categoria(i) : Categoria.valueOf(i.area);
     }
     private static Categoria categoria(Item i) {
         switch (i.tema) {
@@ -236,6 +238,8 @@ public final class Central {
         }
         if (mudou) salvar();
     }
+    /** Até quando vale um pedido de autorização (o que veio na origem ou 72 horas depois de chegar). */
+    public String venceEm(Item i) { return validade(i).toString(); }
     private static LocalDateTime validade(Item i) {
         try { if (i.validade.length() >= 16) return LocalDateTime.parse(i.validade.substring(0, 16)); if (i.validade.length() == 10) return java.time.LocalDate.parse(i.validade).plusDays(1).atStartOfDay(); } catch (java.time.DateTimeException e) { return LocalDateTime.parse(i.criado); }
         return LocalDateTime.parse(i.criado).plusHours(72);
@@ -272,6 +276,7 @@ public final class Central {
         Map<String,Object> o = new LinkedHashMap<>(); o.put("cards", l); return Json.write(o);
     }
     public static String titulo(Item i) {
+        if (i.e.origem.equals("onira") && !i.e.assunto.isEmpty()) return i.e.assunto + (i.e.empresa.isEmpty() ? "" : " (" + i.e.empresa + ")");
         String t = i.tema.equals(AUTORIZACAO) ? "Autorização" : i.tema.equals(RECLAMACAO) ? "Reclamação" : i.tema.equals(ORCAMENTO) ? "Orçamento" : i.tema.equals(FINANCEIRO) ? "Cobrança" : i.tema.equals(ATENDIMENTO) ? "Cliente" : i.tema.equals(COMPROMISSO) ? "Compromisso" : i.tema.equals(OPERACIONAL) ? "Pendência" : "Acompanhamento";
         if (Seguranca.suspeito(i.e.alertas)) t = "Aviso suspeito";
         return t + (i.e.remetente.isEmpty() ? "" : (i.tema.equals(AUTORIZACAO) ? " do " : " de ") + i.e.remetente) + (i.e.projeto.isEmpty() ? "" : ", projeto " + i.e.projeto) + (i.e.empresa.isEmpty() ? "" : " (" + i.e.empresa + ")");
@@ -279,6 +284,7 @@ public final class Central {
     /** Rótulo do botão; vazio quando não há o que confirmar. */
     public static String botao(Item i, boolean sim) {
         if (Seguranca.suspeito(i.e.alertas)) return sim ? "" : "Descartar";
+        if (i.e.origem.equals("onira")) return sim ? "" : "Dispensar"; // alerta de empresa: não há o que confirmar
         switch (i.tema) {
             case AUTORIZACAO: return sim ? "Autorizar continuidade" : "Não autorizar";
             case FINANCEIRO: return sim ? "Conferir cobrança" : "Dispensar"; case ORCAMENTO: return sim ? "Preparar orçamento" : "Recusar";
@@ -301,7 +307,7 @@ public final class Central {
     private Decisao decidir(String id, boolean sim) {
         atualizar(); Decisao d = new Decisao(); d.evento = id; Item i = itens.get(id);
         if (i == null) { d.motivo = "Não achei essa pendência."; return d; }
-        if (!i.decisao.isEmpty()) { d.repetida = true; d.motivo = "Isso já foi " + (i.decisao.equals("confirmado") ? "autorizado" : "negado") + (i.entregue ? " e entregue." : "; a entrega está pendente."); return d; }
+        if (!i.decisao.isEmpty()) { d.repetida = true; d.motivo = "Isso já foi " + (i.decisao.equals("confirmado") ? "autorizado" : i.decisao.equals("respondido") ? "respondido" : "negado") + (i.entregue ? " e entregue." : "; a entrega está pendente."); return d; }
         if (!i.aberto()) { d.motivo = "Essa pendência já está " + nome(i.e.estado) + "; não fiz nada."; return d; }
         LocalDateTime now = agora(); boolean suspeito = Seguranca.suspeito(i.e.alertas);
         if (sim && suspeito) { d.motivo = "Não faço isso pelo card: " + String.join("; ", i.e.alertas) + "."; return d; }
@@ -319,6 +325,19 @@ public final class Central {
         else { d.acao = DOMINIO.matcher(Text.key(i.e.resumo)).find() ? "abrir_renovacao" : "abrir_caminho"; i.e.estado = Estado.PENDENTE; }
         d.aceita = true; i.atualizado = now.toString(); historico(i, sim ? "você confirmou: " + botao(i, true) : "você negou"); contar(i.tema, sim); salvar(); return d;
     }
+    /** Resposta escrita pela pessoa a um pedido de agente. Vai como está e nunca conta como autorização. */
+    public synchronized Decisao responder(String id, String texto) {
+        atualizar(); Decisao d = new Decisao(); d.evento = id; Item i = itens.get(id); String t = texto == null ? "" : texto.trim();
+        if (i == null || !i.tema.equals(AUTORIZACAO)) { d.motivo = "Só dá para responder por aqui a um pedido de agente."; return d; }
+        if (!i.decisao.isEmpty()) { d.repetida = true; d.motivo = "Esse pedido já teve resposta."; return d; }
+        if (!i.aberto()) { d.motivo = "Essa pendência já está " + nome(i.e.estado) + "; não fiz nada."; return d; }
+        if (t.isEmpty()) { d.motivo = "Escreva a resposta."; return d; }
+        if (!i.e.remetenteConferido || Seguranca.suspeito(i.e.alertas)) { d.motivo = "Não consigo conferir quem pediu; abra a origem antes."; return d; }
+        LocalDateTime now = agora(); i.decisao = "respondido"; i.resposta = corte(t, 1000); i.entregue = false; i.atualizado = now.toString();
+        i.e.estado = Estado.EM_EXECUCAO; i.e.evidencia = "sua resposta em " + now + "; entrega pendente"; historico(i, "você respondeu");
+        d.aceita = true; d.acao = "responder_agente"; d.texto = i.resposta; d.destino = i.e.remetente; d.sessao = i.sessao; d.idResposta = "r-" + i.e.id; salvar(); return d;
+    }
+
     /** Rascunho sem prometer prazo, troca ou desconto: a pessoa completa e manda. */
     public static String rascunho(Item i) {
         String ola = i.e.remetente.isEmpty() ? "Olá!" : "Olá, " + i.e.remetente.split(" ")[0] + "!";
@@ -353,7 +372,10 @@ public final class Central {
     public synchronized boolean adiar(String id, LocalDateTime ate) { Item i = itens.get(id); if (i == null || !i.card() || ate == null || !ate.isAfter(agora())) return false; i.e.estado = Estado.ADIADO; i.adiadoAte = ate.withNano(0).toString(); i.atualizado = agora().toString(); historico(i, "adiado até " + i.adiadoAte); salvar(); return true; }
     public synchronized boolean anotar(String id, String nota) { Item i = itens.get(id); if (i == null || nota == null || nota.trim().isEmpty()) return false; if (i.notas.size() >= 10) i.notas.remove(0); i.notas.add(corte(Seguranca.limpar(nota, false), 200)); salvar(); return true; }
     /** Só registra: nada é enviado à pessoa delegada. */
-    public synchronized boolean delegar(String id, String para) { if (para == null || para.trim().isEmpty()) return false; return transicionar(id, Estado.AGUARDANDO_TERCEIROS, Prova.PESSOA, "você delegou a " + corte(para, 60)); }
+    public synchronized boolean delegar(String id, String para) { if (para == null || para.trim().isEmpty() || !transicionar(id, Estado.AGUARDANDO_TERCEIROS, Prova.PESSOA, "você delegou a " + corte(para, 60))) return false; itens.get(id).delegado = corte(para, 60); salvar(); return true; }
+    /** Fica escrito no card; a Central não toca alarme. */
+    public synchronized boolean lembrar(String id, LocalDateTime quando) { Item i = itens.get(id); if (i == null || !i.aberto() || quando == null || !quando.isAfter(agora())) return false; i.lembrete = quando.withNano(0).toString(); historico(i, "lembrete em " + i.lembrete); salvar(); return true; }
+    public synchronized boolean cancelar(String id) { return transicionar(id, Estado.NEGADO, Prova.PESSOA, "você cancelou em " + agora()); }
     /** Etapas do orçamento: preparado, autorizado, enviado, respondido, aprovado, recusado, venda. */
     public synchronized boolean etapa(String id, String etapa, Prova prova, String evidencia) {
         Item i = itens.get(id); if (i == null || !i.aberto() || !i.tema.equals(ORCAMENTO) || evidencia == null || evidencia.trim().isEmpty() || !Arrays.asList("preparado", "autorizado", "enviado", "respondido", "aprovado", "recusado", "venda").contains(etapa)) return false;
@@ -370,6 +392,31 @@ public final class Central {
             else if (i.tema.equals(ORCAMENTO) && i.etapa.equals("enviado") && ChronoUnit.DAYS.between(LocalDateTime.parse(i.atualizado), now) >= 2) l.add("Acompanhar " + titulo(i) + ", sem resposta.");
             if (l.size() >= 5) break; }
         return l;
+    }
+
+    /* ---------------- alertas das empresas (feitos pelo próprio aplicativo, nunca por texto recebido) ---------------- */
+    /** @param chave o assunto do alerta @param nivel 0 é o mais grave. Um card por assunto e empresa: o dispensado só volta se piorar. */
+    public synchronized Item alerta(String empresa, String chave, int nivel, String titulo, String resumo, String sugestao, Categoria area, int piso, boolean tarefa, boolean oportunidade) {
+        LocalDateTime now = agora(); String id = "alerta:" + chave, emp = corte(empresa, 60); Item i = null;
+        for (Item o : itens.values()) if (o.e.origem.equals("onira") && o.idOrigem.equals(id) && Text.key(o.e.empresa).equals(Text.key(emp))) i = o;
+        if (i != null && !i.aberto()) { if (nivel >= (int) Json.num(i.escopo)) return i; i.idOrigem = ""; i = null; }
+        if (i == null) {
+            i = new Item(); i.e.id = "ev" + (++proximo); i.idOrigem = id; i.criado = now.toString(); i.e.origem = "onira"; i.e.remetente = "ONIRA"; i.e.remetenteConferido = true; i.e.empresa = emp; i.e.confianca = 1;
+            i.e.quando = now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(); itens.put(i.e.id, i); historico(i, "alerta calculado pela ONIRA");
+        }
+        i.atualizado = now.toString(); i.escopo = String.valueOf(nivel); i.tema = !tarefa ? INFO : oportunidade ? OPORTUNIDADE : OPERACIONAL; i.area = tarefa ? area.name() : ""; i.piso = tarefa ? piso : 0;
+        Evento e = i.e; e.assunto = corte(titulo, 80); e.resumo = corte(Seguranca.limpar(resumo, false), 180); e.sugestao = corte(sugestao, 180); e.acao = tarefa ? "Conferir e decidir o que fazer" : "";
+        e.tipos.clear(); e.tipos.add(!tarefa ? Tipo.INFORMATIVO : oportunidade ? Tipo.OPORTUNIDADE : Tipo.RISCO);
+        pontuar(i, now); podar(); salvar(); return i;
+    }
+    /** O que deixou de aparecer nos números sai da lista, e será novidade se voltar. */
+    public synchronized void alertasSumiram(String empresa, java.util.Collection<String> presentes) {
+        boolean mudou = false;
+        for (Item i : itens.values()) if (i.e.origem.equals("onira") && i.idOrigem.startsWith("alerta:") && Text.key(i.e.empresa).equals(Text.key(empresa)) && !presentes.contains(i.idOrigem.substring(7))) {
+            if (i.aberto()) { i.e.estado = Estado.EXPIRADO; i.e.evidencia = "a condição não aparece mais nos números"; historico(i, i.e.evidencia); }
+            i.idOrigem = ""; mudou = true;
+        }
+        if (mudou) salvar();
     }
 
     /* ---------------- aprender com as correções ---------------- */
@@ -415,7 +462,7 @@ public final class Central {
         m.put("acao", e.acao); m.put("sugestao", e.sugestao); m.put("autorizacao", e.precisaAutorizacao); m.put("confianca", e.confianca); m.put("estado", e.estado.name()); m.put("evidencia", oculto ? e.evidencia.replaceFirst(":.*", "") : e.evidencia);
         List<Object> t = new ArrayList<>(); for (Tipo x : e.tipos) t.add(x.name()); m.put("tipos", t); m.put("alertas", new ArrayList<Object>(e.alertas)); m.put("ferramentas", new ArrayList<Object>(e.ferramentas));
         m.put("idOrigem", i.idOrigem); m.put("sessao", i.sessao); m.put("escopo", oculto ? String.valueOf(i.escopo.hashCode()) : i.escopo); m.put("validade", i.validade); m.put("criado", i.criado); m.put("atualizado", i.atualizado); m.put("adiadoAte", i.adiadoAte); m.put("etapa", i.etapa);
-        m.put("decisao", i.decisao); m.put("resposta", i.resposta); m.put("entregue", i.entregue); m.put("usada", i.usada); m.put("vezes", i.vezes); m.put("urgente", i.urgente); if (i.fixada != null) m.put("fixada", i.fixada);
+        m.put("decisao", i.decisao); m.put("resposta", i.resposta); m.put("entregue", i.entregue); m.put("usada", i.usada); m.put("vezes", i.vezes); m.put("urgente", i.urgente); if (i.fixada != null) m.put("fixada", i.fixada); m.put("delegado", i.delegado); m.put("lembrete", i.lembrete); m.put("area", i.area); m.put("piso", i.piso);
         m.put("notas", new ArrayList<Object>(i.notas)); m.put("historico", new ArrayList<Object>(i.historico)); return m;
     }
     private String texto() {
@@ -434,6 +481,7 @@ public final class Central {
             for (Object t : Json.list(m.get("tipos"))) e.tipos.add(Tipo.valueOf(Json.str(t))); for (Object a : Json.list(m.get("alertas"))) e.alertas.add(Json.str(a)); for (Object a : Json.list(m.get("ferramentas"))) e.ferramentas.add(Json.str(a));
             i.idOrigem = Json.str(m.get("idOrigem")); i.sessao = Json.str(m.get("sessao")); i.escopo = Json.str(m.get("escopo")); i.validade = Json.str(m.get("validade")); i.criado = Json.str(m.get("criado")); i.atualizado = Json.str(m.get("atualizado")); i.adiadoAte = Json.str(m.get("adiadoAte")); i.etapa = Json.str(m.get("etapa"));
             i.decisao = Json.str(m.get("decisao")); i.resposta = Json.str(m.get("resposta")); i.entregue = Boolean.TRUE.equals(m.get("entregue")); i.usada = Boolean.TRUE.equals(m.get("usada")); i.vezes = (int) Json.num(m.get("vezes")); i.urgente = Boolean.TRUE.equals(m.get("urgente")); if (m.get("fixada") != null) i.fixada = (int) Json.num(m.get("fixada"));
+            i.delegado = Json.str(m.get("delegado")); i.lembrete = Json.str(m.get("lembrete")); i.area = Json.str(m.get("area")); i.piso = (int) Json.num(m.get("piso"));
             for (Object a : Json.list(m.get("notas"))) i.notas.add(Json.str(a)); for (Object a : Json.list(m.get("historico"))) i.historico.add(Json.str(a));
             LocalDateTime.parse(i.criado); LocalDateTime.parse(i.atualizado); itens.put(e.id, i);
         } catch (RuntimeException estragado) { /* um item danificado não derruba os outros */ }

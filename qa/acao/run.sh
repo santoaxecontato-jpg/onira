@@ -9,3 +9,4 @@ R="java -ea -Dstdout.encoding=UTF-8 -cp $O"
 # Uma linha por frente.
 $R InterpretaTest
 $R eventosTest
+$R TelaTest
