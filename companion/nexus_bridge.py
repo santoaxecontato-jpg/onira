@@ -351,7 +351,7 @@ def certificate(ip,root,key=None,senha=""):
     x509,hashes,_,rsa=_x()
     from cryptography.x509.oid import NameOID
     cp=root/"server-cert.pem";kp=root/"server-key.pem"
-    if key is None:key=rsa.generate_private_key(public_exponent=65537,key_size=2048);gravar(kp,_pem(key,senha))
+    if key is None:key=rsa.generate_private_key(public_exponent=65537,key_size=2048);gravar(kp,_pem(key,senha))  # nosemgrep: insufficient-rsa-key-size -- 2048 vale até 2030 (NIST); trocar mudaria a chave que o tablet já conhece
     name=x509.Name([x509.NameAttribute(NameOID.COMMON_NAME,"NEXUS Local Bridge")]);now=dt.datetime.now(dt.timezone.utc)
     cert=x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key()).serial_number(x509.random_serial_number()).not_valid_before(now-dt.timedelta(days=1)).not_valid_after(now+dt.timedelta(days=30)).add_extension(x509.SubjectAlternativeName([x509.IPAddress(ipaddress.ip_address(ip))]),critical=False).sign(key,hashes.SHA256())
     gravar(cp,cert.public_bytes(_x()[2].Encoding.PEM))

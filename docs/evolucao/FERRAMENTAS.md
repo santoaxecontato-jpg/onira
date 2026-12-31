@@ -13,8 +13,8 @@ Computador medido em 30/12/2026: i5-6200U (2 núcleos), 8 GB de memória, vídeo
 | Google Apps Script | pronta | ler boletos do Gmail e do Drive, e o conector da Revenda | espera você instalar o script na sua conta | termos do Google |
 | Context7 | vale instalar | dar ao Claude a documentação atual das bibliotecas | leve e só para o Claude do computador; não acrescenta nada ao tablet | MIT |
 | GenOffice | vale instalar | criar documento, planilha, apresentação e PDF no computador | tem comando para o Claude usar; é novo, então testar antes de confiar | Apache 2.0 |
-| Semgrep | vale instalar | achar erro de segurança no código | roda de graça nos testes do projeto | LGPL 2.1 |
-| Gitleaks | vale instalar | achar chave esquecida no código | leve, e o projeto é público | MIT |
+| Semgrep | em uso | achar erro de segurança no código | roda de graça nos testes do projeto | LGPL 2.1 |
+| Gitleaks | em uso | achar chave esquecida no código | leve, e o projeto é público | MIT |
 | FFmpeg | vale instalar | cortar, juntar e converter vídeo no computador | leve e útil ao Claude; não cria vídeo do nada | LGPL ou GPL |
 | Hugging Face Transformers | reserva | classificar texto e buscar por sentido | útil quando houver computador mais forte; hoje minhas regras fazem o mesmo gastando nada | Apache 2.0 |
 | sentence-transformers | reserva | achar textos parecidos pelo sentido | o manual ainda é pequeno, e a busca por palavras resolve | Apache 2.0 |

@@ -28,8 +28,8 @@ CrewAI	crew ai	orquestrador de agentes	fora	dividir tarefas entre agentes	repeti
 Open WebUI	open web ui	interface para modelos	fora	administrar modelos locais	só serve com modelos locais, e a licença obriga a manter a marca deles	licença própria com cláusula de marca
 Origin Pilot	origem pilot	sistema de computador quântico	fora	operar computadores quânticos	não é um servidor de inteligência artificial; não serve para mim	não conferida
 Strix	strix cybersecurity	teste de invasão com IA	reserva	procurar falhas nos próprios sistemas	gasta muita inteligência paga; as conferências fixas vêm antes	Apache 2.0
-Semgrep	sem grep	conferência de código	vale instalar	achar erro de segurança no código	roda de graça nos testes do projeto	LGPL 2.1
-Gitleaks	git leaks	conferência de segredos	vale instalar	achar chave esquecida no código	leve, e o projeto é público	MIT
+Semgrep	sem grep	conferência de código	em uso	achar erro de segurança no código	roda de graça a cada mudança, com as regras oficiais e as da ONIRA	LGPL 2.1
+Gitleaks	git leaks	conferência de segredos	em uso	achar chave esquecida no código	confere todo o histórico a cada mudança, porque o projeto é público	MIT
 Trivy	trivi	conferência de dependências	reserva	achar biblioteca com falha conhecida	o projeto quase não tem bibliotecas de fora	Apache 2.0
 Tesseract	tesseract ocr	leitor de imagem	fora	ler texto em imagem	o ML Kit já faz no tablet	Apache 2.0
 PaddleOCR	paddle ocr	leitor de imagem	reserva	ler tabelas e documentos difíceis	pesado; só se o ML Kit falhar muito	Apache 2.0

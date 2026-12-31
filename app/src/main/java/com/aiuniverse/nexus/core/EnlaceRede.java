@@ -46,7 +46,7 @@ public final class EnlaceRede {
     /** Where the pairing is kept. `gravar` must be on disk when it returns. */
     public interface Cofre { Par ler() throws Exception; void gravar(Par p) throws Exception; }
     /** Lets Android choose the Wi-Fi even when its default network is another one. */
-    public interface Porta { default URLConnection abrir(URL u) throws IOException { return u.openConnection(Proxy.NO_PROXY); } default Socket soquete() throws IOException { return new Socket(); } }
+    public interface Porta { default URLConnection abrir(URL u) throws IOException { return u.openConnection(Proxy.NO_PROXY); } default Socket soquete() throws IOException { return new Socket(); } } // nosemgrep: unencrypted-socket -- só testa se a porta do PC responde; a conversa vai por TLS com a chave do PC conferida
     public static final class Resposta { public final int status; public final String corpo; Resposta(int s, String c) { status = s; corpo = c; } }
     public static final class Erro extends IOException {
         private static final long serialVersionUID = 1L; public final Enlace.Falha falha; /** The PC may have received it: repeating is only for what can be repeated. */ public final boolean enviado;
@@ -104,7 +104,7 @@ public final class EnlaceRede {
         Chave c = new Chave(p); viu[0] = c; boolean enviado = false; HttpsURLConnection h = null;
         try {
             if (!casa.test(p.host)) throw new Erro(Enlace.Falha.SEM_ROTA, false, null);
-            SSLContext tls = SSLContext.getInstance("TLS"); tls.init(null, new TrustManager[]{c}, null);
+            SSLContext tls = SSLContext.getInstance("TLS"); tls.init(null, new TrustManager[]{c}, null); // nosemgrep: weak-ssl-context -- "TLS" no Android negocia 1.2 ou 1.3; 1.0 e 1.1 já vêm desligados
             h = (HttpsURLConnection) porta.abrir(java.net.URI.create("https://" + p.host + ":" + p.porta + caminho).toURL());
             h.setSSLSocketFactory(tls.getSocketFactory()); // the check of the address in the certificate stays on
             h.setInstanceFollowRedirects(false); h.setUseCaches(false); h.setConnectTimeout(conecta); h.setReadTimeout(espera); h.setRequestProperty("Accept", "application/json");

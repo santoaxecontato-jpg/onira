@@ -1,0 +1,26 @@
+# Rules of ONIRA itself, on top of the official ones. Each one guards a promise in docs/SEGURANCA.md.
+rules:
+  - id: onira-sem-chave-no-log
+    message: Uma chave, senha ou token do cofre não pode ir para o registro de erros.
+    severity: ERROR
+    languages: [java]
+    patterns:
+      - pattern-either:
+          - pattern: ErrLog.add($A, <... $V.get(...) ...>)
+          - pattern: android.util.Log.$F(..., <... $V.get(...) ...>, ...)
+      - metavariable-regex: { metavariable: $V, regex: (?i).*(vault|keys|cofre).* }
+  - id: onira-https-sem-desligar-conferencia
+    message: Nunca aceite qualquer certificado nem qualquer nome de servidor.
+    severity: ERROR
+    languages: [java]
+    pattern-either:
+      - pattern: $C.setHostnameVerifier(($A, $B) -> true)
+      - pattern: HttpsURLConnection.setDefaultHostnameVerifier(($A, $B) -> true)
+      - pattern: |
+          public boolean verify(String $A, SSLSession $B) { return true; }
+  - id: onira-sem-http-aberto
+    message: Endereço sem https para fora do tablet. Só o próprio aparelho (127.0.0.1) pode usar http.
+    severity: ERROR
+    languages: [java, javascript]
+    patterns:
+      - pattern-regex: '"http://(?!127\.0\.0\.1|localhost|10\.0\.2\.2|www\.w3\.org)[a-z0-9.-]+\.[a-z]{2,}'
