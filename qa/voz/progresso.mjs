@@ -46,7 +46,7 @@ ch.port1.onmessage=e=>{const m=JSON.parse(e.data);R.sent.push(m);
   if(R.misbehave)setTimeout(()=>{emit('task_step',{tarefa:id,tipo:'ferramenta',texto:'Passo velho',ferramenta:'velho',tentativa:1,restantes:-1,falha:null,quando:Date.now()});emit('agent_partial',{request_id:id,text:'resposta velha'});emit('agent_reply',{request_id:id,ok:true,text:'resposta velha',provider:'NEXUS'})},120)}
  else if(m.action==='speak_stop'){speaking++;noticing=0;answering=false;emit('speak_done','')}
  else if(m.action==='speak')say(m.text)};
- /* Mouth.called: the name ONI over a notice. MainActivity stops the agent and tells the page "speak_cut". */
+ /* Mouth.called: the name FOM over a notice. MainActivity stops the agent and tells the page "speak_cut". */
  R.oni=()=>{if(!noticing&&!answering)return false;speaking++;noticing=0;answering=false;R.cut&&R.cut();jobs.forEach(clearTimeout);jobs=[];emit('task_step',{tarefa:R.id,tipo:'cancelado',texto:'Parei.',ferramenta:'',tentativa:0,restantes:-1,falha:null,quando:Date.now()});emit('speak_cut','nome');return true};
  R.noticing=()=>!!noticing;
 window.postMessage('NEXUS_CONNECT','*',[ch.port2])})()`;
@@ -80,7 +80,7 @@ try{
  await wait(1500);await shot('ajuste');
  await run("(()=>{const s=document.querySelector('#progMode');s.value='detalhada';s.dispatchEvent(new Event('change'))})()");
  await ok("localStorage.getItem('onira-progresso')==='detalhada'&&R.sent.filter(m=>m.action==='progress_mode').pop().value==='detalhada'&&document.querySelector('#progHint').textContent.includes('cada passo')",'trocar no ajuste grava e avisa o Android');
- await ok("(()=>{const c=NXsistema.seen().find(x=>x.id==='avisos_progresso');return c&&c.valor==='detalhada'&&c.onde==='Ajustes › Voz e áudio › Avisos de progresso'&&Object.keys(c.opcoes).length===6})()",'a ONIRA conhece o ajuste (catálogo para mudar por voz)');
+ await ok("(()=>{const c=NXsistema.seen().find(x=>x.id==='avisos_progresso');return c&&c.valor==='detalhada'&&c.onde==='Ajustes › Voz e áudio › Avisos de progresso'&&Object.keys(c.opcoes).length===6})()",'a OFOM conhece o ajuste (catálogo para mudar por voz)');
  await run("R.emit('sys_set',{req:'r1',id:'avisos_progresso',value:'resumida'})");await until("R.sent.some(m=>m.action==='sys_set_done'&&m.req==='r1'&&m.value==='resumida')&&NXprogresso.modo==='resumida'&&document.querySelector('#progMode').value==='resumida'",'mudança por voz (depois do sim) troca o modo e confirma');
  await run("NX.showView('universe')");await wait(300);
 
@@ -123,10 +123,10 @@ try{
  await until(card+".hidden",'card some sozinho depois de cancelar',110);
  await run("R.misbehave=false;R.gap=110;R.caso='q1'");await typed('abra o app de vídeos');await until("R.runs.length===2&&"+txt('.np-st')+"==='Concluído'&&"+txt('.np-n')+"==='2 etapas feitas'",'a próxima tarefa funciona e conta do zero');
 
- // 7. ONI during a notice: the notice stops, the task is cancelled, the microphone opens and the next request goes.
+ // 7. FOM during a notice: the notice stops, the task is cancelled, the microphone opens and the next request goes.
  await boot('cont','detalhada');await run("R.caso='q5';R.gap=600;R.noticeMs=2500;R.hear.push({say:'baixe o relatório'})");await run(mic);
  await until("R.noticing()&&NX.speaking&&NXtalk.state==='SPEAKING'",'aviso sendo falado');await shot('aviso');
- await ok("R.oni()",'ONI dito por cima do aviso');await until("NXtalk.trail.includes('INTERRUPTED')&&R.sent.some(m=>m.action==='agent_stop')&&"+txt('.np-st')+"==='Cancelado'&&!NX.speaking",'o aviso para, a tarefa é cancelada e o card diz Cancelado');
+ await ok("R.oni()",'FOM dito por cima do aviso');await until("NXtalk.trail.includes('INTERRUPTED')&&R.sent.some(m=>m.action==='agent_stop')&&"+txt('.np-st')+"==='Cancelado'&&!NX.speaking",'o aviso para, a tarefa é cancelada e o card diz Cancelado');
  await run("R.caso='q1';R.gap=60;R.noticeMs=150;R.hear.push({say:'abra o app de vídeos'})");await until("R.starts>=2&&R.runs.length===2&&R.runs[1].text==='abra o app de vídeos'",'o microfone abre e o próximo pedido vai');
 
  // 8. The square ("Parar") and the microphone button during a notice.

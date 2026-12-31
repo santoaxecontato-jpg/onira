@@ -26,7 +26,7 @@ public final class RecadoBotoes {
     /** O card de um recado conferido e ainda aberto. */
     public static List<Botao> de(Recado r) {
         boolean s = r.sensivel(); String so = " Vale só para este escopo, uma vez, até o prazo do card.";
-        String mais = s ? " A ONIRA só envia a resposta; pagamento, exclusão, envio ou contrato continuam pedindo confirmação própria." : "";
+        String mais = s ? " A OFOM só envia a resposta; pagamento, exclusão, envio ou contrato continuam pedindo confirmação própria." : "";
         String sim = r.seSim.isEmpty() ? "" : " O agente diz que então: " + r.seSim, nao = r.seNao.isEmpty() ? "" : " O agente diz que então: " + r.seNao;
         List<Botao> l = new ArrayList<>();
         String rs, rn, es, en;

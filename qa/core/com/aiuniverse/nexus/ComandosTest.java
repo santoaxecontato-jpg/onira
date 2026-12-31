@@ -81,7 +81,7 @@ public final class ComandosTest {
         // nothing that came from a notification is written to disk or said aloud
         hasNot(t, "Cliente Inventado"); hasNot(t, "valor do kit"); for (String k : new String[]{"comandos", "rotinas", "memoria", "saude", "evolucao"}) { String kept = s.read(k); ok(kept == null || !kept.contains("Cliente Inventado") && !kept.contains("valor do kit"), "gravado em " + k); }
         pass("abrir loja: música, notícias do painel, do mundo e tarefas, nessa ordem, sem IA; conteúdo de notificação não é falado nem gravado");
-        for (String say : new String[]{"Abrir Loja", "abra a loja", "abre a loja", "ONI, abrir loja.", "execute o comando abrir loja", "comando abrir loja"}) { fresh(); r = say(say); ok(r.handled, say); eq(d.played.size(), 1); }
+        for (String say : new String[]{"Abrir Loja", "abra a loja", "abre a loja", "FOM, abrir loja.", "execute o comando abrir loja", "comando abrir loja"}) { fresh(); r = say(say); ok(r.handled, say); eq(d.played.size(), 1); }
         pass("abrir loja entendido em várias formas, com e sem acento");
     }
 

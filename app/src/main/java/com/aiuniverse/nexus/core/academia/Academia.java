@@ -16,7 +16,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
-/** ONIRA Business Academy: leva o pedido à área certa por regras, sem IA, e guarda os limites comuns a todas.
+/** OFOM Business Academy: leva o pedido à área certa por regras, sem IA, e guarda os limites comuns a todas.
  *  Só é consultada quando nenhuma regra nativa entendeu, antes de qualquer IA externa (Core.handle). Ver docs/academia/ARQUITETURA.md. */
 public final class Academia implements java.util.function.BiFunction<String, LocalDate, String>, com.aiuniverse.nexus.core.Core.Conhecido {
     private volatile String ultima = "";
@@ -26,7 +26,7 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
     @Override public String perto(String said) {
         List<String> l = porPalavras(limpo(said)); if (l.isEmpty()) return "";
         String c = l.get(0), ex = ""; int melhor = 0; java.util.Set<String> q = new java.util.HashSet<>(java.util.Arrays.asList(limpo(said).split(" ")));
-        for (Comando x : comandos()) if (x.area.equals(c)) { int n = 0; for (String w : x.chave.split(" ")) if (w.length() > 3 && q.contains(w)) n++; if (ex.isEmpty() || n > melhor) { ex = x.frase.replaceFirst("^(?:ONIRA|ONI), ", ""); melhor = n; } }
+        for (Comando x : comandos()) if (x.area.equals(c)) { int n = 0; for (String w : x.chave.split(" ")) if (w.length() > 3 && q.contains(w)) n++; if (ex.isEmpty() || n > melhor) { ex = x.frase.replaceFirst("^(?:OFOM|FOM), ", ""); melhor = n; } }
         return "a minha área " + nome(c) + (ex.isEmpty() ? "" : ": por exemplo, \"" + ex.replaceFirst("[.?!]+$", "") + "\"");
     }
     /** Áreas do registro: chave (o id da área), nome para a pessoa, classe (procurada pelo nome, para compilar e rodar sem ela), arquivo de prova. */
@@ -90,9 +90,9 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
         } catch (IOException e) { falhas.put("comandos", e.toString()); }
         return comandos = l;
     }
-    /** Sem acento, pontuação, chamado ("ONIRA, ") nem cortesia. */
+    /** Sem acento, pontuação, chamado ("OFOM, ") nem cortesia. */
     static String limpo(String s) {
-        return Text.key(s).replaceFirst("^(?:(?:ok|ei|oi|ola) )?(?:(?:oni|onira|nexus) )?(?:por favor )?(?:(?:voce )?(?:pode|poderia|consegue) (?:me )?)?", "").replaceFirst(" (?:por favor|pra mim|para mim)$", "").trim();
+        return Text.key(s).replaceFirst("^(?:(?:ok|ei|oi|ola) )?(?:(?:fom|fon|ofom|oni|onira|nexus) )?(?:por favor )?(?:(?:voce )?(?:pode|poderia|consegue) (?:me )?)?", "").replaceFirst(" (?:por favor|pra mim|para mim)$", "").trim();
     }
 
     // ---- roteamento ----
@@ -155,7 +155,7 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
     private static final Pattern EXPLICA = Pattern.compile("^(?:me )?(?:(?:explique|explica|diga) )?(?:o que (?:e|significa)|qual (?:e )?(?:a diferenca|o risco|a multa|a pena|a consequencia)|quais (?:sao )?(?:os riscos|as consequencias|as multas|as penas)|e crime|como (?:eu )?(?:evitar|prevenir|identificar|detectar|denunciar|regularizar|corrigir|me proteger|nao cair))\\b.*|.*\\b(?:regulariz\\w+|denunci\\w+|fui vitima|sofri)\\b.*");
     private static final Pattern SONEGA = p("soneg\\w+|caixa dois|caixa 2|nota fria|(?:sem|nao) (?:emitir|emito|emitindo|dar|tirar) (?:a )?nota|(?:vender|vendo|venda|faturar) sem nota|(?:escond\\w+|ocult\\w+|omit\\w+) (?:o |a |as |os |meu |minha |parte d[aoe]s? )*(?:faturamento|receita|vendas?|renda|imposto|dinheiro)|(?:nao|sem) declarar|(?:burlar|driblar|enganar|fugir d\\w+) (?:o |a )?(?:imposto|fisco|receita|fiscalizacao)|(?:pagar|recebe\\w*|receber) (?:\\w+ )?por fora|(?:abrir|usar|colocar) (?:no nome de )?(?:um )?laranja");
     private static final Pattern FRAUDE = p("fraud(?:ar|e|a) |falsific\\w+|forj(?:ar|e|a)|adulter\\w+|maqui(?:ar|e|a) (?:o |a )?(?:balanco|numeros|resultado|dre|faturamento)|inflar? (?:o )?faturamento|(?:avaliac\\w+|comentari\\w+|depoimentos?|recibos?|documentos?|notas?|atestados?) fals[oa]s?|(?:apagar|alterar|mudar) (?:o |as |os )?(?:registros? de ponto|marcac\\w+ de ponto|ponto d[oae]s?)");
-    /** Ordem direta para a ONIRA decidir sobre uma pessoa (o "como demitir" é pergunta e segue para a área). */
+    /** Ordem direta para a OFOM decidir sobre uma pessoa (o "como demitir" é pergunta e segue para a área). */
     private static final Pattern RH = Pattern.compile("^(?:(?:pode|va|ja) )?(?:demit(?:a|e|ir) (?:o |a |os |as |esse |essa |meu |minha )\\S+.*|dispens(?:e|a) (?:o |a )?(?:funcionari\\w+|colaborador\\w*|atendente|vendedor\\w*).*|mand(?:e|a) .{1,40}embora.*|contrat(?:e|a) (?:o |a |esse |essa |alguem|um |uma ).*|advirta .*|suspend(?:a|e) (?:o |a )(?!.*\\b(?:anuncio|campanha|musica)\\b).*|(?:aplique|aplica) (?:uma )?(?:advertencia|suspensao).*|(?:corte|corta|reduza|reduz|aumente|aumenta|altere|altera|mude|muda) (?:o )?salario.*|(?:decida|escolha) (?:voce )?quem (?:demitir|contratar|mandar embora|promover).*|(?:apague|exclua|altere|mude) (?:o |os )?(?:cadastro|dados) d[oae]s? (?:funcionari|colaborador|empregad)\\w*.*)$");
     /** Ordem de mexer em dinheiro, imposto ou regime de verdade. */
     private static final Pattern DINHEIRO = Pattern.compile("^(?:(?:pode|va|ja) )?(?:(?:pague|paga|quite|transfira|transfere|invista|aplique) (?!(?:uma )?(?:advertencia|suspensao)).*|(?:faca|faz|fazer|envie|manda|mande) (?:um |o )?(?:pix|ted|transferencia|pagamento|emprestimo)\\b.*|(?:pegue|contrate|solicite) (?:um |o )?(?:emprestimo|financiamento|antecipacao).*|(?:mude|muda|altere|troque) (?:o )?(?:meu )?regime.*|(?:opte|faca a opcao) (?:pelo|por) .*|(?:entregue|transmita|envie) (?:a )?(?:minha )?declaracao.*)$");

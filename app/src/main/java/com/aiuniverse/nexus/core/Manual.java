@@ -18,7 +18,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
-/** What ONIRA knows about herself, asked in many ways. The knowledge is in resources/onira/manual: how she works, the tools she knows, other ways of asking.
+/** What OFOM knows about herself, asked in many ways. The knowledge is in resources/onira/manual: how she works, the tools she knows, other ways of asking.
  *  Read only after every other rule gave up and before a model is called, so it never takes a sentence that already worked. How to add a subject: docs/MANUAL.md. */
 public final class Manual implements Specialty {
     static final class Topic { String id, title, answer, needs = "", tool = ""; final List<Set<String>> asks = new ArrayList<>(); }
@@ -91,7 +91,7 @@ public final class Manual implements Specialty {
     private static final Pattern NOT = Pattern.compile("(?:(?:por favor|agora) )?(?:nao|nunca|jamais) (?:abr|aument|diminu|abaix|baix|sub|mud|alter|toqu|toc|mex|lig|deslig|apag|exclu|delet|envi|mand|fac|faz|instal|desinstal|coloqu|bot|tir|fech|grav|respond|escrev)\\w*\\b.*");
     /** One word is only about her when it is the name of one of her parts: "como funciona o Pix" is a question about the world. */
     private static final Pattern SOLO = Pattern.compile(".*\\b(?:business|evolution|core|nucleo|conselho|mcps?|skills?|plugins?|anexos|backup|sons|missao|missoes|versao|modulos|rotinas?|comandos?|ajustes|financas|atualizacao|me devendo|me cobrar)\\b.*");
-    private static final Pattern ME = Pattern.compile("(?:.* )?(?:voce|vc|sua|suas|te|onira|oni|nexus|aqui|meu extrato|meu email|meu gmail)(?: .*)?");
+    private static final Pattern ME = Pattern.compile("(?:.* )?(?:voce|vc|sua|suas|te|fom|fon|ofom|onira|oni|nexus|aqui|meu extrato|meu email|meu gmail)(?: .*)?");
     private Topic named(String k) { Topic t = base().names.get(k); return t != null ? t : base().names.get(k.replaceFirst(" (?:no|na|do|da|para|pra|em) .*$", "")); }
 
     @Override public Act read(String said, boolean whole) {
@@ -112,7 +112,7 @@ public final class Manual implements Specialty {
     private static Act act(String id) { return new Act("manual", "assunto", id); }
 
     /* ---- the answer ---- */
-    @Override public String[] tools() { return new String[]{"manual|NEXUS|Explica como a ONIRA funciona, como usar cada parte e que ferramentas ela conhece|Autoconhecimento|como ativo a conversa contínua; o que é o Ollama|assunto|||nenhuma|nenhum|0|nunca|texto do manual com o estado lido agora|leitura|repete fala"}; }
+    @Override public String[] tools() { return new String[]{"manual|NEXUS|Explica como a OFOM funciona, como usar cada parte e que ferramentas ela conhece|Autoconhecimento|como ativo a conversa contínua; o que é o Ollama|assunto|||nenhuma|nenhum|0|nunca|texto do manual com o estado lido agora|leitura|repete fala"}; }
     @Override public String run(Act a) {
         String id = a.arg("assunto"); Base b = base();
         if (id.startsWith("ferramenta:")) { Topic t = b.tools.get(id.substring(11)); return t == null ? "SEM_DADOS: Não conheço essa ferramenta." : t.answer; }

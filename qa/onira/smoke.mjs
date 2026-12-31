@@ -1,4 +1,4 @@
-// ONIRA on Chromium: the symbol, the eye, the pinch, the synapses with real data, the light of the voice and the way back to NEXUS.
+// OFOM on Chromium: the symbol, the eye, the pinch, the synapses with real data, the light of the voice and the way back to NEXUS.
 import { spawn, spawnSync } from 'node:child_process';
 import { writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';import { tmpdir } from 'node:os';import { pathToFileURL } from 'node:url';
@@ -16,8 +16,8 @@ try{
  await send('Runtime.enable');await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
  const boot=async u=>{await send('Page.navigate',{url:u});await wait(600);await until("!!window.NXenergy&&document.querySelector('#planet').classList.contains('globe-ready')&&document.readyState==='complete'",'cena pronta')};
  await boot(url);await run("(()=>{localStorage.setItem('nexus-wake','off');const ch=new MessageChannel();window.sent=[];window.native=(type,payload)=>ch.port1.postMessage(JSON.stringify({type,payload}));ch.port1.onmessage=e=>sent.push(JSON.parse(e.data));window.postMessage('NEXUS_CONNECT','*',[ch.port2])})()");await wait(300);
- ok(await run("NXScene.stats().engine==='onira'&&!!document.querySelector('#oniState')"),'cena ONIRA ativa');
- ok(await run("(()=>{const b=document.querySelector('#mindChip');const a=b.textContent;b.click();const c=b.textContent,d=NX.data.mind;b.click();return a==='ONI'&&c==='Claude'&&d==='claude'&&b.textContent==='ONI'})()"),'toque no nome do símbolo troca quem responde');await run("document.querySelector('#mindChip').click()");await wait(500);await shot('claude');await run("document.querySelector('#mindChip').click()");
+ ok(await run("NXScene.stats().engine==='onira'&&!!document.querySelector('#oniState')"),'cena OFOM ativa');
+ ok(await run("(()=>{const b=document.querySelector('#mindChip');const a=b.textContent;b.click();const c=b.textContent,d=NX.data.mind;b.click();return a==='FOM'&&c==='Claude'&&d==='claude'&&b.textContent==='FOM'})()"),'toque no nome do símbolo troca quem responde');await run("document.querySelector('#mindChip').click()");await wait(500);await shot('claude');await run("document.querySelector('#mindChip').click()");
  // fidelity: the outline that goes to the 3D model against the official path, pixel by pixel
  const iou=await run("(()=>{const L=NXScene._lab,N=1024,k=N/100,mk=f=>{const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');f(g);return g.getImageData(0,0,N,N).data};const a=mk(g=>{g.scale(k,k);for(const d of L.halves)g.fill(new Path2D(d))}),b=mk(g=>{for(const d of L.halves){g.beginPath();L.outline(d).forEach(([x,y],i)=>g[i?'lineTo':'moveTo']((x+50)*k,(50-y)*k));g.fill()}});let i=0,u=0;for(let p=3;p<a.length;p+=4){const x=a[p]>127,y=b[p]>127;if(x&&y)i++;if(x||y)u++}return i/u})()");
  ok(iou>.997,'contorno do 3D igual ao vetor oficial ('+(iou*100).toFixed(2)+'%)');ok(await run("NXScene._lab.halves.every(d=>ONIRA_BRAND.symbol.includes(d)||ONIRA_BRAND.symbol.includes(d.replace(/ z$/,'')))"),'mesmas curvas do arquivo do kit');
@@ -87,6 +87,6 @@ try{
  await run("NX.showView('calendar')");await wait(1700);ok(await run("(async()=>{const P=WebGLRenderingContext.prototype,d=P.drawArrays;let n=0;P.drawArrays=function(...a){n++;return d.apply(this,a)};await new Promise(r=>setTimeout(r,900));P.drawArrays=d;return n===0})()"),'fora da tela inicial, custo gráfico zero');
  ok(errors.length===0,'sem erros de JavaScript '+errors.join('|'));
  await run("localStorage.setItem('onira','off')");await boot(url);ok(await run("NXScene.stats().engine==='nova'&&!document.documentElement.classList.contains('onira')&&!!document.querySelector('#nxFx')"),'volta ao NEXUS anterior com um ajuste');
- await run("document.querySelector('#oniraOn').click()");await wait(700);await until("window.ONIRA===true&&!!document.querySelector('#oniState')",'e retorna à ONIRA pelo mesmo lugar');
+ await run("document.querySelector('#oniraOn').click()");await wait(700);await until("window.ONIRA===true&&!!document.querySelector('#oniState')",'e retorna à OFOM pelo mesmo lugar');
 }catch(e){console.log(String(e&&e.message||e));code=1}finally{proc.kill('SIGKILL');await wait(300);try{rmSync(profile,{recursive:true,force:true})}catch{}}
 process.exit(code);

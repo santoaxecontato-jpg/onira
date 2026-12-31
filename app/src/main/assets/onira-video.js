@@ -1,4 +1,4 @@
-/* ONIRA player: videos and sound of the tablet and https links, over the whole screen. Plyr draws the controls and hls.js reads .m3u8 streams
+/* OFOM player: videos and sound of the tablet and https links, over the whole screen. Plyr draws the controls and hls.js reads .m3u8 streams
    (unchanged copies in vendor/, see docs/onira/TERCEIROS.md). Both are loaded on the first use; closed, nothing here runs. */
 (function(){'use strict';
 const NX=window.NX,UI=window.NXui;if(!NX||!UI)return;
@@ -49,7 +49,7 @@ const clock=s=>{const h=s/3600|0,m=(s/60|0)%60,x=String(s%60|0).padStart(2,'0');
 
 let cur=null;
 const button=(label,fn,cls,aria)=>{const b=document.createElement('button');b.type='button';b.className='nxv-b'+(cls?' '+cls:'');b.textContent=label;b.onclick=fn;if(aria)b.setAttribute('aria-label',aria);return b};
-const out=c=>()=>{c.media&&c.media.pause();if(!NX.nativeSend('video_fora',c.item.id?{id:c.item.id}:{url:c.item.url}))NX.toast('Abra a ONIRA no tablet para usar outro aplicativo.')};
+const out=c=>()=>{c.media&&c.media.pause();if(!NX.nativeSend('video_fora',c.item.id?{id:c.item.id}:{url:c.item.url}))NX.toast('Abra a OFOM no tablet para usar outro aplicativo.')};
 /* the message takes the place of the video; the way out to another app comes with it */
 function fail(c,text){if(cur!==c||c.failed)return;c.failed=true;c.ready=false;stop(c);const d=document.createElement('div');d.className='nxv-msg';d.setAttribute('role','alert');const p=document.createElement('p');p.textContent=text;
  const o=button('Abrir em outro app',out(c),'primary');d.append(p,o,button('Fechar',close));c.stage.textContent='';c.stage.append(d);o.focus()}
@@ -77,8 +77,8 @@ function open(item){
  for(const e of document.body.children)if(!e.inert){e.inert=true;c.inert.push(e)}
  document.body.append(box);document.body.classList.add('nxv-open');window.NXScene&&NXScene.cover&&NXScene.cover(true);
  document.addEventListener('keydown',key,true);document.addEventListener('visibilitychange',away);shut.focus();
- if(type==='dash')return fail(c,'Este vídeo está no formato DASH (.mpd), que a ONIRA ainda não toca. Outro aplicativo ou o navegador pode tocar.'),true;
- if(type==='no')return fail(c,'O tablet não toca arquivos '+(ext(name)?'.'+ext(name).toUpperCase():'deste tipo')+' dentro da ONIRA. Tente abrir em outro aplicativo.'),true;
+ if(type==='dash')return fail(c,'Este vídeo está no formato DASH (.mpd), que a OFOM ainda não toca. Outro aplicativo ou o navegador pode tocar.'),true;
+ if(type==='no')return fail(c,'O tablet não toca arquivos '+(ext(name)?'.'+ext(name).toUpperCase():'deste tipo')+' dentro da OFOM. Tente abrir em outro aplicativo.'),true;
  plyr().then(()=>start(c,true),()=>start(c,false));return true}
 
 function start(c,pretty){
@@ -102,12 +102,12 @@ function start(c,pretty){
 }
 function stream(c,m,bad){
  script(HLS).then(()=>{if(cur!==c||c.media!==m)return;const H=window.Hls;
-  if(!H||!H.isSupported()){if(!m.canPlayType('application/vnd.apple.mpegurl'))return fail(c,'Este tablet não toca transmissões .m3u8 dentro da ONIRA.');m.src=c.item.url;return}
+  if(!H||!H.isSupported()){if(!m.canPlayType('application/vnd.apple.mpegurl'))return fail(c,'Este tablet não toca transmissões .m3u8 dentro da OFOM.');m.src=c.item.url;return}
   let net=0,media=0;
   /* no worker, no DRM, no subtitles or interstitials from the stream (their names would reach the page), small buffers for the tablet */
   const h=c.hls=new H({enableWorker:false,emeEnabled:false,renderTextTracksNatively:false,enableWebVTT:false,enableIMSC1:false,enableCEA708Captions:false,enableID3MetadataCues:false,enableEmsgMetadataCues:false,enableDateRangeMetadataCues:false,enableInterstitialPlayback:false,contentSteeringController:undefined,capLevelToPlayerSize:true,maxBufferLength:20,maxMaxBufferLength:40,backBufferLength:30});
   h.on(H.Events.ERROR,(_,d)=>{if(!d.fatal||c.hls!==h)return;if(d.type===H.ErrorTypes.NETWORK_ERROR&&!net++&&!/manifest/i.test(d.details))return h.startLoad();if(d.type===H.ErrorTypes.MEDIA_ERROR&&!media++)return h.recoverMediaError();
-   fail(c,d.type===H.ErrorTypes.NETWORK_ERROR?'Não consegui baixar esta transmissão. O site pode estar fora do ar, pedir entrada, ou entregar o vídeo por outro servidor (por segurança, a ONIRA só aceita o do link).':'Esta transmissão usa um formato que o tablet não aceita.')});
+   fail(c,d.type===H.ErrorTypes.NETWORK_ERROR?'Não consegui baixar esta transmissão. O site pode estar fora do ar, pedir entrada, ou entregar o vídeo por outro servidor (por segurança, a OFOM só aceita o do link).':'Esta transmissão usa um formato que o tablet não aceita.')});
   h.on(H.Events.MANIFEST_PARSED,()=>go(c));h.loadSource(c.item.url);h.attachMedia(m)},()=>fail(c,'Não consegui carregar a parte que toca transmissões .m3u8.'))
 }
 

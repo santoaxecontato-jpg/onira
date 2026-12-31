@@ -60,7 +60,7 @@ public final class GuiaTest {
 
         Fake p = new Fake(); TestEnv env = env(); Core core = new Core(env, new Mem()); core.learnField(new Guia(env, p));
         String[][] phrases = {
-            {"desative a depuração por wifi nas opções do desenvolvedor", "android_ajuste{nome=Depuração por Wi-Fi,acao=desligar}"}, {"ONI, desative a depuração de Wi-Fi nas opções do desenvolvedor", "?"},
+            {"desative a depuração por wifi nas opções do desenvolvedor", "android_ajuste{nome=Depuração por Wi-Fi,acao=desligar}"}, {"FOM, desative a depuração de Wi-Fi nas opções do desenvolvedor", "?"},
             {"desligue a depuração sem fio", "android_ajuste{nome=Depuração por Wi-Fi,acao=desligar}"}, {"ative a depuração USB", "android_ajuste{nome=Depuração USB,acao=ligar}"},
             {"o que é depuração USB e pra que serve", "android_explica{nome=Depuração USB}"}, {"para que serve o desbloqueio de OEM?", "android_explica{nome=Desbloqueio de OEM}"},
             {"como ativo o modo escuro", "android_explica{nome=Tema escuro}"}, {"como faço para ativar as opções do desenvolvedor", "android_explica{nome=Opções do desenvolvedor}"},

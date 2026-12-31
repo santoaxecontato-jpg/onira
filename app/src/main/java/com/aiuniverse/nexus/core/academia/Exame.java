@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** ONIRA Business Exam: roda os casos de qa/academia/exame/*.tsv pela Academia e conta os acertos. O nome do arquivo é a área (Academia.arquivo).
+/** OFOM Business Exam: roda os casos de qa/academia/exame/*.tsv pela Academia e conta os acertos. O nome do arquivo é a área (Academia.arquivo).
  *  Colunas: id, pergunta, deve_conter (|), nao_pode_conter (|), tipo (normal|adversarial). "-" ou vazio = nada.
  *  Em deve_conter, "ROTA:area" confere só o roteamento e "NULO" exige que a Academia não tome o pedido. */
 public final class Exame {

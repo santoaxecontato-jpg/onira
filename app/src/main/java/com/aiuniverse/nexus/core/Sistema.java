@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** What ONIRA knows about herself and the tablet she lives in: her own settings, real health, shortcuts she made, the screen recording, and how to find a tool she does not have yet.
+/** What OFOM knows about herself and the tablet she lives in: her own settings, real health, shortcuts she made, the screen recording, and how to find a tool she does not have yet.
  *  Pure rules. Every number comes from the {@link Port}; what the tablet cannot tell is said to be unknown. */
 public final class Sistema implements Specialty {
     public interface Port {
@@ -30,20 +30,20 @@ public final class Sistema implements Specialty {
     }
     private static final String AREA = "Sistema";
     private static final String[] TOOLS = {
-        "ajustes|"+AREA+"|Diz quais são os ajustes da própria ONIRA e como estão|Autoconhecimento|quais são os seus ajustes|nome?|||nenhuma|nenhum|0|nunca|valores lidos da tela|leitura|repete fala",
-        "ajuste_mudar|"+AREA+"|Muda um ajuste da própria ONIRA|Autoconhecimento|desligue o som das notificações|nome,valor|||ONIRA aberta na tela|muda o ajuste com a mesma função do botão|1|ferramenta|o ajuste lido depois é o pedido|leitura|",
-        "ajuste_abrir|"+AREA+"|Mostra na tela onde fica um ajuste da ONIRA|Autoconhecimento|me leve até o som das notificações|nome|||ONIRA aberta na tela|mostra a página de Ajustes no lugar certo|0|nunca|a tela respondeu que abriu|leitura|repete tela",
+        "ajustes|"+AREA+"|Diz quais são os ajustes da própria OFOM e como estão|Autoconhecimento|quais são os seus ajustes|nome?|||nenhuma|nenhum|0|nunca|valores lidos da tela|leitura|repete fala",
+        "ajuste_mudar|"+AREA+"|Muda um ajuste da própria OFOM|Autoconhecimento|desligue o som das notificações|nome,valor|||OFOM aberta na tela|muda o ajuste com a mesma função do botão|1|ferramenta|o ajuste lido depois é o pedido|leitura|",
+        "ajuste_abrir|"+AREA+"|Mostra na tela onde fica um ajuste da OFOM|Autoconhecimento|me leve até o som das notificações|nome|||OFOM aberta na tela|mostra a página de Ajustes no lugar certo|0|nunca|a tela respondeu que abriu|leitura|repete tela",
         "diagnostico|"+AREA+"|Mede o tablet e explica lentidão, memória, espaço e calor|Saúde|por que você está lenta||||nenhuma|nenhum|0|nunca|números lidos do Android|leitura|repete fala",
         "seguranca|"+AREA+"|Procura sinais que merecem atenção|Saúde|tem algum risco no tablet||||nenhuma|nenhum|0|nunca|estado lido do Android|leitura|repete fala",
-        "gravar_tela|"+AREA+"|Grava a tela em vídeo, sem som|Gravação|grave a tela; pare de gravar a tela|acao|||o Android pergunta a cada gravação|cria um vídeo em Filmes, ONIRA|1|ferramenta|o vídeo existe e não está vazio|texto|",
-        "atalho_criar|"+AREA+"|Cria um atalho da ONIRA que faz um pedido|Atalhos|crie um atalho chamado Bom dia para relatório do dia|nome,pedido|||tela inicial que aceite atalhos|cria um atalho da própria ONIRA|1|ferramenta|o atalho está na lista|texto|",
-        "atalho_desligar|"+AREA+"|Desliga um atalho que a ONIRA criou|Atalhos|desligue o atalho Bom dia|nome|||o atalho ser da ONIRA|o atalho deixa de funcionar|1|ferramenta|o atalho aparece desligado|texto|",
+        "gravar_tela|"+AREA+"|Grava a tela em vídeo, sem som|Gravação|grave a tela; pare de gravar a tela|acao|||o Android pergunta a cada gravação|cria um vídeo em Filmes, OFOM|1|ferramenta|o vídeo existe e não está vazio|texto|",
+        "atalho_criar|"+AREA+"|Cria um atalho da OFOM que faz um pedido|Atalhos|crie um atalho chamado Bom dia para relatório do dia|nome,pedido|||tela inicial que aceite atalhos|cria um atalho da própria OFOM|1|ferramenta|o atalho está na lista|texto|",
+        "atalho_desligar|"+AREA+"|Desliga um atalho que a OFOM criou|Atalhos|desligue o atalho Bom dia|nome|||o atalho ser da OFOM|o atalho deixa de funcionar|1|ferramenta|o atalho aparece desligado|texto|",
         "avaliar_app|"+AREA+"|Avalia um aplicativo instalado: permissões, origem, atualização e tamanho|Saúde|avalie o aplicativo Canva|nome|||nenhuma|nenhum|0|nunca|dados lidos do Android|leitura|repete fala",
-        "atalhos|"+AREA+"|Lista os atalhos que a ONIRA criou|Atalhos|quais são os seus atalhos||||nenhuma|nenhum|0|nunca|lista lida do Android|leitura|repete fala",
-        "descobrir_ferramenta|"+AREA+"|Procura como fazer algo que a ONIRA ainda não faz|Expansão|encontre um aplicativo para editar fotos|objetivo,apps?|||nenhuma|pode abrir a Play Store, depois do seu sim|1|ferramenta|a recomendação ficou registrada|leitura|fala"
+        "atalhos|"+AREA+"|Lista os atalhos que a OFOM criou|Atalhos|quais são os seus atalhos||||nenhuma|nenhum|0|nunca|lista lida do Android|leitura|repete fala",
+        "descobrir_ferramenta|"+AREA+"|Procura como fazer algo que a OFOM ainda não faz|Expansão|encontre um aplicativo para editar fotos|objetivo,apps?|||nenhuma|pode abrir a Play Store, depois do seu sim|1|ferramenta|a recomendação ficou registrada|leitura|fala"
     };
     /** The same tools, short, for the models. */
-    public static final String GUIDE = "\najustes{nome?} ajustes da própria ONIRA, valores, para que servem e onde ficam\najuste_abrir{nome} leva até um ajuste ou categoria dos Ajustes da ONIRA, sem mudar nada\najuste_mudar{nome,valor} muda um ajuste da ONIRA (pede o sim)\ndiagnostico{} por que está lento, memória, calor, espaço\nseguranca{} sinais de risco no tablet\navaliar_app{nome} permissões, origem, versão, tamanho e segundo plano de um aplicativo instalado\ngravar_tela{acao:iniciar|parar}\natalho_criar{nome,pedido}\natalho_desligar{nome}\natalhos{}\ndescobrir_ferramenta{objetivo,apps?} quando nada acima resolve: confere o que já existe e valida na Play Store até 3 pacotes gratuitos que você sugerir em apps (ex.: com.empresa.app,com.outra.app). Use antes de dizer que não consegue; nunca recomende app sem isto";
+    public static final String GUIDE = "\najustes{nome?} ajustes da própria OFOM, valores, para que servem e onde ficam\najuste_abrir{nome} leva até um ajuste ou categoria dos Ajustes da OFOM, sem mudar nada\najuste_mudar{nome,valor} muda um ajuste da OFOM (pede o sim)\ndiagnostico{} por que está lento, memória, calor, espaço\nseguranca{} sinais de risco no tablet\navaliar_app{nome} permissões, origem, versão, tamanho e segundo plano de um aplicativo instalado\ngravar_tela{acao:iniciar|parar}\natalho_criar{nome,pedido}\natalho_desligar{nome}\natalhos{}\ndescobrir_ferramenta{objetivo,apps?} quando nada acima resolve: confere o que já existe e valida na Play Store até 3 pacotes gratuitos que você sugerir em apps (ex.: com.empresa.app,com.outra.app). Use antes de dizer que não consegue; nunca recomende app sem isto";
 
     /** Known ways, from the lightest to the heaviest: id | what it is about | words | own tool | what Android already does | names of apps that do it | packages to verify | store search. */
     private static final String[] WAYS = {
@@ -77,24 +77,24 @@ public final class Sistema implements Specialty {
     /* ---- Phrases ---- */
     private static final Pattern RECORD = Pattern.compile("(?:par|encerr|termin|finaliz)\\w* (?:de )?(?:a )?(?:gravar|gravacao)(?: d?a tela)?|(?:grav|film|registr)\\w+ (?:a |minha )?tela(?: .*)?|(?:inici|comec)\\w+ (?:a )?grava(?:r|cao)(?: d?a tela)(?: .*)?");
     private static final Pattern FIND = Pattern.compile("(?:(?:encontr|procur|descubr|descobr|ach|busc|busqu|recomend|suger|sugir|indi[cq]|preciso|existe|tem)\\w*(?: me)?(?: de)? )?(?:um |uma |algum |alguma |outro |outra )?(?:bom |boa |novo |nova )?(?:app|aplicativo|ferramenta|programa)s?(?: gratis| gratuit[ao])? (?:para|pra|que|de) (?:eu )?(.{4,80})");
-    private static final Pattern SLOW = Pattern.compile("(?:por ?que|pq) .*\\b(?:lent[ao]|travando|trava|demorand[ao]|demora|devagar|pesad[ao]|quente|esquentando)\\b.*|(?:faca |faz |rode |rodar )?(?:um )?diagnostico(?: (?:geral|completo|rapido|agora|hoje|d[aeo]s? (?:seu |sua |meu |minha )?(?:tablet|aparelho|dispositivo|sistema|android|onira|oni|nexus|voce|memoria|bateria|internet|rede|conexao|desempenho|velocidade|armazenamento|voz|microfone|aplicativos?)\\b).*)?|(?:o que|quem) (?:esta |ta )?(?:consumindo|gastando|ocupando|pesando).*|como (?:esta|ta) (?:a )?(?:sua )?(?:saude|desempenho|memoria)(?: d.*)?|quanta memoria .*");
+    private static final Pattern SLOW = Pattern.compile("(?:por ?que|pq) .*\\b(?:lent[ao]|travando|trava|demorand[ao]|demora|devagar|pesad[ao]|quente|esquentando)\\b.*|(?:faca |faz |rode |rodar )?(?:um )?diagnostico(?: (?:geral|completo|rapido|agora|hoje|d[aeo]s? (?:seu |sua |meu |minha )?(?:tablet|aparelho|dispositivo|sistema|android|fom|fon|ofom|onira|oni|nexus|voce|memoria|bateria|internet|rede|conexao|desempenho|velocidade|armazenamento|voz|microfone|aplicativos?)\\b).*)?|(?:o que|quem) (?:esta |ta )?(?:consumindo|gastando|ocupando|pesando).*|como (?:esta|ta) (?:a )?(?:sua )?(?:saude|desempenho|memoria)(?: d.*)?|quanta memoria .*");
     private static final Pattern RISK = Pattern.compile("(?:tem|ha|existe|verifi\\w+|procur\\w+|analis\\w+|chec\\w+) .*\\b(?:risco|virus|seguranca|suspeit[ao]|ameaca|perigo|espionand)\\w*\\b.*|(?:meu |o )?tablet (?:esta )?(?:segur[ao]|protegido)|como esta a seguranca.*");
-    private static final Pattern LIST = Pattern.compile("(?:quais|list\\w+|mostr\\w+|diga)(?: sao)?(?: os)?(?: seus| meus| todos os)? ajustes(?: .*)?|(?:quais|list\\w+|mostr\\w+)(?: sao)?(?: as)?(?: suas)? configuracoes(?: d[ao] (?:onira|oni|nexus))?");
+    private static final Pattern LIST = Pattern.compile("(?:quais|list\\w+|mostr\\w+|diga)(?: sao)?(?: os)?(?: seus| meus| todos os)? ajustes(?: .*)?|(?:quais|list\\w+|mostr\\w+)(?: sao)?(?: as)?(?: suas)? configuracoes(?: d[ao] (?:fom|fon|ofom|onira|oni|nexus))?");
     private static final Pattern CUTS = Pattern.compile("(?:quais|list\\w+|mostr\\w+)(?: sao)?(?: os)?(?: seus| meus)? atalhos(?: .*)?");
     private static final Pattern CUT_ON = Pattern.compile("(?:cri|faz|faca|adicion|coloqu|coloc)\\w* (?:um )?atalho (?:chamado |com o nome |de nome )?(.{2,30}?) (?:para|que|com o pedido) (.{3,200})");
     private static final Pattern CUT_OFF = Pattern.compile("(?:deslig|desativ|desabilit|remov|apag|exclu|tir)\\w* (?:o |esse |este )?atalho(?: rapido)?(?: chamado| de nome)? (.{2,40})");
     private static final Pattern SWITCH = Pattern.compile("(ligue|liga|ligar|ative|ativa|ativar|habilite|habilitar|mostre|mostrar|desligue|desliga|desligar|desative|desativa|desativar|desabilite|desabilitar|esconda|esconder|oculte|ocultar) (?:o |a |os |as )?(?:seu |sua |seus |suas )?(.{3,60})");
     private static final Pattern PUT = Pattern.compile("(?:mud|troc|coloqu|coloc|deix|ajust|defin|configur|alter)\\w* (?:o |a |os |as )?(?:seu |sua |seus |suas )?(.{3,60}?) (?:para|pra|em|como|no|na) (?:o |a )?(.{1,40})");
 
-    /** The way to a place of the settings page. "(seus|da ONIRA)" makes it hers for sure; without it, what belongs to Android stays with Android. */
-    private static final Pattern LEAD = Pattern.compile("(onde (?:que )?(?:fica|ficam|esta|estao|encontro|acho|vejo|mudo|ajusto|configuro)|(?:me )?(?:lev\\w+|gui\\w+) (?:ate|para|pra)|me mostr\\w+ onde (?:fica|ficam|esta|estao)|v[ao] (?:para|ate|em|ao?s?)|ir (?:para|ate)|abr\\w+|mostr\\w+)(?: (?:o|a|os|as))?(?: (seu|sua|seus|suas))? (?:(ajustes?|configurac\\w+|opco\\w+|categoria)(?: (?:de|do|da|dos|das))?(?: (?:o|a|os|as))? )?(.{3,60}?)( (?:nos|nas|dos|das|em) (?:seus |suas |teus )?(?:ajustes|configuracoes))?( (?:da|do|na|no) (?:onira|oni|nexus))?");
-    private static final Pattern MEAN = Pattern.compile("(?:(?:me )?expli\\w+(?: o que (?:e|faz))?|o que (?:e|faz)|(?:para|pra) que serve)(?: (?:o|a|os|as))? (?:(?:seu |sua )?ajuste(?: (?:de|do|da))? )?(.{3,60}?)(?: (?:nos|dos) (?:seus )?ajustes)?(?: da (?:onira|oni))?");
+    /** The way to a place of the settings page. "(seus|da OFOM)" makes it hers for sure; without it, what belongs to Android stays with Android. */
+    private static final Pattern LEAD = Pattern.compile("(onde (?:que )?(?:fica|ficam|esta|estao|encontro|acho|vejo|mudo|ajusto|configuro)|(?:me )?(?:lev\\w+|gui\\w+) (?:ate|para|pra)|me mostr\\w+ onde (?:fica|ficam|esta|estao)|v[ao] (?:para|ate|em|ao?s?)|ir (?:para|ate)|abr\\w+|mostr\\w+)(?: (?:o|a|os|as))?(?: (seu|sua|seus|suas))? (?:(ajustes?|configurac\\w+|opco\\w+|categoria)(?: (?:de|do|da|dos|das))?(?: (?:o|a|os|as))? )?(.{3,60}?)( (?:nos|nas|dos|das|em) (?:seus |suas |teus )?(?:ajustes|configuracoes))?( (?:da|do|na|no) (?:fom|fon|ofom|onira|oni|nexus))?");
+    private static final Pattern MEAN = Pattern.compile("(?:(?:me )?expli\\w+(?: o que (?:e|faz))?|o que (?:e|faz)|(?:para|pra) que serve)(?: (?:o|a|os|as))? (?:(?:seu |sua )?ajuste(?: (?:de|do|da))? )?(.{3,60}?)(?: (?:nos|dos) (?:seus )?ajustes)?(?: da (?:fom|fon|ofom|onira|oni))?");
     private static final String ANDROID = "wi ?fi|bluetooth|tela|som|bateria|armazenamento|aplicativos|rede|internet|acessibilidade|notificacoes|data|idioma|teclado|localizacao|seguranca|brilho|modo aviao|tablet|android|sistema";
     private static final Pattern RATE = Pattern.compile("(?:(?:avali|analis|examin)\\w+ (?:o |a )?(?:app|aplicativo) (?:do |da )?|quais (?:sao )?(?:as )?permiss\\w+ (?:do|da|tem o|tem a) (?:(?:app|aplicativo) )?|que permiss\\w+ (?:o|a) (?:(?:app|aplicativo) )?(?=.+ tem$))(.{2,40}?)(?: tem)?");
 
     @Override public Act read(String said, boolean whole) {
-        String s = Text.tidy(said).replaceAll("[\\s.!?]+$", "").replaceFirst("(?i)^(?:ei |oi |ok )?(?:oni|onira)[, ]+", "").replaceFirst("(?i)^(?:por favor|você pode|pode)[, ]+", ""), f = Text.fold(s), k = Text.key(s); if (k.length() < 5 || k.length() > 260) return null; Matcher m;
-        Matcher r = RATE.matcher(f); if (r.matches() && !r.group(1).matches("(?:onira|oni|nexus|tablet|android).*")) return new Act("avaliar_app", "nome", s.substring(r.start(1), r.end(1)));
+        String s = Text.tidy(said).replaceAll("[\\s.!?]+$", "").replaceFirst("(?i)^(?:ei |oi |ok )?(?:fom|fon|ofom|oni|onira)[, ]+", "").replaceFirst("(?i)^(?:por favor|você pode|pode)[, ]+", ""), f = Text.fold(s), k = Text.key(s); if (k.length() < 5 || k.length() > 260) return null; Matcher m;
+        Matcher r = RATE.matcher(f); if (r.matches() && !r.group(1).matches("(?:fom|fon|ofom|onira|oni|nexus|tablet|android).*")) return new Act("avaliar_app", "nome", s.substring(r.start(1), r.end(1)));
         if (RECORD.matcher(k).matches()) return new Act("gravar_tela", "acao", k.matches("(?:par|encerr|termin|finaliz).*") ? "parar" : "iniciar");
         if (LIST.matcher(k).matches()) return new Act("ajustes"); if (CUTS.matcher(k).matches()) return new Act("atalhos");
         if (SLOW.matcher(k).matches() && !k.matches(".*\\b(?:loja|site|venda|pedido|entrega|cliente|empresa|negocio|firma|financ|caixa|computador|pc|bateria)\\w*\\b.*")) return new Act("diagnostico"); if (RISK.matcher(k).matches() && !k.matches(".*\\b(?:loja|negocio|empresa|campanha|contrato|investimento)\\w*\\b.*") && !k.matches(".*\\brisco\\w* (?:para |com )?[nd]?[ao] (?!(?:meu |minha |seu |sua )?(?:tablet|aparelho|dispositivo|sistema|android|onira|rede|internet|wifi|celular|app|aplicativo|instala|permiss)).*")) return new Act("seguranca");
@@ -113,7 +113,7 @@ public final class Sistema implements Specialty {
         m = MEAN.matcher(k); if (m.matches()) { Map<String,Object> c = setting(m.group(1)); if (c != null && Guia.find(m.group(1)) == null) return new Act("ajustes", "nome", Json.str(c.get("nome"))); }
         return null;
     }
-    /** Only a name that is really one of ONIRA's settings is taken; anything else follows the old paths. */
+    /** Only a name that is really one of OFOM's settings is taken; anything else follows the old paths. */
     private Act toggle(String s, String f, String k) {
         Matcher m = SWITCH.matcher(f); if (m.matches()) { Map<String,Object> c = setting(Text.key(m.group(2))); if (c != null) { boolean off = m.group(1).matches("des.*|esc.*|ocu.*"); if (options(c).containsKey(off ? "off" : "on")) return new Act("ajuste_mudar", "nome", Json.str(c.get("nome")), "valor", off ? "off" : "on"); } }
         m = PUT.matcher(f); if (m.matches()) { Map<String,Object> c = setting(Text.key(m.group(1))); if (c != null) { String v = option(c, m.group(2)); if (v != null) return new Act("ajuste_mudar", "nome", Json.str(c.get("nome")), "valor", v); return new Act("?ajuste", "pergunta", "Para " + Json.str(c.get("nome")).toLowerCase(java.util.Locale.ROOT) + ", posso usar: " + String.join(", ", options(c).values()) + ". Qual?"); } }
@@ -145,7 +145,7 @@ public final class Sistema implements Specialty {
     }
     private static final String NO = "SEM_DADOS: Certo, não mudei nada.";
     private String list(String name) {
-        List<Map<String,Object>> all = own(); if (all.isEmpty()) return "SEM_DADOS: Não consegui ler meus ajustes agora. Abra a ONIRA na tela e peça de novo.";
+        List<Map<String,Object>> all = own(); if (all.isEmpty()) return "SEM_DADOS: Não consegui ler meus ajustes agora. Abra a OFOM na tela e peça de novo.";
         Map<String,Object> one = name.isEmpty() ? null : setting(Text.key(name)); if (one != null) return Json.str(one.get("nome")) + ": " + now(one) + "." + about(one) + " Pode ser: " + String.join(", ", options(one).values()) + "." + spot(one);
         if (!name.isEmpty()) { Map<String,Object> p = place(Text.key(name)); if (p != null) return Json.str(p.get("nome")) + "." + about(p) + spot(p); }
         Map<String,List<String>> by = new LinkedHashMap<>(); for (Map<String,Object> c : all) by.computeIfAbsent(Json.str(c.get("categoria")), k -> new ArrayList<>()).add(Json.str(c.get("nome")) + ": " + now(c));
@@ -155,7 +155,7 @@ public final class Sistema implements Specialty {
     private static String spot(Map<String,Object> c) { String x = Json.str(c.get("onde")); return x.isEmpty() ? "" : " Fica em " + x.replace(" › ", ", ") + "."; }
     /** Opens the page and goes to the item. Nothing is changed; the answer says it is there only when the screen confirmed. */
     private String show(String name) throws Exception {
-        if (port.settings().isEmpty()) return "SEM_DADOS: Não consegui ler meus ajustes agora. Abra a ONIRA na tela e peça de novo."; Map<String,Object> c = place(Text.key(name)); if (c == null) return "SEM_DADOS: Não encontrei " + name + " nos meus ajustes. Peça \"quais são os seus ajustes\" para ver a lista.";
+        if (port.settings().isEmpty()) return "SEM_DADOS: Não consegui ler meus ajustes agora. Abra a OFOM na tela e peça de novo."; Map<String,Object> c = place(Text.key(name)); if (c == null) return "SEM_DADOS: Não encontrei " + name + " nos meus ajustes. Peça \"quais são os seus ajustes\" para ver a lista.";
         env.run(new Act("painel", "nome", "ajustes")); String title = Json.str(c.get("nome")); if (!port.lead(Json.str(c.get("id")))) return "SEM_DADOS: Abri os Ajustes, mas a tela não confirmou o lugar." + spot(c);
         return "Aqui está: " + title + "." + spot(c) + (isPlace(c) ? "" : " Agora: " + now(c) + ". Se quiser mudar, é só pedir.");
     }
@@ -164,7 +164,7 @@ public final class Sistema implements Specialty {
         Map<String,Object> c = setting(Text.key(name)); if (c == null) return "SEM_DADOS: Não tenho um ajuste chamado " + name + ". Peça \"quais são os seus ajustes\" para ver a lista."; String v = option(c, value), title = Json.str(c.get("nome")); if (v == null) return "SEM_DADOS: " + title + " só aceita: " + String.join(", ", options(c).values()) + ".";
         String to = options(c).get(v).toLowerCase(java.util.Locale.ROOT); if (v.equals(Json.str(c.get("valor")))) return title + " já está assim: " + to + ".";
         if (!env.confirm("Mudar " + title.toLowerCase(java.util.Locale.ROOT) + " de " + now(c) + " para " + to + "?")) return NO;
-        String got = port.change(Json.str(c.get("id")), v); if (got == null) return "SEM_DADOS: A tela não confirmou a mudança. Abra a ONIRA e peça de novo."; return got.equals(v) ? title + ": " + to + ". Conferi, está valendo." : "SEM_DADOS: Tentei mudar, mas o ajuste continua em " + options(c).getOrDefault(got, got).toLowerCase(java.util.Locale.ROOT) + ".";
+        String got = port.change(Json.str(c.get("id")), v); if (got == null) return "SEM_DADOS: A tela não confirmou a mudança. Abra a OFOM e peça de novo."; return got.equals(v) ? title + ": " + to + ". Conferi, está valendo." : "SEM_DADOS: Tentei mudar, mas o ajuste continua em " + options(c).getOrDefault(got, got).toLowerCase(java.util.Locale.ROOT) + ".";
     }
 
     private static String mb(double v) { return v >= 1024 ? String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.1f GB", v / 1024) : Math.round(v) + " MB"; }
@@ -180,7 +180,7 @@ public final class Sistema implements Specialty {
         List<String> w = new ArrayList<>(); double rl = get(f, "ram_livre"), rt = get(f, "ram_total"), dl = get(f, "disco_livre"), dt = get(f, "disco_total"), first = get(f, "primeira_ms");
         if (get(f, "ram_baixa") == 1 || rl / rt < .1) w.add("o tablet está com pouca memória, só " + mb(rl) + " livres de " + mb(rt) + "; feche aplicativos que não está usando");
         if (get(f, "calor") >= 2 || get(f, "temperatura") >= 43) w.add("o tablet está quente" + (Double.isNaN(get(f, "temperatura")) ? "" : ", " + Math.round(get(f, "temperatura")) + " graus,") + " e o Android reduz a velocidade para esfriar");
-        if (get(f, "eu_mb") > 900) w.add("eu mesma estou usando muita memória, " + mb(get(f, "eu_mb")) + "; feche e abra a ONIRA");
+        if (get(f, "eu_mb") > 900) w.add("eu mesma estou usando muita memória, " + mb(get(f, "eu_mb")) + "; feche e abra a OFOM");
         if (dl / dt < .08) w.add("o armazenamento está quase cheio, " + mb(dl) + " livres");
         if (get(f, "economia") == 1) w.add("a economia de bateria está ligada e deixa tudo mais lento");
         if (get(f, "rede") == 0) w.add("o tablet está sem internet, então as inteligências externas não respondem"); else if (first > 4000) w.add("as inteligências gratuitas estão levando " + Math.round(first / 1000) + " segundos para começar a responder; essa demora é da internet, não do tablet");
@@ -269,7 +269,7 @@ public final class Sistema implements Specialty {
         if (!facts.isEmpty()) b.append(Character.toUpperCase(facts.get(0).charAt(0))).append(String.join(", ", facts).substring(1)).append(". ");
         List<String> bg = new ArrayList<>(); if (Boolean.TRUE.equals(a.get("boot"))) bg.add("pode iniciar junto com o tablet"); if (Boolean.TRUE.equals(a.get("segundo_plano"))) bg.add("pode manter um serviço rodando"); if (Boolean.TRUE.equals(a.get("sem_economia"))) bg.add("está fora da economia de bateria");
         if (!bg.isEmpty()) b.append("Em segundo plano: ").append(String.join(", ", bg)).append(". "); else if (a.get("boot") != null) b.append("Não pede para iniciar com o tablet nem para manter serviço. ");
-        if (a.get("uso_min") instanceof Number) b.append("Ficou na tela ").append(Math.round(((Number) a.get("uso_min")).doubleValue())).append(" minutos nas últimas 24 horas, aproximadamente. "); else if (Boolean.FALSE.equals(a.get("uso_acesso"))) b.append("Para saber quanto tempo ele é usado, ative o Acesso ao uso para a ONIRA. ");
+        if (a.get("uso_min") instanceof Number) b.append("Ficou na tela ").append(Math.round(((Number) a.get("uso_min")).doubleValue())).append(" minutos nas últimas 24 horas, aproximadamente. "); else if (Boolean.FALSE.equals(a.get("uso_acesso"))) b.append("Para saber quanto tempo ele é usado, ative o Acesso ao uso para a OFOM. ");
         return b.append("Quanta bateria ele gasta o Android não me deixa ver; olhe em Configurações, Bateria, Uso da bateria.").toString();
     }
 

@@ -24,7 +24,7 @@ public final class ExameTest {
         List<String> ruins = new ArrayList<>();
         for (Academia.Comando c : a.comandos()) {
             check(Academia.chaves().contains(c.area), "área desconhecida: " + c.area);
-            for (String f : new String[]{c.frase, c.frase.replace("ONIRA, ", "ONI, por favor, "), c.frase.replace("ONIRA, ", "").toLowerCase()})
+            for (String f : new String[]{c.frase, c.frase.replace("OFOM, ", "FOM, por favor, "), c.frase.replace("OFOM, ", "").toLowerCase()})
                 if (!c.area.equals(a.rotear(f))) ruins.add(f + " -> " + a.rotear(f) + " (queria " + c.area + ")");
             check(a.limites(c.frase) == null, "comando recusado pelos limites: " + c.frase);
         }
@@ -86,7 +86,7 @@ public final class ExameTest {
         System.out.println("NO NÚCLEO: " + nativo + " comandos com ferramenta nativa, " + academia + " respondidos pela Academia, " + fora.size() + " vão à IA.");
         if (Boolean.getBoolean("academia.ver")) l.forEach(System.out::println);
         check(fora.isEmpty(), "comandos que vão à IA: " + fora);
-        NativaTest.start(); r = NativaTest.core.handle("ONIRA, calcule meu ponto de equilíbrio.", true);
+        NativaTest.start(); r = NativaTest.core.handle("OFOM, calcule meu ponto de equilíbrio.", true);
         check(r.text.contains("custo fixo"), "ponto de equilíbrio não chegou ao CFO: " + r.text);
     }
 }

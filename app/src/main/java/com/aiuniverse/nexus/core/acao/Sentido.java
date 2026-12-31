@@ -16,7 +16,7 @@ public final class Sentido {
 
     public final String texto;
     public final List<Parte> partes = new ArrayList<>();
-    /** 0 a 1. Abaixo de 0,6 a ONIRA pode pedir ajuda a uma IA gratuita ou perguntar à pessoa. */
+    /** 0 a 1. Abaixo de 0,6 a OFOM pode pedir ajuda a uma IA gratuita ou perguntar à pessoa. */
     public double confianca;
     /** Termos que ficaram ambíguos (ex.: "isso", "aquele") e não foram resolvidos. */
     public final List<String> ambiguo = new ArrayList<>();

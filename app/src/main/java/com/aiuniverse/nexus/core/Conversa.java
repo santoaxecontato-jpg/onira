@@ -9,11 +9,11 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Everyday talk ONIRA answers by itself: greetings, who it is, what day it is, measures and draws. No network and no model.
+/** Everyday talk OFOM answers by itself: greetings, who it is, what day it is, measures and draws. No network and no model.
  *  Only whole sentences that can mean one thing enter here; a sentence with anything else in it goes on as before. */
 public final class Conversa {
     private Conversa() {}
-    private static final String ME = "(?:oni|onira|nexus)", HI = "(?:oi+|ola|opa|e ai|ei|hey|salve|alo)", DAY = "(?:bom dia|boa tarde|boa noite)", FINE = "(?:tudo (?:bem|bom|certo|joia)|como (?:voce )?(?:esta|vai)|como vai voce|beleza)";
+    private static final String ME = "(?:fom|fon|ofom|oni|onira|nexus)", HI = "(?:oi+|ola|opa|e ai|ei|hey|salve|alo)", DAY = "(?:bom dia|boa tarde|boa noite)", FINE = "(?:tudo (?:bem|bom|certo|joia)|como (?:voce )?(?:esta|vai)|como vai voce|beleza)";
     /** kind, rule over the folded sentence without punctuation and without the name at either end. The first that matches answers. */
     private static final Map<String,Pattern> RULES = new LinkedHashMap<>();
     private static void rule(String kind, String re) { RULES.put(kind, Pattern.compile(re)); }
@@ -25,8 +25,8 @@ public final class Conversa {
         rule("tchau", "tchau(?: tchau)?|ate (?:logo|mais|amanha|depois|breve|a proxima)|fui|bom descanso");
         rule("aqui", "(?:voce )?(?:esta|ta) (?:ai|aqui|me ouvindo|me escutando|ouvindo|acordada)|(?:voce )?(?:me )?(?:ouve|escuta|ouviu)(?: me)?|testando(?: som)?|teste(?: de (?:voz|som|microfone))?");
         rule("elogio", "parabens|(?:voce (?:e|foi|esta) )(?:muito |demais )?(?:incrivel|otima|excelente|maravilhosa|inteligente|esperta|demais|dez|10)|(?:mandou|foi) (?:muito )?bem|(?:bom|otimo|belo|excelente) trabalho|(?:eu )?(?:gosto|gostei) (?:muito )?de voce");
-        rule("quem", "(?:me diga |me fala |diga )?(?:quem (?:e|seria) voce|quem voce e|o que (?:e )?voce(?: e)?|qual (?:e )?(?:o )?(?:seu|teu) nome|como (?:e que )?voce se chama|se apresent[ae]|apresente se)|(?:o que|quem) e a (?:oni|onira)");
-        rule("criador", "(?:quem|por quem) (?:foi que )?(?:te|voce foi|lhe) (?:criou|criada|fez|feita|desenvolveu|desenvolvida|programou|inventou)|quem (?:criou|fez|desenvolveu) (?:voce|a (?:oni|onira))|quem (?:e|foi) (?:o |a )?(?:seu|sua) (?:criador|criadora|dono|dona|desenvolvedor)");
+        rule("quem", "(?:me diga |me fala |diga )?(?:quem (?:e|seria) voce|quem voce e|o que (?:e )?voce(?: e)?|qual (?:e )?(?:o )?(?:seu|teu) nome|como (?:e que )?voce se chama|se apresent[ae]|apresente se)|(?:o que|quem) e a (?:fom|fon|ofom|oni|onira)");
+        rule("criador", "(?:quem|por quem) (?:foi que )?(?:te|voce foi|lhe) (?:criou|criada|fez|feita|desenvolveu|desenvolvida|programou|inventou)|quem (?:criou|fez|desenvolveu) (?:voce|a (?:fom|fon|ofom|oni|onira))|quem (?:e|foi) (?:o |a )?(?:seu|sua) (?:criador|criadora|dono|dona|desenvolvedor)");
         rule("humana", "voce e (?:uma |um )?(?:pessoa|humana|humano|gente|robo|maquina|ia|inteligencia artificial|programa|de verdade|real)(?: de verdade| mesmo)?");
         rule("outra", "voce e (?:o |a |um |uma )?(?:chat ?gpt|gpt|gemini|alexa|siri|nvidia|groq|copilot|google assistente|google)");
         rule("propria", "(?:voce )?(?:tem|possui) (?:uma )?(?:inteligencia|ia) propria|voce (?:usa|esta usando|depende d[aeo]|funciona com) (?:a |o )?(?:sua (?:propria )?inteligencia|nvidia|gemini|groq|openrouter|mistral|cloudflare|outras? (?:ias?|inteligencias?))|(?:qual|que) (?:e )?(?:a )?(?:ia|inteligencia|modelo|provedor)(?: que)? (?:voce )?(?:esta usando|esta respondendo|usa|e o seu)(?: agora)?|quem (?:esta|ta) (?:me )?respondendo(?: agora)?|como (?:e que )?voce (?:pensa|funciona)");
@@ -41,11 +41,11 @@ public final class Conversa {
     }
     static String bare(String said) {
         String k = Text.key(Text.fold(said).matches(".*\\bnumero (?:de|entre) .*") ? Conta.clean(said).replaceFirst("\\b1 numero\\b", "um numero") : said).replaceAll("[:/%]+", " ").replaceAll("\\s+", " ").trim(), c = k.replaceFirst("^(" + HI + "|" + DAY + ") " + ME + "(?= \\S)", "$1").replaceFirst("^(?:ok )?" + ME + " (?=\\S)", "").replaceFirst("(?<=\\S) " + ME + "$", "");
-        // "O que é a ONIRA" is about the name itself, so there it stays.
+        // "O que é a OFOM" is about the name itself, so there it stays.
         return k.matches("(?:o que|quem) (?:e|criou|fez|desenvolveu) a " + ME) ? k : c;
     }
     private static String kind(String said) { if (said == null || said.length() > 90) return ""; String k = bare(said); for (Map.Entry<String,Pattern> r : RULES.entrySet()) if (r.getValue().matcher(k).matches()) return r.getKey(); return ""; }
-    /** True for talk about ONIRA itself and courtesy: in a conversation with Claude those belong to Claude. */
+    /** True for talk about OFOM itself and courtesy: in a conversation with Claude those belong to Claude. */
     public static boolean is(Act a) { return a.tool.equals("conversa"); }
 
     /** Talk, read from the sentence as it was said: the greeting is the request here, not a courtesy to be cut off. */
@@ -64,10 +64,10 @@ public final class Conversa {
             case "tchau": return "Até logo! Quando quiser, é só chamar.";
             case "aqui": return "Estou aqui e recebi a sua mensagem.";
             case "elogio": return "Obrigada! Fico feliz em ajudar.";
-            case "quem": return "Sou a ONI, a inteligência da ONIRA. Cuido deste tablet com você: aplicativos, agenda, contas, finanças, empresas e avisos. Diga \"o que você sabe fazer\" para ver a lista.";
+            case "quem": return "Sou a FOM, a inteligência da OFOM. Cuido deste tablet com você: aplicativos, agenda, contas, finanças, empresas e avisos. Diga \"o que você sabe fazer\" para ver a lista.";
             case "criador": return "Sou um projeto do Lucca. Ele me criou para cuidar do tablet, da rotina e dos negócios.";
-            case "humana": return "Sou uma inteligência artificial, não uma pessoa. Meu nome é ONI.";
-            case "outra": return "Não. Sou a ONI, da ONIRA. " + mine(env);
+            case "humana": return "Sou uma inteligência artificial, não uma pessoa. Meu nome é FOM.";
+            case "outra": return "Não. Sou a FOM, da OFOM. " + mine(env);
             case "propria": return mine(env);
             case "ano": return "Estamos em " + day.getYear() + ".";
             case "mes": return "Estamos em " + MONTH[day.getMonthValue() - 1] + " de " + day.getYear() + ".";

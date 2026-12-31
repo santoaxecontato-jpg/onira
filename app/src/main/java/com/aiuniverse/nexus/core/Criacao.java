@@ -14,7 +14,7 @@ public final class Criacao {
         Pedido(String f, String d, String forma, int s) { ferramenta = f; descricao = d; formato = forma; segundos = s; }
     }
     private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
-    private static final Pattern ASK = Pattern.compile("^(?:(?:ei|oi|ok|oni|onira|nexus)[,!]? +)*(?:(?:por favor|voc[eê] (?:pode|consegue)|pode|consegue),? +)?(?:me +)?"
+    private static final Pattern ASK = Pattern.compile("^(?:(?:ei|oi|ok|fom|fon|ofom|oni|onira|nexus)[,!]? +)*(?:(?:por favor|voc[eê] (?:pode|consegue)|pode|consegue),? +)?(?:me +)?"
             + "(crie|cria|criar|gere|gera|gerar|fa[cç]a|faz|fazer|desenhe|desenha|desenhar|quero)(?: +(?:para|pra) mim)? +(.+)$", FLAGS);
     private static final Pattern WHAT = Pattern.compile("^(?:(?:um|uma) +(?:(?:nova?|bel[ao]|linda?|curto) +)?)(imagem|foto|desenho|ilustra[cç][aã]o|arte|logo|logotipo|v[ií]deo)(?![\\p{L}])(.*)$", FLAGS);
     /** Words that point at something said before, or at more work after the picture: those go to a model, which has the conversation. */

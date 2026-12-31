@@ -125,5 +125,8 @@ Pedido do Lucca, para testar o conhecimento da ONIRA sem consultar nada externo.
   - Aba DNA em Empresas (`core/business/Dna.java`): as respostas do cadastro num lugar só, editáveis, com perigos, correções, próximos passos e pontos a favor. Cada conclusão diz se vem de número, do cadastro, se é hipótese ou se falta resposta.
 - 31/12/2026 (pedido do Lucca, 15h31, ramo `nexus-25`):
   - Vídeo por pedido: "reproduza o vídeo…", "que vídeos eu tenho", "feche o vídeo" são entendidos sem IA (`core/Assistir`) e tocam no reprodutor próprio (ferramenta `reproduzir_video`, também oferecida às IAs). Antes só tocava ao encostar no arquivo, e nada dizia a ela que sabia tocar. YouTube segue no aplicativo dele.
-  - Esperar pelo nome "ONI" não pausa mais o vídeo; quando ela fala, o vídeo pausa e continua depois.
+  - Esperar pelo nome da assistente não pausa mais o vídeo; quando ela fala, o vídeo pausa e continua depois.
   - O comando "Academia" passa a ligar o modo só base (30 minutos, ou uma pergunta: "academia: …"). Antes a estrela só mostrava exemplos. Um comando criado pela pessoa com esse nome vale mais.
+
+## 31/12/2026: OFOM e FOM
+Decisão do Lucca: a empresa e a interface passam a se chamar OFOM; a assistente, FOM. O símbolo, as cores e as letras não mudam (assinatura em `docs/ofom/marca`). Nomes internos ficam como estão: pacote, chaves guardadas, arquivos `onira-*`, códigos `ONIRA1|` e `ONIRA2|`, ponte do PC e scripts do Google. Marca ainda sem parecer de advogado: usar só em desenvolvimento.

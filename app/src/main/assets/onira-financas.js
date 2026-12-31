@@ -57,7 +57,7 @@
   function shift(m, by) { var d = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + by, 1); return iso(d).slice(0, 7); }
   function range(m) { return { de: m + '-01', ate: iso(new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)) }; }
   function thisMonth() { return iso(new Date()).slice(0, 7); }
-  var send = function (op, extra) { var o = { op: op }; for (var k in extra) o[k] = extra[k]; if (NX.nativeSend('fin', o)) return true; NX.toast('Abra a ONIRA no tablet para usar Finanças.'); return false; };
+  var send = function (op, extra) { var o = { op: op }; for (var k in extra) o[k] = extra[k]; if (NX.nativeSend('fin', o)) return true; NX.toast('Abra a OFOM no tablet para usar Finanças.'); return false; };
 
   /* ---------- a list that only builds the rows in sight ---------- */
   function vlist(scroller, height, count, key, make, update, near, reuse) {
@@ -166,7 +166,7 @@
   function summary() {
     if (!data) { body.appendChild(el('p', 'm', 'Carregando…')); return; }
     var r = data.resumo, s = scroll();
-    if (!data.total_linhas && month === thisMonth() && !(data.clientes || []).length) { s.appendChild(empty('Comece pelas suas contas', 'Lance a primeira venda, traga o extrato do banco ou diga: “ONI, vendi 100 reais para o Fulano”.', btn('Lançar agora', function () { goto('lancamentos'); }, 'p'), btn('Importar extrato', function () { goto('importar'); }))); return; }
+    if (!data.total_linhas && month === thisMonth() && !(data.clientes || []).length) { s.appendChild(empty('Comece pelas suas contas', 'Lance a primeira venda, traga o extrato do banco ou diga: “FOM, vendi 100 reais para o Fulano”.', btn('Lançar agora', function () { goto('lancamentos'); }, 'p'), btn('Importar extrato', function () { goto('importar'); }))); return; }
     add(s, held(r));
     s.appendChild(el('div', 'fn-tiles', null, tile('Recebido', money(r.recebido), 'sim'), tile('A receber', money(r.a_receber), '', r.atrasado_receber ? money(r.atrasado_receber) + ' atrasado' : ''), tile('Pago', money(r.pago)), tile('A pagar', money(r.a_pagar), '', r.atrasado_pagar ? money(r.atrasado_pagar) + ' atrasado' : ''), tile('Resultado do mês', money(r.resultado), r.resultado < 0 ? 'nao' : 'sim', 'Vendas e receitas menos custos da empresa')));
     var cats = el('div', '', null, el('h3', '', 'Para onde foi o dinheiro')); cats.appendChild((r.por_categoria || []).length ? bars(r.por_categoria) : el('p', 'm', 'Nenhuma saída neste mês.'));
@@ -303,7 +303,7 @@
   function lateDays(d) { return Math.round((new Date(iso(new Date())) - new Date(d)) / 864e5); }
   function dues() {
     if (!bills) { body.appendChild(el('p', 'm', 'Carregando…')); return; }
-    if (!bills.length) { body.appendChild(empty('Nada em aberto', 'Vendas e compras a prazo aparecem aqui, com o dia de cada parcela. Diga, por exemplo: “ONI, vendi 500 para o Fulano, 40% agora e o resto em 15 dias”.', btn('Lançar', function () { goto('lancamentos'); }, 'p'))); return; }
+    if (!bills.length) { body.appendChild(empty('Nada em aberto', 'Vendas e compras a prazo aparecem aqui, com o dia de cada parcela. Diga, por exemplo: “FOM, vendi 500 para o Fulano, 40% agora e o resto em 15 dias”.', btn('Lançar', function () { goto('lancamentos'); }, 'p'))); return; }
     var s = scroll(), two = el('div', 'fn-two'); two.style.marginTop = '0';
     [['entrada', 'A receber', 'Recebi'], ['saida', 'A pagar', 'Paguei']].forEach(function (k) {
       var mine = bills.filter(function (b) { return b.tipo === k[0]; }), sum = 0, late = 0; mine.forEach(function (b) { sum += b.valor; if (b.atrasada) late += b.valor; });
@@ -454,7 +454,7 @@
     if (!pix.ligado) return box;
     var auto = btn(pix.sozinho ? 'Ligado' : 'Desligado', function () { send('pix_auto', { on: !pix.sozinho }); }, pix.sozinho ? 'p' : ''); auto.setAttribute('role', 'switch'); auto.setAttribute('aria-checked', !!pix.sozinho); auto.setAttribute('aria-label', 'Lançar sozinha');
     box.appendChild(el('div', 'row', null, el('p', 'grow m', pix.sozinho ? 'Lançar sozinha: o Pix entra direto nas contas. O que parecer repetido espera você.' : 'Lançar sozinha: desligado, cada Pix espera você dizer que está certo.'), auto));
-    if (!pix.acesso) box.appendChild(el('div', 'fn-bar', null, el('span', 'grow', 'Falta liberar o “Acesso às notificações” da ONIRA no Android.'), btn('Liberar', function () { NX.nativeSend('permission', { which: 'notes' }); })));
+    if (!pix.acesso) box.appendChild(el('div', 'fn-bar', null, el('span', 'grow', 'Falta liberar o “Acesso às notificações” da OFOM no Android.'), btn('Liberar', function () { NX.nativeSend('permission', { which: 'notes' }); })));
     var ul = el('ul'); (pix.apps || []).forEach(function (a) { var c = input('checkbox', '', a.nome); c.checked = !!a.marcado; c.onchange = function () { send('pix_app', { app: a.id, on: c.checked }); }; var l = el('label', 'row', null, c, el('span', '', a.nome)); l.style.minHeight = '46px'; ul.appendChild(el('li', '', null, l)); });
     box.appendChild(ul.children.length ? ul : el('p', 'm', 'Não achei aplicativo de banco instalado.'));
     return box;

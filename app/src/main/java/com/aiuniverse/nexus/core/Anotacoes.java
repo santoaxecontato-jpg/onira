@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** "O que eu anotei sobre velas?": what ONIRA saved with "anote que…", read back without a model.
+/** "O que eu anotei sobre velas?": what OFOM saved with "anote que…", read back without a model.
  *  The notes live on the screen; they arrive with each request ({@link Core#notes}) and are kept only in memory.
  *  Before the first list arrives nothing here answers, so the request goes on as it always did. */
 public final class Anotacoes implements Specialty {

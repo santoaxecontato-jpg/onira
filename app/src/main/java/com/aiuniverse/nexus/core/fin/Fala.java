@@ -20,7 +20,7 @@ final class Fala {
     final List<Part> parts = new ArrayList<>();
 
     static String capital(String n) { StringBuilder b = new StringBuilder(); for (String w : n.trim().split("\\s+")) { if (w.isEmpty()) continue; if (b.length() > 0) b.append(' '); b.append(w.matches("(?i)da|de|do|das|dos|e") && b.length() > 0 ? w.toLowerCase(java.util.Locale.ROOT) : Character.toUpperCase(w.charAt(0)) + w.substring(1)); } return b.toString(); }
-    static String clean(String said) { return Text.tidy(said).replaceAll("[\\s.!?]+$", "").replaceFirst("(?iu)^(?:(?:ei|oi|ok|olá|ola)[, ]+)?(?:(?:oni|ôni|onira|nexus)\\b[,.!: ]*)?", "").replaceFirst("(?iu)^(?:por favor[, ]+)", ""); }
+    static String clean(String said) { return Text.tidy(said).replaceAll("[\\s.!?]+$", "").replaceFirst("(?iu)^(?:(?:ei|oi|ok|olá|ola)[, ]+)?(?:(?:fom|fon|ofom|oni|ôni|onira|nexus)\\b[,.!: ]*)?", "").replaceFirst("(?iu)^(?:por favor[, ]+)", ""); }
 
     static Fala read(String said, LocalDate today) {
         if (said == null || said.length() > 400) return null; String s = Valor.digits(clean(said)), f = Text.fold(s); if (f.length() < 4) return null;

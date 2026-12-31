@@ -106,12 +106,12 @@ final class CoreDevice implements Env {
                 return m;
             } finally { if (opened) m.voltou = back(); } // also when the person presses stop
         }
-        /** ONIRA comes back to the front so it can go on talking. Android may refuse; then the person is told. */
+        /** OFOM comes back to the front so it can go on talking. Android may refuse; then the person is told. */
         private boolean back() {
             boolean stop = Thread.interrupted(), here = false;
             try { app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
                 Thread.sleep(400); for (int i = 0; i < 20 && !MainActivity.resumed; i++) Thread.sleep(100); here = MainActivity.resumed;
-            } catch (InterruptedException e) { stop = true; } catch (Exception e) { ErrLog.add("voltar para a ONIRA", e); }
+            } catch (InterruptedException e) { stop = true; } catch (Exception e) { ErrLog.add("voltar para a OFOM", e); }
             if (stop) Thread.currentThread().interrupt(); return here;
         }
         public Map<String,Object> painel() {

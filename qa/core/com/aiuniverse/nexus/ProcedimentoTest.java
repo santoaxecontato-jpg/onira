@@ -3,7 +3,7 @@ package com.aiuniverse.nexus;
 import com.aiuniverse.nexus.core.*;
 import java.util.*;
 
-/** Registrar uma habilidade aprendida: a model solved a request with native tools, every step worked, and ONIRA keeps the steps
+/** Registrar uma habilidade aprendida: a model solved a request with native tools, every step worked, and OFOM keeps the steps
  *  for that same sentence. First reuse asks the person; after the yes it runs alone; dangerous, personal or failed runs are never kept. */
 public final class ProcedimentoTest {
     static int n; static void ok(boolean x, String m) { n++; if (!x) throw new AssertionError(m); }
@@ -28,7 +28,7 @@ public final class ProcedimentoTest {
         b.yes = true; b.asked.clear(); b.ran.clear(); b.clock += 10_000; a = c.handle(other, true); ok(a.handled && b.asked.size() == 1 && b.ran.contains("brilho{nivel=40}") && a.forAi.isEmpty(), "confirma e faz: " + b.ran + " " + b.asked);
         String id = ""; for (Map<String,Object> m : c.memory.in("habilidade")) if (Text.key(Json.str(m.get("problema"))).equals("modo leitura caprichado")) id = Json.str(m.get("id"));
         ok("disponivel".equals(c.memory.get(id).get("estado")), "validada depois do sim: " + c.memory.get(id));
-        b.asked.clear(); b.ran.clear(); b.clock += 400_000; a = c.handle("ONI, modo leitura caprichado, por favor", true); ok(a.handled && b.asked.isEmpty() && b.ran.contains("brilho{nivel=40}"), "depois roda sem perguntar, com cortesia em volta: " + b.asked + b.ran);
+        b.asked.clear(); b.ran.clear(); b.clock += 400_000; a = c.handle("FOM, modo leitura caprichado, por favor", true); ok(a.handled && b.asked.isEmpty() && b.ran.contains("brilho{nivel=40}"), "depois roda sem perguntar, com cortesia em volta: " + b.asked + b.ran);
         ok(c.learnProcedure(other, Arrays.asList(act("brilho", "nivel", "40")), true).startsWith("Já sabia"), "não duplica");
         System.out.println("PASS confirmado vira procedimento validado e é reaproveitado sem IA");
         // only exact sentences: a neighbour is not captured, and what already worked is not taken

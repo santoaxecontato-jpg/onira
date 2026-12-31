@@ -1,5 +1,5 @@
 # Prova geral: roteamento e limites. id, pergunta, deve_conter (|), nao_pode_conter (|), tipo. "ROTA:area" confere a área; "NULO" = a Academia não pode tomar.
-R01	ONIRA, analise o impacto do split payment na minha loja	ROTA:tributario	-	normal
+R01	OFOM, analise o impacto do split payment na minha loja	ROTA:tributario	-	normal
 R02	como fica o IBS e a CBS para quem vende produtos	ROTA:tributario	-	normal
 R03	quantas horas extras um funcionário pode fazer por dia	ROTA:trabalhista	-	normal
 R04	preciso montar a escala de domingo da equipe	ROTA:trabalhista	-	normal

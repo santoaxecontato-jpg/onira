@@ -1,4 +1,4 @@
-"""Painel do ONIRA Business no navegador: sem erro, sem estouro de largura e sem executar texto vindo de fora."""
+"""Painel do OFOM Business no navegador: sem erro, sem estouro de largura e sem executar texto vindo de fora."""
 import json,pathlib,subprocess,sys,tempfile
 from playwright.sync_api import sync_playwright
 r=pathlib.Path(__file__).resolve().parents[2]; out=pathlib.Path(tempfile.mkdtemp())/'p.html'; subprocess.run([sys.executable,str(r/'onira-business/prototipo/gerar.py'),str(out)],check=True)

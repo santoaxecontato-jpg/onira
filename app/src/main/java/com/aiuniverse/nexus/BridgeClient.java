@@ -41,7 +41,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 /** Only a user-paired private TLS bridge; credentials never reach the WebView. The rules are in core/Enlace and the conversation in core/EnlaceRede;
- *  here is what only Android has: the Keystore, the Wi-Fi, and knowing whether ONIRA is on the screen. */
+ *  here is what only Android has: the Keystore, the Wi-Fi, and knowing whether OFOM is on the screen. */
 final class BridgeClient {
     private static final String KEY = "nexus-bridge-v1";
     private final Activity activity;
@@ -72,7 +72,7 @@ final class BridgeClient {
         Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.DECRYPT_MODE,key(),new GCMParameterSpec(128,Base64.decode(s.getString(iv,""),Base64.NO_WRAP)));
         return new String(c.doFinal(Base64.decode(s.getString(secret,""),Base64.NO_WRAP)),StandardCharsets.UTF_8);
     }
-    /** The pairing in the private storage, tokens sealed by the Keystore. The names of the first version are kept, so an older ONIRA still reads them. */
+    /** The pairing in the private storage, tokens sealed by the Keystore. The names of the first version are kept, so an older OFOM still reads them. */
     private static final class Guarda implements EnlaceRede.Cofre {
         private final SharedPreferences s; Guarda(SharedPreferences s){this.s=s;}
         public EnlaceRede.Par ler() throws Exception {
@@ -155,7 +155,7 @@ final class BridgeClient {
         /** Another address for the tablet usually means another network: worth looking again right away. */
         @Override public void onLinkPropertiesChanged(Network n,LinkProperties l){String ip=ipv4(l);if(ip.isEmpty()||ip.equals(meu))return;meu=ip;if(REGRA.estado()!=Enlace.Estado.CONECTADO){REGRA.zerar();agendar(true);}}
     };
-    /** Only with ONIRA on the screen: no beat, no search and no listening to the network in the background. */
+    /** Only with OFOM on the screen: no beat, no search and no listening to the network in the background. */
     private synchronized void frente(boolean sim){
         visivel=sim;
         if(sim&&!ouvindo){try{

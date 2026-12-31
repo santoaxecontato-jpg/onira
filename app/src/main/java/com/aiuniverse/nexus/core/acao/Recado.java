@@ -96,7 +96,7 @@ public final class Recado {
     public static Evento solto(String origem, String remetente, String texto, long quando) {
         Evento e = new Evento(); e.origem = origem; e.remetente = limpo(remetente); e.resumo = limpo(texto); e.quando = quando; e.remetenteConferido = false;
         e.tipos.add(Evento.Tipo.INFORMATIVO);
-        if (Text.fold(e.remetente + " " + e.resumo).matches("(?s).*\\b(claude|onira|masterbrain|agente)\\b.*")) e.alertas.add("diz ser de um agente, mas não veio do painel: não há o que autorizar por aqui");
+        if (Text.fold(e.remetente + " " + e.resumo).matches("(?s).*\\b(claude|ofom|fom|onira|masterbrain|agente)\\b.*")) e.alertas.add("diz ser de um agente, mas não veio do painel: não há o que autorizar por aqui");
         return e;
     }
 }

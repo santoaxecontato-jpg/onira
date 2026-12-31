@@ -17,7 +17,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 
-/** News and videos of the glass cards: reads RSS and Atom, chooses what goes on the wheel and writes what ONI says. No network here. */
+/** News and videos of the glass cards: reads RSS and Atom, chooses what goes on the wheel and writes what FOM says. No network here. */
 public final class NewsWheel {
     private NewsWheel() {}
     public static final int CARDS = 12, MAX = 3300;

@@ -137,10 +137,10 @@ final class Feed {
             if (!seen.contains(n.optString("id"))) { if (fresh == 0) title = n.optString("title"); fresh++; }
         }
         prefs(c).edit().putStringSet("notified", now).apply();
-        if (fresh == 0 || MainActivity.resumed) return; // on screen ONIRA already shows it
+        if (fresh == 0 || MainActivity.resumed) return; // on screen OFOM already shows it
         nm.createNotificationChannel(new NotificationChannel("novidades", "Novidades do painel", NotificationManager.IMPORTANCE_HIGH));
         PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-        nm.notify(JOB, new Notification.Builder(c, "novidades").setSmallIcon(R.drawable.ic_nexus).setContentTitle(fresh == 1 ? "ONI · novidade" : "ONI · " + fresh + " novidades")
+        nm.notify(JOB, new Notification.Builder(c, "novidades").setSmallIcon(R.drawable.ic_nexus).setContentTitle(fresh == 1 ? "FOM · novidade" : "FOM · " + fresh + " novidades")
                 .setContentText(title).setContentIntent(open).setAutoCancel(true).build());
     }
 
@@ -156,7 +156,7 @@ final class Feed {
             if (now.isEmpty()) now.add("-"); prefs(c).edit().putStringSet("missions", now).apply();
             NotificationManager nm = c.getSystemService(NotificationManager.class); if (line.isEmpty() || !nm.areNotificationsEnabled()) return;
             nm.createNotificationChannel(new NotificationChannel("missoes", "Missões do Claude", NotificationManager.IMPORTANCE_HIGH));
-            nm.notify(JOB + 1, new Notification.Builder(c, "missoes").setSmallIcon(R.drawable.ic_nexus).setContentTitle("ONI · missão").setContentText(line).setAutoCancel(true)
+            nm.notify(JOB + 1, new Notification.Builder(c, "missoes").setSmallIcon(R.drawable.ic_nexus).setContentTitle("FOM · missão").setContentText(line).setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build());
         } catch (Exception ignored) {}
     }

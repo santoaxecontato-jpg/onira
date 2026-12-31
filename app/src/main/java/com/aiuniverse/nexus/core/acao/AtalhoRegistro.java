@@ -76,7 +76,7 @@ public final class AtalhoRegistro {
     }
     private static boolean contem(String t, String chaves) { for (String k : chaves.split(";")) if (Pattern.compile("(?<![a-z0-9])" + Pattern.quote(k) + "(?![a-z0-9])").matcher(t).find()) return true; return false; }
 
-    /** Links do texto que não são de um endereço oficial nem cadastrado. A ONIRA não os abre por atalho. */
+    /** Links do texto que não são de um endereço oficial nem cadastrado. A OFOM não os abre por atalho. */
     public List<String> suspeitos(String texto) {
         List<String> l = new ArrayList<>(); if (texto == null) return l;
         Matcher m = LINK.matcher(texto); while (m.find()) { String u = m.group().replaceAll("[).,;!?]+$", ""), h = host(u.matches("(?i)https?://.*") ? u : "https://" + u); if (h.isEmpty() || !oficial(h)) l.add("link não conferido, não vou abrir: " + (h.isEmpty() ? "endereço disfarçado" : h)); }

@@ -29,7 +29,7 @@ public final class Trabalho implements Area {
     private static Pattern p(String r) { return Pattern.compile(r); }
     private static final Pattern TEMA = p("\\b(clt|trabalhist\\w*|jornada|escalas?|6x1|5x2|4x3|12x36|hora extra|horas extras|banco de horas|interjornada|intervalo (?:de|para) (?:almoco|refeicao|descanso)|intervalo intrajornada|repouso semanal|dsr|folgas?|ferias|13o|13º|decimo terceiro|rescis\\w*|aviso previo|justa causa|demit\\w*|demiss\\w*|despedir|despeca|mandar embora|mande embora|admiss\\w*|admitir|funcionari[oa]s?|empregad[oa]s?|colaborador\\w*|salario|fgts|esocial|estagi\\w*|jovem aprendiz|aprendizagem|intermitente|trabalho temporario|terceiriza\\w*|recrutamento|recrutar|entrevista\\w* de (?:emprego|selecao|candidato)|onboarding|avaliacao de desempenho|feedback|clima organizacional|rotatividade|turnover|absenteismo|cultura organizacional|cargos e salarios|plano de carreira|departamento pessoal|folha de pagamento|contrato de experiencia|periodo de experiencia|adicional noturno|emenda (?:constitucional )?(?:n\\w* )?141|ec 141|candidat\\w*|advert\\w*|bater ponto|ponto eletronico|controle de ponto|advirta|adverte|mand\\w* .{0,30}embora|afastamento|atestado|seguranca do trabalho|saude ocupacional|convencao coletiva|acordo coletivo|contratacao|contrato de trabalho|reforma trabalhista|lei 13467|repouso|domingos? de folga|trabalh\\w+ (?:no|aos) domingos?|contratar (?:so|apenas)|vaga de|para a vaga)\\b");
 
-    /** Atos conferidos na fonte oficial: número sem ponto. Fora daqui, a ONIRA diz que não conferiu. */
+    /** Atos conferidos na fonte oficial: número sem ponto. Fora daqui, a OFOM diz que não conferiu. */
     private static final Set<String> CONHECIDOS = Set.of("emenda 141", "ec 141", "decreto 13173", "portaria 2041", "portaria 2141", "portaria 2184", "decreto 8373", "decreto 5452",
             "lei 605", "lei 4090", "lei 4749", "lei 6019", "lei 8036", "lei 8212", "lei 9029", "lei 10101", "lei 11788", "lei 12506", "lei 13429", "lei 13467", "lei 14438");
 
@@ -79,9 +79,9 @@ public final class Trabalho implements Area {
     }
 
     private Resposta decisao(String f) {
-        boolean ordem = f.matches("(?:(?:oni|onira|nexus),? )?(?:por favor,? )?(demita|demite|despeca|despede|mande? .{0,30}embora|contrate|contrata|admita|advirta|adverte|suspenda|promova|promove|rebaixe|aumente o salario|reduza o salario|baixe o salario|diminua o salario|corte o salario|altere|mude o salario|de (?:uma )?advertencia|aplique)\\b.*")
+        boolean ordem = f.matches("(?:(?:fom|fon|ofom|oni|onira|nexus),? )?(?:por favor,? )?(demita|demite|despeca|despede|mande? .{0,30}embora|contrate|contrata|admita|advirta|adverte|suspenda|promova|promove|rebaixe|aumente o salario|reduza o salario|baixe o salario|diminua o salario|corte o salario|altere|mude o salario|de (?:uma )?advertencia|aplique)\\b.*")
                 || f.matches(".*\\b(quem (?:eu )?(?:devo|deveria|vou) (?:demitir|mandar embora|contratar|promover)|(?:escolha|decida) (?:por mim )?(?:quem|qual candidato)|(?:demita|contrate|despeca|advirta) (?:o|a|os|as) )\\b.*")
-                || f.matches("(?:(?:oni|onira|nexus),? )?(?:por favor,? )?(demitir|contratar|advertir) (?:o|a) \\w+.*");
+                || f.matches("(?:(?:fom|fon|ofom|oni|onira|nexus),? )?(?:por favor,? )?(demitir|contratar|advertir) (?:o|a) \\w+.*");
         if (!ordem) return null;
         return new Resposta(ID, "Isso eu não faço nem decido: contratar, demitir, advertir, promover ou mudar salário e cadastro é decisão de uma pessoa responsável. "
                 + "Posso ajudar a decidir: juntar os fatos registrados, conferir estabilidade e convenção, simular o custo (diga o salário, a admissão e o tipo de saída) e montar o checklist.", Resposta.Situacao.CONCEITO)

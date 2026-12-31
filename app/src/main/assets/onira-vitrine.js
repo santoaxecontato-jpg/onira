@@ -1,4 +1,4 @@
-/* ONIRA vitrine: news of the day and videos on a small vertical wheel of smoked glass, at the left of the home screen.
+/* OFOM vitrine: news of the day and videos on a small vertical wheel of smoked glass, at the left of the home screen.
    Light by design: five elements that are reused, only transform and opacity move, the glass is painted once (no backdrop-filter),
    and between two turns nothing runs. Hold and drag to the left hides it; the tab on the edge brings it back. */
 (()=>{

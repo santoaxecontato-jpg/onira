@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /** A conversation with Claude that also acts on the tablet. The thinking is done by the official Claude program on the paired PC, signed in with the person's own plan;
- *  every action comes back here and goes through the same tools, limits and confirmations ONIRA uses for any model. */
+ *  every action comes back here and goes through the same tools, limits and confirmations OFOM uses for any model. */
 final class ClaudeMode {
     interface Hands { /** Runs one tool and tells what really happened. */ String run(String tool, JSONObject args) throws Exception; boolean confirm(String text) throws Exception; void step(String text); void partial(String text); /** A free model, for simple text. */ String free(String text) throws Exception; }
     /** Where the bridge is; the tests take its place. */ interface Line { JSONObject send(JSONObject body) throws Exception; }

@@ -19,7 +19,7 @@ const q=s=>casa.querySelector(s);let v=null,relogio=0;
 function encaixar(){const lugar=$('oniraConexao');if(lugar){if(casa.parentNode!==lugar)lugar.append(casa);return}const p=$('bridgePanel');if(p&&casa.parentNode!==p)p.querySelector('h3')?p.querySelector('h3').after(casa):p.prepend(casa)}
 const ha=t=>{const s=Math.max(0,(Date.now()-t)/1000);return s<60?'agora há pouco':s<3600?'há '+Math.round(s/60)+' min':s<86400?'há '+Math.round(s/3600)+' h':'em '+new Date(t).toLocaleDateString('pt-BR')};
 const botao=(t,f,forte)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(forte?' primary':'');b.textContent=t;b.onclick=f;return b};
-function quando(){if(!v)return;q('small').textContent=v.estado==='sem_par'?'':v.visto?'Última resposta do PC '+ha(v.visto)+'.':v.estado==='conectado'?'':'O PC ainda não respondeu desde que a ONIRA abriu.'}
+function quando(){if(!v)return;q('small').textContent=v.estado==='sem_par'?'':v.visto?'Última resposta do PC '+ha(v.visto)+'.':v.estado==='conectado'?'':'O PC ainda não respondeu desde que a OFOM abriu.'}
 function desenhar(){
  encaixar();casa.hidden=!v;if(!v)return;const e=v.estado,indo=!!v.procurando;casa.dataset.tom=indo?'vai':TOM[e]||'nada';
  q('b').textContent=indo?'Procurando o computador':v.titulo||'';q('.cx-porque').textContent=indo?'Olho os endereços desta rede e só aceito quem provar que é o seu PC. Leva alguns segundos.':v.explica||'';q('.cx-fazer').textContent=indo?'':v.fazer||'';q('.cx-fazer').hidden=indo||!v.fazer;quando();

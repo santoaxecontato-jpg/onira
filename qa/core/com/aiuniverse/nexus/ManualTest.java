@@ -2,7 +2,7 @@ package com.aiuniverse.nexus;
 import com.aiuniverse.nexus.core.*;
 import java.nio.file.*;
 import java.util.*;
-/** What ONIRA knows about herself: many ways of asking are answered in the tablet, and what is not about her still goes on. */
+/** What OFOM knows about herself: many ways of asking are answered in the tablet, and what is not about her still goes on. */
 public final class ManualTest {
     static int n = 0; static Bench b; static Core c; static final Map<String,Integer> VOL = new HashMap<>(); static boolean stuck;
     static void ok(boolean x, String m) { n++; if (!x) throw new AssertionError(m); }

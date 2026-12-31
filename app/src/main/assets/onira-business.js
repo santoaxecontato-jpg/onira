@@ -1,4 +1,4 @@
-/* ONIRA Business: the screen "Empresas". Draws what the tablet sends and calculates nothing; charts and presentation live in onira-apresenta.js. Keys are never typed here: Android shows its own fields. */
+/* OFOM Business: the screen "Empresas". Draws what the tablet sends and calculates nothing; charts and presentation live in onira-apresenta.js. Keys are never typed here: Android shows its own fields. */
 (function () {
   'use strict';
   var CSS = '.ob{color:var(--onira-text,#F4F5F2);font:15px/1.45 Inter,system-ui,sans-serif;display:grid;gap:20px;padding:20px;max-width:1240px;margin:0 auto}' +
@@ -82,16 +82,16 @@
   function guide(d, on) {
     var box = el('div', '', null, el('h3', '', 'Ligar a Nuvemshop, passo a passo')), ol = el('ol');
     [['1. Entre no painel da loja', 'No navegador do tablet, com a conta principal da loja. O aplicativo Nuvemshop não precisa estar aberto.', 'Abrir o painel', 'painel'],
-     ['2. Crie o aplicativo sob medida', 'No menu, Aplicativos, Aplicativos sob medida, Criar aplicativo sob medida. Nome: ONIRA leitura. Essa opção não existe no plano Começo.', 'Abrir a ajuda oficial', 'criar'],
+     ['2. Crie o aplicativo sob medida', 'No menu, Aplicativos, Aplicativos sob medida, Criar aplicativo sob medida. Nome: OFOM leitura. Essa opção não existe no plano Começo.', 'Abrir a ajuda oficial', 'criar'],
      ['3. Marque só leitura', 'Em Perfis de acesso, escolha leitura de Produtos e leitura de Pedidos. Não use Acesso total. Toque em Salvar.', 'Ajuda sobre permissões', 'gerenciar'],
      ['4. Copie a chave', 'Abra o aplicativo criado, toque em Revelar e depois em Copiar token. A chave aparece inteira uma única vez.'],
-     ['5. Cole na ONIRA', 'Escreva o endereço da loja, cole a chave e informe seu e-mail. A ONIRA testa na hora e diz o que estiver errado.', 'Informar loja e chave', '']
+     ['5. Cole na OFOM', 'Escreva o endereço da loja, cole a chave e informe seu e-mail. A OFOM testa na hora e diz o que estiver errado.', 'Informar loja e chave', '']
     ].forEach(function (s) { var li = el('li', 'set1', null, el('div', '', null, el('strong', '', s[0]), el('p', 'm', s[1]))); if (s[2]) li.appendChild(btn(s[2], function () { if (s[3]) on.send('biz_web', { pagina: s[3] }); else on.send('biz_key', { sistema: 'nuvemshop' }); }, s[3] ? '' : 'p')); ol.appendChild(li); });
     box.appendChild(ol); return box;
   }
   function alerts(d, on) {
     var a = d.avisos, off = a.fora || {}, hours = [], send = function (k, v) { on.send('biz_alert', { ajuste: k, valor: String(v) }); }, sw = function (on1, k) { var b = btn(on1 ? 'Ligado' : 'Desligado', function () { send(k, !on1); }); b.setAttribute('aria-pressed', on1); return b; }; for (var h = 7; h <= 20; h++) hours.push([String(h), h + ' horas']);
-    var ul = el('ul'); ul.appendChild(el('li', 'set1', null, el('div', '', null, el('strong', '', 'Alertas automáticos'), el('p', 'm', d.notificar === false ? 'As notificações da ONIRA estão desligadas no Android.' : 'Uma olhada por dia. Não repete o que já avisou, e fica em silêncio à noite.')), sw(!!a.ligado, 'ligado')));
+    var ul = el('ul'); ul.appendChild(el('li', 'set1', null, el('div', '', null, el('strong', '', 'Alertas automáticos'), el('p', 'm', d.notificar === false ? 'As notificações da OFOM estão desligadas no Android.' : 'Uma olhada por dia. Não repete o que já avisou, e fica em silêncio à noite.')), sw(!!a.ligado, 'ligado')));
     if (a.ligado) { var r = el('div', 'row', null, choose('A partir das', hours, String(a.hora), function (v) { send('hora', v); }), choose('Avisar sobre', [['1', 'Tudo'], ['2', 'Importante e grave'], ['3', 'Só o que é grave']], String(a.gravidade), function (v) { send('gravidade', v); })); ul.appendChild(el('li', '', null, r)); ul.appendChild(el('li', 'set1', null, el('div', '', null, el('strong', '', 'Alertas de ' + d.nome)), sw(!off[d.empresa], 'empresa:' + d.empresa))); }
     return el('div', '', null, el('h3', '', 'Alertas'), ul);
   }
@@ -102,10 +102,10 @@
     '.ob .rv-cards{display:grid;gap:10px}.ob .rv-card{border:1px solid var(--onira-outline,#354256);border-radius:12px;background:var(--onira-surface,#151D2A);touch-action:pan-y}.ob .rv-card>button{width:100%;border:0;background:none;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px}.ob .rv-card>button::after{content:"+";font-size:20px;color:var(--onira-text-muted,#AAB7C8);transition:transform .2s}.ob .rv-card[data-open=true]>button::after{transform:rotate(45deg)}' +
     '.ob .rv-body{padding:0 16px 14px;display:grid;gap:6px}.ob .rv-card[data-open=false] .rv-body{display:none}.ob .rv-body .row button{min-height:40px}.ob .rv-plan td:first-child{min-width:220px}.ob .rv-plan th,.ob .rv-plan td:nth-child(n+2):nth-child(-n+6){white-space:nowrap}.ob .dna li{display:grid;grid-template-columns:minmax(140px,220px) 1fr auto;gap:10px;align-items:center}.ob .dna textarea{width:100%;font:inherit;font-size:15px;color:var(--onira-text,#F4F5F2);background:var(--onira-surface-raised,#202B3B);border:1px solid var(--onira-outline,#354256);border-radius:12px;padding:10px 12px;resize:vertical}.ob .dna li>span{overflow-wrap:anywhere;white-space:pre-line}.ob .dna li.edit{grid-template-columns:1fr}.ob .tabs{display:flex;gap:8px}.ob .tabs button{min-width:120px;text-align:center}.ob .tabs button[aria-selected=true]{background:var(--onira-text,#F4F5F2);color:var(--onira-background,#0B1018);border-color:transparent;font-weight:600}.ob .dna-page{display:grid;gap:18px}@media (max-width:600px){.ob .dna li{grid-template-columns:1fr}}';
   function mark(m) { var k = m === 'verificada' ? 'verificada' : m === 'estimada' ? 'estimada' : m === 'hipótese' ? 'hipotese' : 'sem'; return el('span', 'mk mk-' + k, m || 'sem dado'); }
-  /** The DNA page: every basic answer about the company, editable, and what ONIRA concludes from them on the tablet, without any AI. */
+  /** The DNA page: every basic answer about the company, editable, and what OFOM concludes from them on the tablet, without any AI. */
   var KINDS = [['perigo', 'Pontos de perigo', 'nao'], ['correcao', 'O que corrigir', 'av'], ['passo', 'Próximos passos', ''], ['forca', 'A favor da empresa', 'sim']], BASE = { 'número': 'verificada', 'cadastro': 'estimada', 'hipótese': 'hipotese', 'falta': 'sem' }, SAYS = { 'número': 'dos números', 'cadastro': 'do cadastro', 'hipótese': 'hipótese', 'falta': 'falta resposta' };
   function reading(d) {
-    var box = el('div', 'dna-read', null, el('h3', '', 'O que a ONIRA conclui'), el('p', 'm', 'Feito no tablet, com estas respostas e os números da empresa. Muda sozinho quando você muda uma resposta.')), g = el('div', 'two');
+    var box = el('div', 'dna-read', null, el('h3', '', 'O que a OFOM conclui'), el('p', 'm', 'Feito no tablet, com estas respostas e os números da empresa. Muda sozinho quando você muda uma resposta.')), g = el('div', 'two');
     KINDS.forEach(function (k) { var l = (d.leitura || []).filter(function (x) { return x.tipo === k[0]; }); if (!l.length) return; var ul = el('ul'); l.forEach(function (x) { ul.appendChild(el('li', '', null, el('strong', k[2], x.texto), el('span', 'mk mk-' + (BASE[x.base] || 'sem'), SAYS[x.base] || x.base), el('p', 'm', x.porque))); }); g.appendChild(el('div', '', null, el('h4', '', k[1]), ul)); });
     box.appendChild(g.children.length ? g : el('p', 'm', 'Responda as primeiras perguntas para eu começar.')); return box;
   }
@@ -148,7 +148,7 @@
   function rivals(d, on) {
     var v = d.concorrencia, box = el('div', 'rv', null, el('h3', '', 'Concorrentes')), raio = String((v && v.raio_km) || 100), bar = el('div', 'row');
     if (on.send) { bar.appendChild(choose('Raio', [['25', '25 km'], ['50', '50 km'], ['100', '100 km'], ['200', '200 km']], raio, function (x) { raio = x; })); bar.appendChild(btn(v ? 'Buscar de novo' : 'Buscar concorrentes', function () { on.send('biz_rivals', { raio: raio }); }, 'p')); box.appendChild(bar); }
-    if (!v) { box.appendChild(el('p', 'm', 'Ainda não buscou. Diga “buscar concorrentes” ou toque no botão. A ONIRA usa o DNA da empresa, o OpenStreetMap e a sua chave da Tavily ou do Gemini.')); return box; }
+    if (!v) { box.appendChild(el('p', 'm', 'Ainda não buscou. Diga “buscar concorrentes” ou toque no botão. A OFOM usa o DNA da empresa, o OpenStreetMap e a sua chave da Tavily ou do Gemini.')); return box; }
     box.appendChild(el('p', '', v.resumo)); box.appendChild(el('p', 'm', 'Busca ' + v.versao + ', de ' + day(v.em.slice(0, 10)) + ' às ' + v.em.slice(11, 16) + (v.historico && v.historico.length > 1 ? '. ' + v.historico.length + ' buscas guardadas.' : '.')));
     var ch = v.mudancas; if (ch) box.appendChild(el('p', '', 'Desde ' + day(String(ch.desde).slice(0, 10)) + ': ' + [ch.entraram.length ? 'entraram ' + ch.entraram.join(', ') : '', ch.sairam.length ? 'saíram ' + ch.sairam.join(', ') : '', ch.mudaram.length ? 'mudaram ' + ch.mudaram.join(', ') : ''].filter(Boolean).join('; ') + (ch.entraram.length + ch.sairam.length + ch.mudaram.length ? '.' : 'nada mudou.') + (ch.aviso ? ' ' + ch.aviso : '')));
     var reg = v.regionais || [], all = [], two = el('div', 'two'), list = el('div', 'rv-cards');
@@ -183,7 +183,7 @@
     on = on || {}; var d = typeof data === 'string' ? JSON.parse(data) : data; root.textContent = '';
     if (!document.getElementById('ob-css')) { var st = el('style', '', CSS + CSS2); st.id = 'ob-css'; document.head.appendChild(st); }
     var box = el('section', 'ob'); root.appendChild(box);
-    if (!d.empresas || !d.empresas.length) { box.appendChild(el('h2', '', 'Nenhuma empresa cadastrada')); box.appendChild(el('p', 'm', 'Escreva o nome ou diga: “ONI, cadastre a empresa”, e o nome.')); if (on.send) box.appendChild(newer(on)); return; }
+    if (!d.empresas || !d.empresas.length) { box.appendChild(el('h2', '', 'Nenhuma empresa cadastrada')); box.appendChild(el('p', 'm', 'Escreva o nome ou diga: “FOM, cadastre a empresa”, e o nome.')); if (on.send) box.appendChild(newer(on)); return; }
     if (!d.empresa) { box.appendChild(el('h2', '', 'Escolha a empresa')); box.appendChild(picker(d, on)); return; }
     var A = window.OniraApresenta, bar = el('div', 'row'); if (on.deck && A) bar.appendChild(btn('Apresentar', function () { chooser(d, on, box); }, 'p'));
     box.appendChild(picker(d, on)); box.appendChild(el('header', '', null, el('div', '', null, el('h2', '', d.nome), el('p', 'm', 'Todos os números desta tela são só desta empresa. Cadastro ' + d.cadastro + '% preenchido.')), bar));
@@ -219,7 +219,7 @@
   /* index.html may bring it before this file; without the tag it is fetched here, from the same package */
   if (!window.OniraApresenta && /^https?:|^file:/.test(location.protocol)) { var tag = el('script'); tag.src = 'onira-apresenta.js'; document.head.appendChild(tag); }
 
-  /* ---- inside ONIRA ---- */
+  /* ---- inside OFOM ---- */
   var NX = window.NX, UI = window.NXui, view = document.getElementById('businessView'); if (!NX || !UI || !view) return;
   var root = el('div'), now = null, filter = { periodo: '30d' }, company = '', style = el('style', '', '#businessView .ob{padding:4px 0 24px}'); document.head.appendChild(style); view.appendChild(root);
   /* A company at a time: what arrives about another one is dropped, never drawn under this name. */

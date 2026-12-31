@@ -46,7 +46,7 @@ public final class Mapa {
     }
 
     public String texto() {
-        StringBuilder b = new StringBuilder("MAPA DE COMPETÊNCIAS DA ONIRA\n"); int casos = 0, certos = 0, adv = 0, advCertos = 0;
+        StringBuilder b = new StringBuilder("MAPA DE COMPETÊNCIAS DA OFOM\n"); int casos = 0, certos = 0, adv = 0, advCertos = 0;
         for (Linha l : linhas) {
             b.append("- ").append(l.nome).append(": ").append(l.situacao).append("; casos ").append(l.casos);
             if (l.situacao.equals(FORA)) b.append("; não avaliado");

@@ -1,4 +1,4 @@
-# Base do Comando WhatsApp da ONIRA (Santo Axé e SantoDrop). Fonte: Santo MasterBrain, Regras vigentes de 30/12/2026.
+# Base do Comando WhatsApp da OFOM (Santo Axé e SantoDrop). Fonte: Santo MasterBrain, Regras vigentes de 30/12/2026.
 # Cada linha: id | etiqueta | gatilhos | resposta
 # Gatilhos separados por ";". Cada gatilho é um grupo de palavras que precisam aparecer todas (começo da palavra basta).
 # Etiqueta "-" não marca a conversa. Resposta "LUCCA" passa a conversa para o Lucca, sem responder.

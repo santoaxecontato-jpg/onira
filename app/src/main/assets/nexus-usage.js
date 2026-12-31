@@ -3,7 +3,7 @@
 'use strict';
 const NX=window.NX,UI=window.NXui,$=id=>document.getElementById(id);if(!NX||!UI)return;const {esc,hooks}=UI;const anchor=$('aiList')?.closest('.set');if(!anchor)return;
 const d=document.createElement('div');d.className='set';d.id='usageSet';d.innerHTML='<h3>Central de consumo</h3><p>Contagem feita neste tablet. Os serviços podem contar de outro jeito; valem os números da conta de cada um.</p><div class="mission-actions" id="useTabs"><button class="btn" data-days="1">Hoje</button><button class="btn" data-days="7">7 dias</button><button class="btn" data-days="30">30 dias</button><button class="btn" id="useClear">Zerar</button></div><div id="useOut"></div>';anchor.before(d);
-const NAME={groq:'Groq',gemini:'Gemini',nvidia:'NVIDIA',openrouter:'OpenRouter',cerebras:'Cerebras',mistral:'Mistral',cloudflare:'Cloudflare',deepseek:'DeepSeek',outro:'Outro serviço',pc:'Ponte do PC',nexus:'NEXUS sem inteligência',android:'Voz do Android',tablet:'Voz local',claude_app:'Claude no aplicativo'};
+const NAME={groq:'Groq',gemini:'Gemini',nvidia:'NVIDIA',openrouter:'OpenRouter',cerebras:'Cerebras',mistral:'Mistral',cloudflare:'Cloudflare',deepseek:'DeepSeek',outro:'Outro serviço',pc:'Ponte do PC',nexus:'OFOM sem inteligência',android:'Voz do Android',tablet:'Voz local',claude_app:'Claude no aplicativo'};
 const WHAT={conversa:'conversas',conselho:'Conselho',voz:'voz',imagem:'imagens',video:'vídeos',arquivo:'arquivos',youtube:'vídeos',local:'comandos na hora'};
 /* Published free limits, checked on 29/12/2026. Only where the service states one per day. */
 const LIMIT={groq:u=>[['voz',100,'pedidos de voz por modelo'],['conversa',100,'conversas por modelo']],openrouter:()=>[['*',50,'pedidos']]};

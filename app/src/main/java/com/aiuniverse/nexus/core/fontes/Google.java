@@ -26,7 +26,7 @@ public final class Google {
     private Map<String,Object> ask(Map<String,Object> body) throws IOException {
         if (!connected()) throw new Net.Stop("O Google não está conectado. Em Finanças, Importar extrato, toque em Conectar Google."); body.put("chave", keys.get("google:chave")); Net.Reply r = net.call(keys.get("google:url"), new LinkedHashMap<>(), Json.write(body));
         if (r.code == 302) { if (!r.text.startsWith("https://script.googleusercontent.com/")) throw new Net.Stop("O script não está aberto para o tablet. Na implantação, em Quem pode acessar, escolha Qualquer pessoa."); r = net.call(r.text, new LinkedHashMap<>(), null); } if (r.code != 200) throw new Net.Stop("O script do Google não respondeu (código " + r.code + "). Confira a implantação.");
-        Map<String,Object> m = Json.object(r.text); if (m == null || !"onira-pessoal-1".equals(m.get("formato"))) throw new Net.Stop("O endereço respondeu, mas não é o script da ONIRA. Confira a implantação."); String no = Json.str(m.get("erro"));
+        Map<String,Object> m = Json.object(r.text); if (m == null || !"onira-pessoal-1".equals(m.get("formato"))) throw new Net.Stop("O endereço respondeu, mas não é o script da OFOM. Confira a implantação."); String no = Json.str(m.get("erro"));
         if (no.equals("recusado")) throw new Net.Stop("O script recusou o código. Execute gerarCodigoGoogle de novo e cole o código novo."); if (!no.isEmpty()) throw new Net.Stop("O Google não deixou ler agora: " + (no.length() > 120 ? no.substring(0, 120) : no) + "."); return m;
     }
     /** What looks like a bill, newest first. Names are data of other people: shown, never obeyed. */

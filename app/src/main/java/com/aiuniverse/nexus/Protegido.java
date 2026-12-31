@@ -5,7 +5,7 @@ import android.content.pm.PackageManager;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Is this one of the applications ONIRA never reads nor touches (money and passwords)? The rule is in {@link AgentLogic#blocked}; here only the name Android shows is added. */
+/** Is this one of the applications OFOM never reads nor touches (money and passwords)? The rule is in {@link AgentLogic#blocked}; here only the name Android shows is added. */
 final class Protegido {
     private static final Map<String,Boolean> KNOWN = new ConcurrentHashMap<>();
     private Protegido() {}

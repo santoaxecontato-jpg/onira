@@ -23,7 +23,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
-/** Shows the tablet's notifications (WhatsApp, Spotify, YouTube…) inside ONIRA. Works only after the person turns on "Acesso às notificações" in Android.
+/** Shows the tablet's notifications (WhatsApp, Spotify, YouTube…) inside OFOM. Works only after the person turns on "Acesso às notificações" in Android.
  *  The text stays in memory: it is never written, sent to an AI or read aloud by itself. Banks and password apps are never read.
  *  Business messages also enter the Action Center, which keeps only sender, subject, deadline and state (docs/SEGURANCA.md). */
 public final class Avisos extends NotificationListenerService {
@@ -40,7 +40,7 @@ public final class Avisos extends NotificationListenerService {
     @Override public void onListenerDisconnected() { if (live == this) live = null; }
     @Override public void onDestroy() { if (live == this) live = null; super.onDestroy(); }
 
-    /** While ONIRA is in front only its own soft sound plays; the tablet's sounds come back when it leaves. */
+    /** While OFOM is in front only its own soft sound plays; the tablet's sounds come back when it leaves. */
     static void front(boolean on) { Avisos a = live; if (a != null) try { a.requestListenerHints(on ? HINT_HOST_DISABLE_NOTIFICATION_EFFECTS : 0); } catch (Exception ignored) {} }
 
     @Override public void onNotificationPosted(StatusBarNotification n, RankingMap rank) {
@@ -77,7 +77,7 @@ public final class Avisos extends NotificationListenerService {
     }
     /** The notices that are in the bar now, to be read aloud here. Codes stay out; of a bank, only a finished Pix, already reduced to who, how much and when. Never goes to an AI. */
     static String said(android.content.Context c) {
-        if (!allowed(c)) return "Para eu ler os avisos, ative “ONIRA · notificações” em Ajustes, Permissões.";
+        if (!allowed(c)) return "Para eu ler os avisos, ative “OFOM · notificações” em Ajustes, Permissões.";
         java.util.List<String> l = new java.util.ArrayList<>(); int hidden = 0; Avisos a = live;
         try { StatusBarNotification[] all = a == null ? null : a.getActiveNotifications(); for (int i = 0; all != null && i < all.length && l.size() < 12; i++) { String pix = FinLink.pixSaid(c, all[i]); if (pix != null) { l.add(pix); continue; } JSONObject o = a.read(all[i]); if (o == null || o.optBoolean("media")) continue; if (o.optBoolean("secret") || com.aiuniverse.nexus.core.Sigilo.code(o.optString("title") + " " + o.optString("text"))) { hidden++; continue; } l.add(o.optString("app") + ": " + o.optString("title") + (o.optString("text").isEmpty() ? "" : ". " + cut(o.optString("text"), 160))); } } catch (Exception e) { ErrLog.add("notificações", e); }
         return (l.isEmpty() ? "Nenhum aviso na barra agora." : (l.size() == 1 ? "1 aviso. " : l.size() + " avisos. ") + String.join(" ", l.stream().map(x -> x.endsWith(".") || x.endsWith("!") || x.endsWith("?") ? x : x + ".").collect(java.util.stream.Collectors.toList()))) + (hidden == 0 ? "" : hidden == 1 ? " Um aviso com código ou senha ficou de fora." : " " + hidden + " avisos com código ou senha ficaram de fora.");

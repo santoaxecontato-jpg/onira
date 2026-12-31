@@ -1,5 +1,5 @@
 <resources>
-    <string name="screen_service_label">NEXUS · controlar a tela</string>
-    <string name="notes_service_label">ONIRA · notificações</string>
-    <string name="screen_service_description">Permite que o NEXUS leia e toque na tela apenas enquanto executa um pedido seu. O texto da tela é enviado à IA escolhida para decidir o próximo passo. Telas de banco, senhas e permissões não são lidas. Envios, compras e exclusões pedem confirmação.</string>
+    <string name="screen_service_label">OFOM · controlar a tela</string>
+    <string name="notes_service_label">OFOM · notificações</string>
+    <string name="screen_service_description">Permite que a OFOM leia e toque na tela apenas enquanto executa um pedido seu. O texto da tela é enviado à IA escolhida para decidir o próximo passo. Telas de banco, senhas e permissões não são lidas. Envios, compras e exclusões pedem confirmação.</string>
 </resources>

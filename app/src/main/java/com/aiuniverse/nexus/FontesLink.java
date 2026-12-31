@@ -70,7 +70,7 @@ final class FontesLink {
         }).show();
     }
     private static void askGoogle(Activity a, Fontes f, String problem, String address, java.util.function.Consumer<JSONObject> tell) {
-        if (gone(a)) return; LinearLayout l = box(a, problem); l.addView(say(a, "No computador, siga o passo a passo do script da ONIRA e execute gerarCodigoGoogle. Copie o código que começa com ONIRA2."));
+        if (gone(a)) return; LinearLayout l = box(a, problem); l.addView(say(a, "No computador, siga o passo a passo do script da OFOM e execute gerarCodigoGoogle. Copie o código que começa com ONIRA2."));
         EditText code = field(a, "Código ONIRA2", true), url = field(a, "Endereço /exec (só se o registro pedir)", false); url.setText(address); l.addView(code); l.addView(url); l.addView(say(a, "Só leitura de PDFs do seu Gmail e Drive. A senha do Google nunca é pedida aqui."));
         ScrollView s = new ScrollView(a); s.addView(l);
         new AlertDialog.Builder(a).setTitle("Conectar Google").setView(s).setNegativeButton("Cancelar", null).setPositiveButton("Testar e salvar", (d, w) -> {

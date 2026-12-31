@@ -1,4 +1,4 @@
-// ONI INTERRUPT and the sounds: her name, or a touch, over the answer, in the three modes; and the settings of the sounds.
+// FOM INTERRUPT and the sounds: her name, or a touch, over the answer, in the three modes; and the settings of the sounds.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';import { tmpdir } from 'node:os';import { pathToFileURL } from 'node:url';
@@ -51,7 +51,7 @@ try{
  // settings
  await run(`NXvoice.cfg={wake:{ready:true},cut:true,words:[],mine:[],learned:{},log:[],review:'auto',sons:{on:true,nivel:'equilibrado',volume:60,ready:11,list:[{id:'OPEN',name:'Microfone ligado',on:true},{id:'FAIL',name:'Algo falhou',on:false}]}};NX.showView('settings')`);await wait(1400);
  await run("[...document.querySelectorAll('#sBox button')][0].click();document.querySelector('.sons-vol').value=30;document.querySelector('.sons-vol').onchange();document.querySelector('#sBox select').value='completo';document.querySelector('#sBox select').onchange();document.querySelectorAll('#sList button')[3].click()");await wait(200);
- await ok("(()=>{const s=R.sent.filter(m=>m.action==='sound_set').map(m=>m.key+'='+m.value).join();return s==='on=false,volume=30,nivel=completo,um=FAIL'&&R.sent.some(m=>m.action==='sound_try')})()",'sons: ligar, volume, quantidade e som por som');await ok("document.querySelector('#vEngine').textContent.includes('Interromper dizendo')",'interrupção pelo nome tem o próprio ajuste');await run("document.querySelector('#sBox').scrollIntoView()");await shot('sons');
+ await ok("(()=>{const s=R.sent.filter(m=>m.action==='sound_set').map(m=>m.key+'='+m.value).join();return s==='on=false,volume=30,nivel=completo,um=FAIL'&&R.sent.some(m=>m.action==='sound_try')})()",'sons: ligar, volume, quantidade e som por som');await ok("document.querySelector('#vEngine').textContent.includes('Interromper dizendo')",'interrupção pelo nome tem o próprio ajuste');await run("[...document.querySelectorAll('#sBox button')].slice(-2).forEach(b=>b.click())");await wait(150);await ok("R.sent.some(m=>m.action==='sound_try'&&m.id==='INICIO')&&R.sent.some(m=>m.action==='sound_set'&&m.key==='abertura'&&m.value===false)",'som de abertura: ouvir e desligar');await run("document.querySelector('#sBox').scrollIntoView()");await shot('sons');
  await ok(!errors.length,'sem erros de página '+errors.join(' | '));console.log('INTERRUPCAO_OK '+count);
 }catch(e){console.error(e.message);code=1}finally{proc.kill();await wait(300);try{rmSync(profile,{recursive:true,force:true})}catch{}}
 process.exit(code);

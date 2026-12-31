@@ -1,6 +1,6 @@
 package com.aiuniverse.nexus.core.academia;
 
-/** Uma área da ONIRA Business Academy (tributário, trabalhista, CFO...). Responde sem IA: regra, fórmula e fonte. */
+/** Uma área da OFOM Business Academy (tributário, trabalhista, CFO...). Responde sem IA: regra, fórmula e fonte. */
 public interface Area {
     /** Identificador curto, sem acento: "tributario", "trabalhista", "cfo"... */
     String id();

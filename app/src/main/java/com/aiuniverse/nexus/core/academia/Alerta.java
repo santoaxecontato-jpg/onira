@@ -1,6 +1,6 @@
 package com.aiuniverse.nexus.core.academia;
 
-/** Um aviso proativo. É uma hipótese para a pessoa conferir: a ONIRA não faz nada sozinha. */
+/** Um aviso proativo. É uma hipótese para a pessoa conferir: a OFOM não faz nada sozinha. */
 public final class Alerta {
     public final String id;
     public final Resposta.Nivel nivel;

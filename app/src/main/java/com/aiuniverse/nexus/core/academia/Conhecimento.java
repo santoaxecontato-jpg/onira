@@ -89,7 +89,7 @@ public final class Conhecimento implements Area {
         if (pedido == null || pedido.length() > 240) return null;
         Roteiros.Roteiro roteiro = Roteiros.achar(id(), pedido);
         if (roteiro != null) return Roteiros.responder(roteiro, ctx == null ? new Contexto() : ctx);
-        String k = Text.key(pedido).replaceFirst("^(?:(?:onira|oni|nexus) )", "");
+        String k = Text.key(pedido).replaceFirst("^(?:(?:fom|fon|ofom|onira|oni|nexus) )", "");
         if (k.isEmpty()) return null;
         indice();
         Resposta r = recusa(k);

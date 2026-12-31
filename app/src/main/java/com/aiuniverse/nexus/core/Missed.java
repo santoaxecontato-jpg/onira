@@ -8,13 +8,13 @@ import java.util.Map;
 
 /** Book-keeping of one scheduled action, so a time that passes is either run once or told, never lost in silence. No Android here.
  *  Fields kept in the action, all optional, so what was saved by older versions still works:
- *  due = moment being waited for · armed = when that was decided · tries = refusals because ONIRA was busy · slot = last moment already used ·
+ *  due = moment being waited for · armed = when that was decided · tries = refusals because OFOM was busy · slot = last moment already used ·
  *  running = moment whose request started and did not end · ran = last end · bad = its error · missed, lost, why = last loss, how many, and the reason. */
 public final class Missed {
     private Missed() {}
     /** Android itself may deliver an alarm up to an hour late to save battery. Later than that it is a loss, never a late run. */
     public static final long LATE = 60 * 60_000L;
-    /** Waiting for ONIRA to be free. */ public static final int TRIES = 5; public static final long WAIT = 120_000L;
+    /** Waiting for OFOM to be free. */ public static final int TRIES = 5; public static final long WAIT = 120_000L;
     private static final long REAL = 1_735_689_600_000L; // 2025-01-01: a clock before this was not set yet
     public static final String OFF = "o tablet estava desligado ou reiniciando", BUSY = "eu estava ocupada com outro pedido", ASLEEP = "o Android não me chamou na hora; pode ter sido economia de bateria ou o aplicativo fechado à força", CUT = "comecei, mas fui interrompida antes de terminar", UNKNOWN = "não tenho registro do motivo";
 
@@ -64,7 +64,7 @@ public final class Missed {
     public static Step started(Map<String,Object> it, long now, ZoneId z) {
         long due = n(it, "due"); it.put("slot", due); it.put("running", due); if (once(it)) it.put("enabled", false); wait(it, now, z); Step s = new Step(); s.alarm = n(it, "due"); return s;
     }
-    /** ONIRA was busy: try again a little later, and after the last time tell the loss and go on to the next moment. */
+    /** OFOM was busy: try again a little later, and after the last time tell the loss and go on to the next moment. */
     public static Step busy(Map<String,Object> it, long now, ZoneId z) {
         Step s = new Step(); long t = n(it, "tries") + 1; if (t <= TRIES) { it.put("tries", t); s.waiting = true; s.alarm = now + WAIT; return s; }
         s.notice = lost(it, n(it, "due"), BUSY, now, z); return again(it, s, now, z);

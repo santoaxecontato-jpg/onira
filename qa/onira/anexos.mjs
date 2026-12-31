@@ -16,7 +16,7 @@ try{
  await send('Runtime.enable');await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
  const boot=async u=>{await send('Page.navigate',{url:u});await wait(600);await until("!!window.NXenergy&&document.querySelector('#planet').classList.contains('globe-ready')&&document.readyState==='complete'",'cena pronta')};
  await boot(url);await run("(()=>{localStorage.setItem('nexus-wake','off');const ch=new MessageChannel();window.sent=[];window.native=(type,payload)=>ch.port1.postMessage(JSON.stringify({type,payload}));ch.port1.onmessage=e=>sent.push(JSON.parse(e.data));window.postMessage('NEXUS_CONNECT','*',[ch.port2])})()");await wait(300);
- ok(await run("NXScene.stats().engine==='onira'&&!!document.querySelector('#oniState')"),'cena ONIRA ativa');
+ ok(await run("NXScene.stats().engine==='onira'&&!!document.querySelector('#oniState')"),'cena OFOM ativa');
  const core=()=>run('(()=>{const c=NXScene.core();return[c.x,c.y,c.r].map(v=>Math.round(v*10)/10).join()})()'),of=t=>run(`sent.filter(x=>x.action===${JSON.stringify(t)})`);
  const rect=s=>run(`(()=>{const r=document.querySelector('${s}').getBoundingClientRect();return{l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height}})()`);
  const c0=await core(),same=async m=>{await wait(600);const c=await core();ok(c===c0,m+' ('+c+')')};

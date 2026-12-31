@@ -5,7 +5,7 @@ import java.util.regex.Pattern;
 /** What must not be written, repeated or handed to a model: keys, one-time codes, documents. Only rules, so it is tested without Android. */
 public final class Sigilo {
     private Sigilo() {}
-    private static final Pattern KEY = Pattern.compile("(?i)\\b(?:sk|gsk|nvapi|tvly|csk|github_pat|gh[pousr]|xox[abprs]|ya29|GOCSPX)[-_.][-_.A-Za-z0-9]{8,}|\\bAIza[-_A-Za-z0-9]{12,}|\\bey[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]+|ONIRA[12]\\|\\S+|pluggy_sk_\\S+");
+    private static final Pattern KEY = Pattern.compile("(?i)\\b(?:sk|gsk|nvapi|tvly|csk|github_pat|gh[pousr]|xox[abprs]|ya29|GOCSPX)[-_.][-_.A-Za-z0-9]{8,}|\\bAIza[-_A-Za-z0-9]{12,}|\\bey[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]+|OFOM[12]\\|\\S+|pluggy_sk_\\S+");
     private static final Pattern BEARER = Pattern.compile("(?i)\\b(bearer|basic|x-goog-api-key|authorization|api[_-]?key|token|secret|senha|password|chave)(\"?\\s*[:=]\\s*\"?|\\s+)(?=[^\\s\"]*\\d)[-_.~+/=A-Za-z0-9]{12,}");
     private static final Pattern QUERY = Pattern.compile("(https?://[^\\s?#\"]+)[?#][^\\s\"]*");
     private static final Pattern VALUE = Pattern.compile("(?s)\\bValue .* (of type \\S+ cannot be converted)");

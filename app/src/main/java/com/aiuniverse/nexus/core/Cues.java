@@ -7,7 +7,7 @@ import java.util.Set;
 public final class Cues {
     /** file, length in ms, weight (the higher one wins when two arrive together), name on screen */
     public enum Cue {
-        OPEN("abre", 150, 5, "Microfone ligado"), BACK("volta", 95, 3, "Voltando a escutar"), CLOSE("fecha", 150, 4, "Microfone desligado"), NAME("nome", 190, 7, "Ouvi o nome ONI"), HEARD("ouvi", 110, 6, "Você terminou de falar"),
+        OPEN("abre", 150, 5, "Microfone ligado"), BACK("volta", 95, 3, "Voltando a escutar"), CLOSE("fecha", 150, 4, "Microfone desligado"), NAME("nome", 190, 7, "Ouvi o nome FOM"), HEARD("ouvi", 110, 6, "Você terminou de falar"),
         SENT("envia", 130, 2, "Pedido encaminhado"), SPEAK("fala", 120, 1, "Vou responder"), CUT("corta", 90, 6, "Resposta interrompida"), CANCEL("cancela", 190, 6, "Gravação cancelada"), FAIL("falha", 300, 9, "Algo falhou"), BYE("fim", 330, 8, "Conversa encerrada");
         public final String file, label; public final int ms, weight; Cue(String f, int m, int w, String l) { file = f; ms = m; weight = w; label = l; }
     }

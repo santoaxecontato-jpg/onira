@@ -11,7 +11,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * "Só a minha base": the person tests what ONIRA answers by herself, with no AI from outside, no search, no internet and no computer.
+ * "Só a minha base": the person tests what OFOM answers by herself, with no AI from outside, no search, no internet and no computer.
  * Two things live here: the sentences that ask for it ({@link #ler}), and the lock on the way out ({@link #fechar}).
  *
  * The lock is for the whole application while such a request is being answered, not only for its thread: nothing a request
@@ -68,7 +68,7 @@ public final class SoBase {
     private static final String OUTRA = "(?:ia|ias|i\\.? ?a\\.?s?|iais|is|ai|ais|ahi|aias|as|inteligencias?(?: artificia(?:l|is))?)";
     private static final String MODO = "(?:modo (?:de )?(?:" + SO + " )?(?:(?:a|na|da|de) )?(?:(?:sua|minha) )?(?:base|baze|basi|bases|sobase)|(?:modo|comando) (?:da |de )?academia)";
     /** The command "Academia" of the network, said only by its name. "Vou à academia" and "academia às 18h" stay out: the whole sentence has to be this. */
-    private static final String FRENTE = "^(?:(?:ok|ei|oi|ola|hey)[, ]+)?(?:(?:oni|onira|nexus)[,.!: ]+)?(?:por favor[, ]+)?", FIM = "(?: por favor| agora)?[\\s.!?]*$";
+    private static final String FRENTE = "^(?:(?:ok|ei|oi|ola|hey)[, ]+)?(?:(?:fom|fon|ofom|oni|onira|nexus)[,.!: ]+)?(?:por favor[, ]+)?", FIM = "(?: por favor| agora)?[\\s.!?]*$";
     private static final Pattern ACADEMIA = Pattern.compile(FRENTE + "(?:(?:lig|ativ|inici|execut|rod|us|acion|abr|cham)\\w* (?:a |o )?|entr\\w+ na )?academia" + FIM),
         ACADEMIA_FIM = Pattern.compile(FRENTE + "(?:deslig\\w+|desativ\\w+|encerr\\w+|par[ae]r?|sa[ie]r?(?: da)?|saia da|fech\\w+) (?:a |com a )?academia" + FIM),
         ACADEMIA_PERGUNTA = Pattern.compile(FRENTE + "academia *[:;] *(?=\\S)");
@@ -95,17 +95,17 @@ public final class SoBase {
     /** "O que você faz sem internet", "estou sem internet": about the network, not an order. */
     private static final Pattern FALA_DA_REDE = Pattern.compile(".*\\b(?:funciona\\w*|faz|fazer|faco|consegue|consigo|posso|pode|da (?:pra|para)|usar|uso|usa|roda|trabalha|jog\\w+|musicas?|mapas?|apps?|aplicativos?|videos?|filmes?|estou|to|esta|ta|estamos|ficou|fiquei|fico|ficar)\\b.*\\bsem (?:a )?internet\\b.*");
     /** "Quais operações você consegue realizar sem IA externa?": asking what she can do is already answered as before. */
-    private static final Pattern LISTA_DO_QUE_SABE = Pattern.compile("^(?:(?:oni|onira|nexus)[,.!: ]+)?(?!.*\\b(?:isso|disso)\\b)(?:(?:quais|que) (?:\\w+ ){0,2}?(?:voce )?(?:consegue|pode|sabe|faz|funcionam?)|o que (?:e que )?(?:voce )?(?:(?:consegue|pode|sabe) (?:fazer|realizar|executar)|faz|funciona))\\b[^,:]*\\bsem [^,:]*$");
+    private static final Pattern LISTA_DO_QUE_SABE = Pattern.compile("^(?:(?:fom|fon|ofom|oni|onira|nexus)[,.!: ]+)?(?!.*\\b(?:isso|disso)\\b)(?:(?:quais|que) (?:\\w+ ){0,2}?(?:voce )?(?:consegue|pode|sabe|faz|funcionam?)|o que (?:e que )?(?:voce )?(?:(?:consegue|pode|sabe) (?:fazer|realizar|executar)|faz|funciona))\\b[^,:]*\\bsem [^,:]*$");
     /** What is being written down or taught keeps its words. */
-    private static final Pattern GUARDANDO = Pattern.compile("^(?:(?:ok |ei |oi |ola )?(?:oni|onira|nexus)[,.!: ]+)?(?:anot\\w+|lembr\\w+|guard\\w+|memoriz\\w+|quando eu (?:disser|falar)|sempre que eu)\\b.*");
+    private static final Pattern GUARDANDO = Pattern.compile("^(?:(?:ok |ei |oi |ola )?(?:fom|fon|ofom|oni|onira|nexus)[,.!: ]+)?(?:anot\\w+|lembr\\w+|guard\\w+|memoriz\\w+|quando eu (?:disser|falar)|sempre que eu)\\b.*");
     private static final Pattern DESLIGA = p("(?:(?:pode )?(?:deslig\\w+|desativ\\w+|sai[ar]?(?: d[oe])?|encerr\\w+|par[ae]r?(?: com)?|cancel\\w+|tir[ae]r?|fim d[oe]) (?:o |do )?" + MODO + ")");
     private static final Pattern VOLTA = p("(?:volt[ae]r? (?:ao|pro|para o) (?:modo )?normal|modo normal|pode (?:voltar a )?(?:usar|consultar|chamar) (?:a |as )?(?:outras )?(?:internet|ias?|inteligencias?(?: artificia\\w+)?)(?: de novo| novamente)?)");
     private static final Pattern LIGA = p("(?:lig\\w+|ativ\\w+|execut\\w+|rod(?:a|e|ar)|acion\\w+|abr(?:a|e|ir)|entr\\w+ n[oe]|inici\\w+|comec\\w+|use|usa|fiqu\\w+ n[oe]|fica n[oe]|coloqu?\\w* n[oe]) (?:o )?" + MODO);
     private static final Pattern SEMPRE = p("(?:a partir de agora|de agora em diante|daqui (?:pra|para) (?:a )?frente|ate eu (?:mandar|falar|dizer) (?:o contrario|parar))");
     /** Asking about the mode itself is not asking for it: the manual answers. */
-    private static final Pattern SOBRE_O_MODO = Pattern.compile("^(?:(?:oni|onira|nexus)[,.!: ]+)?(?:me )?(?:como|o que (?:e|faz)|para que serve|pra que serve|explique|explica|quando)\\b.*\\b" + MODO + "\\b.*");
+    private static final Pattern SOBRE_O_MODO = Pattern.compile("^(?:(?:fom|fon|ofom|oni|onira|nexus)[,.!: ]+)?(?:me )?(?:como|o que (?:e|faz)|para que serve|pra que serve|explique|explica|quando)\\b.*\\b" + MODO + "\\b.*");
 
-    private static final Pattern CHAMADO = Pattern.compile("^(?:(?:ok|ei|oi|ola|hey)[, ]+)?(?:oni|onira|nexus)\\b[,.!:; ]*");
+    private static final Pattern CHAMADO = Pattern.compile("^(?:(?:ok|ei|oi|ola|hey)[, ]+)?(?:fom|fon|ofom|oni|onira|nexus)\\b[,.!:; ]*");
     private static final Pattern SOBRA_INICIO = Pattern.compile("^(?:[,.!?:;\\- ]+|(?:e|mas|entao|ai|agora|por favor|ok|certo)(?=[,.:; ]|$))");
     private static final Pattern SOBRA_FIM = Pattern.compile("(?:[,.!:;\\- ]+|[, ]+(?:e|mas|ou|entao|ai|por favor|agora|ta|ta bom))$");
     private static final Pattern DIGA = Pattern.compile("^(?:me )?(?:responda|responde|diga|diz|fale|fala)(?: me)?[,:]? +(?=(?:o que|qual|quais|quanto|como|quem|quando|onde|por que|porque)\\b)");

@@ -54,7 +54,7 @@ public final class AcoesFala implements Specialty {
     private boolean recente() { return quando >= 0 && env.clock() - quando < 300_000; }
 
     @Override public Act read(String said, boolean whole) {
-        if (!whole || said == null) return null; String k = Text.key(said).replaceFirst("^(?:oni|onira) ", ""); if (k.length() < 2 || k.length() > 120) return null;
+        if (!whole || said == null) return null; String k = Text.key(said).replaceFirst("^(?:fom|fon|ofom|oni|onira) ", ""); if (k.length() < 2 || k.length() > 120) return null;
         String empresa = ""; // a lista só é montada quando a frase casa com algo daqui: isto roda a cada pedido
         for (Central.Item i : central.todos()) { String e = Text.key(i.e.empresa); if (!e.isEmpty() && k.matches(".*\\b(?:d[aeo]|n[ao]|em) (?:empresa )?" + Pattern.quote(e) + "$")) { empresa = i.e.empresa; k = k.replaceFirst(" (?:d[aeo]|n[ao]|em) (?:empresa )?" + Pattern.quote(e) + "$", ""); break; } }
         String sobre = RESOLVER.matcher(k).matches() ? "" : URGENTES.matcher(k).matches() ? "urgentes" : PRIMEIRO.matcher(k).matches() ? "primeiro" : AUTORIZAR.matcher(k).matches() ? "autorizacao" : CLIENTES.matcher(k).matches() ? "clientes"

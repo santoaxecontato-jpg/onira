@@ -79,7 +79,7 @@ function step(e){
  return true}
 /* the stop that already exists: the square of the command bar while the request is the page's own, otherwise the same message */
 function cancel(){if(S.fim||!S.tarefa)return;const p=NX.pending;if(p&&p.id===S.tarefa)$('cmdSend').click();else send('agent_stop');stopHere()}
-/* stopped here (button, square, the name ONI): the card says so at once and takes nothing more of this task */
+/* stopped here (button, square, the name FOM): the card says so at once and takes nothing more of this task */
 function stopHere(){if(S.fim||!S.tarefa)return;S.cancelando=true;step({tarefa:S.tarefa,tipo:'cancelado',texto:'Parei.',quando:Date.now()})}
 q('.np-x').onclick=cancel;
 document.addEventListener('nx:talk',e=>{if(e.detail==='INTERRUPTED'&&fromPage&&!NX.pending)stopHere()});
@@ -90,7 +90,7 @@ hooks.push((t,v)=>{
  return false});
 addEventListener('resize',()=>{if(shown)place()});
 
-/* ---- "Só base" (core/SoBase): a small seal while ONIRA answers only with what she has inside. Android says how long it still lasts. ---- */
+/* ---- "Só base" (core/SoBase): a small seal while OFOM answers only with what she has inside. Android says how long it still lasts. ---- */
 const selo=document.createElement('div');selo.id='nxSoBase';selo.hidden=true;selo.setAttribute('role','status');selo.textContent='Só base';selo.title='Modo só base: sem IA de fora e sem internet';
 selo.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 10px);z-index:60;padding:5px 11px;border-radius:999px;background:#202B3B;border:1px solid #F7C76A;color:#F7C76A;font:700 12px/1.2 Manrope,Inter,system-ui,sans-serif;pointer-events:none';
 document.body.append(selo);let seloT=0;
@@ -101,7 +101,7 @@ hooks.push((t,v)=>{if(t!=='so_base')return false;soBase(Date.now()+1000*(Number(
 /* ---- The preference: Ajustes › Voz e áudio › Avisos de progresso, and by voice through onira-sistema.js ---- */
 const tell=()=>send('progress_mode',{value:modo});
 function setModo(v){if(!(v in MODES))return;modo=v;try{localStorage.setItem(KEY,v)}catch(_){}const s=$('progMode');if(s&&s.value!==v)s.value=v;$('progHint')&&($('progHint').textContent=HINT[v]);tell();if(v==='silencioso')hide(true);else if(S.tarefa&&!S.fim)show()}
-const set=document.createElement('div');set.className='set';set.innerHTML='<h3>Avisos de progresso</h3><p>Como eu conto o andamento de uma tarefa. O card mostra só o que já aconteceu de verdade. A voz usa frases curtas, nunca enquanto você fala, e para quando você diz ONI ou toca em parar.</p><div class="set-row"><div><b>Avisos</b><small id="progHint"></small></div><select class="field" id="progMode" aria-label="Avisos de progresso"></select></div>';
+const set=document.createElement('div');set.className='set';set.innerHTML='<h3>Avisos de progresso</h3><p>Como eu conto o andamento de uma tarefa. O card mostra só o que já aconteceu de verdade. A voz usa frases curtas, nunca enquanto você fala, e para quando você diz FOM ou toca em parar.</p><div class="set-row"><div><b>Avisos</b><small id="progHint"></small></div><select class="field" id="progMode" aria-label="Avisos de progresso"></select></div>';
 set.querySelector('select').innerHTML=Object.entries(MODES).map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('');
 const after=[...document.querySelectorAll('.set')].find(s=>s.querySelector('h3')?.textContent.trim()==='Sons da conversa')||$('voiceList')?.closest('.set');
 if(after)after.after(set);else $('settingsView')?.append(set);

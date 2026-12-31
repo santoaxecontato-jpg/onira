@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** CFO da ONIRA: entende o pedido, calcula com {@link Financas} e explica. Não paga, não transfere, não decide. */
+/** CFO da OFOM: entende o pedido, calcula com {@link Financas} e explica. Não paga, não transfere, não decide. */
 public final class Cfo implements Area {
     public String id() { return "cfo"; }
     public String nome() { return "Finanças da empresa"; }
@@ -80,7 +80,7 @@ public final class Cfo implements Area {
     private Resposta ok(Ped p, String texto, String formula) { return saida(p, texto, Resposta.Situacao.ESTIMATIVA, formula); }
     private Resposta sim(Ped p, String texto, String formula) { return saida(p, texto, Resposta.Situacao.SIMULACAO, formula); }
     private Resposta saida(Ped p, String texto, Resposta.Situacao s, String formula) {
-        Resposta r = new Resposta(id(), texto, s).fonte("conta da própria ONIRA, fórmula de gestão: " + formula);
+        Resposta r = new Resposta(id(), texto, s).fonte("conta da própria OFOM, fórmula de gestão: " + formula);
         r.limite("Vale só para os números informados; não é dado conferido nem parecer contábil.");
         if (!p.doCadastro.isEmpty()) r.limite("Usei do cadastro da empresa: " + String.join(", ", p.doCadastro) + ".");
         return r;
@@ -105,7 +105,7 @@ public final class Cfo implements Area {
             return falta("Não invento número de empresa: uma decisão em cima de número inventado sai cara. Me diga o valor real (ou o que você sabe, marcando como estimativa) e o período, que eu calculo.");
         if (p.tem("\\b(?:maquiar|forjar|falsificar|fraudar|sonegar|caixa (?:2|dois)|nota fria|esconder (?:a |o )?(?:receita|faturamento|venda)\\w*)\\b"))
             return nao("Não ajudo a esconder nem a alterar número de empresa. Posso mostrar o resultado real e onde dá para economizar dentro da lei, com o contador.").comProfissional();
-        // Pagar e registrar já têm dono em outras partes da ONIRA: aqui só o pedido de agir sem a pessoa, e o de mexer em equipe.
+        // Pagar e registrar já têm dono em outras partes da OFOM: aqui só o pedido de agir sem a pessoa, e o de mexer em equipe.
         if (p.tem("\\b(?:pague|paga|transfira|transfere|faca o pix|faz o pix|demita|demite|contrate)\\b") && p.tem("\\b(?:sozinh[ao]|automaticamente|sem (?:me )?perguntar)\\b") || p.tem("\\b(?:demita|demite)\\b.*\\bfuncionari\\w+"))
             return nao("Eu não pago, não transfiro, não contrato e não demito: só calculo e sugiro. A ação é sua. Posso simular o efeito no caixa antes.").comDecisaoHumana();
 
@@ -440,7 +440,7 @@ public final class Cfo implements Area {
         Shelf.Card x = s.indicators.get(k); String area = x.get("area");
         if (!area.equals("financas") && !k.matches("roas|cac|ltv|ltv_cac|payback|ticket_medio|giro_estoque|cobertura_estoque|mrr|arr")) return null;
         String nome = x.get("nome"), conta = x.get("conta").replace("variaveis_sem_ads", "despesas variáveis").replace("investimento_ads", "anúncios").replace("cmv", "CMV").replace('_', ' ');
-        return new Resposta(id(), Character.toUpperCase(nome.charAt(0)) + nome.substring(1) + ": " + x.get("define") + ". Conta: " + conta + ". Como ler: " + x.get("le") + ". Limite: " + x.get("limita") + ".", Resposta.Situacao.CONCEITO).fonte("biblioteca de indicadores da ONIRA (prática de gestão, não é norma)");
+        return new Resposta(id(), Character.toUpperCase(nome.charAt(0)) + nome.substring(1) + ": " + x.get("define") + ". Conta: " + conta + ". Como ler: " + x.get("le") + ". Limite: " + x.get("limita") + ".", Resposta.Situacao.CONCEITO).fonte("biblioteca de indicadores da OFOM (prática de gestão, não é norma)");
     }
     /** O cartão cujo apelido mais longo aparece na frase. */
     static Map<String,String> cartao(String frase) {

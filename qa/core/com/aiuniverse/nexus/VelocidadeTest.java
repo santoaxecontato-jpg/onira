@@ -44,7 +44,7 @@ public final class VelocidadeTest {
         final String kept = h;
         TestEnv env = new TestEnv() { @Override public String probe(String w) { return w.startsWith("tem:") ? "1" : null; } };
         Core core = new Core(env, new Mem()); Velocidade z = new Velocidade(() -> kept, 101); core.learnField(z);
-        for (String p : new String[]{"compare a velocidade com a versão anterior", "você ficou mais rápida?", "ONI, você está mais rápida?", "ficou mais rápida depois da atualização?", "compare sua velocidade antes e depois", "a nova versão é mais rápida?", "compare a velocidade"}) {
+        for (String p : new String[]{"compare a velocidade com a versão anterior", "você ficou mais rápida?", "FOM, você está mais rápida?", "ficou mais rápida depois da atualização?", "compare sua velocidade antes e depois", "a nova versão é mais rápida?", "compare a velocidade"}) {
             Reading r = core.interpreter.read(p); ok(r.acts.size() == 1 && r.acts.get(0).tool.equals("comparar_velocidade"), p + " → " + r.acts); ok(ToolBook.check(r.acts.get(0)).isEmpty(), p); }
         for (String p : new String[]{"compare a velocidade da internet", "o site ficou mais rápido?", "o tablet está mais lento", "compare o desempenho da loja com o mês passado", "fale mais devagar"}) ok(z.read(p, true) == null, p);
         Core.Answer a = core.handle("você ficou mais rápida?", true); ok(a.handled && a.text.startsWith("Em parte"), a.text);

@@ -47,7 +47,7 @@ public final class Business implements Specialty {
     private static final String SCOPE = "(?: (?:d[aeo]s?|n[ao]s?|em|para|pr[ao]s?) (?:minhas? |nossas? |meus? |nosso )?(?:empresas?|negocios?|lojas?|operacao|.{2,40}))?";
 
     public synchronized Act read(String said, boolean whole) {
-        String s = Text.tidy(said).replaceAll("[\\s.!?]+$", "").replaceFirst("(?i)^(?:ei |oi |ok )?(?:oni|onira)[, ]+", ""), f = Text.fold(s), k = Text.key(s); if (f.length() < 5 || f.length() > 700) return null; Matcher m;
+        String s = Text.tidy(said).replaceAll("[\\s.!?]+$", "").replaceFirst("(?i)^(?:ei |oi |ok )?(?:fom|fon|ofom|oni|onira)[, ]+", ""), f = Text.fold(s), k = Text.key(s); if (f.length() < 5 || f.length() > 700) return null; Matcher m;
         if (whole) {
             /* the store app can only be opened: reading comes from the connection, and nothing is changed there */
             if (k.matches("(?:abr\\w+|entr\\w+ n\\w+)(?: (?:o|a|os|as))?(?: (?:meu|minha|meus|minhas))?(?: (?:aplicativo|app|pedidos|produtos|painel|loja|estoque|vendas))?(?: (?:da|na|no|do))?(?: (?:minha )?loja)?(?: (?:da|na|no|do))? nuvem ?shop")) return new Act("abrir_app", "nome", "Nuvemshop");
@@ -271,7 +271,7 @@ public final class Business implements Specialty {
     }
 
     /* ================= screen ================= */
-    /** The presentation of ONE company, screen by screen, with what ONIRA says on each. Without that exact company there is no presentation: it never falls back to another one.
+    /** The presentation of ONE company, screen by screen, with what OFOM says on each. Without that exact company there is no presentation: it never falls back to another one.
      *  @param model executivo, mensal, comercial, campanha, financeiro, comparacao, plano or diagnostico
      *  @param who dono, gestor or cliente: a client never sees cost, margin, profit or cash */
     public synchronized String deck(String id, String model, String who, Map<String,Object> f) { Company c = books.get(id); if (c == null) { Map<String,Object> o = new LinkedHashMap<>(); o.put("empresa", id); o.put("erro", "Escolha a empresa antes de apresentar."); return Json.write(o); } return Json.write(new Deck(c, model, who, f == null ? new LinkedHashMap<>() : f, today(), learned()).build()); }

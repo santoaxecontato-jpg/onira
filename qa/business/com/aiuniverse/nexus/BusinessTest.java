@@ -6,7 +6,7 @@ import java.nio.file.*;
 import java.time.LocalDate;
 import java.util.*;
 
-/** ONIRA Business on invented companies. Today is always Tuesday 2027-01-05. */
+/** OFOM Business on invented companies. Today is always Tuesday 2027-01-05. */
 public class BusinessTest {
     static int n; static Bench b; static Store.Ram s; static Core c; static Business z; static final LocalDate D = LocalDate.of(2027, 1, 5);
     static void ok(boolean x, String m) { n++; if (!x) throw new AssertionError(m); }
@@ -59,7 +59,7 @@ public class BusinessTest {
         // 11
         t = say("cadastre a campanha Dia do Cliente da Loja Aurora, de 08/01 a 12/01, com 10% de desconto"); has(t, "Preparo", "coincide com Verão", "prazo está curto", "com a sua autorização"); t = say("Prepare o briefing dos criativos necessários da Loja Aurora"); has(t, "Briefing de", "a definir"); pass("11. calendário montado de trás para frente, com choque de datas, e briefing");
         // 12
-        t = say("faça o relatório mensal da Loja Aurora"); has(t, "Relatório mensal", "Piorou", "Campanhas", "Lucro: não calculado, falta impostos sobre o lucro", "Ponto de equilíbrio"); t = say("ONI, como está a Loja Aurora hoje?"); has(t, "receita líquida R$ 38.000,00, caiu 24%", "Quer que eu diga"); pass("12. relatório e resumo falado");
+        t = say("faça o relatório mensal da Loja Aurora"); has(t, "Relatório mensal", "Piorou", "Campanhas", "Lucro: não calculado, falta impostos sobre o lucro", "Ponto de equilíbrio"); t = say("FOM, como está a Loja Aurora hoje?"); has(t, "receita líquida R$ 38.000,00, caiu 24%", "Quer que eu diga"); pass("12. relatório e resumo falado");
         // 13
         t = say("Crie um novo negócio de assinatura de velas artesanais"); has(t, "etapa 1 de 10", "zero"); t = say("próxima etapa da Ideia Assinatura de velas artesanais"); has(t, "etapa 2 de 10, Mercado"); t = say("calcule a viabilidade com preço de 80, custo por venda de 50, custo fixo de 3 mil e 150 vendas por mês"); has(t, "Cada venda deixa R$ 30,00", "100 vendas", "Pessimista: 90 vendas, faltam", "Base: 150 vendas, sobram R$ 1.500,00", "não promessa"); has(Venture_("0"), "Inviável"); has(say("Crie um novo negócio com base nesta ideia"), "Qual é a ideia"); pass("13. negócio novo: etapas, gasto zero, três cenários");
         // 14
@@ -92,7 +92,7 @@ public class BusinessTest {
         LinkTest.run(); BoardTest.run();
         // 20
         fresh(); a = shop(); for (int i = 0; i < 3000; i++) a.entity("produtos", "x" + i, m("nome", "Produto numero " + i, "preco", 10.0 + i, "custo", 5.0, "variaveis_pct", 10.0, "estoque", 5.0)); for (int i = 0; i < 24; i++) for (String key : new String[]{"visitas", "cliques", "impressoes"}) { LocalDate y = LocalDate.of(2024, 1, 1).plusMonths(i); a.put(key, 100 + i, y, y.plusMonths(1).minusDays(1), "site", "confirmado", D, "BRL"); } z.books.save(a); int size = s.read("negocio.lojaaurora").length(); String[] ask = {"como está a Loja Aurora hoje", "por que as vendas caíram", "quais campanhas dão prejuízo", "o que podemos melhorar esta semana"}; for (int i = 0; i < 20; i++) for (String w : ask) say(w); long t0 = System.nanoTime(); for (int i = 0; i < 10; i++) for (String w : ask) say(w); double ms = (System.nanoTime() - t0) / 40e6; t0 = System.nanoTime(); for (int i = 0; i < 2000; i++) z.read("abra o youtube e aumente o volume", true); double us = (System.nanoTime() - t0) / 2e6; ok(ms < 400 && us < 4000, ms + " ms por resposta, " + us + " µs por leitura"); System.out.printf(Locale.ROOT, "PASS 20. desempenho nesta máquina: %.1f ms por resposta com 3.000 produtos (%d KB), %.0f µs a mais em comando comum%n", ms, size / 1024, us);
-        System.out.println("PASS " + n + " verificações do ONIRA Business (empresas fictícias)");
+        System.out.println("PASS " + n + " verificações do OFOM Business (empresas fictícias)");
     }
     static String Venture_(String x) throws Exception { return say("calcule a viabilidade com preço de 80, custo por venda de 90 e custo fixo de 3 mil"); }
 

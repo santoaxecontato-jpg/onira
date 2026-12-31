@@ -39,7 +39,7 @@ final class Vigia {
     private static void put(String kind, String text, Map<String,Double> n) { File f = file; if (f == null) return; String line = Diary.write(System.currentTimeMillis(), kind, text, n); DISK.execute(() -> { try { List<String> l = f.isFile() ? new ArrayList<>(Files.readAllLines(f.toPath(), StandardCharsets.UTF_8)) : new ArrayList<>(); l.add(line); while (l.size() > 500) l.remove(0); Files.write(f.toPath(), l, StandardCharsets.UTF_8); } catch (Exception ignored) {} }); }
     private static Intent battery(Context c) { return c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)); }
     static boolean lowBattery(Context c) { Intent b = battery(c); return b != null && b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) == 0 && b.getIntExtra(BatteryManager.EXTRA_LEVEL, 100) * 100 / Math.max(1, b.getIntExtra(BatteryManager.EXTRA_SCALE, 100)) <= 5; }
-    /** At most one measure every ten minutes, and only with ONIRA on screen. */
+    /** At most one measure every ten minutes, and only with OFOM on screen. */
     static void sample(Context c) {
         long now = System.currentTimeMillis(); if (now - sampledAt < 600_000) return; sampledAt = now; Map<String,Double> n = new LinkedHashMap<>(); Intent b = battery(c);
         if (b != null) { n.put("bat", b.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100.0 / Math.max(1, b.getIntExtra(BatteryManager.EXTRA_SCALE, 100))); n.put("carga", b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) > 0 ? 1.0 : 0); n.put("temp", b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10.0); }

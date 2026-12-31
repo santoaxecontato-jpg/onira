@@ -131,7 +131,7 @@ final class Ear {
             // One line per listening, so a problem on the tablet can be read in Ajustes, Relatório de erros. Only numbers.
             if (mode != Mode.WAKE || !why.equals("parado")) ErrLog.add("voz", mode.name().toLowerCase(java.util.Locale.ROOT) + " · " + (System.currentTimeMillis() - began) / 100 / 10.0 + " s · ruído " + Math.round(vad.noise()) + " dB · voz " + Math.round(vad.voiceLevel()) + " dB · pico " + Math.round(20 * Math.log10(vad.peak + 1e-9)) + " dB · começou a ouvir " + (heardAt < 0 ? "nunca" : heardAt + " ms") + " · fim: " + why); }
     }
-    /* ---- ONI INTERRUPT: the name over ONIRA's own answer ---- */
+    /* ---- FOM INTERRUPT: the name over OFOM's own answer ---- */
     private volatile int guarding; private static final int LOUD = 3; static volatile int calls; static volatile String guardNote = "";
     /** Starts with the answer and ends with it. Off without the local detector, without the permission, or by choice; then the touch still interrupts. */
     static void guard(Context c) { Ear e = one; if (e == null || !e.p.getBoolean("cut", true) || !Wake.installed(c) || c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED || !MainActivity.resumed && VoiceChat.live == null) return; e.watch(); }
@@ -147,7 +147,7 @@ final class Ear {
                 while (guarding == g && live == 0) {
                     int n = r.read(f, 0, f.length); if (n < 0) throw new IllegalStateException("leitura " + n); if (n == 0) continue; over.add(f, n);
                     if (!w.feed(f, n)) continue; w.reset(); if (VoiceLogic.soundsLikeName(m.saying()) || !over.louder()) { guardNote = "ignorado: a própria voz"; continue; }
-                    calls++; guardNote = "nome ouvido"; ErrLog.add("voz", "ONI ouvido sobre a resposta · eco " + (eco != null ? "tratado pelo tablet" : "sem tratamento")); guarding = 0; ui.post(m::called); return;
+                    calls++; guardNote = "nome ouvido"; ErrLog.add("voz", "FOM ouvido sobre a resposta · eco " + (eco != null ? "tratado pelo tablet" : "sem tratamento")); guarding = 0; ui.post(m::called); return;
                 }
             } catch (Throwable e) { guardNote = String.valueOf(e); ErrLog.add("voz: interrupção pelo nome", e); }
             finally { if (guarding == g) guarding = 0; if (eco != null) eco.release(); if (ns != null) ns.release(); if (r != null) { try { r.stop(); } catch (Exception ignored) {} r.release(); } if (open) mine.countDown(); } }, "nexus-interrupcao"); t.start();

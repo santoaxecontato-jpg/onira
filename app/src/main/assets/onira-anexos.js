@@ -27,7 +27,7 @@ function draw(){
  bar()}
 function shut(){if(menu){menu.remove();menu=null;clip.setAttribute('aria-expanded','false')}}
 function item(text,fn,cls){const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.textContent=text;if(cls)b.className=cls;b.onclick=()=>{shut();fn()};menu.append(b)}
-const pick=tipo=>()=>{if(!NX.nativeSend('anexo_pick',{tipo}))NX.toast('Abra a ONIRA no tablet para anexar.')};
+const pick=tipo=>()=>{if(!NX.nativeSend('anexo_pick',{tipo}))NX.toast('Abra a OFOM no tablet para anexar.')};
 clip.onclick=()=>{
  if(menu)return shut();menu=document.createElement('div');menu.id='clipMenu';menu.setAttribute('role','menu');menu.setAttribute('aria-label','Anexar');
  item('Foto da galeria',pick('foto'));item('Tirar foto',pick('camera'));item('PDF, planilha ou arquivo',pick('arquivo'));

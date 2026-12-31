@@ -4,7 +4,7 @@ import java.text.Normalizer;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** How ONIRA judges an answer before giving it: did it happen, was it tried, does it begin with what was asked. Rules only, no model and no wait. */
+/** How OFOM judges an answer before giving it: did it happen, was it tried, does it begin with what was asked. Rules only, no model and no wait. */
 public final class Juizo {
     private Juizo() {}
     /** The way of thinking every model receives. Short on purpose: small free models follow few clear rules better than many. */
