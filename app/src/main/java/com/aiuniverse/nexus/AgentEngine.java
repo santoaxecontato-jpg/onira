@@ -33,7 +33,24 @@ final class AgentEngine implements AgentTools.Host {
     private volatile CompletableFuture<Boolean> question; private volatile String questionId = "";
     volatile BiConsumer<String,Object> sink; volatile BiConsumer<String,JSONObject> side; volatile BiConsumer<String,String> sidePartial; volatile BiConsumer<String,Boolean> onReply, onPartial; volatile Llm llm;
 
-    private AgentEngine(Context c) { ErrLog.init(c); app = c; vault = new Vault(c); router = new AiRouter(c, vault); tools = new AgentTools(c, this); llm = router::chat; modo = c.getSharedPreferences("nexus_ui", Context.MODE_PRIVATE).getString("progresso", "auto"); }
+    private AgentEngine(Context c) { ErrLog.init(c); app = c; vault = new Vault(c); router = new AiRouter(c, vault);
+        // AI Bridge (nexus-smart): a paid account asks the person through the same question; the fallback's steps reach the same card and voice.
+        router.perguntar = this::confirm; router.ouvinte = this::daPonte;
+        tools = new AgentTools(c, this); llm = router::chat; modo = c.getSharedPreferences("nexus_ui", Context.MODE_PRIVATE).getString("progresso", "auto"); }
+    /**
+     * Steps of the AI Bridge fallback inside the task in hand. Its own start and end are only one step of the task: the start is dropped,
+     * "pronto" becomes a finished phase, giving up becomes a failure with nothing left (the task may still answer otherwise).
+     * Its authorization is dropped because confirm() already tells it.
+     */
+    private void daPonte(Etapa e) {
+        if (e == null || e.tipo == null) return;
+        switch (e.tipo) {
+            case INICIO: case AUTORIZACAO: case CANCELADO: return;
+            case CONCLUIDO: etapa(Etapa.Tipo.ETAPA, e.texto, "", 0, -1, null); return;
+            case DESISTENCIA: etapa(Etapa.Tipo.FALHA, e.texto, e.ferramenta, e.tentativa, 0, e.falha); return;
+            default: etapa(e.tipo, e.texto, e.ferramenta, e.tentativa, e.restantes, e.falha);
+        }
+    }
 
     /* ---- Progress of the task in hand, from what the executor really did (core/Etapa, core/Progresso) ---- */
     final Progresso progresso = new Progresso();
@@ -86,7 +103,7 @@ final class AgentEngine implements AgentTools.Host {
         // One that was told to stop does not hold back the next: it waits its turn behind it.
         if (busy && !stopping) return false;
         int me = ++number; stopping = false; busy = true; startedAt = android.os.SystemClock.elapsedRealtime();
-        tarefa = id == null || id.isEmpty() ? "pedido-" + me : id; ferramentaAtual = ""; falado = voice; respostaFalada = false;
+        tarefa = id == null || id.isEmpty() ? "pedido-" + me : id; router.tarefa = tarefa; ferramentaAtual = ""; falado = voice; respostaFalada = false;
         emite(new Etapa(tarefa, Etapa.Tipo.INICIO, text.trim(), "", 0, -1, null, System.currentTimeMillis()));
         running = worker.submit(() -> { begun = me; vez.set(me);
             JSONObject out = new JSONObject(); long began = android.os.SystemClock.elapsedRealtime(); Lat.init(app); Lat.drop("first"); String[] sent = {""};
