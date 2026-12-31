@@ -269,7 +269,7 @@ final class FinLink {
     }
 
     /* ---------- Pix: only the apps the person marked, only the text of the notice ---------- */
-    private static final java.util.regex.Pattern TRANSFER = java.util.regex.Pattern.compile("(?i)pix|transfer[eê]ncia");
+    private static final java.util.regex.Pattern TRANSFER = java.util.regex.Pattern.compile("(?i)pix|transfer(?:[eê]ncia|iu)");
     /** Called for every notification. Anything from another app is dropped here, unread and unkept. */
     static void pix(Context c, StatusBarNotification s) {
         try {
@@ -283,9 +283,32 @@ final class FinLink {
                 FinLink f = get(app); if (f.fin == null) return;
                 // The same notice posted again (the bank updated it) is one Pix.
                 synchronized (f.heard) { if (!f.heard.add(s.getKey() + "\n" + all)) return; if (f.heard.size() > 200) f.heard.clear(); }
-                try { synchronized (f.fin) { f.fin.notice(f.label(pkg), title, text, at); } } catch (Exception e) { ErrLog.add("finanças", "não consegui guardar um Pix"); }
+                try { synchronized (f.fin) { Map<String,Object> l = f.fin.notice(f.label(pkg), title, text, at, prefs(app).getBoolean("pix_auto", false)); if (l != null) tell(op("pix_novo").put("linha", new JSONObject(Json.write(l)))); } } catch (Exception e) { ErrLog.add("finanças", "não consegui guardar um Pix"); }
             });
         } catch (RuntimeException e) { ErrLog.add("finanças", "não consegui olhar uma notificação"); }
+    }
+    /** The same notice, for "leia meus avisos": only while turned on, only the marked banks, only a finished Pix. */
+    static String pixSaid(Context c, StatusBarNotification s) {
+        SharedPreferences p = prefs(c); if (!p.getBoolean("pix", false) || !p.getStringSet("bancos", java.util.Collections.emptySet()).contains(s.getPackageName())) return null;
+        android.os.Bundle x = s.getNotification().extras; CharSequence t = x.getCharSequence(Notification.EXTRA_TITLE), b = x.getCharSequence(Notification.EXTRA_BIG_TEXT); if (b == null) b = x.getCharSequence(Notification.EXTRA_TEXT);
+        String title = t == null ? "" : t.toString(), text = b == null ? "" : b.toString(); if (AgentLogic.secretText(title + " " + text)) return null; String r = com.aiuniverse.nexus.core.fin.Fin.said(get(c).label(s.getPackageName()), title, text);
+        return r == null ? null : r + ", às " + new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(new java.util.Date(s.getPostTime()));
+    }
+    /** Turned on, with at least one bank and with Android's own permission. */
+    static boolean pixReady(Context c) { SharedPreferences p = prefs(c); return p.getBoolean("pix", false) && p.getBoolean("pix_auto", false) && !p.getStringSet("bancos", java.util.Collections.emptySet()).isEmpty() && Avisos.allowed(c); }
+    /** One window for the whole permission: which banks, and what is going to happen with their notices. */
+    void askPix(Activity a, Runnable after) {
+        work.execute(() -> { try {
+            JSONArray apps = pixState().getJSONArray("apps"); int n = apps.length(); String[] ids = new String[n], names = new String[n]; boolean[] on = new boolean[n]; for (int i = 0; i < n; i++) { ids[i] = apps.getJSONObject(i).getString("id"); names[i] = apps.getJSONObject(i).getString("nome"); on[i] = apps.getJSONObject(i).getBoolean("marcado"); }
+            a.runOnUiThread(() -> {
+                if (n == 0) { new android.app.AlertDialog.Builder(a).setTitle("Pix dos bancos").setMessage("Não achei aplicativo de banco neste tablet. O aviso do Pix chega no aparelho em que o aplicativo do banco está instalado.").setPositiveButton("Entendi", null).show(); return; }
+                new android.app.AlertDialog.Builder(a).setTitle("De quais bancos leio o Pix?").setMultiChoiceItems(names, on, (d, i, v) -> on[i] = v).setNegativeButton("Cancelar", null).setPositiveButton("Liberar e lançar sozinha", (d, w) -> {
+                    Set<String> set = new HashSet<>(); for (int i = 0; i < n; i++) if (on[i] && Protegido.is(app, ids[i])) set.add(ids[i]);
+                    prefs(app).edit().putStringSet("bancos", set).putBoolean("pix", !set.isEmpty()).putBoolean("pix_auto", !set.isEmpty()).apply(); if (after != null) after.run(); work.execute(() -> { try { tell(pixState()); } catch (Exception ignored) {} });
+                    if (!set.isEmpty() && !Avisos.allowed(app)) new android.app.AlertDialog.Builder(a).setTitle("Falta um passo").setMessage("Na tela que vai abrir, ligue “ONIRA · notificações”. Do banco eu leio só o aviso de Pix concluído: valor, nome, data e hora. Código e senha nunca, e não abro o aplicativo do banco.").setPositiveButton("Abrir", (x, y) -> { try { a.startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (RuntimeException ignored) {} }).show();
+                }).show();
+            });
+        } catch (Exception e) { ErrLog.add("finanças", "janela do Pix: " + e.getClass().getSimpleName()); } });
     }
     private String label(String pkg) { android.content.pm.PackageManager m = app.getPackageManager(); try { return m.getApplicationLabel(m.getApplicationInfo(pkg, 0)).toString(); } catch (Exception e) { return pkg; } }
     private static final java.util.regex.Pattern PASSWORDS = java.util.regex.Pattern.compile("(?i)senha|password|passwd|authenticator|autenticador|pass\\b|keeper|bitwarden|1password|dashlane|keepass|authy|enpass|roboform");
@@ -297,7 +320,7 @@ final class FinLink {
         }
         List<Map.Entry<String,String>> l = new ArrayList<>(found.entrySet()); l.sort(Map.Entry.comparingByValue(String.CASE_INSENSITIVE_ORDER));
         JSONArray apps = new JSONArray(); for (Map.Entry<String,String> e : l) apps.put(new JSONObject().put("id", e.getKey()).put("nome", e.getValue()).put("marcado", on.contains(e.getKey())));
-        return op("pix").put("ligado", p.getBoolean("pix", false)).put("acesso", Avisos.allowed(app)).put("apps", apps);
+        return op("pix").put("ligado", p.getBoolean("pix", false)).put("sozinho", p.getBoolean("pix_auto", false)).put("acesso", Avisos.allowed(app)).put("apps", apps);
     }
     private JSONObject state() throws Exception { return op("estado").put("agenda", agenda(app)).put("notificar", app.getSystemService(NotificationManager.class).areNotificationsEnabled()); }
 
@@ -321,6 +344,7 @@ final class FinLink {
                     case "export": { export = fin.csv(map(m.optJSONObject("filtro"))); String name = m.optString("nome").matches("[A-Za-z0-9-]{1,40}") ? m.optString("nome") : "financas"; a.runOnUiThread(() -> save(a, name + ".csv")); break; }
                     case "pix": tell(pixState()); break;
                     case "pix_set": prefs(app).edit().putBoolean("pix", m.optBoolean("on")).apply(); tell(pixState()); break;
+                    case "pix_auto": prefs(app).edit().putBoolean("pix_auto", m.optBoolean("on")).apply(); tell(pixState()); break;
                     case "pix_app": { Set<String> on = new HashSet<>(prefs(app).getStringSet("bancos", java.util.Collections.emptySet())); String pkg = m.optString("app"); if (m.optBoolean("on") && Protegido.is(app, pkg)) on.add(pkg); else on.remove(pkg); prefs(app).edit().putStringSet("bancos", on).apply(); tell(pixState()); break; }
                     default: {
                         if (what.equals("view")) tell(state());

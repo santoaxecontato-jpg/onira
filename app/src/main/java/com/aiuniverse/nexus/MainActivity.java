@@ -363,7 +363,7 @@ public final class MainActivity extends Activity {
             s.put("version", Updater.name(this));
             s.put("perms", new JSONObject().put("screen", ScreenService.get() != null).put("files", AgentTools.filesAllowed()).put("calendar", agent.tools.calendarAllowed())
                 .put("mic", checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED).put("install", getPackageManager().canRequestPackageInstalls())
-                .put("home", rm != null && rm.isRoleHeld(RoleManager.ROLE_HOME)).put("notify", getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()).put("notes", Avisos.allowed(this)).put("usage", Running.allowed(this)).put("brilho", Settings.System.canWrite(this)));
+                .put("home", rm != null && rm.isRoleHeld(RoleManager.ROLE_HOME)).put("notify", getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()).put("notes", Avisos.allowed(this)).put("pix", FinLink.pixReady(this)).put("usage", Running.allowed(this)).put("brilho", Settings.System.canWrite(this)));
             s.put("updateToken", agent.vault().has("github"));
             s.put("respRepo", RespostaLink.repo(this)); s.put("respKey", agent.vault().has(RespostaLink.CHAVE));
             send("status", s);
@@ -490,6 +490,7 @@ public final class MainActivity extends Activity {
             case "install": startSafe(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, self)); break;
             case "home": requestHome(); break;
             case "notes": startSafe(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); break;
+            case "pix": FinLink.get(this).askPix(this, this::sendStatus); break;
             case "usage": startSafe(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)); break;
             case "brilho": startSafe(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, self)); break;
             case "notify": if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, CALENDAR_REQUEST); break;

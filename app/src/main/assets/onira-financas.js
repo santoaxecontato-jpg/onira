@@ -450,8 +450,10 @@
     var box = el('div', 'fn-card', null, el('h3', '', 'Ler Pix das notificações')); box.style.marginTop = '12px'; box.id = 'fnPix';
     if (!pix) { box.appendChild(el('p', 'm', 'Carregando…')); return box; }
     var on = btn(pix.ligado ? 'Ligado' : 'Desligado', function () { send('pix_set', { on: !pix.ligado }); }, pix.ligado ? 'p' : ''); on.setAttribute('role', 'switch'); on.setAttribute('aria-checked', !!pix.ligado); on.setAttribute('aria-label', 'Ler Pix das notificações');
-    box.appendChild(el('div', 'row', null, el('p', 'grow m', 'Só o texto do aviso de Pix concluído, e só dos aplicativos que você marcar. Guardo o nome e o valor, para você conferir. Não abro nem leio a tela do banco.'), on));
+    box.appendChild(el('div', 'row', null, el('p', 'grow m', 'Só o texto do aviso de Pix concluído, e só dos aplicativos que você marcar. Guardo banco, valor, nome, data e hora. Não abro nem leio a tela do banco.'), on));
     if (!pix.ligado) return box;
+    var auto = btn(pix.sozinho ? 'Ligado' : 'Desligado', function () { send('pix_auto', { on: !pix.sozinho }); }, pix.sozinho ? 'p' : ''); auto.setAttribute('role', 'switch'); auto.setAttribute('aria-checked', !!pix.sozinho); auto.setAttribute('aria-label', 'Lançar sozinha');
+    box.appendChild(el('div', 'row', null, el('p', 'grow m', pix.sozinho ? 'Lançar sozinha: o Pix entra direto nas contas. O que parecer repetido espera você.' : 'Lançar sozinha: desligado, cada Pix espera você dizer que está certo.'), auto));
     if (!pix.acesso) box.appendChild(el('div', 'fn-bar', null, el('span', 'grow', 'Falta liberar o “Acesso às notificações” da ONIRA no Android.'), btn('Liberar', function () { NX.nativeSend('permission', { which: 'notes' }); })));
     var ul = el('ul'); (pix.apps || []).forEach(function (a) { var c = input('checkbox', '', a.nome); c.checked = !!a.marcado; c.onchange = function () { send('pix_app', { app: a.id, on: c.checked }); }; var l = el('label', 'row', null, c, el('span', '', a.nome)); l.style.minHeight = '46px'; ul.appendChild(el('li', '', null, l)); });
     box.appendChild(ul.children.length ? ul : el('p', 'm', 'Não achei aplicativo de banco instalado.'));
@@ -486,6 +488,7 @@
       case 'estado': state = v; note(); return;
       case 'due': bills = v.contas || []; if (tab === 'contas') render(); return;
       case 'fontes': sources = v; var was = document.getElementById('fnFontes'); if (was) was.replaceWith(sourcesBox()); return;
+      case 'pix_novo': { var pl = v.linha || {}, inn = pl.tipo === 'entrada'; window.NXui && NXui.push({ kind: 'pix', source: 'Finanças', title: (inn ? 'Pix recebido, ' : 'Pix enviado, ') + money(pl.valor), text: [pl.banco, pl.pessoa ? (inn ? 'De ' : 'Para ') + pl.pessoa : '', br(pl.data) + ' às ' + pl.hora, pl.possivel_repetida ? 'Parece repetido: confira em Finanças' : pl.conferir ? 'Anotado para você conferir' : 'Lançado em Finanças'].filter(Boolean).join('. ') + '.', status: 'done' }, true); if (document.body.dataset.screen === 'financas' && !typing()) refresh(); return; }
       case 'pix': pix = v; var old = document.getElementById('fnPix'); if (old) old.replaceWith(pixBox()); return;
       case 'save':
         if (kind === 'new') { sheet && sheet.fresh.saved(!v.erro); if (!v.erro) { sheet && (sheet.scroller.scrollTop = 0); } }

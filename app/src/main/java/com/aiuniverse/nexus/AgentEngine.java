@@ -162,7 +162,7 @@ final class AgentEngine implements AgentTools.Host {
             com.aiuniverse.nexus.core.Criacao.Pedido made = did == null ? com.aiuniverse.nexus.core.Criacao.ler(text) : null;
             if (made != null) { create(made, out); return; }
             if (did == null) { if (own != null) try { own.core.wentToAi(text); } catch (Throwable e) { ErrLog.add("núcleo", e); } }
-            else { out.put("core_text", did.text); text = did.forAi + "\n\n(O NEXUS já fez a outra parte do pedido; não repita. Dados:\n" + (kept(did) ? "lançamento nas finanças, que não saem do tablet" : did.done) + ")"; if (kept(did)) out.put("private", true); }
+            else { out.put("core_text", did.text); text = did.forAi + "\n\n(O NEXUS já fez a outra parte do pedido; não repita. Dados:\n" + (kept(did) ? "algo que fica só no tablet" : did.done) + ")"; if (kept(did)) out.put("private", true); }
         }
         if (claude) {
             ClaudeMode mode = new ClaudeMode(line == null ? ClaudeMode.bridge(app) : line, new ClaudeMode.Hands() {
@@ -176,6 +176,7 @@ final class AgentEngine implements AgentTools.Host {
         }
         if (target.startsWith("claude")) { direct = new AgentLogic.Command("claude_app", "pergunta", text + com.aiuniverse.nexus.core.Anexo.fit(more, 2500), "direto", "true", "continuar", String.valueOf(target.equals("claude+"))); }
         else if (target.equals("conselho") && !filed) direct = new AgentLogic.Command("conselho", "pergunta", text);
+        if (direct != null && direct.tool.equals("avisos_tablet")) { out.put("text", Avisos.said(app)).put("provider", "NEXUS").put("model", "").put("private", true); return; }
         if (direct != null) {
             etapa(Etapa.Tipo.FERRAMENTA, AgentTools.describe(direct.tool, new JSONObject(direct.args)), direct.tool, 1, -1, null); String r = tools.run(direct.tool, new JSONObject(direct.args));
             if (direct.tool.equals("claude_app") || direct.tool.equals("conselho")) { out.put("text", r.replaceFirst("^PERMISSAO: ", "")).put("provider", direct.tool.equals("conselho") ? "Conselho" : "Claude").put("model", ""); return; }
@@ -243,7 +244,7 @@ final class AgentEngine implements AgentTools.Host {
     }
     /** The device test puts a simulated PC here. */ volatile ClaudeMode.Line line;
     /** Money matters stay on the tablet: an answer made with them never goes back to a model as conversation. */
-    private static boolean kept(com.aiuniverse.nexus.core.Core.Answer a) { if (a == null || a.result == null) return false; for (com.aiuniverse.nexus.core.Receipt r : a.result.receipts) if (r.act.tool.startsWith("fin_") || r.act.tool.equals("tarefas_recomendadas")) return true; return false; }
+    private static boolean kept(com.aiuniverse.nexus.core.Core.Answer a) { if (a == null || a.result == null) return false; for (com.aiuniverse.nexus.core.Receipt r : a.result.receipts) if (r.act.tool.startsWith("fin_") || r.act.tool.matches("tarefas_recomendadas|dna_analise|cadastro_gravar|cadastro_empresa")) return true; return false; }
     static boolean asksAction(String t) { String n = AgentLogic.norm(t); return !n.matches(".*\\b(?:textos?|poema|historia|legenda|ideias?|roteiro|post|resumo|plano|receita|explica\\w*|o que e|como)\\b.*") && n.matches("(?:claude )?(?:por favor )?(?:abr|fech|lig|deslig|ativ|desativ|mud|aument|abaix|diminu|instal|exclu|desinstal|copi|mov|renome|toc|paus|grav|cri|agend|coloc|coloqu|mand|envi|tir|remov|procur|mostr)\\w*\\b.*"); }
     private static boolean heardWell(JSONObject h) { return h == null || h.optInt("conf", 100) >= 60; }
     /** The conversation so far, for a Claude that was not in it yet. */
@@ -260,7 +261,10 @@ final class AgentEngine implements AgentTools.Host {
     private String guide() { return AgentTools.GUIDE + CoreDevice.GUIDE + com.aiuniverse.nexus.core.Sistema.GUIDE + Media.guide(router); }
     private static String context(String notes) { return "\n\nAgora: " + new SimpleDateFormat("EEEE, yyyy-MM-dd HH:mm", new Locale("pt","BR")).format(new Date()) + "." + (notes == null || notes.trim().isEmpty() ? "" : "\nMemória de quem usa o tablet (contexto):\n" + (notes.length() > 1500 ? notes.substring(0, 1500) : notes)); }
     /** What ONIRA already knows about herself on this subject goes with the request, so another intelligence does not guess. Only the manual, never the person's data. */
-    private String known(String text) { try { String t = CoreDevice.get(app, tools, this).core.manual.excerpt(text, 1500); return t.isEmpty() ? "" : "\nO que a ONIRA já sabe sobre isto (manual próprio dela; use no lugar de supor):\n" + t; } catch (RuntimeException e) { ErrLog.add("manual", e); return ""; } }
+    /** The public profile of the company the request is about, so that what is written sounds like it (core/business/Dna: never costs, people, suppliers or problems). */
+    private String company(String text) { try { String t = BusinessLink.get(app).z.publicProfile(text); return t.isEmpty() ? "" : "\nPerfil da empresa deste pedido, escrito pelo dono (use como base do texto; não invente o que não está aqui):\n" + t; } catch (RuntimeException e) { ErrLog.add("empresas", e); return ""; } }
+    private String known(String text) { return manual(text) + company(text); }
+    private String manual(String text) { try { String t = CoreDevice.get(app, tools, this).core.manual.excerpt(text, 1500); return t.isEmpty() ? "" : "\nO que a ONIRA já sabe sobre isto (manual próprio dela; use no lugar de supor):\n" + t; } catch (RuntimeException e) { ErrLog.add("manual", e); return ""; } }
     private String system(String notes) {
         return "Você é a ONI, a inteligência da interface ONIRA, que vive no tablet Android de quem o usa e age por essa pessoa. Fale português do Brasil, caloroso e direto; respostas podem ser lidas em voz alta, então prefira frases curtas sem markdown.\n"
             + "Responda SEMPRE com um único objeto JSON, sem mais nada:\n{\"ferramenta\":\"nome\",\"args\":{...}} para agir, ou {\"resposta\":\"texto\"} para falar e encerrar.\n"

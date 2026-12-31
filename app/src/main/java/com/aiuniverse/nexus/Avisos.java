@@ -75,6 +75,13 @@ public final class Avisos extends NotificationListenerService {
         try { StatusBarNotification[] all = a.getActiveNotifications(); for (int i = 0; all != null && i < all.length && l.size() < 40; i++) { JSONObject o = a.read(all[i]); if (o == null || o.optBoolean("media")) continue; o.remove("icon"); java.util.Map<String,Object> m = com.aiuniverse.nexus.core.Json.object(o.toString()); if (m != null) l.add(m); } } catch (Exception e) { ErrLog.add("notificações", e); }
         return l;
     }
+    /** The notices that are in the bar now, to be read aloud here. Codes stay out; of a bank, only a finished Pix, already reduced to who, how much and when. Never goes to an AI. */
+    static String said(android.content.Context c) {
+        if (!allowed(c)) return "Para eu ler os avisos, ative “ONIRA · notificações” em Ajustes, Permissões.";
+        java.util.List<String> l = new java.util.ArrayList<>(); int hidden = 0; Avisos a = live;
+        try { StatusBarNotification[] all = a == null ? null : a.getActiveNotifications(); for (int i = 0; all != null && i < all.length && l.size() < 12; i++) { String pix = FinLink.pixSaid(c, all[i]); if (pix != null) { l.add(pix); continue; } JSONObject o = a.read(all[i]); if (o == null || o.optBoolean("media")) continue; if (o.optBoolean("secret") || com.aiuniverse.nexus.core.Sigilo.code(o.optString("title") + " " + o.optString("text"))) { hidden++; continue; } l.add(o.optString("app") + ": " + o.optString("title") + (o.optString("text").isEmpty() ? "" : ". " + cut(o.optString("text"), 160))); } } catch (Exception e) { ErrLog.add("notificações", e); }
+        return (l.isEmpty() ? "Nenhum aviso na barra agora." : (l.size() == 1 ? "1 aviso. " : l.size() + " avisos. ") + String.join(" ", l.stream().map(x -> x.endsWith(".") || x.endsWith("!") || x.endsWith("?") ? x : x + ".").collect(java.util.stream.Collectors.toList()))) + (hidden == 0 ? "" : hidden == 1 ? " Um aviso com código ou senha ficou de fora." : " " + hidden + " avisos com código ou senha ficaram de fora.");
+    }
     static JSONArray waiting() { synchronized (WAITING) { JSONArray a = new JSONArray(); for (JSONObject o : WAITING.values()) a.put(o); WAITING.clear(); return a; } }
 
     /** Null when it is not something to show. */

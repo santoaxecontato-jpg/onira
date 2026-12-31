@@ -230,11 +230,11 @@ const who=s=>!s||s==='NEXUS'||s==='NEXUS local'?'ONI':s;
 const bare=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const spoken=c=>{const t=String(c.title||'').trim(),x=String(c.text||'').trim();if(!x)return t;if(!t||c.kind==='answer'||c.ask||(' '+bare(x)+' ').startsWith(' '+bare(t)+' '))return x;return t+(/[.!?…:]$/.test(t)?' ':'. ')+x};
 /* These come and go by themselves, like a notification of the phone. Whatever waits for a decision stays until it gets one. */
-const PUSH=new Set(['notify','app','media','sched']),TIMED=new Set([...PUSH,'answer']);
+const PUSH=new Set(['notify','app','media','sched','pix']),TIMED=new Set([...PUSH,'answer']);
 const life=c=>{const n=String(c.text||'').length;return c.kind==='media'?6000:c.kind==='answer'?clamp(6000+n*45,8000,30000):clamp(5500+n*28,6500,c.status==='fail'?16000:12000)};
 function remember(c){if(['edit','star','history','approve','media'].includes(c.kind))return;history.unshift({source:c.source,title:c.title,text:c.text||'',status:c.status||'info',time:c.time,kind:c.kind,ask:!!c.ask});history=history.slice(0,80);
- /* notifications of other apps are kept only while ONIRA is open */
- try{localStorage.setItem(HKEY,JSON.stringify(history.filter(h=>h.kind!=='app')))}catch(_){}unread++;syncBell()}
+ /* notifications of other apps, and money, are kept only while ONIRA is open: Finanças has its own encrypted book */
+ try{localStorage.setItem(HKEY,JSON.stringify(history.filter(h=>h.kind!=='app'&&h.kind!=='pix')))}catch(_){}unread++;syncBell()}
 let clock=null,finger=false;
 const held=()=>finger||document.hidden||!ov.hidden||(queue[0]?.kind==='answer'&&(NX.speaking||NX.pending));
 setInterval(()=>{if(!clock)return;const h=held();if(h&&clock.playState==='running')clock.pause();else if(!h&&clock.playState==='paused')clock.play()},200);
