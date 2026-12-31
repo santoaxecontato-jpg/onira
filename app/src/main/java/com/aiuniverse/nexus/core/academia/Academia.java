@@ -28,6 +28,8 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
 
     /** Dados da empresa para as áreas. Hoje só a data; quem integrar liga aqui os dados da empresa ativa. */
     public Function<LocalDate, Contexto> contexto = Contexto::em;
+    /** Quem tem os dados das empresas (core/business/Cadastro), ligado pelo aplicativo: recebe o pedido para saber de qual empresa se fala. */
+    public static volatile java.util.function.BiFunction<String, LocalDate, Contexto> empresas;
     /** Falha de uma área (não derruba o pedido). */
     public final Map<String, String> falhas = new LinkedHashMap<>();
 
@@ -183,5 +185,16 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
         String t = " " + Text.key(r.texto).replaceAll("[:/%]", " ") + " "; return t.contains(" " + m.group(1) + " ") && t.contains(" " + m.group(2) + " ");
     }
     /** Texto pronto para o Core, ou null. */
-    @Override public String apply(String pedido, LocalDate hoje) { Resposta r = responder(pedido, contexto.apply(hoje)); return r == null ? null : r.falar(); }
+    @Override public String apply(String pedido, LocalDate hoje) {
+        Contexto c = null; java.util.function.BiFunction<String, LocalDate, Contexto> f = empresas;
+        if (f != null) try { c = f.apply(pedido, hoje); } catch (RuntimeException e) { falhas.put("empresa", e.toString()); }
+        if (c == null) c = contexto.apply(hoje);
+        // "…da Padaria Sol" no fim só diz de qual empresa: sem isso o pedido é o mesmo que as áreas já conhecem.
+        String sem = c.nomeEmpresa.isEmpty() ? pedido : pedido.replaceFirst("(?iu)\\s+(?:d[aeo]|n[ao])(?: empresa)? " + Pattern.quote(c.nomeEmpresa) + "(?=[\\s.!?]*$)", "");
+        Resposta r = responder(sem, c); if (r == null) return null;
+        // Quem usou o cadastro diz de qual empresa e de quando são os números.
+        String dito = r.texto + " " + String.join(" ", r.limites);
+        if (!c.nomeEmpresa.isEmpty() && (dito.contains("cadastro") || dito.contains("O que os números"))) r.limite("Cadastro usado: " + c.nomeEmpresa + (c.dado("periodo") == null ? "." : ", números de " + c.dado("periodo") + "."));
+        return r.falar();
+    }
 }
