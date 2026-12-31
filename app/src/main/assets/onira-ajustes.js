@@ -181,7 +181,7 @@ const ON=/^(Desligar|Não guardar|Esconder)$/,OFF=/^(Ligar|Permitir|Guardar|Most
 function stateOf(r){
  if(!r.classList.contains('set-row'))return null;const ok=r.classList.contains('ok'),B=[...r.querySelectorAll('.btn')].map(b=>b.textContent.trim()),small=r.querySelector('small')?.textContent||'',t=title(r);
  if(r.closest('#permList'))return ok?['on','Liberada']:['need','Precisa de permissão'];
- if(r.closest('#aiList')){if(B[0]==='Conectar')return ok?['on','Conectada']:['off','Não conectada'];return!ok?['need','Falta a chave']:B.includes('Ativar')?['off','Desligada']:/^Em pausa/.test(small)?['need','Em pausa']:['on','Ligada']}
+ if(r.closest('#aiList')){if(B[0]==='Conectar')return ok?['on','Conectada']:['off','Não conectada'];return!ok?['need','Falta a chave']:B.includes('Ativar')?['off','Desligada']:/^Último teste/.test(small)?['need','Com erro']:/^Em pausa|encerrada; volta/.test(small)?['need','Em pausa']:['on','Ligada']}
  const box=r.querySelector('input[type=checkbox]');if(box)return box.checked?['on','Ligado']:['off','Desligado'];
  if(/^Detector do nome/.test(t))return B[0]==='Remover'?['on','Instalado']:B[0]==='Instalar'?['off','Não instalado']:['need','Instalando'];
  if(B.some(x=>ON.test(x)))return/em pausa agora/.test(small)?['need','Em pausa']:t==='Botão de voz sobre outros apps'&&!ok?['need','Precisa de permissão']:['on','Ligado'];

@@ -38,9 +38,18 @@ Fontes: páginas oficiais abertas nessa data. "Não confirmado" = a página lida
 
 Habilidades: nesta versão os dois entram só para **conversa** (mais cota gratuita e reserva quando outro falha). OCR da Mistral e transcrição, tradução e embeddings da Cloudflare existem nos serviços, mas a ONIRA ainda não os usa.
 
-Não confirmado nesta sessão (conhecimento prévio, testar com o botão Testar): endereços `https://api.mistral.ai/v1` e `https://api.cloudflare.com/client/v4/accounts/CONTA/ai/v1`, e os nomes dos modelos de conversa.
+Não confirmado nesta sessão (conhecimento prévio, testar com o botão Testar): endereço `https://api.mistral.ai/v1` e os nomes dos modelos de conversa.
 
 ### Como criar cada chave (Ajustes, lista de inteligências, Adicionar)
 **Mistral:** 1) entre em https://console.mistral.ai ; 2) confirme o telefone e escolha o modo grátis; 3) se quiser, desligue o treino com seus dados em privacidade; 4) crie a chave em "API keys" e cole na ONIRA.
 
-**Cloudflare:** 1) crie a conta em https://dash.cloudflare.com e fique no plano Free (não ative o Workers Paid, que cobra); 2) abra "Workers AI" e "Use REST API"; 3) copie o ID da conta (32 letras e números) e crie o token de Workers AI; 4) na ONIRA cole os dois juntos: `ID_DA_CONTA:TOKEN`.
+**Cloudflare Workers AI:** 1) crie a conta em https://dash.cloudflare.com e fique no plano Free (não ative o Workers Paid); 2) abra "Workers AI" e "Use REST API"; 3) copie o Account ID (32 letras e números) e crie o API Token por ali; se criar à mão, as permissões são Workers AI: Read e Edit; 4) na ONIRA, Ajustes, Cloudflare Workers AI, Adicionar: um campo para cada um e "Salvar e testar".
+
+### Cloudflare Workers AI por dentro (30/12/2026)
+- Regras em `core/Nuvem.java`; pedidos em `AiRouter`. Endereço `https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1`, compatível com OpenAI.
+- Account ID (`ai:cloudflare:conta`) e API Token (`ai:cloudflare`) são dois segredos do cofre, criptografados. A chave antiga `conta:token` é separada sozinha.
+- **Teste real:** um pedido curto a `gpt-oss-20b`. Só se for recusado por acesso, pergunta à Cloudflare se o token está ativo, para dizer o que está errado.
+- **Modelos:** só os da lista de `Nuvem.RATES`. Modelo fora dela não é chamado, nem fixado à mão, nem com "Permitir serviços pagos" ligado. Modelo novo só entra depois de conferir na página de preços que não exige plano pago.
+- **Cota:** 10.000 neurons por dia para a conta, renovados à 0h UTC (21h de Brasília). O tablet reserva o custo máximo antes de cada pedido, troca pelo real depois e para em 9.000. Resposta 3036 da Cloudflare encerra o dia.
+- **Limite do que se sabe:** o tablet só conta o próprio uso. Se a mesma conta for usada em outro lugar e estiver no Workers Paid, o que passar de 10.000 é cobrado pela Cloudflare. No plano Free, ela recusa em vez de cobrar.
+- Fontes: https://developers.cloudflare.com/workers-ai/platform/pricing/ , https://developers.cloudflare.com/workers-ai/platform/errors/ , https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/ e https://developers.cloudflare.com/workers-ai/get-started/rest-api/

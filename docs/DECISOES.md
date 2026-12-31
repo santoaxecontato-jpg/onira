@@ -90,3 +90,4 @@
   - Extrato bancário nunca vai para uma IA, nem para responder pergunta: a conta é feita no tablet.
   - Nada entra em Finanças ou Empresas sem um sim; um sim só vale para o extrato inteiro quando nenhuma linha ficou em dúvida entre entrada e saída; as duvidosas ou parecidas com outras ficam de fora.
   - Anexo comum: uma autorização para usar a IA em nuvem, que pode ser retirada no menu do anexo. Com dado pessoal ou de dinheiro: pergunta a cada vez.
+- 30/12/2026 (pedido do Lucca, 22h16, ramo `nexus-23`): Cloudflare Workers AI com Account ID e API Token em campos separados, teste real, diagnóstico por código de erro e trava da cota grátis em 9.000 de 10.000 neurons por dia. Só modelos sem exigência de plano pago; a permissão geral de serviços pagos não vale para ela. Detalhes em docs/PROVEDORES.md.

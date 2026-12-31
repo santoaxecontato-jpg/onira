@@ -17,7 +17,7 @@ public final class Sigilo {
     public static String log(String s) {
         if (s == null) return ""; if (s.length() > 20_000) s = s.substring(0, 20_000);
         s = VALUE.matcher(s).replaceAll("Value [conteúdo] $1"); s = PATH.matcher(s).replaceAll("[arquivo] "); s = QUERY.matcher(s).replaceAll("$1?[…]");
-        s = KEY.matcher(s).replaceAll("[chave]"); s = BEARER.matcher(s).replaceAll("$1 [chave]"); s = MAIL.matcher(s).replaceAll("[e-mail]");
+        s = s.replaceAll("(/accounts/)[0-9a-fA-F]{32}", "$1[conta]"); s = KEY.matcher(s).replaceAll("[chave]"); s = BEARER.matcher(s).replaceAll("$1 [chave]"); s = MAIL.matcher(s).replaceAll("[e-mail]");
         s = s.replaceAll("\\s+", " ").trim(); return s.length() > 1500 ? s.substring(0, 1500) + "…" : s;
     }
     /** A customer's message before it leaves the tablet: documents, phones, cards and e-mails are not needed to answer it. */

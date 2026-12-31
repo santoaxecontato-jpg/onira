@@ -397,6 +397,7 @@ public final class MainActivity extends Activity {
     private void askKey(String id) {
         boolean known = AiRouter.known(id), custom = "outro".equals(id);
         if (!known && !"tavily".equals(id) && !"github".equals(id)) return;
+        if ("cloudflare".equals(id)) { askCloudflare(); return; }
         android.widget.LinearLayout box = new android.widget.LinearLayout(this); box.setOrientation(android.widget.LinearLayout.VERTICAL); int pad = (int)(20*getResources().getDisplayMetrics().density); box.setPadding(pad,0,pad,0);
         android.widget.EditText base = new android.widget.EditText(this), model = new android.widget.EditText(this), key = new android.widget.EditText(this);
         base.setHint("Endereço https da API (…/v1)"); model.setHint("Nome do modelo"); key.setHint("Cole a chave aqui"); key.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
@@ -414,6 +415,25 @@ public final class MainActivity extends Activity {
             });
         if (!page.isEmpty()) b.setNeutralButton("Criar chave", (d,w) -> openUrl(page));
         b.show();
+    }
+    /** Two fields. The dialog stays open while something is wrong and while the person copies each one from the Cloudflare page. */
+    private void askCloudflare() {
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this); box.setOrientation(android.widget.LinearLayout.VERTICAL); int pad = (int)(20*getResources().getDisplayMetrics().density); box.setPadding(pad,0,pad,0);
+        android.widget.EditText account = new android.widget.EditText(this), token = new android.widget.EditText(this); String tail = agent.router().accountTail(); boolean stored = agent.router().has("cloudflare");
+        int plain = android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS; String[] names = {"Account ID", "API Token"}; android.widget.EditText[] fields = {account, token};
+        account.setHint(tail.isEmpty() ? "32 letras e números" : "Guardado: termina em " + tail); account.setInputType(plain); token.setHint(stored ? "Guardado. Preencha só para trocar" : "Cole o token aqui"); token.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        for (int i = 0; i < 2; i++) { android.widget.TextView t = new android.widget.TextView(this); t.setText(names[i]); t.setPadding(0, pad / 2, 0, 0); fields[i].setId(android.view.View.generateViewId()); t.setLabelFor(fields[i].getId()); fields[i].setSingleLine(true); fields[i].setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO); box.addView(t); box.addView(fields[i]); }
+        token.setTransformationMethod(android.text.method.PasswordTransformationMethod.getInstance()); android.widget.ScrollView scroll = new android.widget.ScrollView(this); scroll.addView(box);
+        AlertDialog d = new AlertDialog.Builder(this).setTitle("Cloudflare Workers AI").setMessage("Na Cloudflare, em Workers AI, toque em “Use REST API”: lá estão o Account ID e o botão para criar o token. Fique no plano Free. Os dois ficam criptografados neste tablet e só são enviados à Cloudflare. Ao salvar, faço um pedido curto de teste, dentro da cota grátis.")
+            .setView(scroll).setNegativeButton("Cancelar", null).setNeutralButton("Abrir a Cloudflare", null).setPositiveButton("Salvar e testar", null).create(); d.show();
+        d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> openUrl(AiRouter.keyPage("cloudflare")));
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String a = account.getText().toString(), t = token.getText().toString();
+            String badA = a.trim().isEmpty() && !tail.isEmpty() ? "" : com.aiuniverse.nexus.core.Nuvem.badAccount(a), badT = t.trim().isEmpty() && stored ? "" : com.aiuniverse.nexus.core.Nuvem.badToken(t, com.aiuniverse.nexus.core.Nuvem.account(a));
+            account.setError(badA.isEmpty() ? null : badA); token.setError(badT.isEmpty() ? null : badT); if (!badA.isEmpty()) { account.requestFocus(); return; } if (!badT.isEmpty()) { token.requestFocus(); return; }
+            try { agent.router().saveCloud(a, t); } catch (IllegalArgumentException e) { token.setError(e.getMessage()); return; } catch (Exception e) { send("notice", "Não foi possível guardar com segurança neste tablet."); return; }
+            d.dismiss(); send("ai_test", "Testando a Cloudflare…"); sendAi(); sendStatus(); aux.execute(() -> { String r = agent.router().test("cloudflare"); runOnUiThread(() -> { send("ai_test", r); sendAi(); }); });
+        });
     }
     private void permission(String which) {
         Uri self = Uri.parse("package:" + getPackageName());

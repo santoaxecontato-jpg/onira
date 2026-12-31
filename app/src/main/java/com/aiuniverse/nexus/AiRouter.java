@@ -2,6 +2,7 @@ package com.aiuniverse.nexus;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import com.aiuniverse.nexus.core.Nuvem;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.ArrayList;
@@ -31,8 +32,8 @@ class AiRouter {
         new P("deepseek","DeepSeek (pago por uso)","https://api.deepseek.com/v1","https://platform.deepseek.com/api_keys",false,"deepseek-chat","deepseek-v\\d.*","deepseek-reasoner"),
         new P("cerebras","Cerebras (teste pago)","https://api.cerebras.ai/v1","https://cloud.cerebras.ai/",false,"gpt-oss-120b","qwen.*","llama.*"),
         new P("mistral","Mistral","https://api.mistral.ai/v1","https://console.mistral.ai/",false,"mistral-large-latest$","mistral-medium-latest$","mistral-small-latest$","codestral-latest$").quick("mistral-small-latest$","ministral-8b-latest$","mistral-medium-latest$"),
-        // Cloudflare needs the account number beside the token: both go in the one native field, as "conta:token".
-        new P("cloudflare","Cloudflare (ID da conta:token)","","https://dash.cloudflare.com/profile/api-tokens",false,"@cf/openai/gpt-oss-120b$","@cf/meta/llama-3\\.3-70b.*","@cf/openai/gpt-oss-20b$").quick("@cf/openai/gpt-oss-20b$","@cf/meta/llama-3\\.3-70b.*","@cf/openai/gpt-oss-120b$").fixed("@cf/openai/gpt-oss-120b","@cf/openai/gpt-oss-20b","@cf/meta/llama-3.3-70b-instruct-fp8-fast"),
+        // Cloudflare needs the account number beside the token (two fields, both in the vault) and has a free daily quota: see core/Nuvem.
+        new P("cloudflare","Cloudflare Workers AI","","https://dash.cloudflare.com/?to=/:account/ai/workers-ai",false,"@cf/openai/gpt-oss-120b$","@cf/meta/llama-3\\.3-70b.*","@cf/openai/gpt-oss-20b$").quick("@cf/openai/gpt-oss-20b$","@cf/openai/gpt-oss-120b$","@cf/meta/llama-3\\.3-70b.*").fixed(Nuvem.models()),
         new P("outro","Outro compatível","","",false)
     };
     private static final String[] FAST = {"groq","cerebras","gemini","openrouter","nvidia","mistral","cloudflare","deepseek","outro","pc"};
@@ -42,17 +43,22 @@ class AiRouter {
     private final Map<String,Long> coolUntil = new HashMap<>();
     volatile PcModel pc;
 
-    AiRouter(Context c, Vault v) { Usage.init(c); vault = v; prefs = c.getSharedPreferences("nexus_ai", Context.MODE_PRIVATE); }
+    AiRouter(Context c, Vault v) { Usage.init(c); vault = v; prefs = c.getSharedPreferences("nexus_ai", Context.MODE_PRIVATE);
+        // Up to 12.0.320 the account and the token were one secret, "conta:token".
+        if (v.has("ai:cloudflare") && !v.has(ACCOUNT)) { String[] o = Nuvem.old(v.get("ai:cloudflare")); if (o != null) try { v.put(ACCOUNT, o[0]); v.put("ai:cloudflare", o[1]); } catch (Exception ignored) {} } }
+    private static final String ACCOUNT = "ai:cloudflare:conta";
+    private static boolean cloud(String id) { return "cloudflare".equals(id); }
+    /** The key is stored; Cloudflare also needs the account. */
+    private boolean ready(String id) { return vault.has("ai:" + id) && (!cloud(id) || vault.has(ACCOUNT)); }
     private static P find(String id) { for (P p : ALL) if (p.id.equals(id)) return p; return null; }
     static boolean known(String id) { return find(id) != null; }
     static String keyPage(String id) { P p = find(id); return p == null ? "" : p.keyUrl; }
     static String title(String id) { P p = find(id); return p == null ? id : p.name; }
     String keyOf(String id) { return vault.get("ai:" + id); }
-    private static final Pattern CLOUDFLARE = Pattern.compile("([0-9a-fA-F]{32})\\s*[:\\s]\\s*([A-Za-z0-9_\\-]{20,})");
 
     void save(String id, String key, String base, String model) throws Exception {
         if (!known(id)) throw new IllegalArgumentException();
-        if ("cloudflare".equals(id) && !key.isEmpty() && !CLOUDFLARE.matcher(key.trim()).matches()) throw new IllegalArgumentException("Na Cloudflare, cole assim: ID da conta, dois-pontos e o token.");
+        if (cloud(id)) { if (!key.isEmpty()) throw new IllegalArgumentException("A Cloudflare precisa do Account ID e do API Token."); vault.put(ACCOUNT, ""); prefs.edit().remove("diag:" + id).apply(); }
         prefs.edit().remove("cat:" + id).remove("cat_at:" + id).apply();
         if ("outro".equals(id) && !key.isEmpty()) {
             if (!base.startsWith("https://") || model.isEmpty()) throw new IllegalArgumentException("Informe endereço https e modelo.");
@@ -60,19 +66,78 @@ class AiRouter {
         } else prefs.edit().remove("model:" + id).remove("model:" + id + ":quick").apply();
         vault.put("ai:" + id, key); synchronized (coolUntil) { coolUntil.remove(id); }
     }
-    boolean any() { for (P p : ALL) if (vault.has("ai:" + p.id)) return true; return pc != null && pc.available(); }
+    /** Both identifiers of Cloudflare; an empty field keeps what is already stored. Nothing is stored when one of them is wrong. */
+    void saveCloud(String account, String token) throws Exception {
+        String a = account.trim().isEmpty() && vault.has(ACCOUNT) ? vault.get(ACCOUNT) : account, t = token.trim().isEmpty() && vault.has("ai:cloudflare") ? vault.get("ai:cloudflare") : token;
+        String bad = Nuvem.badAccount(a); if (bad.isEmpty()) bad = Nuvem.badToken(t, Nuvem.account(a)); if (!bad.isEmpty()) throw new IllegalArgumentException(bad);
+        vault.put(ACCOUNT, Nuvem.account(a)); vault.put("ai:cloudflare", Nuvem.token(t)); prefs.edit().remove("diag:cloudflare").remove("model:cloudflare").remove("model:cloudflare:quick").apply(); synchronized (coolUntil) { coolUntil.keySet().removeIf(k -> k.startsWith("cloudflare")); }
+    }
+    boolean has(String id) { return ready(id); }
+    /** Last letters of the stored account, to recognise it without showing it. */
+    String accountTail() { String a = vault.get(ACCOUNT); return a.length() < 32 ? "" : a.substring(28); }
+
+    // Free quota of Cloudflare, counted on the tablet by UTC day and account, in thousandths of a neuron.
+    private String meter() { return "cf:" + accountTail() + ":"; }
+    private synchronized long spent() { String m = meter(); return Nuvem.day(System.currentTimeMillis()).equals(prefs.getString(m + "day", "")) ? prefs.getLong(m + "used", 0) : 0; }
+    private synchronized void spend(long v) { String m = meter(); long now = Math.max(0, spent() + v); prefs.edit().putString(m + "day", Nuvem.day(System.currentTimeMillis())).putLong(m + "used", now).apply(); }
+    private boolean spentOut() { return spent() >= Nuvem.CAP * 1000L; }
+    /** Sets aside the most this request can cost before it leaves; without room it does not leave. */
+    private synchronized long hold(String model, JSONArray messages, int maxOut) {
+        if (!Nuvem.free(model)) throw new IllegalStateException("modelo fora da lista gratuita foi bloqueado");
+        long max = Nuvem.cost(model, Nuvem.tokens(messages.toString().length()), maxOut); if (spent() + max > Nuvem.CAP * 1000L) throw new IllegalStateException("a ONIRA parou perto do fim da cota grátis de hoje, para não haver cobrança; volta às 21h de Brasília"); spend(max); return max;
+    }
+    /** The real cost replaces what was set aside. Without the count of tokens, what was set aside stays: it errs to the safe side. */
+    private void settle(long held, String model, JSONObject usage) { long in = usage == null ? 0 : usage.optLong("prompt_tokens"), out = usage == null ? 0 : usage.optLong("completion_tokens"); if (in > 0 && out > 0) spend(Nuvem.cost(model, in, out) - held); }
+    /** A request that never reached the service costs nothing. */
+    private static boolean unsent(Exception e) { return e instanceof java.net.UnknownHostException || e instanceof java.net.ConnectException || e instanceof java.net.NoRouteToHostException || e instanceof javax.net.ssl.SSLHandshakeException; }
+    private static int code(String body) { try { JSONObject o = new JSONObject(body); JSONArray e = o.optJSONArray("errors"); JSONObject f = e != null && e.length() > 0 ? e.optJSONObject(0) : o.optJSONObject("error"); return f == null ? 0 : f.optInt("code"); } catch (Exception x) { return 0; } }
+    private Nuvem.Why refused(Http.Response r, String model) {
+        String body = r.text(); Nuvem.Why w = Nuvem.why(r.code, code(body), body); long left = Nuvem.untilReset(System.currentTimeMillis());
+        switch (w) {
+            case QUOTA: synchronized (this) { spend(Nuvem.FREE * 1000L - Math.min(spent(), Nuvem.FREE * 1000L)); } rest("cloudflare", left); break;
+            case PAID: case MODEL: rest("cloudflare/" + model, 86_400_000L); prefs.edit().remove("model:cloudflare").remove("model:cloudflare:quick").apply(); break;
+            case TOKEN: case ACCOUNT: case ACCESS: rest("cloudflare", 600_000); break;
+            case BUSY: rest("cloudflare", wait(r)); break; default:
+        }
+        return w;
+    }
+    /** One real, tiny request: address, account, token, permission and model are all proved by its answer. Only a refusal makes it ask about the token. */
+    private String testCloud() {
+        String said; boolean ok = false; P p = find("cloudflare"); String model = "@cf/openai/gpt-oss-20b"; int http = 0, inner = 0; long held = 0;
+        try {
+            if (!ready("cloudflare")) return "Cloudflare: falta o Account ID ou o API Token.";
+            JSONArray m = new JSONArray().put(new JSONObject().put("role", "user").put("content", "Responda somente: OK")); held = hold(model, m, 200); used("cloudflare");
+            Http.Response r; try { r = Http.request(base(p) + "/chat/completions", auth(p), new JSONObject().put("model", model).put("messages", m).put("max_tokens", 200).toString(), 25000, 200_000); } catch (Exception e) { if (unsent(e)) spend(-held); throw e; }
+            http = r.code;
+            if (r.code == 200) { JSONObject o = new JSONObject(r.text()); if (o.optJSONArray("choices") == null) throw new IllegalStateException("a resposta não veio no formato esperado"); settle(held, model, o.optJSONObject("usage")); Usage.add("cloudflare", "conversa", o.optJSONObject("usage") == null ? 0 : o.optJSONObject("usage").optLong("total_tokens"), 0, true); synchronized (coolUntil) { coolUntil.remove("cloudflare"); } ok = true; said = "conexão, Account ID e API Token aprovados. Cota usada hoje neste tablet: " + neurons() + " de " + Nuvem.CAP + " neurons."; }
+            else {
+                spend(-held); inner = code(r.text()); Nuvem.Why w = refused(r, model); Usage.add("cloudflare", "conversa", 0, 0, false); String more = "";
+                if (w == Nuvem.Why.TOKEN || w == Nuvem.Why.ACCOUNT || w == Nuvem.Why.ACCESS) { String[] at = Nuvem.verify(vault.get(ACCOUNT)), st = new String[2]; for (int i = 0; i < 2 && !"active".equals(i == 0 ? "" : st[i - 1]); i++) st[i] = state(at[i], p); if (w != Nuvem.Why.ACCOUNT || Nuvem.token(st[0]).contains("não reconhecido")) more = Nuvem.token(st); }
+                said = (more.isEmpty() ? Nuvem.say(w) : more) + "." ;
+            }
+        } catch (Exception e) { said = safe(e) + "."; }
+        if (!ok && http > 0) said += " (código " + http + (inner > 0 ? "/" + inner : "") + ")";
+        said = Character.toUpperCase(said.charAt(0)) + said.substring(1);
+        try { prefs.edit().putString("diag:cloudflare", new JSONObject().put("ok", ok).put("text", said).put("at", System.currentTimeMillis()).toString()).apply(); } catch (Exception ignored) {}
+        return "Cloudflare: " + said;
+    }
+    private String state(String url, P p) { try { Http.Response r = Http.request(url, auth(p), null, 12000, 100_000); if (r.code >= 500 || r.code == 429) return null; JSONObject o = new JSONObject(r.text()).optJSONObject("result"); return o == null ? "" : o.optString("status"); } catch (Exception e) { return null; } }
+    private long neurons() { return (spent() + 999) / 1000; }
+
+    boolean any() { for (P p : ALL) if (ready(p.id)) return true; return pc != null && pc.available(); }
     JSONArray describe() {
         JSONArray a = new JSONArray();
         try {
-            for (P p : ALL) a.put(new JSONObject().put("id", p.id).put("name", p.name).put("ready", vault.has("ai:" + p.id)).put("on", on(p.id)).put("paid", paid(p.id)).put("first", p.id.equals(prefs.getString("first", ""))).put("p50", Lat.values(numbers("t:" + p.id), 50)).put("p95", Lat.values(numbers("t:" + p.id), 95)).put("n", numbers("t:" + p.id).length()).put("used", usedToday(p.id)).put("bench", new JSONObject(prefs.getString("bench:" + p.id, "{}")))
+            for (P p : ALL) a.put(new JSONObject().put("id", p.id).put("name", p.name).put("ready", ready(p.id)).put("on", on(p.id)).put("paid", paid(p.id)).put("first", p.id.equals(prefs.getString("first", ""))).put("p50", Lat.values(numbers("t:" + p.id), 50)).put("p95", Lat.values(numbers("t:" + p.id), 95)).put("n", numbers("t:" + p.id).length()).put("used", usedToday(p.id)).put("bench", new JSONObject(prefs.getString("bench:" + p.id, "{}")))
                     .put("model", prefs.getString("pin:" + p.id + ":rapida", prefs.getString("model:" + p.id, ""))).put("resting", resting(p.id)));
+            if (vault.has("ai:cloudflare")) { JSONObject c = null; for (int i = 0; i < a.length(); i++) if (cloud(a.getJSONObject(i).optString("id"))) c = a.getJSONObject(i); if (c != null) c.put("quota", new JSONObject().put("used", neurons()).put("cap", Nuvem.CAP).put("free", Nuvem.FREE)).put("missing", !ready("cloudflare")).put("diag", new JSONObject(prefs.getString("diag:cloudflare", "{}"))); }
             a.put(new JSONObject().put("id", "pc").put("name", "Ponte do PC").put("ready", pc != null && pc.available()).put("on", on("pc")).put("model", "").put("resting", resting("pc")));
         } catch (Exception ignored) {}
         return a;
     }
     private int usedToday(String id) { String d = java.time.LocalDate.now().toString(); return d.equals(prefs.getString("day:" + id, "")) ? prefs.getInt("cnt:" + id, 0) : 0; }
     private void used(String id) {  prefs.edit().putInt("cnt:" + id, usedToday(id) + 1).putString("day:" + id, java.time.LocalDate.now().toString()).apply(); }
-    private boolean resting(String id) { synchronized (coolUntil) { Long t = coolUntil.get(id); return t != null && t > System.currentTimeMillis(); } }
+    private boolean resting(String id) { synchronized (coolUntil) { Long t = coolUntil.get(id); if (t != null && t > System.currentTimeMillis()) return true; } return cloud(id) && vault.has(ACCOUNT) && spentOut(); }
     private void rest(String id, long ms) { synchronized (coolUntil) { coolUntil.put(id, System.currentTimeMillis() + ms); } }
 
     /** Receives the readable text while it is written; set by the agent for the current request. */
@@ -104,7 +169,7 @@ class AiRouter {
         // Free routes that may keep or train on what they receive: with private content on the table they go to the end.
         if (personal) for (String id : KEEPS) if (ids.remove(id)) ids.add(id);
         if (ids.remove("deepseek")) ids.add("deepseek"); if (!first.isEmpty() && ids.remove(first)) ids.add(0, first);
-        for (String id : ids) { boolean ready = on(id) && ("pc".equals(id) ? pc != null && pc.available() : vault.has("ai:" + id)); if (ready) (resting(id) ? later : ok).add(id); }
+        for (String id : ids) { boolean ready = on(id) && ("pc".equals(id) ? pc != null && pc.available() : ready(id)); if (ready) (resting(id) ? later : ok).add(id); }
         if (ok.isEmpty()) ok.addAll(later); return ok;
     }
     Reply chat(JSONArray messages, String kind) throws Exception {
@@ -142,6 +207,7 @@ class AiRouter {
     }
     private volatile long firstAt;
     String test(String id) {
+        if (cloud(id)) return testCloud();
         try {
             JSONArray m = new JSONArray().put(new JSONObject().put("role","user").put("content","Responda somente: NEXUS OK"));
             Reply r = "pc".equals(id) ? (pc == null ? null : pc.chat(m, "rapida")) : call(find(id), m, "rapida", new AgentLogic.Live());
@@ -154,23 +220,23 @@ class AiRouter {
         String m = e.getMessage(); return m == null ? "falha de conexão" : m.length() > 180 ? m.substring(0, 180) : m;
     }
     private String base(P p) {
-        if ("cloudflare".equals(p.id)) { java.util.regex.Matcher m = CLOUDFLARE.matcher(keyOf(p.id).trim()); if (!m.matches()) throw new IllegalStateException("chave recusada; confira em Ajustes"); return "https://api.cloudflare.com/client/v4/accounts/" + m.group(1) + "/ai/v1"; }
+        if (cloud(p.id)) { String a = vault.get(ACCOUNT); if (Nuvem.account(a).isEmpty()) throw new IllegalStateException("falta o Account ID; confira em Ajustes"); return Nuvem.base(a); }
         return "outro".equals(p.id) ? prefs.getString("base:outro", "") : p.base;
     }
     private Map<String,String> auth(P p) {
-        Map<String,String> h = new HashMap<>(); String key = keyOf(p.id); if ("cloudflare".equals(p.id)) { java.util.regex.Matcher m = CLOUDFLARE.matcher(key.trim()); if (m.matches()) key = m.group(2); }
+        Map<String,String> h = new HashMap<>(); String key = keyOf(p.id);
         h.put("Authorization", "Bearer " + key); h.put("Accept", "application/json");
         if ("openrouter".equals(p.id)) h.put("X-Title", "NEXUS");
         return h;
     }
     private String model(P p, java.util.Set<String> except, boolean fast) throws Exception {
         String pin = prefs.getString("pin:" + p.id + (fast ? ":rapida" : ":profunda"), "");
-        if (!pin.isEmpty() && !except.contains(pin) && !resting(p.id + "/" + pin)) return pin;
+        if (!pin.isEmpty() && !(cloud(p.id) && !Nuvem.free(pin)) && !except.contains(pin) && !resting(p.id + "/" + pin)) return pin;
         fast = fast && p.quick != null; String slot = "model:" + p.id + (fast ? ":quick" : "");
         // Catalogues change: look again every week, so new models enter and retired ones leave.
         String saved = System.currentTimeMillis() - prefs.getLong("seen:" + slot, 0) < 7 * 86_400_000L ? prefs.getString(slot, "") : "";
         if ("outro".equals(p.id)) return prefs.getString("model:outro", "");
-        if (!saved.isEmpty() && !except.contains(saved) && !resting(p.id + "/" + saved)) return saved;
+        if (!saved.isEmpty() && !(cloud(p.id) && !Nuvem.free(saved)) && !except.contains(saved) && !resting(p.id + "/" + saved)) return saved;
         List<String> ids = new ArrayList<>(); long at = prefs.getLong("cat_at:" + p.id, 0); String cat = System.currentTimeMillis() - at < 6 * 3_600_000L ? prefs.getString("cat:" + p.id, "") : "";
         if (p.fixed != null) cat = String.join("\n", p.fixed);
         if (cat.isEmpty()) {
@@ -190,7 +256,7 @@ class AiRouter {
     }
     /** Live catalogue, for choosing a model by hand. */
     JSONObject models(String id) throws Exception {
-        P p = find(id); if (p == null || "outro".equals(id) || !vault.has("ai:" + id)) throw new IllegalArgumentException("Adicione a chave antes.");
+        P p = find(id); if (p == null || "outro".equals(id) || !ready(id)) throw new IllegalArgumentException("Adicione a chave antes.");
         JSONArray data = new JSONArray(); java.util.TreeSet<String> ids = new java.util.TreeSet<>();
         if (p.fixed != null) for (String m : p.fixed) data.put(new JSONObject().put("id", m));
         else { Http.Response r = Http.request(base(p) + "/models", auth(p), null, 15000, 3_000_000); if (r.code != 200) throw status(p, r, ""); data = new JSONObject(r.text()).optJSONArray("data"); }
@@ -200,7 +266,7 @@ class AiRouter {
             .put("fast", prefs.getString("pin:" + id + ":rapida", "")).put("deep", prefs.getString("pin:" + id + ":profunda", ""));
     }
     void pin(String id, String kind, String model) {
-        if (!known(id) || model.length() > 200) return;
+        if (!known(id) || model.length() > 200 || cloud(id) && !model.isEmpty() && !Nuvem.free(model)) return;
         String k = "pin:" + id + ("profunda".equals(kind) ? ":profunda" : ":rapida");
         if (model.isEmpty()) prefs.edit().remove(k).apply(); else prefs.edit().putString(k, model).apply();
     }
@@ -209,7 +275,7 @@ class AiRouter {
     private void lessThinking(P p, String model, JSONObject body) throws Exception {
         if (prefs.getBoolean("plain:" + p.id + "/" + model, false)) return;
         if ("nvidia".equals(p.id) && model.contains("nemotron")) body.put("chat_template_kwargs", new JSONObject().put("enable_thinking", false));
-        else if ("groq".equals(p.id) && model.contains("gpt-oss") || "cerebras".equals(p.id) && model.contains("gpt-oss")) body.put("reasoning_effort", "low");
+        else if ("groq".equals(p.id) && model.contains("gpt-oss") || "cerebras".equals(p.id) && model.contains("gpt-oss") || cloud(p.id) && model.contains("gpt-oss")) body.put("reasoning_effort", "low");
         else if ("gemini".equals(p.id)) body.put("reasoning_effort", model.contains("2.5") ? "none" : "low");
     }
     private Reply call(P p, JSONArray messages, String kind, AgentLogic.Live live) throws Exception {
@@ -218,28 +284,35 @@ class AiRouter {
             if (p.freeOnly && !free(model)) throw new IllegalStateException("modelo pago bloqueado");
             JSONObject body = new JSONObject().put("model", model).put("messages", messages).put("temperature", 0.2).put("max_tokens", fast ? 1500 : 3000).put("stream", true);
             if (fast) lessThinking(p, model, body);
-            long t0 = System.currentTimeMillis(); firstAt = 0; String[] name = {model}, bad = {""}; long[] tok = {0}; java.util.function.Consumer<String> show = onText; used(p.id);
-            Http.Response r = Http.stream(base(p) + "/chat/completions", auth(p), body.toString(), fast ? 12000 : 45000, 25000, c -> open = c, line -> {
+            long t0 = System.currentTimeMillis(); firstAt = 0; String[] name = {model}, bad = {""}; long[] tok = {0}; JSONObject[] cost = {null}; long held = cloud(p.id) ? hold(model, messages, fast ? 1500 : 3000) : 0; java.util.function.Consumer<String> show = onText; used(p.id);
+            Http.Response r; try { r = Http.stream(base(p) + "/chat/completions", auth(p), body.toString(), fast ? 12000 : 45000, 25000, c -> open = c, line -> {
                 if (line.isEmpty() || line.equals("[DONE]")) return; JSONObject o = new JSONObject(line);
                 if (o.has("error")) { bad[0] = "erro no meio da resposta"; return; } if (!o.optString("model").isEmpty()) name[0] = o.optString("model");
-                if (o.optJSONObject("usage") != null) tok[0] = o.optJSONObject("usage").optLong("total_tokens"); JSONArray ch = o.optJSONArray("choices"); JSONObject d = ch == null || ch.length() == 0 ? null : ch.getJSONObject(0).optJSONObject("delta");
+                if (o.optJSONObject("usage") != null) { tok[0] = o.optJSONObject("usage").optLong("total_tokens"); cost[0] = o.optJSONObject("usage"); } JSONArray ch = o.optJSONArray("choices"); JSONObject d = ch == null || ch.length() == 0 ? null : ch.getJSONObject(0).optJSONObject("delta");
                 String t = d == null || d.isNull("content") ? "" : d.optString("content"); if (t.isEmpty()) return;
                 if (firstAt == 0) firstAt = System.currentTimeMillis();
                 String now = live.add(t); if (show != null && !now.isEmpty()) show.accept(now);
-            });
+            }); } catch (Exception e) { if (held > 0 && unsent(e)) spend(-held); throw e; }
             if (r != null && r.code == 200) { // a provider that ignored streaming
-                JSONArray ch = new JSONObject(r.text()).optJSONArray("choices"); JSONObject msg = ch == null || ch.length() == 0 ? null : ch.getJSONObject(0).optJSONObject("message");
+                JSONObject whole = new JSONObject(r.text()); cost[0] = whole.optJSONObject("usage"); if (cost[0] != null) tok[0] = cost[0].optLong("total_tokens"); JSONArray ch = whole.optJSONArray("choices"); JSONObject msg = ch == null || ch.length() == 0 ? null : ch.getJSONObject(0).optJSONObject("message");
                 live.add(msg == null || msg.isNull("content") ? "" : msg.optString("content")); r = null;
             }
             if (r == null) {
+                if (held > 0) settle(held, model, cost[0]);
                 if (!bad[0].isEmpty()) throw new IllegalStateException(bad[0]);
                 String text = live.raw(); if (text.trim().isEmpty()) throw new IllegalStateException("resposta vazia");
                 Usage.add(p.id, council.get() != null ? "conselho" : "conversa", tok[0] > 0 ? tok[0] : (messages.toString().length() + text.length()) / 4, 0, true);
                 number("t:" + p.id + (fast ? "" : ":d"), (firstAt == 0 ? System.currentTimeMillis() : firstAt) - t0, 30);
                 return new Reply(text, p.name, name[0]);
             }
-            String why = r.text();
+            String why = r.text(); if (held > 0) spend(-held);
             if (r.code == 400 && attempt < 3 && why.matches("(?is).*(reasoning|chat_template|thinking|unsupported|unknown).*") && !prefs.getBoolean("plain:" + p.id + "/" + model, false)) { prefs.edit().putBoolean("plain:" + p.id + "/" + model, true).apply(); continue; }
+            if (cloud(p.id)) {
+                Usage.add(p.id, council.get() != null ? "conselho" : "conversa", 0, 0, false);
+                if (r.code == 400 && body.has("reasoning_effort") && attempt < 3) { prefs.edit().putBoolean("plain:" + p.id + "/" + model, true).apply(); continue; }
+                Nuvem.Why w = refused(r, model); if ((w == Nuvem.Why.MODEL || w == Nuvem.Why.PAID) && attempt < 3) { tried.add(model); try { model = model(p, tried, fast); continue; } catch (IllegalStateException none) { } }
+                throw new IllegalStateException(Nuvem.say(w));
+            }
             // Limits and retirements are per model: another model of the same provider may still be free to use.
             boolean gone = r.code == 404 || r.code == 410 || (r.code == 400 && why.contains("model")), full = r.code == 429 && ("groq".equals(p.id) || "gemini".equals(p.id));
             if ((gone || full) && attempt < 3 && !"outro".equals(p.id)) { tried.add(model); if (full) rest(p.id + "/" + model, wait(r)); if (gone) prefs.edit().remove("cat:" + p.id).remove("model:" + p.id).remove("model:" + p.id + ":quick").apply(); try { model = model(p, tried, fast); continue; } catch (IllegalStateException none) { } }
@@ -266,9 +339,11 @@ class AiRouter {
     /** One complete answer, without touching the stream shown to the person. */
     private Reply quiet(P p, JSONArray messages) throws Exception {
         java.util.Set<String> tried = new java.util.HashSet<>(); String model = model(p, tried, false); used(p.id);
-        for (int attempt = 0; ; attempt++) { if (p.freeOnly && !free(model)) throw new IllegalStateException("modelo pago bloqueado"); Http.Response r = Http.request(base(p) + "/chat/completions", auth(p), new JSONObject().put("model", model).put("messages", messages).put("temperature", 0.4).put("max_tokens", 2500).toString(), 55000, 2_000_000);
-            if (r.code == 200) { JSONObject o = new JSONObject(r.text()); JSONArray ch = o.optJSONArray("choices"); JSONObject g = ch == null || ch.length() == 0 ? null : ch.getJSONObject(0).optJSONObject("message"); String t = g == null || g.isNull("content") ? "" : g.optString("content"); JSONObject u = o.optJSONObject("usage"); Usage.add(p.id, "conselho", u == null ? (messages.toString().length() + t.length()) / 4 : u.optLong("total_tokens"), 0, !t.isEmpty()); if (t.trim().isEmpty()) throw new IllegalStateException("resposta vazia"); return new Reply(t, p.name, o.optString("model", model)); }
-            Usage.add(p.id, "conselho", 0, 0, false); if (attempt < 1 && (r.code == 404 || r.code == 410 || r.code == 429 && ("groq".equals(p.id) || "gemini".equals(p.id)))) { tried.add(model); model = model(p, tried, false); continue; } throw status(p, r, model); }
+        for (int attempt = 0; ; attempt++) { if (p.freeOnly && !free(model)) throw new IllegalStateException("modelo pago bloqueado"); long held = cloud(p.id) ? hold(model, messages, 2500) : 0;
+            Http.Response r; try { r = Http.request(base(p) + "/chat/completions", auth(p), new JSONObject().put("model", model).put("messages", messages).put("temperature", 0.4).put("max_tokens", 2500).toString(), 55000, 2_000_000); } catch (Exception e) { if (held > 0 && unsent(e)) spend(-held); throw e; }
+            if (r.code == 200) { JSONObject o = new JSONObject(r.text()); JSONArray ch = o.optJSONArray("choices"); JSONObject g = ch == null || ch.length() == 0 ? null : ch.getJSONObject(0).optJSONObject("message"); String t = g == null || g.isNull("content") ? "" : g.optString("content"); JSONObject u = o.optJSONObject("usage"); if (held > 0) settle(held, model, u); Usage.add(p.id, "conselho", u == null ? (messages.toString().length() + t.length()) / 4 : u.optLong("total_tokens"), 0, !t.isEmpty()); if (t.trim().isEmpty()) throw new IllegalStateException("resposta vazia"); return new Reply(t, p.name, o.optString("model", model)); }
+            Usage.add(p.id, "conselho", 0, 0, false); if (held > 0) { spend(-held); throw new IllegalStateException(Nuvem.say(refused(r, model))); }
+            if (attempt < 1 && (r.code == 404 || r.code == 410 || r.code == 429 && ("groq".equals(p.id) || "gemini".equals(p.id)))) { tried.add(model); model = model(p, tried, false); continue; } throw status(p, r, model); }
     }
     private static long wait(Http.Response r) { long s = 60; try { s = (long) Double.parseDouble(r.retryAfter); } catch (Exception ignored) {} return Math.max(10, Math.min(s, 3600)) * 1000; }
     private Exception status(P p, Http.Response r, String model) {
