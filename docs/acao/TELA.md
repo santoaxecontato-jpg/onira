@@ -25,7 +25,8 @@ Campos que só a tela usa (quem monta é o Java; todos opcionais):
 | `botoes.confirmar`, `botoes.negar` | `{"rotulo","efeito"}`. **Sem `efeito` o botão não aparece.** Ex.: rótulo "Autorizar continuidade" |
 | `botoes.responder` | `true` mostra "Responder" |
 | `recado` | pedido de um agente: `{"sessao","pedido","contexto","consequencia","validade"}`; o agente vem em `remetente` |
-| `entrega` | `{"situacao","quando","texto"}`; `situacao`: `pendente`, `recebida` ou `falhou`. Só `recebida` deixa de aparecer como pendente de entrega |
+| `aviso` | frase de atenção antes da decisão (ex.: falta ligar a caixa de respostas) |
+| `entrega` | `{"situacao","quando","texto","motivo"}`; `situacao`: `pendente`, `recebida` ou `falhou`. Só `recebida` deixa de aparecer como pendente de entrega |
 | `anotacao`, `delegado`, `lembrete`, `adiadoAte` | o que a pessoa já registrou |
 
 ## Decisões

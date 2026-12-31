@@ -91,6 +91,14 @@ try{
  const n=(await decisions()).length;d=await other('cancelar',()=>Promise.resolve());ok((await decisions()).length===n,'cancelar pede confirmação');
  await press(C('urg'),'sim');d=(await decisions()).at(-1);ok(d.decisao==='cancelar'&&d.id==='urg','cancelar confirmado');
  await press(C('orc'),'mais');await press(C('orc'),'resolvido');await press(C('orc'),'sim');d=(await decisions()).at(-1);ok(d.decisao==='resolvido'&&d.id==='orc'&&!(await text('orc')).includes('Prova:'),'resolvido é pedido ao aplicativo; a tela não muda o estado sozinha');
+ // answer box not set up: the card says why, before and after the decision; Settings learns only the name and whether a key exists
+ const falta='Pendente de entrega: falta ligar a caixa de respostas em Ajustes';
+ await push([agente('semcaixa',{aviso:falta}),agente('decidido',{entrega:{situacao:'pendente',motivo:'falta ligar a caixa de respostas em Ajustes',texto:'Autorizo.'}})]);
+ ok((await text('semcaixa')).includes(falta),'sem a caixa ligada o card mostra o motivo');
+ ok((await text('decidido')).includes('falta ligar a caixa de respostas em Ajustes')&&!(await text('decidido')).includes('Recebimento confirmado'),'depois de decidir continua pendente, com o motivo');
+ await run("sent.length=0;respRepoBtn.click();respKeyBtn.click()");await wait(100);ok((await run("sent.map(m=>Object.keys(m).join()+':'+m.action).join()"))==='action:resp_repo,action:resp_key','os campos são janelas do Android: a página não envia nem recebe a chave');
+ await run("native('status',{model:'x',android:'13',perms:{},respRepo:'exemplo/respostas',respKey:true})");await wait(150);ok(await run("respRepo.textContent==='exemplo/respostas'&&respKey.textContent==='Guardada neste tablet (oculta)'"),'Ajustes mostra o repositório e só diz que há chave');
+ await push(dados);
  // touch targets, labels, contrast
  ok(await run("[...document.querySelectorAll('#nxAcoes button,#nxAcoes input,#nxAcoes textarea')].filter(b=>b.offsetParent).every(b=>{const r=b.getBoundingClientRect();return r.width>=43.5&&r.height>=43.5})"),'alvos de toque de 44 px ou mais');
  ok(await run("[...document.querySelectorAll('#nxAcoes article')].every(a=>document.getElementById(a.getAttribute('aria-labelledby')))&&!!document.querySelector('#nxAcoes [role=status]')&&new Set([...document.querySelectorAll('[id^=ac-]')].map(e=>e.id)).size===document.querySelectorAll('[id^=ac-]').length"),'cards nomeados, avisos para leitor de tela, ids sem repetição');

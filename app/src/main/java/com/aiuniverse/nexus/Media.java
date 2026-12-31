@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.util.Base64;
+import com.aiuniverse.nexus.core.Criacao;
 import com.aiuniverse.nexus.core.Etapa;
 import com.aiuniverse.nexus.core.Fallback;
 import org.json.JSONArray;
@@ -60,14 +61,11 @@ final class Media {
     private static String nameOf(String prompt, String ext) { String n = AgentLogic.norm(prompt).replace(' ', '-'); return (n.length() > 40 ? n.substring(0, 40) : n) + "-" + System.currentTimeMillis() % 1_000_000 + ext; }
 
     /* NVIDIA answers at once or with a ticket to come back later; a result may also be a signed address, which never receives the key. */
-    private static JSONObject nvidia(String url, JSONObject body, String key) throws Exception {
-        Http.Response r = Http.request(url, bearer(key), body.toString(), 600_000, 60_000_000); long end = System.currentTimeMillis() + 900_000;
+    private static JSONObject nvidia(String url, JSONObject body, String key, String what, int readMs, long waitMs) throws Exception {
+        Http.Response r = Http.request(url, bearer(key), body.toString(), readMs, 60_000_000); long end = System.currentTimeMillis() + waitMs;
         while (r.code == 202 && System.currentTimeMillis() < end) { String id = r.requestId; if (id == null || !id.matches("[A-Za-z0-9-]{10,80}")) throw new IllegalStateException("a NVIDIA aceitou o pedido, mas não informou como buscá-lo"); Thread.sleep(4000); r = Http.request("https://api.nvcf.nvidia.com/v2/nvcf/pexec/status/" + id, bearer(key), null, 120_000, 60_000_000); }
         if (r.code == 302 && r.location != null && r.location.startsWith("https://")) r = Http.request(r.location, null, null, 120_000, 60_000_000);
-        if (r.code == 401 || r.code == 403) throw new IllegalStateException("sua chave da NVIDIA não tem acesso a este modelo; abra a página do modelo e aceite o uso");
-        if (r.code == 402 || r.code == 429) throw new IllegalStateException("limite gratuito da NVIDIA atingido; tente mais tarde");
-        if (r.code == 422) throw new IllegalStateException("o pedido foi recusado pelo filtro de conteúdo ou pelo formato");
-        if (r.code != 200) throw new IllegalStateException("a NVIDIA respondeu com erro " + r.code);
+        if (r.code != 200) throw new IllegalStateException(Criacao.erroNvidia(r.code, what));
         return new JSONObject(r.text());
     }
     /** Some free image tool is connected: NVIDIA or Cloudflare. */
@@ -82,14 +80,15 @@ final class Media {
             Fallback.Resultado<byte[]> r = router.fallback().executar(p, router.opcoesImagem(), (o, ajuste) -> {
                 if (o.id.equals("nvidia/imagem")) {
                     JSONObject b = new JSONObject().put("prompt", cut(prompt, 1900)).put("width", ajuste ? 1024 : w).put("height", ajuste ? 1024 : h).put("steps", 16);
-                    JSONObject art = nvidia("https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.3-image-klein", b, router.keyOf("nvidia")).getJSONArray("artifacts").getJSONObject(0);
+                    JSONObject art = nvidia("https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.3-image-klein", b, router.keyOf("nvidia"), "imagem", 90_000, 120_000).getJSONArray("artifacts").getJSONObject(0);
                     if ("CONTENT_FILTERED".equals(art.optString("finishReason"))) throw new Fallback.Falhou(Etapa.Falha.BAIXA_QUALIDADE, "o filtro de conteúdo da NVIDIA barrou a imagem");
+                    if ("ERROR".equals(art.optString("finishReason"))) throw new Fallback.Falhou(Etapa.Falha.BAIXA_QUALIDADE, "a NVIDIA não devolveu a imagem");
                     note(c, "imagem", "nvidia", "funcionou"); return Base64.decode(art.getString("base64"), Base64.DEFAULT);
                 }
                 if (o.id.equals("cloudflare/imagem")) { byte[] x = router.cloudImage(prompt); note(c, "imagem", "cloudflare", "funcionou"); return x; }
                 throw new Fallback.Falhou(Etapa.Falha.SEM_CAPACIDADE, "ainda não sei chamar " + o.nome);
             });
-            if (r.fim != Fallback.Fim.FEITO) { IllegalStateException e = new IllegalStateException(r.texto); fail(c, host, job, e, "imagem"); if (r.fim == Fallback.Fim.AUTORIZAR) return r.texto; throw e; }
+            if (r.fim != Fallback.Fim.FEITO) { IllegalStateException e = new IllegalStateException(r.fim == Fallback.Fim.AUTORIZAR ? r.texto : Criacao.comSaida(r.texto, router.has("cloudflare"))); fail(c, host, job, e, "imagem"); if (r.fim == Fallback.Fim.AUTORIZAR) return r.texto; throw e; }
             boolean trial = r.usada.id.startsWith("nvidia"); String terms = trial ? TRIAL : "Feita pela Cloudflare, na cota grátis de hoje.";
             File f = new File(folder("Imagens"), nameOf(prompt, ".jpg")); try (FileOutputStream out = new FileOutputStream(f)) { out.write(r.valor); }
             done(c, host, job, f, preview(r.valor), "imagem", terms);
@@ -103,7 +102,7 @@ final class Media {
         if (image != null) b.put("input_reference", "data:image/jpeg;base64," + Base64.encodeToString(small(image, 1280), Base64.NO_WRAP));
         JSONObject job = job("video", prompt); host.ui("media_jobs", jobs());
         WORK.execute(() -> {
-            try { JSONObject o = nvidia("https://ai.api.nvidia.com/v1/cosmos/nvidia/cosmos3-nano", b, router.keyOf("nvidia"));
+            try { JSONObject o = nvidia("https://ai.api.nvidia.com/v1/cosmos/nvidia/cosmos3-nano", b, router.keyOf("nvidia"), "vídeo", 600_000, 900_000);
                 File f = new File(folder("Videos"), nameOf(prompt, ".mp4")); try (FileOutputStream w = new FileOutputStream(f)) { w.write(Base64.decode(o.getString("b64_video"), Base64.DEFAULT)); } done(c, host, job, f, "", "video"); }
             catch (Exception e) { fail(c, host, job, e, "video"); }
         });
@@ -114,7 +113,7 @@ final class Media {
     private static void done(Context c, AgentTools.Host host, JSONObject j, File f, String preview, String cap, String terms) throws Exception {
         synchronized (JOBS) { j.put("state", "done").put("path", f.getPath()).put("where", "NEXUS/" + f.getParentFile().getName() + "/" + f.getName()).put("preview", preview).put("note", terms); } host.ui("media_jobs", jobs()); tell(c, ("video".equals(cap) ? "Vídeo pronto: " : "Imagem pronta: ") + j.optString("prompt"));
     }
-    private static void fail(Context c, AgentTools.Host host, JSONObject j, Exception e, String cap) { try { synchronized (JOBS) { j.put("state", "fail").put("error", AiRouter.safe(e)); } note(c, cap, "falhou: " + AiRouter.safe(e)); host.ui("media_jobs", jobs()); if ("video".equals(cap)) tell(c, "O vídeo não saiu: " + AiRouter.safe(e)); } catch (Exception ignored) {} }
+    private static void fail(Context c, AgentTools.Host host, JSONObject j, Exception e, String cap) { String why = Criacao.motivo(e); ErrLog.add(cap, why); try { synchronized (JOBS) { j.put("state", "fail").put("error", why); } note(c, cap, "falhou: " + why); host.ui("media_jobs", jobs()); if ("video".equals(cap)) tell(c, "O vídeo não saiu: " + why); } catch (Exception ignored) {} }
     private static void tell(Context c, String text) {
         if (MainActivity.resumed) return; NotificationManager nm = c.getSystemService(NotificationManager.class); if (!nm.areNotificationsEnabled()) return;
         nm.createNotificationChannel(new NotificationChannel("criacoes", "Imagens e vídeos", NotificationManager.IMPORTANCE_DEFAULT));

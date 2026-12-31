@@ -9,7 +9,7 @@ Base: ramo `nexus-smart` (ramo desta frente: `acao/ponte`). Leitura do código, 
 | Painel pelo PC | `dashboard.json` em `%LOCALAPPDATA%\NexusBridge`, pela ponte pareada | tela aberta | mesmo card; `index.html` não repete id já visto (300) |
 | Dicas | `dicas.json` no ramo `painel` (docs/DICAS.md) | idem | lidas quando pedidas |
 | Robô da loja | `negocios/<id>.json` | `BusinessLink`, a cada hora | entra nos números da empresa; alertas viram aviso do Android |
-| Notificações do tablet | `Avisos.java` (acesso dado pela pessoa) | na hora | card; fica na memória; banco e senha nunca; código escondido; vai também a `ZapLink` (WhatsApp) e `FinLink.pix`, quando ligados |
+| Notificações do tablet | `Avisos.java` (acesso dado pela pessoa) | na hora | card; texto só na memória (desde 31/12, mensagem comercial vai à Central sem o texto, docs/SEGURANCA.md); banco e senha nunca; código escondido; vai também a `ZapLink` (WhatsApp) e `FinLink.pix`, quando ligados |
 | Missões no PC | ponte pareada, `/claude` op `summary` | `Feed.Job` e tela de Missões | aviso "Claude espera sua resposta"; card com Autorizar e Recusar (`op answer`) |
 | Ações agendadas do tablet | `Sched` | no horário | resultado ou "não rodou" com "Fazer agora" |
 

@@ -37,7 +37,7 @@ public final class Tela {
         Map<String,Object> o = new LinkedHashMap<>(); o.put("itens", l); return Json.write(o);
     }
     /** Muda sempre que o que está sendo decidido muda. */
-    static String revisao(Central.Item i) { return Integer.toHexString(Objects.hash(i.tema, i.escopo, i.e.resumo, i.e.prazo, i.validade, i.sessao, i.e.remetente, i.e.remetenteConferido, i.e.alertas)); }
+    static String revisao(Central.Item i) { return Integer.toHexString(Objects.hash(i.tema, i.escopo, i.e.resumo, i.e.prazo, i.validade, i.sessao, i.e.remetente, i.e.remetenteConferido, i.e.alertas, i.pedido == null ? "" : i.pedido.marca)); }
 
     private Map<String,Object> item(Central.Item i) {
         Evento e = i.e; Map<String,Object> m = new LinkedHashMap<>(); boolean autorizacao = i.tema.equals(Central.AUTORIZACAO);
@@ -49,13 +49,15 @@ public final class Tela {
         m.put("revisao", revisao(i)); m.put("abreOrigem", porta != null);
         if (i.aberto() && !i.tema.equals(Central.INFO) && i.decisao.isEmpty()) {
             Map<String,Object> b = new LinkedHashMap<>(); botao(b, "confirmar", i, true); botao(b, "negar", i, false);
-            if (autorizacao && e.remetenteConferido && !Seguranca.suspeito(e.alertas)) b.put("responder", true);
+            if (autorizacao && e.remetenteConferido && !Seguranca.suspeito(e.alertas) && (i.pedido == null || i.pedido.responde)) b.put("responder", true);
             m.put("botoes", b);
         }
         if (autorizacao) {
-            Map<String,Object> r = new LinkedHashMap<>(); r.put("sessao", i.sessao); r.put("pedido", i.escopo); r.put("contexto", e.assunto);
-            r.put("consequencia", "Autorizando, o agente continua só neste escopo. Negando, a tarefa fica suspensa."); r.put("validade", central.venceEm(i)); m.put("recado", r);
-            if (!i.decisao.isEmpty()) { Map<String,Object> x = new LinkedHashMap<>(); x.put("situacao", i.entregue ? "recebida" : "pendente"); x.put("quando", i.atualizado); x.put("texto", i.resposta); m.put("entrega", x); }
+            Map<String,Object> r = new LinkedHashMap<>(); r.put("sessao", i.sessao); r.put("pedido", i.escopo); r.put("contexto", i.pedido == null || i.pedido.contexto.isEmpty() ? e.assunto : i.pedido.contexto);
+            r.put("consequencia", i.pedido == null || i.pedido.consequencia.isEmpty() ? "Autorizando, o agente continua só neste escopo. Negando, a tarefa fica suspensa." : i.pedido.consequencia); r.put("validade", central.venceEm(i)); m.put("recado", r);
+            String porque = porta == null || i.entregue || !i.aberto() && i.decisao.isEmpty() ? "" : porta.motivo(i);
+            if (!i.decisao.isEmpty()) { Map<String,Object> x = new LinkedHashMap<>(); x.put("situacao", i.entregue ? "recebida" : "pendente"); x.put("quando", i.atualizado); x.put("texto", i.resposta); if (!porque.isEmpty()) x.put("motivo", porque); m.put("entrega", x); }
+            else if (!porque.isEmpty()) m.put("aviso", "Pendente de entrega: " + porque);
         }
         if (!i.notas.isEmpty()) m.put("anotacao", i.notas.get(i.notas.size() - 1));
         if (!i.delegado.isEmpty()) m.put("delegado", i.delegado);
@@ -74,7 +76,7 @@ public final class Tela {
         central.atualizar(); Central.Item i = id == null ? null : central.item(id);
         if (i == null) return nao(id == null ? "" : id, "Não achei essa pendência; ela pode ter saído da lista.");
         if (!revisao(i).equals(revisao)) return nao(id, "Esse pedido mudou. Confira de novo antes de decidir.");
-        if (d.equals("abrir_origem")) { String no = abrir(i, "abrir_origem"); return no.isEmpty() ? sim(id, "Abri a origem.") : nao(id, no); }
+        if (d.equals("abrir_origem")) { String no = abrir(i, "abrir_origem"); return no.isEmpty() ? sim(id, "Abri a página oficial. Nada foi marcado como resolvido.") : nao(id, no); }
         if (d.equals("anotacao")) return central.anotar(id, t) ? sim(id, "Anotação guardada.") : nao(id, "Escreva a anotação.");
         if (d.equals("reenviar")) return reenviar(i);
         // A mesma decisão sobre o mesmo pedido não roda duas vezes (toque repetido, mensagem repetida).
@@ -124,12 +126,15 @@ public final class Tela {
     }
     private String entrega(Central.Decisao x) {
         if (porta == null) return PENDENTE;
-        try { return porta.entregar(x) && central.entregue(x.evento, x.sessao, "o agente confirmou o recebimento") ? " O agente confirmou o recebimento." : PENDENTE; }
+        try {
+            if (porta.entregar(x) && central.entregue(x.evento, x.sessao, "o agente confirmou o recebimento")) return " O agente confirmou o recebimento.";
+            Central.Item i = central.item(x.evento); String porque = i == null ? "" : porta.motivo(i); return porque.isEmpty() ? PENDENTE : " Pendente de entrega: " + porque + ".";
+        }
         catch (RuntimeException e) { return PENDENTE; }
     }
     /** Repete a entrega da mesma resposta (mesmo idResposta); nunca cria autorização nova. */
     private Retorno reenviar(Central.Item i) {
-        for (Central.Decisao x : central.paraEntregar()) if (x.evento.equals(i.e.id)) { String s = entrega(x); return s.equals(PENDENTE) ? nao(i.e.id, s.trim()) : sim(i.e.id, s.trim()); }
+        for (Central.Decisao x : central.paraEntregar()) if (x.evento.equals(i.e.id)) { String s = entrega(x); return s.equals(" O agente confirmou o recebimento.") ? sim(i.e.id, s.trim()) : nao(i.e.id, s.trim()); }
         return nao(i.e.id, "Não há resposta esperando entrega.");
     }
     private String abrir(Central.Item i, String acao) { return porta == null ? "Ainda não sei abrir isso daqui; abra pelo aplicativo de origem." : porta.abrir(i, acao); }

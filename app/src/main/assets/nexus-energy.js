@@ -24,11 +24,19 @@ const hm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-dig
 const card=(source,title,text,actions=[],st='info')=>push({kind:'star',source,title,text,status:st,actions},true);
 function mediaCard(m){const n=document.createElement('div');if(m.preview){const i=document.createElement('img');i.src=m.preview;i.alt=m.prompt;i.style.cssText='width:100%;border-radius:12px;margin-bottom:8px';n.append(i)}const p=document.createElement('div');p.textContent=m.state==='run'?'Em produção desde '+hm(m.at)+'. Mantenha o NEXUS aberto; eu aviso quando ficar pronto.':m.state==='done'?'Pronto. Salvo em '+m.where+'.\n'+(m.note||''):m.error||'Não deu certo.';p.style.whiteSpace='pre-wrap';n.append(p);
  push({kind:'star',source:m.kind==='video'?'Vídeo por IA':'Imagem por IA',title:m.prompt,node:n,status:m.state==='run'?'run':m.state==='done'?'done':'fail',actions:m.state==='done'?[{label:'Abrir',primary:true,fn:()=>NX.nativeSend('file_open',{path:m.path})}]:[]},true)}
+/* New functions of ONIRA, shown as command stars. A touch opens the function's screen or card; nothing runs or leaves the tablet by itself. */
+const ask=t=>({label:t,fn:()=>NX.submitDirect(t)});
+const FUNCTIONS=[
+ ['rivais','Buscar concorrentes',()=>window.OniraBusiness?.open?window.OniraBusiness.open('','.rv'):NX.showView('business')],
+ ['acoes','Ações recomendadas',()=>NX.showView('dashboard')],
+ ['academia','Academia',()=>card('Comando','Academia','Perguntas sobre a empresa respondidas no próprio tablet, sem IA. Toque num exemplo ou fale do seu jeito.',[ask('analise o caixa'),ask('organize minhas obrigações'),ask('qual a diferença entre ME e MEI?')])],
+ ['catalogo','Catálogo de ferramentas',()=>card('Comando','Catálogo de ferramentas','Diz o que tenho para cada tipo de tarefa, se está pronto e se custa algo.',[ask('quais ferramentas você tem para imagem'),ask('quais ferramentas você tem para vídeo'),ask('por que você trocou de ferramenta')])]];
 function collect(){
  const out=[],add=(cat,key,label,live,open,o={})=>out.push({cat,key:cat+':'+key,label:String(label||'').slice(0,60),live,open,...o});
  const M=window.NXmissions?.state,miss=M?.missions||[],now=Date.now(),S=NX.snapshot||{};
  // the person's commands (onira-comandos.js), first so they are never cut off
  for(const c of window.NXcomandos?.list||[])add('cmd',c.id,c.nome,c.tipo==='whatsapp'&&c.ativa?.55:c.ativa?.3:.05,()=>NXcomandos.open(c.id),{show:true,s:3.6});
+ for(const [id,name,open] of FUNCTIONS)add('cmd','fn-'+id,name,.05,open,{show:id==='rivais',s:3.6}); /* only the one he asked for keeps its name in the overview */
  // projects registered on the PC
  for(const p of(M?.projects||[]).slice(0,10)){const run=miss.filter(m=>m.project===p.name&&['running','waiting','queued'].includes(m.status)),last=miss.find(m=>m.project===p.name);
   add('project',p.id,p.name,run.length?1:.15,()=>card('Projeto no computador',p.name,(run.length?run.length+(run.length===1?' missão em andamento.':' missões em andamento.'):'Nenhuma missão em andamento.')+(last?'\nÚltima: '+last.title+'.':''),[{label:'Abrir missões',primary:true,fn:()=>NX.showView('missions')}],run.length?'run':'info'),{show:run.length>0})}

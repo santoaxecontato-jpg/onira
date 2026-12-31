@@ -20,6 +20,8 @@ public final class AcoesFala implements Specialty {
         boolean entregar(Central.Decisao d);
         /** Vazio quando abriu; senão, o motivo ou o caminho para a pessoa fazer. */
         String abrir(Central.Item item, String acao);
+        /** Por que a resposta deste card ainda não chegaria, numa frase sem ponto; vazio quando não há impedimento. */
+        default String motivo(Central.Item item) { return ""; }
     }
     private static final String[] TOOLS = {
         "acoes_ver|Central de ações|Diz o que está registrado para resolver e o que fazer primeiro|Organização|o que preciso resolver; o que está aguardando minha autorização|sobre?,empresa?|||nenhuma|nenhum|0|nunca|situações registradas|leitura|repete fala",
@@ -142,7 +144,8 @@ public final class AcoesFala implements Specialty {
         if (!d.aceita) return "SEM_DADOS: " + d.motivo;
         if (autoriza) {
             boolean chegou = porta != null && porta.entregar(d) && central.entregue(i.e.id, d.sessao, "o agente confirmou o recebimento");
-            return (sim ? "Autorizado, só no escopo pedido. " : "Negado. ") + (chegou ? i.e.remetente + " confirmou o recebimento." : "A resposta ainda está pendente de entrega.");
+            String porque = chegou || porta == null ? "" : porta.motivo(i);
+            return (sim ? "Autorizado, só no escopo pedido. " : "Negado. ") + (chegou ? i.e.remetente + " confirmou o recebimento." : porque.isEmpty() ? "A resposta ainda está pendente de entrega." : "Pendente de entrega: " + porque + ".");
         }
         if (!sim) return "Dispensei " + curto(i) + ". Não enviei nada.";
         if (d.acao.equals("preparar_resposta")) return "Rascunho: \"" + d.texto + "\" Não enviei nada.";
@@ -188,11 +191,11 @@ public final class AcoesFala implements Specialty {
         if (Seguranca.suspeito(e.alertas)) return "aviso suspeito de " + quem(i) + ": não clique nem responda" + emp;
         switch (i.tema) {
             case Central.AUTORIZACAO: return quem(i) + " aguarda sua autorização" + (e.projeto.isEmpty() ? "" : " no projeto " + e.projeto) + emp;
-            case Central.RECLAMACAO: return quem(i) + " reclamou: \"" + trecho(e.resumo) + "\"" + emp;
+            case Central.RECLAMACAO: return quem(i) + (Central.reservado(i) ? " fez uma reclamação" : " reclamou: \"" + trecho(e.resumo) + "\"") + emp;
             case Central.ORCAMENTO: return (i.etapa.equals("enviado") ? "orçamento de " + quem(i) + " enviado, aguardando resposta" : i.etapa.equals("aprovado") ? quem(i) + " aprovou o orçamento; falta registrar o pedido" : quem(i) + " pediu orçamento") + emp;
             case Central.FINANCEIRO: return "cobrança de " + quem(i) + (e.prazo.isEmpty() ? "" : ", vence em " + Central.dia(e.prazo)) + emp;
             case Central.ATENDIMENTO: return quem(i) + " espera resposta" + emp;
-            default: return (e.remetente.isEmpty() ? "" : e.remetente + ": ") + trecho(e.resumo) + prazo + emp;
+            default: return Central.reservado(i) ? curto(i) + prazo : (e.remetente.isEmpty() ? "" : e.remetente + ": ") + trecho(e.resumo) + prazo + emp;
         }
     }
     private static String curto(Central.Item i) { String s = Central.titulo(i); return Character.toLowerCase(s.charAt(0)) + s.substring(1); }
@@ -204,7 +207,7 @@ public final class AcoesFala implements Specialty {
         StringBuilder b = new StringBuilder(Central.titulo(i)).append(". ");
         if (Seguranca.suspeito(i.e.alertas)) b.append("Alerta: ").append(String.join("; ", i.e.alertas)).append(". ").append(i.e.sugestao);
         else {
-            b.append(i.e.resumo).append(i.e.resumo.matches(".*[.!?…]$") ? " " : ". ").append("Prioridade ").append(Prioridade.palavra(i.e.prioridade)).append(", ").append(Central.nome(i.e.estado)).append(". ");
+            b.append(Central.reservado(i) ? "O texto do aviso você vê no aplicativo de origem" : i.e.resumo).append(!Central.reservado(i) && i.e.resumo.matches(".*[.!?…]$") ? " " : ". ").append("Prioridade ").append(Prioridade.palavra(i.e.prioridade)).append(", ").append(Central.nome(i.e.estado)).append(". ");
             if (!i.e.prazo.isEmpty()) b.append("Prazo ").append(Central.dia(i.e.prazo)).append(". ");
             if (i.tema.equals(Central.AUTORIZACAO)) b.append("Se autorizar: ").append(central.efeito(i.e.id, true)).append(". Se negar: ").append(central.efeito(i.e.id, false)); else b.append("Sugestão: ").append(i.e.sugestao);
             if (!i.e.alertas.isEmpty()) b.append(" Atenção: ").append(String.join("; ", i.e.alertas)).append('.');

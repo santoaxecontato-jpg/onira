@@ -81,7 +81,7 @@ final class Feed {
     static void check(Context c, Consumer<JSONObject> after) {
         WORK.execute(() -> {
             try {
-                String token = AgentEngine.get(c).vault().get("github"); if (token.isEmpty()) return;
+                String token = AgentEngine.get(c).vault().get("github"); if (token.isEmpty()) return; // as missões do PC seguem no ciclo, abaixo
                 Map<String,String> h = new HashMap<>(); h.put("Accept", "application/vnd.github.raw+json"); h.put("Authorization", "Bearer " + token);
                 String api = "https://api.github.com/repos/" + Updater.REPO + "/contents/";
                 Http.Response r = Http.request(api + "dashboard.json?ref=painel", h, null, 20000, 180_000);
@@ -91,19 +91,23 @@ final class Feed {
                 // Each scheduled agent keeps its own file in novidades/, so they never overwrite one another.
                 Map<String,String> list = new HashMap<>(h); list.put("Accept", "application/vnd.github+json");
                 Http.Response d = Http.request(api + "novidades?ref=painel", list, null, 20000, 200_000);
-                JSONArray merged = new JSONArray(); Set<String> ids = new LinkedHashSet<>(); int found = 0; boolean missing = d.code != 200 && d.code != 404;
+                JSONArray merged = new JSONArray(); Set<String> ids = new LinkedHashSet<>(), deAgentes = new LinkedHashSet<>(); int found = 0; boolean missing = d.code != 200 && d.code != 404;
                 if (d.code == 200) {
                     JSONArray files = new JSONArray(d.text());
                     for (int i = 0; i < files.length() && i < 25; i++) {
                         JSONObject f = files.getJSONObject(i); if (!f.optString("name").endsWith(".json")) continue;
                         Http.Response x = Http.request(api + f.getString("path") + "?ref=painel", h, null, 20000, 60_000); if (x.code != 200) { missing = true; continue; }
                         try { JSONObject o = new JSONObject(x.text()); JSONArray n = o.optJSONArray("notifications"); found++;
-                            for (int k = 0; n != null && k < n.length() && k < 10; k++) { JSONObject e = n.optJSONObject(k); if (e == null || e.optString("id").isEmpty() || !ids.add(e.optString("id"))) continue;
+                            // Who asks is the name of the file; a request for a decision gets its own card, never one read from the text.
+                            String file = f.getString("name"), agent = file.substring(0, file.length() - 5); Set<String> asks = new LinkedHashSet<>();
+                            try { asks = AcaoLink.get(c).pedidos(file, x.text()); } catch (Throwable e) { ErrLog.add("respostas", e); }
+                            for (int k = 0; n != null && k < n.length() && k < 10; k++) { JSONObject e = n.optJSONObject(k); if (e == null || e.optString("id").isEmpty() || !ids.add(agent + "\n" + e.optString("id"))) continue;
+                                deAgentes.add(e.optString("id")); e.remove("recado"); if (asks.contains(agent + "/" + e.optString("id"))) e.put("recado", agent + "/" + e.optString("id"));
                                 if (e.optString("source").isEmpty()) e.put("source", o.optString("agente", "Agente")); e.put("canal", "agente"); merged.put(e); } } catch (Exception e) { missing = true; }
                     }
                 }
                 JSONArray base = s.getJSONArray("notifications");
-                for (int k = 0; k < base.length(); k++) { JSONObject e = base.optJSONObject(k); if (e != null && ids.add(e.optString("id"))) merged.put(e); }
+                for (int k = 0; k < base.length(); k++) { JSONObject e = base.optJSONObject(k); if (e == null) continue; e.remove("recado"); if (!deAgentes.contains(e.optString("id")) && ids.add(e.optString("id"))) merged.put(e); }
                 if (r.code != 200 && found == 0) return;
                 s.put("notifications", merged).put("avisos", missing ? "erro" : found > 0 ? "ok" : "ausente");
                 prefs(c).edit().putString("last", s.toString()).apply();
@@ -112,9 +116,16 @@ final class Feed {
                 try { AcaoLink.get(c).painel(s.toString()); } catch (Throwable e) { ErrLog.add("ações", e); }
             } catch (Exception ignored) {
                 // Offline or unreadable: keep the last good panel.
-            } finally { if (after == null) synchronized (Feed.class) { Feed.class.notifyAll(); } }
+            } finally {
+                // Answers to the agents and their receipts, in the same round that reads the panel. With the screen open it
+                // runs after the panel was handed over; for the background job, before the job is released.
+                if (after == null) { respond(c); synchronized (Feed.class) { Feed.class.notifyAll(); } } else ciclo(c);
+            }
         });
     }
+    /** Delivers what was decided, on the same single thread that reads the files. */
+    static void ciclo(Context c) { WORK.execute(() -> respond(c)); }
+    private static void respond(Context c) { try { AcaoLink.get(c).ciclo(); } catch (Throwable e) { ErrLog.add("respostas", e); } }
     private static void announce(Context c, JSONArray list) throws Exception {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (!nm.areNotificationsEnabled()) return;

@@ -43,6 +43,10 @@ public final class Central {
         public final Evento e = new Evento();
         public String tema = INFO, idOrigem = "", sessao = "", escopo = "", validade = "", criado = "", atualizado = "", adiadoAte = "", etapa = "", decisao = "", resposta = "";
         public int vezes = 1, piso; public boolean urgente, entregue, usada; public Integer fixada;
+        /** Veio de uma notificação do tablet (só na memória; depois de reiniciar o resumo já não existe). */
+        boolean doTablet;
+        /** Preenchido quando o card nasceu de um pedido estruturado (arquivo do agente ou missão do PC). */
+        public Pedido pedido;
         /** O que a pessoa registrou; {@code area} é a categoria que o próprio aplicativo deu (alertas das empresas). */
         public String delegado = "", lembrete = "", area = "";
         public final List<String> notas = new ArrayList<>(), historico = new ArrayList<>();
@@ -52,19 +56,30 @@ public final class Central {
         /** Espera um passo da pessoa (e não de um terceiro). */
         public boolean comPessoa() { return card() && (e.estado == Estado.NOVO || e.estado == Estado.PENDENTE || e.estado == Estado.AGUARDANDO_AUTORIZACAO || e.estado == Estado.FALHOU); }
     }
+    /** O que o pedido estruturado diz ao card. {@code marca} amarra a decisão ao que a pessoa viu. */
+    public static final class Pedido {
+        public String chave = "", marca = "", contexto = "", consequencia = "", rotuloSim = "", rotuloNao = "", efeitoSim = "", efeitoNao = "", respostaSim = "", respostaNao = "";
+        /** Aceita resposta escrita. */
+        public boolean responde; public long decidido;
+    }
     /** O resultado de um Confirmar ou Negar. {@code acao} é o que outra parte do aplicativo faz; a Central não faz. */
     public static final class Decisao {
         public boolean aceita, repetida; public String motivo = "", acao = "", texto = "", destino = "", sessao = "", idResposta = "", evento = "";
     }
 
     private static final int MAXIMO = 200, BYTES = 200_000;
+    /* Avisos do aparelho (docs/SEGURANCA.md): teto próprio dentro do teto geral, para nunca tomarem o lugar dos agentes e das empresas. */
+    public static final int AVISOS = 150, AVISOS_BYTES = 64 * 1024, AVISOS_DIAS = 30, AVISOS_DIAS_ABERTOS = 90;
+    private static final int AVISOS_VISTOS = 300;
+    /** O que se lê no lugar do texto depois que o aplicativo reinicia. */
+    public static final String SEM_TEXTO = "(o texto do aviso não é guardado)";
     private final Store store; private final BiFunction<String,LocalDateTime,Sentido> leitor; private final Supplier<LocalDateTime> relogio; private final Memory memoria;
     private final LinkedHashMap<String,Item> itens = new LinkedHashMap<>(); private final LinkedHashMap<String,String> vistos = new LinkedHashMap<>();
     private final List<String> dominios = new ArrayList<>(); private long proximo;
 
     /** @param leitor o intérprete (Interpreta::ler). @param memoria a do Core, para aprender com as correções; pode ser nula. */
     public Central(Store store, BiFunction<String,LocalDateTime,Sentido> leitor, Supplier<LocalDateTime> relogio, Memory memoria) {
-        this.store = store; this.leitor = leitor; this.relogio = relogio; this.memoria = memoria; carregar();
+        this.store = store; this.leitor = leitor; this.relogio = relogio; this.memoria = memoria; carregar(); if (limparAvisos(agora())) salvar();
     }
     private LocalDateTime agora() { return relogio.get().withNano(0); }
     /** Domínio oficial que a pessoa cadastrou: serve para desconfiar de imitações dele. */
@@ -72,15 +87,20 @@ public final class Central {
 
     /* ---------------- receber ---------------- */
     /** Nulo só quando é a repetição de algo que já saiu da Central. */
-    public synchronized Item receber(Recebido r) {
+    public synchronized Item receber(Recebido r) { return receber(r, false); }
+    /** Uma notificação do aparelho ({@link Aparelho}): o que não pede nada não é guardado, e o controle de repetição não leva nome nem texto. Nulo quando nada entrou. */
+    public synchronized Item receberAviso(Recebido r) { return receber(r, true); }
+    private Item receber(Recebido r, boolean aviso) {
         LocalDateTime now = agora(); String texto = r.texto == null ? "" : r.texto.length() > 4000 ? r.texto.substring(0, 4000) : r.texto;
         String origem = Text.key(r.origem), chave = Text.key(texto), quem = Text.key(r.remetente), emp = Text.key(r.empresa);
-        String visto = r.idOrigem.isEmpty() ? "" : emp + "|" + origem + "|" + quem + "|" + r.idOrigem + "|" + (chave + "|" + Text.key(r.escopo)).hashCode();
+        String visto = r.idOrigem.isEmpty() ? "" : aviso ? "d|" + r.idOrigem : emp + "|" + origem + "|" + quem + "|" + r.idOrigem + "|" + (chave + "|" + Text.key(r.escopo)).hashCode();
         if (!visto.isEmpty() && vistos.containsKey(visto)) return itens.get(vistos.get(visto));
         Item n = montar(r, texto, origem, now);
         Item alvo = continuacao(n, chave, now);
         if (alvo == null) alvo = repetido(n, now);
         if (alvo == null) {
+            if (aviso && n.tema.equals(INFO)) return null;
+            n.doTablet = aviso;
             n.e.id = "ev" + (++proximo); itens.put(n.e.id, n); historico(n, "chegou de " + (n.e.remetente.isEmpty() ? n.e.origem : n.e.remetente));
             if (n.tema.equals(AUTORIZACAO)) substituir(n);
             alvo = n;
@@ -88,6 +108,41 @@ public final class Central {
         if (!visto.isEmpty()) { vistos.put(visto, alvo.e.id); while (vistos.size() > 400) vistos.remove(vistos.keySet().iterator().next()); }
         pontuar(alvo, now); podar(); salvar(); return alvo;
     }
+
+    /* ---------------- pedidos estruturados ---------------- */
+    /**
+     * Um pedido que o próprio aplicativo leu do repositório privado ou do computador pareado. Repetir o mesmo não muda nada;
+     * o mesmo pedido com outra marca encerra o card antigo, com a decisão dele, e abre um novo.
+     */
+    public synchronized Item pedido(Pedido p, Evento de, String sessao, String escopo, String validade) {
+        Item velho = pedido(p.chave); LocalDateTime now = agora();
+        if (velho != null) {
+            if (velho.pedido.marca.equals(p.marca)) return velho;
+            if (velho.e.estado != Estado.RESOLVIDO) { velho.e.estado = Estado.EXPIRADO; velho.e.evidencia = "o pedido mudou: preciso de uma nova decisão"; historico(velho, velho.e.evidencia); }
+            velho.pedido.chave = "";
+        }
+        Item n = new Item(); Evento e = n.e; n.pedido = p; n.tema = AUTORIZACAO; n.sessao = sessao; n.escopo = escopo; n.validade = validade; n.criado = now.toString(); n.atualizado = n.criado; n.piso = de.prioridade;
+        e.id = "ev" + (++proximo); e.origem = "agente"; e.remetente = de.remetente; e.remetenteConferido = true; e.projeto = de.projeto; e.empresa = de.empresa; e.quando = de.quando > 0 ? de.quando : now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        e.alertas.addAll(Seguranca.alertas(de.assunto + " " + de.resumo + " " + p.consequencia, de.remetente, true, true, dominios)); boolean suspeito = Seguranca.suspeito(e.alertas);
+        for (String a : de.alertas) if (!e.alertas.contains(a)) e.alertas.add(a);
+        e.assunto = Seguranca.limpar(de.assunto, suspeito); e.resumo = Seguranca.limpar(de.resumo, suspeito); // nada é cortado: a pessoa vê o escopo inteiro
+        e.prazo = validade.length() > 16 ? validade.substring(0, 16) : validade; e.confianca = 1;
+        e.tipos.addAll(de.tipos); e.precisaAutorizacao = de.precisaAutorizacao; e.acao = de.acao; e.sugestao = "Leia o escopo e responda."; e.ferramentas.add("responder ao agente"); e.estado = Estado.AGUARDANDO_AUTORIZACAO;
+        itens.put(e.id, n); historico(n, "pedido de " + e.remetente); pontuar(n, now); podar(); salvar(); return n;
+    }
+    public synchronized Item pedido(String chave) { if (chave != null && !chave.isEmpty()) for (Item i : itens.values()) if (i.pedido != null && chave.equals(i.pedido.chave)) return i; return null; }
+    /** Quem pediu retirou o pedido: o que ainda não tem decisão sai da lista. */
+    public synchronized void pedidoEncerrado(String chave, String motivo) {
+        Item i = pedido(chave); if (i == null || !i.aberto() || !i.decisao.isEmpty()) return;
+        i.e.estado = Estado.EXPIRADO; i.e.evidencia = corte(motivo, 160); i.atualizado = agora().toString(); historico(i, motivo); salvar();
+    }
+    /** Decisões de pedidos estruturados que ainda não têm recibo. Cancelar depois de autorizar segura o envio. */
+    public synchronized List<Item> pedidosAEntregar() {
+        List<Item> l = new ArrayList<>(); for (Item i : itens.values()) if (i.pedido != null && !i.pedido.chave.isEmpty() && !i.decisao.isEmpty() && !i.entregue && !desistiu(i)) l.add(i);
+        return l;
+    }
+    /** A pessoa cancelou o card depois de decidir, ou ele venceu. */
+    public static boolean desistiu(Item i) { return i.e.estado == Estado.EXPIRADO || i.e.estado == Estado.NEGADO && !i.decisao.equals("negado"); }
 
     private static final Pattern PEDE_SIM = Pattern.compile("\\b(?:autorizacao|autorize|autoriza|autorizar|aprovacao|aprove|aprova|aprovar|confirmacao|confirme|confirma|liberacao|libera|liberar|posso (?:continuar|prosseguir|seguir|fazer|aplicar|publicar|apagar|enviar))\\b"),
         SEM_PEDIR = Pattern.compile("\\b(?:nao (?:precisa|preciso|necessita) (?:\\S+ ){0,2}?(?:autoriz|aprova|confirm)\\w*|ja (?:foi )?(?:autorizad|aprovad)\\w*)"),
@@ -98,6 +153,9 @@ public final class Central {
         SOBRE_ORCAMENTO = Pattern.compile("\\b(?:orcamento|proposta|pode fazer|pode produzir|fechado|vamos fechar)\\b");
     private static boolean canalAgente(String origem) { return origem.matches("agente|claude|masterbrain|painel|onira"); }
     private static boolean mensagem(String origem) { return origem.matches("whatsapp|email|e mail|sms|instagram|android|notificacao"); }
+    public static boolean doAparelho(Item i) { return soMemoria(i.e.origem); }
+    /** O texto deste card não pode ser repetido em resposta: a conversa fica guardada e pode ir para uma IA. */
+    static boolean reservado(Item i) { return i.doTablet || i.e.resumo.equals(SEM_TEXTO); }
     /** O texto de um aviso do aparelho não vai para o disco (docs/SEGURANCA.md). */
     private static boolean soMemoria(String origem) { return Text.key(origem).matches("whatsapp|sms|instagram|android|notificacao"); }
 
@@ -186,7 +244,7 @@ public final class Central {
     private Item repetido(Item n, LocalDateTime now) {
         Item[] l = itens.values().toArray(new Item[0]);
         for (int i = l.length - 1; i >= 0; i--) {
-            Item o = l[i];
+            Item o = l[i]; if (o.pedido != null) continue;
             if (!Text.key(o.e.empresa).equals(Text.key(n.e.empresa)) || !o.e.origem.equals(n.e.origem) || !Text.key(o.e.remetente).equals(Text.key(n.e.remetente)) || !Text.key(o.e.projeto).equals(Text.key(n.e.projeto))) continue;
             boolean igual = Text.key(o.e.resumo).equals(Text.key(n.e.resumo)) && Text.key(o.escopo).equals(Text.key(n.escopo)) && o.sessao.equals(n.sessao) && o.e.prazo.equals(n.e.prazo);
             long horas = ChronoUnit.HOURS.between(LocalDateTime.parse(o.atualizado), now);
@@ -199,7 +257,7 @@ public final class Central {
     }
     /** Pedido novo do mesmo agente sobre a mesma coisa, com escopo diferente: o antigo expira sem herdar nada. */
     private void substituir(Item n) {
-        for (Item o : itens.values()) if (o != n && o.tema.equals(AUTORIZACAO) && o.e.estado == Estado.AGUARDANDO_AUTORIZACAO && Text.key(o.e.empresa).equals(Text.key(n.e.empresa)) && Text.key(o.e.remetente).equals(Text.key(n.e.remetente))
+        for (Item o : itens.values()) if (o != n && o.pedido == null && o.tema.equals(AUTORIZACAO) && o.e.estado == Estado.AGUARDANDO_AUTORIZACAO && Text.key(o.e.empresa).equals(Text.key(n.e.empresa)) && Text.key(o.e.remetente).equals(Text.key(n.e.remetente))
                 && Text.key(o.e.projeto).equals(Text.key(n.e.projeto)) && o.sessao.equals(n.sessao) && n.e.remetenteConferido && mesmoAssunto(o, n)) {
             o.e.estado = Estado.EXPIRADO; o.e.evidencia = "substituído por um pedido com escopo novo (" + n.e.id + ")"; historico(o, o.e.evidencia);
         }
@@ -285,6 +343,7 @@ public final class Central {
     public static String botao(Item i, boolean sim) {
         if (Seguranca.suspeito(i.e.alertas)) return sim ? "" : "Descartar";
         if (i.e.origem.equals("onira")) return sim ? "" : "Dispensar"; // alerta de empresa: não há o que confirmar
+        if (i.pedido != null) return sim ? i.pedido.rotuloSim : i.pedido.rotuloNao;
         switch (i.tema) {
             case AUTORIZACAO: return sim ? "Autorizar continuidade" : "Não autorizar";
             case FINANCEIRO: return sim ? "Conferir cobrança" : "Dispensar"; case ORCAMENTO: return sim ? "Preparar orçamento" : "Recusar";
@@ -294,13 +353,12 @@ public final class Central {
     }
     public synchronized String efeito(String id, boolean sim) {
         Item i = itens.get(id); if (i == null) return "";
-        if (i.tema.equals(AUTORIZACAO)) return sim ? "Registro o seu sim para " + i.e.remetente + " continuar, só neste escopo: " + corte(i.escopo, 120) + ". Eu ainda não consigo entregar a resposta ao agente; ela fica guardada aqui." : "Registro o seu não para " + i.e.remetente + ". Eu ainda não consigo entregar a resposta ao agente; ela fica guardada aqui.";
+        if (i.pedido != null) return sim ? i.pedido.efeitoSim : i.pedido.efeitoNao;
+        if (i.tema.equals(AUTORIZACAO)) return sim ? "Respondo a " + i.e.remetente + " que pode continuar, só neste escopo: " + corte(i.escopo, 120) : "Respondo a " + i.e.remetente + " para não fazer e manter a tarefa suspensa.";
         if (!sim) return "Tiro da lista. Não envio nada a ninguém.";
-        if (i.tema.equals(FINANCEIRO)) return "Fica anotado que você vai conferir. Não abro nem pago a cobrança daqui.";
-        if (i.tema.equals(ORCAMENTO)) return "Fica anotado que você vai fazer o orçamento. Ainda não escrevo o orçamento e nada é enviado.";
-        if (i.tema.equals(COMPROMISSO)) return "Fica anotado que você aceitou. Para criar o compromisso, peça: marque, com o dia e a hora.";
-        if ( i.tema.equals(RECLAMACAO) || i.tema.equals(ATENDIMENTO)) return "Só prepara o texto. Nada é enviado sem a sua confirmação.";
-        return "Fica anotado como confirmado. A pendência continua até haver prova de que terminou.";
+        if (i.tema.equals(FINANCEIRO)) return "Só abre o caminho da cobrança. Não paga nada.";
+        if (i.tema.equals(ORCAMENTO) || i.tema.equals(RECLAMACAO) || i.tema.equals(ATENDIMENTO)) return "Só prepara o texto. Nada é enviado sem a sua confirmação.";
+        return "Só abre o caminho. A pendência continua até haver prova de que terminou.";
     }
 
     /* ---------------- decidir ---------------- */
@@ -317,6 +375,7 @@ public final class Central {
             if (sim && !i.e.remetenteConferido) { d.motivo = "Não consigo conferir que o pedido veio de " + i.e.remetente + ". Abra a origem antes."; return d; }
             i.decisao = sim ? "confirmado" : "negado"; String que = i.e.assunto.isEmpty() ? corte(i.escopo, 160) : i.e.assunto, onde = i.e.projeto.isEmpty() ? "" : " do projeto " + i.e.projeto;
             i.resposta = sim ? "Autorizo a continuidade" + onde + ", somente conforme o escopo apresentado: \"" + que + "\". Qualquer mudança de escopo precisa de nova autorização." : "Não autorizo a continuidade" + onde + " neste momento: \"" + que + "\". Mantenha a tarefa suspensa.";
+            if (i.pedido != null) { i.resposta = sim ? i.pedido.respostaSim : i.pedido.respostaNao; i.pedido.decidido = now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(); }
             i.e.estado = sim ? Estado.EM_EXECUCAO : Estado.NEGADO; i.e.evidencia = "sua decisão em " + now + "; entrega pendente"; i.entregue = false;
             d.acao = "responder_agente"; d.texto = i.resposta; d.destino = i.e.remetente; d.sessao = i.sessao; d.idResposta = "r-" + i.e.id;
         } else if (!sim) { i.decisao = "negado"; i.entregue = true; i.e.estado = Estado.NEGADO; i.e.evidencia = "você dispensou em " + now; }
@@ -335,14 +394,15 @@ public final class Central {
         if (!i.aberto()) { d.motivo = "Essa pendência já está " + nome(i.e.estado) + "; não fiz nada."; return d; }
         if (t.isEmpty()) { d.motivo = "Escreva a resposta."; return d; }
         if (!i.e.remetenteConferido || Seguranca.suspeito(i.e.alertas)) { d.motivo = "Não consigo conferir quem pediu; abra a origem antes."; return d; }
-        LocalDateTime now = agora(); i.decisao = "respondido"; i.resposta = corte(t, 1000); i.entregue = false; i.atualizado = now.toString();
+        if (i.pedido != null && !i.pedido.responde) { d.motivo = "Este pedido só aceita sim ou não."; return d; }
+        LocalDateTime now = agora(); if (i.pedido != null) i.pedido.decidido = now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(); i.decisao = "respondido"; i.resposta = corte(t, 1000); i.entregue = false; i.atualizado = now.toString();
         i.e.estado = Estado.EM_EXECUCAO; i.e.evidencia = "sua resposta em " + now + "; entrega pendente"; historico(i, "você respondeu");
         d.aceita = true; d.acao = "responder_agente"; d.texto = i.resposta; d.destino = i.e.remetente; d.sessao = i.sessao; d.idResposta = "r-" + i.e.id; salvar(); return d;
     }
 
     /** Rascunho sem prometer prazo, troca ou desconto: a pessoa completa e manda. */
     public static String rascunho(Item i) {
-        String ola = i.e.remetente.isEmpty() ? "Olá!" : "Olá, " + i.e.remetente.split(" ")[0] + "!";
+        String ola = i.e.remetente.isEmpty() || i.e.remetente.matches("[+(\\d].*") ? "Olá!" : "Olá, " + i.e.remetente.split(" ")[0] + "!";
         return i.tema.equals(RECLAMACAO) ? ola + " Sinto muito pelo transtorno. Vou conferir o seu caso agora e já retorno com uma posição." : ola + " Recebi a sua mensagem. Vou conferir e já retorno.";
     }
     /** Respostas decididas que o agente ainda não confirmou ter recebido. */
@@ -454,24 +514,53 @@ public final class Central {
     }
     private boolean tirar() {
         Item pior = null; int grau = 9;
-        for (Item i : itens.values()) { if (!i.decisao.isEmpty() && !i.entregue) continue; int g = !i.aberto() ? 0 : i.tema.equals(INFO) ? 1 : 2; if (g < grau || g == grau && g == 2 && i.e.prioridade < pior.e.prioridade) { pior = i; grau = g; } }
+        for (Item i : itens.values()) { if (!i.decisao.isEmpty() && !i.entregue && i.e.estado != Estado.EXPIRADO) continue; int g = !i.aberto() ? 0 : i.tema.equals(INFO) ? 1 : 2; if (g < grau || g == grau && g == 2 && i.e.prioridade < pior.e.prioridade) { pior = i; grau = g; } }
         if (pior == null) return false; itens.remove(pior.e.id); return true;
     }
     private Map<String,Object> gravar(Item i, boolean disco) {
         Evento e = i.e; Map<String,Object> m = new LinkedHashMap<>(); boolean oculto = disco && soMemoria(e.origem);
         m.put("id", e.id); m.put("origem", e.origem); m.put("empresa", e.empresa); m.put("projeto", e.projeto); m.put("remetente", e.remetente); m.put("conferido", e.remetenteConferido); m.put("quando", e.quando);
-        m.put("assunto", oculto ? "" : e.assunto); m.put("resumo", oculto ? "(o texto do aviso não é guardado)" : e.resumo); m.put("tema", i.tema); m.put("categoria", e.categoria.name()); m.put("prioridade", e.prioridade); m.put("prazo", e.prazo);
+        m.put("assunto", oculto ? "" : e.assunto); m.put("resumo", oculto ? SEM_TEXTO : e.resumo); m.put("tema", i.tema); m.put("categoria", e.categoria.name()); m.put("prioridade", e.prioridade); m.put("prazo", e.prazo);
         m.put("acao", e.acao); m.put("sugestao", e.sugestao); m.put("autorizacao", e.precisaAutorizacao); m.put("confianca", e.confianca); m.put("estado", e.estado.name()); m.put("evidencia", oculto ? e.evidencia.replaceFirst(":.*", "") : e.evidencia);
         List<Object> t = new ArrayList<>(); for (Tipo x : e.tipos) t.add(x.name()); m.put("tipos", t); m.put("alertas", new ArrayList<Object>(e.alertas)); m.put("ferramentas", new ArrayList<Object>(e.ferramentas));
-        m.put("idOrigem", i.idOrigem); m.put("sessao", i.sessao); m.put("escopo", oculto ? String.valueOf(i.escopo.hashCode()) : i.escopo); m.put("validade", i.validade); m.put("criado", i.criado); m.put("atualizado", i.atualizado); m.put("adiadoAte", i.adiadoAte); m.put("etapa", i.etapa);
+        m.put("idOrigem", i.idOrigem); m.put("sessao", i.sessao); m.put("escopo", i.escopo); m.put("validade", i.validade); m.put("criado", i.criado); m.put("atualizado", i.atualizado); m.put("adiadoAte", i.adiadoAte); m.put("etapa", i.etapa);
         m.put("decisao", i.decisao); m.put("resposta", i.resposta); m.put("entregue", i.entregue); m.put("usada", i.usada); m.put("vezes", i.vezes); m.put("urgente", i.urgente); if (i.fixada != null) m.put("fixada", i.fixada); m.put("delegado", i.delegado); m.put("lembrete", i.lembrete); m.put("area", i.area); m.put("piso", i.piso);
-        m.put("notas", new ArrayList<Object>(i.notas)); m.put("historico", new ArrayList<Object>(i.historico)); return m;
+        if (i.pedido != null) { Pedido p = i.pedido; Map<String,Object> x = new LinkedHashMap<>(); x.put("chave", p.chave); x.put("marca", p.marca); x.put("contexto", p.contexto); x.put("consequencia", p.consequencia); x.put("rotuloSim", p.rotuloSim); x.put("rotuloNao", p.rotuloNao); x.put("efeitoSim", p.efeitoSim); x.put("efeitoNao", p.efeitoNao); x.put("respostaSim", p.respostaSim); x.put("respostaNao", p.respostaNao); x.put("responde", p.responde); x.put("decidido", p.decidido); m.put("pedido", x); }
+        m.put("notas", new ArrayList<Object>(i.notas)); m.put("historico", new ArrayList<Object>(i.historico));
+        if (oculto) { // só remetente, assunto classificado, prazo, estado, datas e o que a pessoa decidiu; o resto se refaz do assunto
+            m.keySet().removeAll(Arrays.asList("assunto", "resumo", "acao", "sugestao", "autorizacao", "tipos", "ferramentas", "escopo", "historico", "sessao", "validade"));
+            m.values().removeIf(v -> "".equals(v) || Boolean.FALSE.equals(v) || v instanceof List && ((List<?>) v).isEmpty());
+        }
+        return m;
     }
-    private String texto() {
-        List<Object> l = new ArrayList<>(); for (Item i : itens.values()) l.add(gravar(i, true));
-        Map<String,Object> o = new LinkedHashMap<>(); o.put("proximo", proximo); o.put("itens", l); o.put("vistos", new LinkedHashMap<String,Object>(vistos)); o.put("dominios", new ArrayList<Object>(dominios)); return Json.write(o);
+    /** A limpeza dos avisos do aparelho por prazo e quantidade. Roda ao gravar e ao abrir: não há serviço em segundo plano. */
+    private boolean limparAvisos(LocalDateTime now) {
+        String velho = now.minusDays(AVISOS_DIAS).toString(), parado = now.minusDays(AVISOS_DIAS_ABERTOS).toString(), agora = now.toString(); int antes = itens.size();
+        itens.values().removeIf(i -> doAparelho(i) && i.atualizado.compareTo(i.aberto() ? parado : velho) < 0 && i.adiadoAte.compareTo(agora) <= 0);
+        List<Item> l = avisos(); for (int k = 0; k < l.size() - AVISOS; k++) itens.remove(l.get(k).e.id);
+        List<String> v = new ArrayList<>(); for (String k : vistos.keySet()) if (k.startsWith("d|")) v.add(k);
+        for (int k = 0; k < v.size() - AVISOS_VISTOS; k++) vistos.remove(v.get(k));
+        return itens.size() != antes;
     }
-    private void salvar() { String s = texto(); while (s.length() > BYTES && itens.size() > 1 && tirar()) s = texto(); store.write("acao.central", s); }
+    /** Na ordem de saída: primeiro os encerrados, depois os mais antigos. */
+    private List<Item> avisos() {
+        List<Item> l = new ArrayList<>(); for (Item i : itens.values()) if (doAparelho(i)) l.add(i);
+        l.sort((a, b) -> a.aberto() != b.aberto() ? (a.aberto() ? 1 : -1) : a.atualizado.compareTo(b.atualizado)); return l;
+    }
+    private static int bytes(String s) { return s.getBytes(java.nio.charset.StandardCharsets.UTF_8).length; }
+    private String texto(Map<Item,String> prontos) {
+        StringBuilder b = new StringBuilder("{\"proximo\":").append(proximo).append(",\"itens\":[");
+        int n = 0; for (Item i : itens.values()) b.append(n++ == 0 ? "" : ",").append(prontos.get(i));
+        return b.append("],\"vistos\":").append(Json.write(new LinkedHashMap<String,Object>(vistos))).append(",\"dominios\":").append(Json.write(new ArrayList<Object>(dominios))).append('}').toString();
+    }
+    private void salvar() {
+        limparAvisos(agora());
+        Map<Item,String> prontos = new java.util.HashMap<>(); for (Item i : itens.values()) prontos.put(i, Json.write(gravar(i, true)));
+        int total = 0; for (Map.Entry<String,String> v : vistos.entrySet()) if (v.getKey().startsWith("d|")) total += bytes(v.getKey()) + bytes(v.getValue()) + 6;
+        List<Item> l = avisos(); for (Item i : l) total += bytes(prontos.get(i)) + 1;
+        for (int k = 0; total > AVISOS_BYTES && k < l.size(); k++) { total -= bytes(prontos.get(l.get(k))) + 1; itens.remove(l.get(k).e.id); }
+        String s = texto(prontos); while (s.length() > BYTES && itens.size() > 1 && tirar()) s = texto(prontos); store.write("acao.central", s);
+    }
     private void carregar() {
         Map<String,Object> o = Json.object(store.read("acao.central")); if (o == null) return; proximo = Json.num(o.get("proximo"));
         for (Object x : Json.list(o.get("dominios"))) dominios.add(Json.str(x));
@@ -484,7 +573,9 @@ public final class Central {
             i.idOrigem = Json.str(m.get("idOrigem")); i.sessao = Json.str(m.get("sessao")); i.escopo = Json.str(m.get("escopo")); i.validade = Json.str(m.get("validade")); i.criado = Json.str(m.get("criado")); i.atualizado = Json.str(m.get("atualizado")); i.adiadoAte = Json.str(m.get("adiadoAte")); i.etapa = Json.str(m.get("etapa"));
             i.decisao = Json.str(m.get("decisao")); i.resposta = Json.str(m.get("resposta")); i.entregue = Boolean.TRUE.equals(m.get("entregue")); i.usada = Boolean.TRUE.equals(m.get("usada")); i.vezes = (int) Json.num(m.get("vezes")); i.urgente = Boolean.TRUE.equals(m.get("urgente")); if (m.get("fixada") != null) i.fixada = (int) Json.num(m.get("fixada"));
             i.delegado = Json.str(m.get("delegado")); i.lembrete = Json.str(m.get("lembrete")); i.area = Json.str(m.get("area")); i.piso = (int) Json.num(m.get("piso"));
+            if (m.get("pedido") != null) { Map<String,Object> px = Json.map(m.get("pedido")); Pedido p = i.pedido = new Pedido(); p.chave = Json.str(px.get("chave")); p.marca = Json.str(px.get("marca")); p.contexto = Json.str(px.get("contexto")); p.consequencia = Json.str(px.get("consequencia")); p.rotuloSim = Json.str(px.get("rotuloSim")); p.rotuloNao = Json.str(px.get("rotuloNao")); p.efeitoSim = Json.str(px.get("efeitoSim")); p.efeitoNao = Json.str(px.get("efeitoNao")); p.respostaSim = Json.str(px.get("respostaSim")); p.respostaNao = Json.str(px.get("respostaNao")); p.responde = Boolean.TRUE.equals(px.get("responde")); p.decidido = Json.num(px.get("decidido")); }
             for (Object a : Json.list(m.get("notas"))) i.notas.add(Json.str(a)); for (Object a : Json.list(m.get("historico"))) i.historico.add(Json.str(a));
+            if (doAparelho(i)) { e.resumo = SEM_TEXTO; i.vezes = Math.max(1, i.vezes); classificar(i, false); }
             LocalDateTime.parse(i.criado); LocalDateTime.parse(i.atualizado); itens.put(e.id, i);
         } catch (RuntimeException estragado) { /* um item danificado não derruba os outros */ }
     }

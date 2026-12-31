@@ -18,13 +18,18 @@ final class Http {
     private Http() {}
 
     static Response request(String url, Map<String,String> headers, String json, int readMs, int limit) throws Exception {
+        return request(json == null ? "GET" : "POST", url, headers, json, readMs, limit);
+    }
+    /** Só GET, POST e PUT (gravar arquivo no GitHub), pela mesma conexão https. */
+    static Response request(String method, String url, Map<String,String> headers, String json, int readMs, int limit) throws Exception {
+        if (!method.matches("GET|POST|PUT")) throw new IllegalArgumentException("método não permitido");
         HttpURLConnection c = open(url);
         try {
             c.setConnectTimeout(8000); c.setReadTimeout(readMs);
             if (headers != null) for (Map.Entry<String,String> h : headers.entrySet()) c.setRequestProperty(h.getKey(), h.getValue());
             if (json != null) {
                 byte[] b = json.getBytes(StandardCharsets.UTF_8);
-                c.setRequestMethod("POST"); c.setDoOutput(true); c.setRequestProperty("Content-Type", "application/json");
+                c.setRequestMethod(method); c.setDoOutput(true); c.setRequestProperty("Content-Type", "application/json");
                 c.setFixedLengthStreamingMode(b.length);
                 try (OutputStream o = c.getOutputStream()) { o.write(b); }
             }

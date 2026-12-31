@@ -6,6 +6,18 @@
   var NX = window.NX, UI = window.NXui, view = document.getElementById('dashboardView');
   if (!NX || !UI || !view) return;
 
+  /* Settings, "Respostas aos agentes": the fields are native windows; the page only learns the name and whether a key is stored. */
+  var repoBtn = document.getElementById('respRepoBtn'), keyBtn = document.getElementById('respKeyBtn');
+  if (repoBtn) repoBtn.onclick = function () { NX.nativeSend('resp_repo'); };
+  if (keyBtn) keyBtn.onclick = function () { NX.nativeSend('resp_key'); };
+  UI.hooks.push(function (type, v) {
+    if (type === 'status' && v && repoBtn && keyBtn) {
+      document.getElementById('respRepo').textContent = v.respRepo ? String(v.respRepo) : 'Não definido';
+      document.getElementById('respKey').textContent = v.respKey ? 'Guardada neste tablet (oculta)' : 'Não guardada';
+    }
+    return false;
+  });
+
   var GROUPS = [['URGENTES', 'Urgentes'], ['IMPORTANTES', 'Importantes'], ['AUTORIZACAO', 'Aguardando autorização'], ['ATENDIMENTO', 'Atendimento'], ['ORCAMENTOS', 'Orçamentos'], ['FINANCEIRO', 'Financeiro'], ['COMPROMISSOS', 'Compromissos'], ['OPERACIONAIS', 'Operacionais'], ['OPORTUNIDADES', 'Oportunidades'], ['ACOMPANHAMENTO', 'Acompanhamento']];
   var STATES = { NOVO: 'Novo', PENDENTE: 'Pendente', AGUARDANDO_AUTORIZACAO: 'Aguardando autorização', EM_EXECUCAO: 'Em execução', AGUARDANDO_TERCEIROS: 'Aguardando terceiros', ADIADO: 'Adiado', RESOLVIDO: 'Resolvido', NEGADO: 'Negado', FALHOU: 'Falhou', EXPIRADO: 'Expirado' };
   var CLOSED = { RESOLVIDO: 1, NEGADO: 1, EXPIRADO: 1 }, TASK = /^(ACOMPANHAR|RESPONDER|AUTORIZAR|ACAO_EXTERNA|OPORTUNIDADE|RISCO|URGENCIA|AGUARDANDO_OUTRO)$/;
@@ -134,6 +146,7 @@
     if (e.acao && !r) a.appendChild(el('p', 'ac-meta', 'Ação: ' + e.acao));
     var unsure = e.remetenteConferido === false && (!!r || e.precisaAutorizacao);
     if (unsure) a.appendChild(el('p', 'ac-bad', 'Remetente não conferido: não dá para autorizar por aqui.'));
+    if (e.aviso && !closed) a.appendChild(el('p', 'ac-warn', e.aviso));
     (e.alertas || []).forEach(function (t) { a.appendChild(el('p', 'ac-warn', 'Atenção: ' + t)); });
     if (big) {
       var conf = typeof e.confianca === 'number' && e.confianca ? Math.round(e.confianca * 100) + '%' : '';
@@ -146,7 +159,7 @@
     /* a reply is only "delivered" when the other side confirmed it */
     if (sent) {
       var ok = sent === 'recebida';
-      a.appendChild(el('p', ok ? 'ac-meta' : sent === 'falhou' ? 'ac-bad' : 'ac-warn', (ok ? 'Recebimento confirmado' : sent === 'falhou' ? 'Pendente de entrega: o envio falhou' : 'Pendente de entrega: sem confirmação de recebimento') + (e.entrega.quando ? ' (' + when(e.entrega.quando) + ')' : '') + (e.entrega.texto ? '. Resposta: “' + e.entrega.texto + '”' : '')));
+      a.appendChild(el('p', ok ? 'ac-meta' : sent === 'falhou' ? 'ac-bad' : 'ac-warn', (ok ? 'Recebimento confirmado' : sent === 'falhou' ? 'Pendente de entrega: o envio falhou' : 'Pendente de entrega: sem confirmação de recebimento') + (!ok && e.entrega.motivo ? ': ' + e.entrega.motivo : '') + (e.entrega.quando ? ' (' + when(e.entrega.quando) + ')' : '') + (e.entrega.texto ? '. Resposta: “' + e.entrega.texto + '”' : '')));
     }
     if (!task) return a; // praise, opinion and news: nothing to decide
 
