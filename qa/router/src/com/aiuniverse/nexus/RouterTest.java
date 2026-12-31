@@ -41,6 +41,33 @@ public class RouterTest {
         v.put("ai:cloudflare", acc + ":" + tok); r = new AiRouter(ctx, v); is(v.get("ai:cloudflare").equals(tok) && v.get("ai:cloudflare:conta").equals(acc) && cf(r).getBoolean("ready"), "chave antiga, conta:token, é separada sozinha"); r.save("cloudflare", "", "", "");
         v.put("ai:cloudflare", tok); r = new AiRouter(ctx, v); is(!cf(r).getBoolean("ready") && cf(r).getBoolean("missing"), "só o token guardado avisa que falta a conta"); v.put("ai:cloudflare", "");
     }
+    /** Smart Fallback inside the real router: the Claude plan and charged APIs only with a yes, steps told, learning kept, and the second image tool. */
+    static void fallback(android.content.Context ctx, Vault v) throws Exception {
+        for (String id : new String[]{"groq","gemini","nvidia","openrouter","deepseek","cerebras","mistral","cloudflare"}) v.put("ai:" + id, ""); v.put("ai:cloudflare:conta", "");
+        v.put("ai:groq", "k"); AiRouter r = new AiRouter(ctx, v); int[] pc = {0}; AiRouter.PcModel claude = new AiRouter.PcModel() { public AiRouter.Reply chat(JSONArray m, String k) { pc[0]++; return new AiRouter.Reply("do Claude", "Claude", "pc"); } public boolean available() { return true; } }; r.pc = claude;
+        String frase = "Não consegui responder pelas ferramentas gratuitas disponíveis. Posso consultar o Claude utilizando sua franquia?";
+        mode = "caiu"; hits.clear(); try { r.chat(ask("oi"), "rapida"); is(false, "x"); } catch (AiRouter.Autorizar e) { is(e.getMessage().equals(frase) && pc[0] == 0, "grátis esgotado: pergunta antes de usar a franquia do Claude e não usa sozinha · " + e.getMessage()); }
+        is(hits.stream().filter(h -> h.startsWith("groq:")).count() == 2, "erro 500 rápido: a mesma IA tenta mais uma vez, só uma");
+        String[] asked = {""}; r.perguntar = q -> { asked[0] = q; return true; }; AiRouter.Reply x = r.chat(ask("oi"), "rapida"); is(x.text.equals("do Claude") && pc[0] == 1 && asked[0].equals(frase), "com o sim, o Claude responde uma vez");
+        r.perguntar = q -> { throw new AssertionError("perguntou de novo"); }; r.chat(ask("oi"), "rapida"); is(pc[0] == 2, "o sim vale por meia hora, para aquela conta");
+        r = new AiRouter(ctx, v); r.pc = claude; r.perguntar = q -> false; try { r.chat(ask("oi"), "rapida"); is(false, "x"); } catch (AiRouter.Autorizar e) { is(pc[0] == 2, "um não não gasta nada"); }
+        r.prefer("pc"); mode = ""; hits.clear(); r.chat(ask("oi"), "rapida"); is(pc[0] == 3 && hits.isEmpty(), "Claude escolhido como preferido vem primeiro, sem pergunta"); r.prefer("pc");
+        v.put("ai:groq", ""); r = new AiRouter(ctx, v); r.pc = claude; r.chat(ask("oi"), "rapida"); is(pc[0] == 4, "Claude como única IA ligada responde sem pergunta");
+        v.put("ai:groq", "k"); v.put("ai:deepseek", "k"); r = new AiRouter(ctx, v); mode = "caiu"; hits.clear();
+        try { r.chat(ask("oi"), "rapida"); is(false, "x"); } catch (AiRouter.Autorizar e) { is(e.getMessage().endsWith("Posso consultar o DeepSeek, que cobra por uso na sua conta?") && hits.stream().noneMatch(h -> h.startsWith("deepseek")), "API cobrada: diz que cobra e não chama · " + e.getMessage()); }
+        v.put("ai:deepseek", ""); mode = ""; List<com.aiuniverse.nexus.core.Etapa> passos = new CopyOnWriteArrayList<>(); r.ouvinte = passos::add; r.tarefa = "t-1"; r.chat(ask("um pedido pessoal qualquer"), "rapida");
+        is(passos.size() == 3 && passos.get(1).tipo == com.aiuniverse.nexus.core.Etapa.Tipo.FERRAMENTA && passos.get(1).ferramenta.equals("Groq") && passos.get(2).tipo == com.aiuniverse.nexus.core.Etapa.Tipo.CONCLUIDO && passos.get(2).tarefa.equals("t-1"), "etapas reais vão para o ouvinte");
+        String log = ctx.getSharedPreferences("nexus_ai", 0).getString("aprendizado", ""); is(log.contains("\"tarefas\"") && !log.contains("pedido pessoal"), "aprendizado guardado sem a conversa");
+        // Image: Cloudflare as the second tool, inside the same quota and lock.
+        String acc = "0123456789abcdef0123456789abcdef", tok = "token_de_teste_123456789012345678901"; r.saveCloud(acc, tok); hits.clear(); cfCode = 0; cfOnly = "";
+        List<com.aiuniverse.nexus.core.Fallback.Opcao> ops = r.opcoesImagem(); StringBuilder pr = new StringBuilder(); for (com.aiuniverse.nexus.core.Fallback.Opcao o : ops) pr.append(o.id).append('=').append(o.pronta).append(' ');
+        is(pr.toString().contains("nvidia/imagem=false") && pr.toString().contains("cloudflare/imagem=true") && pr.toString().contains("gemini/imagem=false") && pr.toString().contains("cloudflare/imagem2=false"), "opções de imagem com o estado real: " + pr);
+        int before = cf(r).getJSONObject("quota").getInt("used"); byte[] img = r.cloudImage("um gato de chapéu");
+        is(new String(img, "UTF-8").equals("JPEGTESTE") && hits.equals(Arrays.asList("cloudflare:imagem:@cf/black-forest-labs/flux-1-schnell:4:um gato de chapéu")) && cf(r).getJSONObject("quota").getInt("used") == before + 173, "imagem da Cloudflare: modelo grátis, 4 passos, 173 neurons reservados");
+        cfCode = 3036; cfHttp = 429; cfOnly = "imagem"; try { r.cloudImage("outro"); is(false, "x"); } catch (com.aiuniverse.nexus.core.Fallback.Falhou e) { is(e.tipo == com.aiuniverse.nexus.core.Etapa.Falha.LIMITE && e.ate > System.currentTimeMillis(), "cota da Cloudflare acabou: limite com hora de volta"); }
+        hits.clear(); try { r.cloudImage("mais um"); is(false, "x"); } catch (com.aiuniverse.nexus.core.Fallback.Falhou e) { is(hits.isEmpty() && e.tipo == com.aiuniverse.nexus.core.Etapa.Falha.LIMITE, "e nenhum pedido sai depois"); }
+        cfCode = 0; cfOnly = ""; r.save("cloudflare", "", "", ""); v.put("ai:groq", "");
+    }
     public static void main(String[] a) throws Exception {
         HttpsServer s = HttpsServer.create(new InetSocketAddress("127.0.0.1", 443), 0); java.security.KeyStore ks = java.security.KeyStore.getInstance("PKCS12"); try (java.io.InputStream in = new java.io.FileInputStream(a[0])) { ks.load(in, "teste1".toCharArray()); }
         javax.net.ssl.KeyManagerFactory k = javax.net.ssl.KeyManagerFactory.getInstance("SunX509"); k.init(ks, "teste1".toCharArray()); javax.net.ssl.SSLContext c = javax.net.ssl.SSLContext.getInstance("TLS"); c.init(k.getKeyManagers(), null, null); s.setHttpsConfigurator(new HttpsConfigurator(c)); s.setExecutor(Executors.newCachedThreadPool());
@@ -50,6 +77,9 @@ public class RouterTest {
             if (x.getRequestURI().getPath().endsWith("/audio/transcriptions")) { String in = new String(x.getRequestBody().readAllBytes(), "ISO-8859-1"); String m = in.contains("whisper-large-v3-turbo") ? "turbo" : "large"; hits.add("voz:" + m + ":" + in.contains("RIFF") + ":" + new String(in.getBytes("ISO-8859-1"), "UTF-8").contains("Santo Axé") + ":" + in.contains("name=\"language\"\r\n\r\npt")); if (mode.equals("limite")) { x.getResponseHeaders().set("Retry-After", "42"); send(x, 429, "application/json", "{}"); return; }
                 send(x, 200, "application/json", "{\"text\":\"fora de ordem\",\"segments\":[{\"start\":3.1,\"end\":5,\"text\":\" abre a agenda.\",\"avg_logprob\":-0.2,\"no_speech_prob\":0.01},{\"start\":0,\"end\":3,\"text\":\" Bom dia,\",\"avg_logprob\":-0.1,\"no_speech_prob\":0.02},{\"start\":5,\"end\":7,\"text\":\" Legendas pela comunidade Amara.org\",\"avg_logprob\":-0.9,\"no_speech_prob\":0.7}]}"); return; }
             if (x.getRequestURI().getPath().endsWith("/tokens/verify")) { boolean acc = x.getRequestURI().getPath().contains("/accounts/"); hits.add("verify:" + (acc ? "conta" : "pessoa")); String st = acc ? cfAccount : cfUser; send(x, st.isEmpty() ? 401 : 200, "application/json", st.isEmpty() ? "{\"success\":false,\"errors\":[{\"code\":1000,\"message\":\"Invalid API Token\"}],\"result\":null}" : "{\"success\":true,\"result\":{\"id\":\"x\",\"status\":\"" + st + "\"}}"); return; }
+            if (x.getRequestURI().getPath().contains("/ai/run/")) { JSONObject b = new JSONObject(new String(x.getRequestBody().readAllBytes(), "UTF-8")); String m = x.getRequestURI().getPath().replaceFirst(".*/ai/run/", ""); hits.add("cloudflare:imagem:" + m + ":" + b.optInt("steps") + ":" + b.optString("prompt"));
+                if (cfCode > 0 && cfOnly.equals("imagem")) { send(x, cfHttp, "application/json", "{\"success\":false,\"errors\":[{\"code\":" + cfCode + ",\"message\":\"erro\"}]}"); return; }
+                send(x, 200, "application/json", "{\"result\":{\"image\":\"" + Base64.getEncoder().encodeToString("JPEGTESTE".getBytes("UTF-8")) + "\"},\"success\":true,\"errors\":[],\"messages\":[]}"); return; }
             JSONObject b = new JSONObject(new String(x.getRequestBody().readAllBytes(), "UTF-8")); String model = b.getString("model"); hits.add(who + ":" + model);
             if (who.equals("cloudflare")) { seenCf = x.getRequestURI().getPath() + " " + x.getRequestHeaders().getFirst("Authorization");
                 if (cfCode > 0 && (cfOnly.isEmpty() || model.contains(cfOnly))) { send(x, cfHttp, "application/json", "{\"success\":false,\"errors\":[{\"code\":" + cfCode + ",\"message\":\"eco Bearer token_de_teste_123456789012345678901\"}]}"); return; }
@@ -97,6 +127,7 @@ public class RouterTest {
         cloudflare(ctx, v);
         v.put("ai:cerebras", "k"); r = new AiRouter(ctx, v); hits.clear(); try { r.chat(ask("oi"), "rapida"); is(false, "x"); } catch (IllegalStateException e) { is(hits.isEmpty() && AiRouter.paid("cerebras"), "Cerebras (teste pago) fica bloqueada sem permissão"); }
         v.put("ai:cerebras", ""); v.put("ai:mistral", "k"); v.put("ai:gemini", "k"); r = new AiRouter(ctx, v); r.personal = true; r.prefer("x"); hits.clear(); x = r.chat(ask("oi"), "rapida"); is(x.provider.equals("Gemini"), "conteúdo pessoal evita a Mistral");
+        fallback(ctx, v);
         s.stop(0); System.exit(0);
     }
 }

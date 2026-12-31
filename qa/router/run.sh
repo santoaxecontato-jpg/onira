@@ -8,4 +8,5 @@ H="api.groq.com integrate.api.nvidia.com openrouter.ai generativelanguage.google
 SAN=$(for h in $H; do printf 'dns:%s,' "$h"; done); keytool -genkeypair -storetype PKCS12 -keystore "$W/k.p12" -storepass teste1 -alias t -keyalg RSA -validity 2 -dname CN=teste -ext "san=${SAN%,}" 2>/dev/null
 J=app/src/main/java/com/aiuniverse/nexus; mkdir "$W/o"
 javac -nowarn -cp "$JAR" -d "$W/o" $(find qa/router -name '*.java' -not -path '*/json/*') $J/{AiRouter,AgentLogic,Http,Lat,Usage,Stt,VoiceLogic,ToolCall}.java $J/core/*.java
+cp -r app/src/main/resources/. "$W/o"/
 env -u JAVA_TOOL_OPTIONS -u _JAVA_OPTIONS java -Dstdout.encoding=UTF-8 -Djdk.net.hosts.file="$W/hosts" -Djavax.net.ssl.trustStore="$W/k.p12" -Djavax.net.ssl.trustStorePassword=teste1 -cp "$W/o:$JAR" com.aiuniverse.nexus.RouterTest "$W/k.p12"
