@@ -25,7 +25,7 @@ public final class Abilities {
         {"agora", "o que (?:voce )?(?:esta )?(?:executando|fazendo)(?: agora| neste momento)?|(?:quais|que) (?:tarefas|processos) (?:estao )?(?:em segundo plano|rodando|em execucao).*"},
         {"aprendeu", "(?:quais|que|o que)(?: foram)?(?: as)?(?: suas)?(?: novas| ultimas)?(?: habilidades| melhorias| voce)* ?(?:voce )?(?:aprendeu|melhorou|adquiriu)?.*(?:aprendeu|melhorias|habilidades novas|novas habilidades|adquiridas).*"},
         {"espaco", "quanto (?:de )?(?:armazenamento|espaco|memoria) (?:voce|[oa] (?:nexus|oni|onira)) (?:esta )?(?:usa|usando|utiliza|utilizando|ocupa|ocupando).*"},
-        {"consumo", "quanto (?:voce |[oa] (?:nexus|oni|onira) )?(?:esta )?(?:consum\\w+|gast\\w+).*|qual (?:e )?(?:o )?(?:seu )?consumo.*"},
+        {"consumo", "quanto (?:voce |[oa] (?:nexus|oni|onira) )(?:esta )?(?:consum\\w+|gast\\w+).*|quanto (?:esta )?(?:consum\\w+|gasta)\\b.*|qual (?:e )?(?:o )?(?:seu )?consumo.*"},
         {"rotinas", "(?:quais|list\\w+|mostr\\w+)(?: sao)?(?: as)?(?: minhas)? rotinas(?: .*)?"},
         {"tudo", "o que (?:e que )?(?:voce )?(?:consegue|sabe|pode|faz)(?: fazer)?(?: por mim| pra mim)?|(?:quais (?:sao )?)?(?:as )?(?:suas )?(?:capacidades|habilidades|funcoes)(?: d[oa] (?:nexus|oni|onira))?|me ajuda|ajuda"}
     };

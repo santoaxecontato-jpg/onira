@@ -13,7 +13,7 @@ public final class Runner {
     public static final class Result {
         public final List<Receipt> receipts = new ArrayList<>(); /** Words left for a model, after the native part. */ public String forAi = ""; public String text = ""; public boolean cancelled;
         public boolean ok() { if (cancelled) return false; for (Receipt r : receipts) if (!r.state.done() && r.state != Receipt.State.PULADO) return false; return true; }
-        private static final java.util.List<String> PRIVATE = java.util.Arrays.asList("agenda_listar", "compromisso", "ler_painel", "relatorio_dia", "dicas", "projetos", "lembrar", "tarefa_criar", "claude_status", "capacidades", "agendadas", "agendada_mudar", "noticias_painel", "tarefas_recomendadas", "tarefa_recomendada", "comando_listar");
+        private static final java.util.List<String> PRIVATE = java.util.Arrays.asList("agenda_listar", "compromisso", "ler_painel", "relatorio_dia", "dicas", "projetos", "lembrar", "tarefa_criar", "claude_status", "capacidades", "agendadas", "agendada_mudar", "noticias_painel", "tarefas_recomendadas", "tarefa_recomendada", "comando_listar", "anotacoes");
         /** What was done, for a model that continues the request. */
         public String done() { StringBuilder b = new StringBuilder(); for (Receipt r : receipts) b.append("- ").append(r.act.said).append(": ").append(r.state).append(". ").append((PRIVATE.contains(r.act.tool) || ToolBook.get(r.act.tool) != null && ToolBook.get(r.act.tool).area.equals("Negócios")) ? "(já dito à pessoa; dado pessoal não enviado)" : r.text).append('\n'); return b.toString(); }
     }
@@ -56,6 +56,7 @@ public final class Runner {
             if (asked.when != null) { Boolean yes = asked.when.test(env); if (yes == null) { r.state = Receipt.State.PULADO; r.text = "Não consegui verificar se " + asked.when.words() + ", então não fiz: " + label(asked) + "."; return r; }
                 if (!yes) { r.state = Receipt.State.PULADO; r.text = "Não precisei: " + label(asked) + " só valia se " + asked.when.words() + "."; return r; } }
             for (String p : t.needs) if (!env.allowed(p)) { r.state = Receipt.State.SEM_PERMISSAO; r.text = "Para " + goal(asked) + ", ative " + PERMISSION.getOrDefault(p, p) + "."; return r; }
+            if (t.network && "0".equals(env.probe("rede"))) { r.state = Receipt.State.FALHOU; r.text = "Para " + goal(asked) + " preciso de internet, e o tablet está sem conexão."; return r; } // no wait for a timeout
             Act a = ready(asked, r);
             if (ToolBook.oneOf(a.tool, "compromisso", "alarme")) for (String w : (" " + Text.key(a.said) + " ").trim().split(" ")) if (doubts.contains(w) || doubts.contains(w.replaceAll("[^a-z0-9]", ""))) { // a day or a name heard with doubt is never written silently
                 if (!env.confirm("Ouvi: \"" + a.said + "\". " + heard(a) + " Está certo?")) { r.state = Receipt.State.NEGADO; r.text = "Não criei. Diga de novo, por favor."; return r; } break; }

@@ -58,11 +58,34 @@ public final class Interpreter {
     public Reading read(String said) {
         long t0 = System.nanoTime(); seen.remove(); Reading r = pass(said, false);
         // A second look, with corrected words, only when the first one did not understand.
-        if (r.toAi || r.acts.isEmpty() && r.teach.isEmpty() && r.question.isEmpty()) { Reading b = new Reading(); String c = correct(Text.tidy(said), b); if (!b.fixed.isEmpty()) { Reading s = pass(c, false); if (!s.toAi) { s.fixed.putAll(b.fixed); r = s; } } }
+        // Also when the first look opened an app nobody installed and a corrected name is installed: "abre o iutube" is YouTube.
+        if (r.toAi || r.acts.isEmpty() && r.teach.isEmpty() && r.question.isEmpty() || missingApp(r)) { Reading b = new Reading(); String c = correct(Text.tidy(said), b); if (!b.fixed.isEmpty()) { Reading s = pass(c, false); if (!s.toAi && !missingApp(s)) { s.fixed.putAll(b.fixed); r = s; } } }
+        // Other words for what the native tools already do: only when nothing else understood, and only if the rewritten sentence is read whole.
+        if (r.toAi) { String w = rewrite(Text.tidy(said)); if (w != null) { Reading s = pass(w, false); if (s.operational() && !has(s, Act.AI)) r = s; } }
         if (r.toAi) { String[] k = learned.apply(core(said)); if (k != null) { Reading s = pass(k[1], true); if (!s.toAi && !s.acts.isEmpty()) { s.skill = k[0]; r = s; } } }
+        // A procedure that once solved this same request with native tools and was confirmed (or will be, on first use).
+        if (r.toAi) { Reading p = procedure.apply(core(said)); if (p != null && p.operational()) r = p; }
         if (r.toAi && last != null && !asking) { asking = true; try { Act a = last.read(strip(Text.tidy(said)), true); if (a == null) a = last.read(Text.tidy(said), true); if (a != null) { a.said = Text.tidy(said); r = new Reading(); r.acts.add(a); } } finally { asking = false; } }
         r.original = said; r.micros = (System.nanoTime() - t0) / 1000; return r;
     }
+    /** Everyday words for requests the native tools already answer, said the way those tools read them. The left side is the folded sentence without courtesy.
+     *  Only used when nothing else understood; a new line needs a case in qa/core/nativa/frases.tsv. */
+    private static final String[][] SAME = {
+        {"^(?:o )?((?:volume|som) d[aoe]s? (?:notificac\\w+|avisos|alarmes?|despertador|chamadas?|ligac\\w+|toques?|campainha|sistema)\\b.*)$", "coloque o $1"},
+        {"^silenci\\w* (?:as |os |o |a )?(notificac\\w+|alarmes?|toques?|chamadas?)$", "zere o volume das $1"},
+        {"^quanto (?:que )?(?:eu )?(?:entrou|caiu|ganhei|recebemos|recebeu|faturou)\\b(.*)$", "quanto recebi$1"},
+        {"^(?:quais|que) (?:sao )?(?:as )?(?:minhas )?contas (?:que )?(?:vencem|vao vencer|vencendo|estao (?:para|pra) vencer|a vencer|tenho (?:que|pra|para) pagar)\\b(.*)$", "o que tenho a pagar$1"},
+        {"^(?:quais (?:sao )?(?:as )?)?prioridades d(?:as|e) (?:minhas )?empresas(?: hoje)?$", "como estao minhas empresas hoje"},
+        {"^quanto (?:a |o )?(.{2,40}?) (?:vendeu|faturou)\\b(.*)$", "qual o faturamento da $1$2"},
+        {"^(?:o )?(?:tablet|aparelho) (?:esta|ta|anda|ficou) (?:muito |meio )?(?:lento|travando|devagar|pesado|lerdo)$", "por que o tablet esta lento"},
+        {"^(?:me )?(?:lev(?:a|e)|leve-me) (?:ate|para|pra) (?:as |os |a |o )?(.{3,60})$", "abra $1"},
+        {"^como (?:eu )?(?:fa(?:co|z) (?:para|pra) )?(desativ|deslig|ativ|lig)\\w* (?:a |o )?rotacao(?: automatica)?(?: da tela)?$", "como $1o girar a tela automaticamente"},
+    };
+    static String rewrite(String said) { String k = Text.key(strip(said)); for (String[] x : SAME) { Matcher m = Text.re(x[0]).matcher(k); if (m.find()) return m.replaceFirst(x[1]).trim(); } return null; }
+    private boolean missingApp(Reading r) { for (Act a : r.acts) if (a.tool.equals("abrir_app") && env.app(a.arg("nome")) == null) return true; return false; }
+    private static boolean has(Reading r, String tool) { for (Act a : r.acts) if (a.tool.equals(tool)) return true; return false; }
+    /** Learned procedures: the native steps of a request a model once solved with native tools. Set by the core. */
+    public Function<String,Reading> procedure = s -> null;
     /** The request without greeting and courtesy, as learned patterns compare it. */
     static String core(String s) { return strip(Text.numbers(Text.tidy(s))); }
 
@@ -84,6 +107,8 @@ public final class Interpreter {
         if (Text.is(key, "(?:mais|menos|aumenta|aumente|diminui|diminua|abaixa|baixa|sobe)(?: mais)?(?: um)?(?: pouco| pouquinho)?(?: mais)?|(?:so )?(?:um )?(?:pouco|pouquinho) (?:mais|menos)") && lastAdjust != null && fresh()) {
             boolean down = Text.is(key, ".*\\b(?:menos|diminui|diminua|abaixa|baixa)\\b.*"), up = Text.is(key, ".*\\b(?:aumenta|aumente|sobe)\\b.*"); String was = lastAdjust.arg("nivel"); if (!down && !up) down = was.startsWith("-");
             Act a = new Act(lastAdjust.tool, "nivel", down ? "-" : "+"); a.said = bare; r.acts.add(a); return r; }
+        // "Liga o brilho automático": the brightness tool sets it by itself; the Android guide would ask for screen control first.
+        { Act a = key.split(" ").length <= 14 ? adjust(Text.fold(bare)) : null; if (a != null && a.tool.equals("brilho") && a.arg("nivel").matches("auto|manual")) { a.said = bare; r.acts.add(a); return r; } }
         { Act a = field(bare, true); if (a != null) { a.said = bare; if (a.tool.startsWith("?")) r.question = a.arg("pergunta"); else { r.acts.add(a); r.skill = a.skill; } return r; } }
         { Act a = Conta.read(bare); if (a == null) a = Conversa.measure(bare); if (a != null) { a.said = bare; r.acts.add(a); return r; } } // after the fields of knowledge, so "calcule o ROAS" stays with them
         if (Abilities.asks(key)) { Act a = new Act("capacidades", "pergunta", Text.tidy(said)); a.said = bare; r.acts.add(a); return r; }
@@ -212,6 +237,9 @@ public final class Interpreter {
         // "apresente", "exiba" and "quero ver" mean "mostre" for the commands NEXUS already had.
         String old = f.replaceFirst("^(?:apresent(?:a|e|ar)|exib(?:a|e|ir)|entr(?:a|e|ar) (?:em|n[ao]))\\b", "mostre").replaceFirst("^(?:me )?mostr(?:a|e|ar)(?:-me| me| ai)? ", "mostre ").replaceFirst("^ver (?:os |as )(recentes|notificacoes)$", "ver $1").replaceFirst("^(?:tir\\w+ o som|sem som|zer\\w+ o (?:som|volume))$", "silenciar");
         old = old.replaceFirst("^(abr(?:a|e|ir)|inici(?:a|e|ar)) (?:o |a |meu )?(?:app|aplicativo|programa|jogo)(?: chamado| d[oae])? (?=\\S)", "$1 "); // "abra o aplicativo Spotify"
+        old = old.replaceFirst("^inici(?:a|e|ar) (?=\\S)", "abra "); // "inicia o waze": the old rules only knew "inicie"
+        // "bota o YouTube Music", "coloca o Spotify": only for an app that is installed, so "coloca uma música" stays as it was.
+        m = Text.re("^(?:bot(?:a|e)|coloc(?:a|ar)|coloque|poe|ponha) (?:o |a |no |na )?([a-z0-9][a-z0-9 ]{1,30})$").matcher(f); if (m.find() && env.app(m.group(1)) != null && Text.key(env.app(m.group(1))).equals(Text.key(m.group(1)))) return new Act("abrir_app", "nome", m.group(1));
         a = env.known(old);
         if (a != null && a.tool.equals("abrir_app") && !old.equals("camera")) { String n = a.arg("nome"); // a name nobody installed is only trusted when it was clearly an order to open
             if (env.app(n) == null && !Text.is(f, "abr\\w+ .*|inici\\w+ .*") && !n.equals("camera")) return null; if (Text.is(n, ".*\\b(?:porta|janela|mao|conta|empresa|negocio|chamado)\\b.*") && env.app(n) == null) return null; }
@@ -220,11 +248,14 @@ public final class Interpreter {
 
     /** Brightness and volume. */
     private Act adjust(String f) {
-        if (Text.is(f, "(?:esta|ta|ficou) muito (?:claro|clara|brilhante)(?: a tela)?|a tela (?:esta|ta) muito (?:clara|forte)")) return new Act("brilho", "nivel", "-");
-        if (Text.is(f, "(?:esta|ta|ficou) muito escur[oa](?: a tela)?|a tela (?:esta|ta) muito escura|nao (?:estou|to) enxergando a tela")) return new Act("brilho", "nivel", "+");
-        if (Text.is(f, "(?:esta|ta) muito (?:alto|barulhento)(?: o som)?")) return new Act("volume", "nivel", "-");
+        String much = "(?:muito |bem |meio )?", over = "(?: demais)?";
+        if (Text.is(f, "(?:a tela )?(?:esta|ta|ficou) " + much + "(?:claro|clara|brilhante|forte)" + over + "(?: a tela)?") && Text.is(f, ".*\\b(?:muito|bem|meio|demais|tela)\\b.*")) return new Act("brilho", "nivel", "-");
+        if (Text.is(f, "(?:a tela )?(?:esta|ta|ficou) " + much + "escur[oa]" + over + "(?: a tela)?|nao (?:estou|to) enxergando a tela") && Text.is(f, ".*\\b(?:muito|bem|meio|demais|tela|enxergando)\\b.*")) return new Act("brilho", "nivel", "+");
+        if (Text.is(f, "(?:o som |o volume )?(?:esta|ta) " + much + "(?:alto|barulhento)" + over + "(?: o som| o volume)?") && Text.is(f, ".*\\b(?:muito|bem|meio|demais|som|volume)\\b.*")) return new Act("volume", "nivel", "-");
+        if (Text.is(f, "(?:o som |o volume )?(?:esta|ta) " + much + "baixo" + over + "(?: o som| o volume)?") && Text.is(f, ".*\\b(?:muito|demais|som|volume)\\b.*")) return new Act("volume", "nivel", "+");
         boolean light = Text.is(f, ".*\\b(?:brilho|luminosidade|claridade|luz da tela)\\b.*") || Text.is(f, ".*\\btela\\b.*") && Text.is(f, ".*(?:\\b(?:clar[ao]|escur[ao]|escurec\\w+|clarei\\w+|clarear|escureca|automatic[ao])\\b|\\d%).*") || Text.is(f, "(?:clarei(?:a|e)|escure(?:ca|ce))(?: um pouco| mais)*"), sound = Text.is(f, ".*\\b(?:volume|som|audio)\\b.*");
         if (light == sound || Text.is(f, ".*\\b(?:como|por que|porque|explic\\w+|texto|escrev\\w+|foto|imagem|video|musica|gravador|gravacao|app|aplicativo|configurac\\w+|ajustes d\\w+|qual|quanto|diferenca|caixa)\\b.*")) return null;
+        if (!light && Text.is(f, ".*\\b(?:volume|som) d[aoe]s? (?:notificac\\w+|avisos|alarmes?|despertador|chamadas?|ligac\\w+|toques?|campainha|sistema)\\b.*")) return null; // another sound of Android, not the media (Volumes)
         String tool = light ? "brilho" : "volume";
         boolean up = Text.is(f, "(?:" + UP + ")\\b.*") || Text.is(f, ".*\\bmais (?:clar[ao]|alto|brilho|som|volume)\\b.*"), down = Text.is(f, "(?:" + DOWN + ")\\b.*") || Text.is(f, ".*\\b(?:mais (?:escur[ao]|baixo)|menos (?:brilho|clar[ao]|som|volume))\\b.*"), set = Text.is(f, "(?:" + SET + ")\\b.*") || Text.is(f, "(?:(?:o|a) )?(?:brilho|luminosidade|volume|som|tela)\\b.*");
         if (light && Text.is(f, ".*\\bautomatic[ao]\\b.*")) return new Act(tool, "nivel", Text.is(f, "(?:deslig|desativ|tir)\\w+ .*") ? "manual" : Text.is(f, "(?:deslig|desativ|tir)\\w+ .*|(?:lig|ativ)\\w+ .*") || set ? "auto" : "auto");
@@ -249,7 +280,7 @@ public final class Interpreter {
         if (Text.is(f, ASKS + "\\b.*\\b(?:espaco|armazenamento|memoria livre|memoria interna)\\b.*") && !Text.is(f, ".*\\b(?:sideral|libera\\w*|abr\\w+|sobre)\\b.*") || Text.is(f, "(?:espaco|armazenamento)(?: livre| do tablet)*")) return new Act("armazenamento");
         if (Text.is(f, "(?:" + ASKS + " )?(?:sao )?(?:as |o |a )?(?:informacoes|dados|modelo|versao|status|estado)(?: do android)? (?:do|deste|desse) (?:tablet|dispositivo|aparelho|android)|que tablet e esse|como esta o tablet|(?:qual (?:e )?)?o (?:brilho|volume)(?: atual)?(?: esta| ta)?(?: em)? quanto|em quanto (?:esta|ta) o (?:brilho|volume)|qual (?:e )?o (?:brilho|volume)(?: atual| agora)?|quanto (?:esta|ta) o (?:brilho|volume)")) return new Act("dispositivo");
         if (Text.is(f, "(?:me )?(?:diga|diz|fala|fale)? ?(?:as |que |quantas )horas(?: sao| tem)?(?: agora)?|(?:que |qual (?:e )?(?:o )?)dia (?:e |de )?hoje|que horas sao")) return new Act("hora");
-        if (Text.is(f, "(?:list\\w+|quais|mostr\\w+)(?: (?:os|meus|sao os|sao meus))* (?:aplicativos|apps)(?: (?:instalados|que (?:eu )?tenho|do tablet|tenho instalados))")) return new Act("listar_apps");
+        if (Text.is(f, "(?:list\\w+|quais|mostr\\w+)(?: (?:os|meus|sao os|sao meus))* (?:aplicativos|apps)(?: (?:instalados|(?:que )?(?:eu )?tenho(?: instalados)?|do tablet|tenho instalados|instalados no tablet))")) return new Act("listar_apps");
         return null;
     }
 
@@ -264,6 +295,9 @@ public final class Interpreter {
 
     private static final String EVENTS = "(?:compromissos?|reuni(?:ao|oes)|eventos?|agenda)";
     private Act calendar(String s, String f) {
+        // "Minha agenda da semana": the calendar named with its day, without a verb.
+        Matcher n = Text.re("^(?:a |minha )?(?:agenda|compromissos) (?:de |da |do |d[ae]sta |d[ae]ssa |para |pra )?(hoje|amanha|depois de amanha|semana|semana que vem|proxima semana)$").matcher(f);
+        if (n.find()) { String d = n.group(1); return new Act("agenda_listar", "de", d.contains("vem") || d.contains("proxima") ? "proxima semana" : d); }
         // Reading
         Matcher m = Text.re("^(?:me )?(?:(?:consult|list|le|ver|vej|mostr|diga|diz|fal|cont|verifi)\\w*|quais(?: sao)?|o que(?: eu)? tenho|o que tem|tenho(?: algum| alguma)?|tem(?: algum| alguma)?|qual)(?: (?:os|as|a|o|meus|minhas|minha|meu|na|no|de|sao|para|e|proximo|proximos))* ?(" + EVENTS + ")?((?: (?:de|do|da|para|pra|na|no|em))* ?(?:hoje|amanha|depois de amanha|(?:n?est|n?ess)a semana|da semana|semana que vem|(?:(?:segunda|terca|quarta|quinta|sexta)(?:-feira)?|sabado|domingo)|dia \\d{1,2}(?:/\\d{1,2})?))?(?: marcad[oa]s?| agendad[oa]s?| na agenda)?$").matcher(f);
         if (m.find() && (m.group(1) != null || m.group(2) != null && Text.is(f, "(?:o que|tenho|quais) .*")) && !(m.group(2) == null && Text.is(f, "(?:mostr|ver)\\w* .*"))) {

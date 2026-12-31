@@ -110,6 +110,40 @@ public final class Evolution {
         return (ask ? "Aprovado na bancada, esperando a sua aprovação: " : "Aprovado na bancada, " + good + " casos: ") + "\"" + mold + "\" → \"" + command + "\"";
     }
 
+    // ---- procedures: native steps that once solved a request ----
+    /** Tools a procedure may hold: they only read or change something easy to undo, need no network, no screen control and no model, and ask nobody. */
+    static boolean replayable(Act a) {
+        ToolBook.Tool t = ToolBook.get(a.tool); if (t == null || a.tool.equals(Act.AI) || !ToolBook.check(a).isEmpty()) return false;
+        return t.risk <= 1 && !t.network && !t.screen && t.confirm.equals("nunca") && !Guardian.lasting(a.tool) && !a.tool.matches("claude_\\w+|conselho|lembrar|tarefa_criar|agendar|compromisso|agenda_criar|corrigir_palavra|capacidades|manual|conversa|instalar_app|desinstalar_app");
+    }
+    /** Keeps what a model did with native tools for this same sentence. Returns what happened, in words, for the record. */
+    String procedure(String said, List<Act> steps, boolean allWorked) {
+        String s = Interpreter.core(said), k = Text.key(s); int words = k.isEmpty() ? 0 : k.split(" ").length;
+        if (!allWorked) return "Não guardei: algum passo falhou."; if (steps == null || steps.isEmpty() || steps.size() > 8) return "Não guardei: nenhum passo, ou passos demais.";
+        if (words < 2 || words > 14 || personal(said)) return "Não guardei: o pedido é curto, longo ou pessoal demais.";
+        for (Act a : steps) if (!replayable(a)) return "Não guardei: \"" + a.tool + "\" não entra em procedimento (precisa de internet, da tela, de confirmação ou mexe em dados).";
+        List<Object> list = new ArrayList<>(); StringBuilder say = new StringBuilder(); for (Act a : steps) { Map<String,Object> m = of("ferramenta", a.tool, "args", new LinkedHashMap<String,Object>(a.args)); list.add(m); say.append(say.length() == 0 ? "" : " e ").append(label(a)); }
+        Map<String,Object> e = memory.add("habilidade", s, of("objetivo", "autonomia", "estado", "incapacidade", "origem", "procedimento de uma IA", "descricao", "Fazer: " + s), now()); if (e == null) return "Não guardei: a memória recusou.";
+        String id = Json.str(e.get("id")), st = Json.str(e.get("estado"));
+        if (st.equals("desativada")) return "Não guardei: você já disse que esse pedido não é isso."; // refused is not learned again
+        if (ToolBook.oneOf(st, "disponivel", "validada") && Json.write(list).equals(Json.write(e.get("passos")))) return "Já sabia: " + s + ".";
+        if (!Json.str(e.get("molde")).isEmpty()) return "Não guardei: já existe uma habilidade para esse pedido.";
+        memory.change(id, "estado", "experimental", "passos", list, "solucao", say.toString(), "descricao", "entender \"" + s + "\" como: " + say, "ferramentas", String.join(", ", tools(steps)), "restricoes", "só esta frase; passa pelos mesmos contratos; no primeiro uso a pessoa confirma", "origem", "procedimento de uma IA", "espera", "primeiro uso", "nivel", (long) (steps.size() > 1 ? 3 : 1), "versao", Json.num(e.get("versao")) + 1);
+        return "Procedimento guardado para confirmar no próximo uso: \"" + s + "\" → " + say + ".";
+    }
+    private static List<String> tools(List<Act> l) { List<String> o = new ArrayList<>(); for (Act a : l) if (!o.contains(a.tool)) o.add(a.tool); return o; }
+    private static String label(Act a) { ToolBook.Tool t = ToolBook.get(a.tool); String about = t == null ? a.tool : Text.fold(t.about.substring(0, 1)) + t.about.substring(1); return a.args.isEmpty() ? about : about + " (" + String.join(", ", a.args.values()) + ")"; }
+    /** The steps kept for exactly this sentence, as a reading the core runs with the usual review. Null when none. */
+    Reading steps(String said, Interpreter it) {
+        String k = Text.key(said); if (k.isEmpty()) return null;
+        for (Map<String,Object> e : memory.in("habilidade", "disponivel", "validada", "experimental")) {
+            List<Object> p = Json.list(e.get("passos")); if (p.isEmpty() || !Text.key(Json.str(e.get("problema"))).equals(k)) continue;
+            Reading r = new Reading(); for (Object o : p) { Map<String,Object> m = Json.map(o); Act a = new Act(Json.str(m.get("ferramenta"))); for (Map.Entry<String,Object> x : Json.map(m.get("args")).entrySet()) a.args.put(x.getKey(), Json.str(x.getValue())); if (!replayable(a)) return null; a.said = label(a); a.meaning = a.said; a.skill = Json.str(e.get("id")); r.acts.add(a); }
+            r.skill = Json.str(e.get("id")); return r;
+        }
+        return null;
+    }
+
     // ---- reuse and watch ----
     /** {id, native command} for a sentence a skill covers, or null. */
     String[] use(String said) { for (Map<String,Object> s : memory.in("habilidade", "disponivel", "validada", "experimental")) { String m = Json.str(s.get("molde")); if (m.isEmpty()) continue; String c = fill(m, Json.str(s.get("comando")), said); if (c != null) return new String[]{Json.str(s.get("id")), c}; } return null; }

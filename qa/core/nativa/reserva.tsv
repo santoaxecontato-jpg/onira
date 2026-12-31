@@ -1,0 +1,55 @@
+# Reserva do NATIVO PRIMEIRO: escrita depois das correções, sem ajustar regra para ela. Só mede (não reprova), menos "tomadas da IA", que reprova.
+# categoria<TAB>esperado<TAB>frase  (mesmo formato de frases.tsv)
+volume	volume	baixa um pouquinho o volume
+volume	volume	som no 20
+volume	volume	pode aumentar o som pra mim
+volume	volume_de	silencia as notificações
+brilho	brilho	a tela tá escura demais
+brilho	brilho	coloca o brilho em cinquenta
+brilho	brilho	desliga o brilho automático
+app	abrir_app	abre o netflix
+app	abrir_app	quero abrir o tiktok
+app	abrir_app	bota o youtube music
+app	abrir_app	abre a câmera
+anotar	lembrar	anota aí que o pedido da loja chega segunda
+anotar	lembrar	guarda que a reunião com a contadora foi remarcada
+anotar	tarefa_criar	nova tarefa: fotografar as velas novas
+calcular	conta	quanto dá 48 vezes 3
+calcular	conta	quanto é 10% de 1500
+calcular	conta	quantos dias faltam pro natal
+calcular	conta	250 mais 10%
+calcular	conversa|conta	quantos gramas tem meio quilo
+memoria	anotacoes	o que eu te pedi pra anotar
+memoria	anotacoes	me lê minhas anotações
+memoria	anotacoes	o que eu anotei sobre a reunião
+agenda	agenda_listar	tenho compromisso amanhã
+agenda	agenda_listar	o que tem na minha agenda hoje
+agenda	compromisso	marca dentista sexta às 10h
+agenda	temporizador	põe um timer de 5 minutos
+agenda	alarme	me desperta às 5h30
+financas	fin_lancar	gastei 30 reais de gasolina
+financas	fin_consulta!	quanto gastei com mercado esse mês
+financas	fin_consulta	quanto eu recebi essa semana
+financas	fin_consulta	quem está me devendo
+empresas	*	como está a Exemplo Velas hoje
+empresas	*	tem algum alerta na Exemplo Velas
+empresas	*	como estão minhas empresas
+ela	*	como você aprende
+ela	*	você grava o que eu falo
+ela	*	o que é a rede neural da tela
+ela	*	como eu te ensino um comando
+sistema	bateria	como está a bateria
+sistema	hora	me fala as horas
+sistema	midia	pausa o vídeo
+sistema	conversa	boa noite
+sistema	*	quais são minhas ações agendadas
+fora	IA	o que é umbanda
+fora	IA	me explica como funciona o pix
+fora	IA	escreve um poema sobre o mar
+fora	IA	qual o maior rio do mundo
+fora	IA	como faço um sabonete artesanal
+fora	IA	me sugere um nome para a minha cachorra
+fora	IA	quanto tempo leva para ir de Salvador a Feira de Santana
+fora	IA	traduz obrigado para o espanhol
+fora	IA	o que eu posso postar hoje no instagram da loja
+fora	IA	não diminua o brilho

@@ -17,9 +17,9 @@ public final class Conta {
     private Conta() {}
     private static final String N = "(?:r\\$ ?)?(?:\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+,\\d+|\\d+\\.\\d{1,2}(?!\\d)|\\d+)(?: (?:mil(?:hao|hoes)?))?(?: reais| real)?", P = "(\\d+(?:[.,]\\d+)?) ?%",
         OP = "(?: ?[+×÷*/] ?| [-−x] |(?<=\\d)[-x](?=\\d)| (?:mais|menos|vezes|multiplicad[oa]s? por|dividid[oa]s? (?:por|entre)) )",
-        ASK = "(?:(?:me )?(?:diga|diz|fala|fale) |calcul(?:a|e|ar) |faca a conta(?: de)? |quero saber )?(?:quanto (?:e que )?(?:e|da|dao|sao|fica|ficam|seria|vale) |qual (?:e )?(?:o )?(?:resultado|valor) (?:de |d[ao] )?|quanto )?(?:a conta(?: de)? )?";
+        ASK = "(?:(?:me )?(?:diga|diz|fala|fale) |calcul(?:a|e|ar) |faca a conta(?: de)? |quero saber |som(?:a|e|ar) )?(?:quanto (?:e que )?(?:e|da|dao|sao|fica|ficam|seria|vale) |qual (?:e )?(?:o )?(?:resultado|valor) (?:de |d[ao] )?|quanto )?(?:a conta(?: de)? )?";
     private static final Pattern PART = Pattern.compile("^(" + ASK + ")" + P + " (?:de|do|da|sobre) (" + N + ")$"),
-        CHANGE = Pattern.compile("^(" + ASK + ")(" + N + ") (?:(menos|mais) " + P + "|(?:com|tendo) (?:um |uma )?(desconto|acrescimo|aumento|reducao|abatimento|juros) de " + P + "|com " + P + " de (desconto|acrescimo|aumento|reducao|abatimento|juros))$"),
+        CHANGE = Pattern.compile("^(" + ASK + ")(" + N + ") (?:(menos|mais) " + P + "(?: de (?:desconto|acrescimo|aumento|reducao|abatimento|juros))?|(?:com|tendo) (?:um |uma )?(desconto|acrescimo|aumento|reducao|abatimento|juros) de " + P + "|com " + P + " de (desconto|acrescimo|aumento|reducao|abatimento|juros))$"),
         SHARE = Pattern.compile("^(?:me diga |calcul(?:a|e|ar) )?(?:(?:quantos porcento|quantos %|que porcentagem|qual (?:a )?porcentagem|quanto porcento) (?:e |sao |representa(?:m)? )?(" + N + ")(?: e| sao| representa(?:m)?)? (?:de|em) (" + N + ")|(" + N + ") (?:e|sao|representa(?:m)?|equivale(?:m)? a) (?:quantos porcento|quantos %|que porcentagem|quanto porcento) (?:de|em) (" + N + "))$"),
         PIECE = Pattern.compile("^(" + ASK + ")(?:a |o )?(metade|dobro|triplo) de (" + N + ")$"),
         CHAIN = Pattern.compile("^(" + ASK + ")(" + N + "(?:" + OP + N + ")+)$");
