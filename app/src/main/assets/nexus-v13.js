@@ -203,7 +203,7 @@ wakeRing();document.addEventListener('visibilitychange',()=>{if(!document.hidden
 let down=null,moved=false;document.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};moved=false},{capture:true,passive:true});document.addEventListener('pointermove',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>12)moved=true},{capture:true,passive:true});
 document.addEventListener('click',e=>{
  if(NX.view!=='universe'||!e.target.closest('#universeView')||e.target.closest('button:not(#planetWrap),a,input,textarea,select,.nx-float'))return;
- if(moved)return;const placed=scene?scene.surface().filter(p=>p.front).concat(spots()):spots();let best=null,bd=1e9;for(const p of placed){const d=Math.hypot(p.x-e.clientX,p.y-e.clientY),big=p.s.open||p.s.item||p.s.add||p.s.page||p.s.app||p.s.usage,lim=big?32:20;if(d<lim&&d-(big?14:0)<bd){bd=d-(big?14:0);best=p}}
+ if(moved)return;const placed=scene?scene.surface().filter(p=>p.front).concat(spots()):spots();let best=scene&&scene.hit?scene.hit(e.clientX,e.clientY):null,bd=best?-1:1e9;if(!best)for(const p of(scene&&scene.hit?spots():placed)){const d=Math.hypot(p.x-e.clientX,p.y-e.clientY),big=p.s.open||p.s.item||p.s.add||p.s.page||p.s.app||p.s.usage,lim=big?32:20;if(d<lim&&d-(big?14:0)<bd){bd=d-(big?14:0);best=p}}
  if(!best)return;e.stopPropagation();e.preventDefault();flash(best.s,1);
  for(const p of placed)if(p!==best&&Math.hypot(p.x-best.x,p.y-best.y)<70)flash(p.s,.35);
  if(best.s.open)best.s.open();else if(best.s.item)editSched(best.s.item);else if(best.s.add)editSched(null);else if(best.s.page||best.s.app||best.s.usage)starCard(best.s);

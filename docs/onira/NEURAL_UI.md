@@ -80,3 +80,42 @@ Centro da tela inicial, calculado do tamanho da tela e da barra em repouso (`--h
 
 ## Legenda "Pensando…"
 Aparece assim que o pedido sai (voz, texto, Claude ou ação no PC), dá lugar ao passo real, à resposta, ao erro ou a "Parei.", e volta depois de um sim a um pedido de autorização. A frase dita continua na conversa.
+
+## Explorar a rede: zoom, deslocamento e seleção (31/12/2026, Smart Execution)
+
+**Regra dos gestos (testada em `qa/onira/sinapses.mjs`).**
+| Onde | Gesto | Resultado |
+|---|---|---|
+| Tela inicial | abrir a pinça | abre a rede (como antes) |
+| Rede, visão geral | abrir a pinça | aproxima, no ponto entre os dedos |
+| Rede, visão geral | fechar a pinça além de 42% (dedos a 70% da distância inicial) | fecha e volta à tela inicial; o mesmo limite do Neural Collapse |
+| Rede, visão geral | fechar a pinça menos que 42% e soltar | a rede volta inteira |
+| Rede com zoom ou seleção | fechar a pinça | afasta e **para na visão geral**; a rede não fecha no mesmo gesto |
+| Rede com zoom | um dedo | desloca; o que está sob o dedo acompanha o dedo |
+| Rede, visão geral | um dedo | gira, como antes |
+| Rede | tocar numa estrela ou no nome dela | seleciona, aproxima (1,8×), a estrela para um pouco abaixo do símbolo e o card abre |
+| Roda do mouse | para cima aproxima; para baixo afasta e para na visão geral; uma volta nova a partir da visão geral fecha |
+| Teclado (foco no símbolo) | `+` `-` aproximam e afastam, setas deslocam, `0` visão geral, `Escape` volta um nível |
+
+Ninguém fica preso: o botão **Voltar** (e o `Escape`) leva da seleção ou do zoom à visão geral e, da visão geral, à tela inicial. Com a rede aberta aparecem quatro botões de 52 px na coluna da esquerda: Aproximar, Afastar, Centralizar e Voltar, com nome para o leitor de tela e desligados quando não fazem nada.
+**Durante o zoom a rede para de girar** (`lock` em `onira-scene.js`), para o alvo não fugir do dedo; ao voltar à visão geral ela retoma o giro sem pulo. O símbolo não se move: só a rede tem câmera (`cam`).
+Movimento reduzido: zoom e seleção vão direto, sem animação.
+
+**Estrelas: o que é tocável e o que é decorativo.**
+| Tipo | Onde nasce | Forma | Toque |
+|---|---|---|---|
+| Interativas (sinapses) | `nexus-energy.js` › `collect()`: comandos, projetos, sessões do Claude, missões, IAs com chave, "ONI trabalhando", imagens e vídeos, automações, ações agendadas e compromissos, apps em uso, páginas, permissões | losango com aro + marca da categoria | sim |
+| Céu | `starfield()`, 340 pontos, semente 48274 | ponto redondo | não |
+| Poeira da rede | `net()`, 1500 pontos (34 maiores, os "núcleos") | ponto redondo, sem aro | não |
+| Filamentos | `net()` e ligações de grupo em `pack()` | fio | não |
+| Estrela central e metades | `onira-star.js`, `lens()` | o símbolo | toque só faz a onda |
+
+Só as interativas entram em `NXScene.surface()` e `NXScene.hit()`; a poeira e o céu não têm lista, nome nem alvo.
+
+**Categoria e marca.** Dez categorias (`KINDS`): projeto, agente, ferramenta, modelo de IA, skill, tarefa, processo, memória, integração e comando. A cor continua a do grupo (Ajustes › Sinapses); a categoria tem marca própria, desenhada em volta do aro (`mark()` em `FS_NODE`) e de novo antes do nome e na lista (`GLYPH`). Assim nada depende só da cor. A categoria vem da origem (`kindOf()`); uma fonte nova pode mandar `kind` pronto. Hoje nenhuma fonte produz **skill** nem **memória**: a marca existe, falta a origem.
+Cada estrela tem descrição para o leitor de tela (`NXScene.describe()`): nome, categoria, grupo, estado (em andamento, ativo, disponível, desligado) e o que o toque faz. A lista (botão de lista) mostra todos os elementos, inclusive os comandos, com a mesma descrição; ela é o caminho alternativo à rede.
+
+**Nomes.** Em placa escura (92%) com texto Mineral: contraste de 16,8:1 mesmo sobre o ponto mais claro possível; a marca colorida fica acima de 6:1. Exibição progressiva: na tela inicial, até quatro nomes do que está acontecendo; na visão geral, títulos dos grupos e nomes do que está ativo; de 1,35× em diante, todos; de 1,6× em diante, os títulos saem. Sem sobreposição: `layout()` tenta direita, esquerda, acima e abaixo, nessa ordem de preferência, e esconde o que não cabe; não cobre outro nome, outra estrela, o símbolo, a barra de cima, a barra de comando, os botões nem a lista. A selecionada sempre mostra o nome. Alvo de toque: 22 px em volta da estrela (44 px) e a faixa de 44 px do nome.
+
+**Custo.** Zoom, deslocamento e nomes só mudam números: a câmera são três números e os nomes são 128 números (`vis`, `dir`) por quadro; nada é reenviado à placa (o teste confere 0 envios em 8 gestos). A posição dos nomes é calculada de 2 a 10 vezes por segundo, não em todo quadro. O que sai da tela não é desenhado: nome fora da tela ou escondido não vai à placa (posição fora do recorte) e estrela fora da tela é descartada pela própria placa. Rede aberta e parada (sem dedo há 3 s, câmera quieta) desenha 30 quadros em vez de 60: metade do envio do desenho, que é o gargalo medido no VAIO (recado da NS-01: 58 Hz, 42% dos quadros atrasados).
+Laboratório: `NXScene.camera`, `NXScene.labels()`, `NXScene.select(chave)`, `NXScene.zoomIn()`, `NXScene.back()`, `NXScene._lab.dust(n)`.

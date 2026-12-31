@@ -111,19 +111,36 @@ const FS_LINE=HP+`varying vec4 v;varying vec3 w;varying vec3 e;uniform float flo
  float sp=w.z>1.5?1.6:w.z>.5?.55:.32,d=fract(w.x-flow*sp-w.y)-.5,p=exp(-d*d*(w.z>1.5?90.:160.)),on=w.z>1.5?1.:step(.72,fract(w.y*7.31));
  float a=v.a*(.66+p*on*(w.z>1.5?1.7:1.5))*(body+halo);vec3 c=mix(v.rgb,vec3(1.,.97,.94),p*on*.55);gl_FragColor=vec4(c*a,a*.55);}`;
 /* functional synapses: a lozenge with a ring, the shape that says "touch me" */
-const VS_NODE='precision highp float;attribute vec4 a;attribute vec4 d;attribute vec4 c;'+PLACE+`varying vec4 v;varying vec4 g;
-void main(){vec4 q=aside(place(sway(a.xyz,a.w)),a.xyz);float fl=clamp((d.y-tm.y)*.8,0.,1.),live=d.x,w=wave(q.xy),beat=.80+.20*sin(tm.x*(1.2+live*2.2)+a.w*6.28),f=smoothstep(-1.2,.7,q.z);
+const VS_NODE='precision highp float;attribute vec4 a;attribute vec4 d;attribute vec4 c;'+PLACE+`varying vec4 v;varying vec4 g;varying float kd;
+void main(){kd=d.w;vec4 q=aside(place(sway(a.xyz,a.w)),a.xyz);float fl=clamp((d.y-tm.y)*.8,0.,1.),live=d.x,w=wave(q.xy),beat=.80+.20*sin(tm.x*(1.2+live*2.2)+a.w*6.28),f=smoothstep(-1.2,.7,q.z);
  float s=d.z*tm.z*mix(.84,1.12,opn.x)*(.70+.30*q.w)*(1.+fl*.55+w*.35);v=vec4(c.rgb,((.34+.66*f)*beat*(.72+.28*live)+w*.4)*edge(q,a.xyz));g=vec4(s*8.,fract(tm.x*.36+a.w),live,fl);gl_PointSize=s*16.;gl_Position=clip(q.xy);}`;
-const FS_NODE=HP+`varying vec4 v;varying vec4 g;void main(){vec2 c=gl_PointCoord*2.-1.,u=abs(c);float r=length(u),m=u.x+u.y;if(r>1.)discard;float px=1.42/g.x,in_=1.-smoothstep(.205-px*.6,.205+px*.6,m),rw=max(.012,px*.55);
+/* the mark of the kind, around the ring (d.w = 1..10): a few distances, no atan, no loop. Drawn in the colour of the group */
+const FS_NODE=HP+`varying vec4 v;varying vec4 g;varying float kd;
+float dt(float d,float r,float px){return 1.-smoothstep(r-px,r+px,d);}
+float ln(float d,float w){return 1.-smoothstep(w*.5,w*.5+.06,d);}
+float mark(vec2 c,float k,float px){vec2 u=abs(c);float m=u.x+u.y,r=length(c),w=max(.05,px*1.3);
+ if(k<.5)return 0.;if(k<1.5)return dt(length(vec2(max(u.x,u.y)-.60,min(u.x,u.y))),.075,px);
+ if(k<2.5)return ln(abs(m-.54),w);if(k<3.5)return ln(abs(max(u.x,u.y)-.36),w)*step(.24,min(u.x,u.y));
+ if(k<4.5)return ln(abs(r-.52),w);if(k<5.5)return ln(min(u.x,u.y),w)*step(.47,m)*step(m,.70);
+ if(k<6.5)return ln(abs(c.y-.58),w)*step(u.x,.22);if(k<7.5)return dt(length(u-vec2(.31)),.07,px);
+ if(k<8.5)return ln(abs(r-.52),w)*step(.14,-c.y);if(k<9.5)return max(dt(length(vec2(u.x-.64,c.y)),.07,px),ln(abs(c.y),w)*step(.40,u.x)*step(u.x,.60));
+ return ln(abs(u.y+c.x-.64)*.7071,w)*step(.46,c.x)*step(c.x,.66);}
+void main(){vec2 c=gl_PointCoord*2.-1.,u=abs(c);float r=length(u),m=u.x+u.y;if(r>1.)discard;float px=1.42/g.x,in_=1.-smoothstep(.205-px*.6,.205+px*.6,m),rw=max(.012,px*.55);
  float ring=1.-smoothstep(rw,rw+px*.8,abs(m-.36)),x=1.-r,glow=x*x*x*(.34+.46*g.z+.7*g.w),q=.36+g.y*.60,wv=(1.-smoothstep(rw,rw+max(.02,px),abs(m-q)))*(1.-g.y)*(1.-g.y)*(g.z*.7+g.w);
  // four facets, lit from the upper left like the symbol
  float sf=clamp(.5+(-c.x-c.y)*g.x*.35,0.,1.),sx=clamp(.5-c.x*g.x*.5,0.,1.),sy=clamp(.5-c.y*g.x*.5,0.,1.),lit=.50+.28*sx+.30*sy,tip=1.-smoothstep(0.,.17,m);
- vec3 gem=mix(v.rgb*lit*1.12,vec3(1.),tip*.62+.10*sf);float a=clamp(glow+ring*.80+wv,0.,1.)*v.a,ka=in_*min(1.,v.a*1.5);vec3 k=v.rgb*a*(1.-ka)+gem*ka;gl_FragColor=vec4(k,a*.75*(1.-ka)+ka);}`;
-const VS_TEXT='precision highp float;attribute vec4 a;attribute vec4 o;attribute vec4 c;attribute float l;'+PLACE+`varying vec4 v;varying highp vec2 st;
-void main(){vec4 q=aside(place(sway(a.xyz,a.w)),a.xyz);float f=smoothstep(-.25,.35,q.z),x=o.x;v=vec4(c.rgb,(c.a<1.5?f*mix(c.a,1.,smoothstep(.55,.95,opn.x)):smoothstep(.7,1.,opn.x)*(.20+.70*f))*edge(q,a.xyz));
- if(c.a<1.5){float s=opn.x<.5?(q.x<box.z?1.:0.):step(1.5,l);float w=fract(l)*1000.;if((q.x+(w+30.)*tm.z)>side.y)s=1.;if((q.x-(w+30.)*tm.z)<-box.x*.5+80.*tm.z)s=0.;x=o.x+(s>.5?-w-24.:0.);}
- st=o.zw;gl_Position=v.a<.02?vec4(9.,9.,0.,1.):clip(q.xy+vec2(x,-o.y)*tm.z);}`;
-const FS_TEXT=HP+'varying vec4 v;varying highp vec2 st;uniform sampler2D atlas;void main(){vec4 t=texture2D(atlas,st);gl_FragColor=vec4(v.rgb*t.r,t.a)*v.a;}'; // the atlas is premultiplied
+ vec3 gem=mix(v.rgb*lit*1.12,vec3(1.),tip*.62+.10*sf);float a=clamp(glow+ring*.80+wv+mark(c,kd,px)*.78,0.,1.)*v.a,ka=in_*min(1.,v.a*1.5);vec3 k=v.rgb*a*(1.-ka)+gem*ka;gl_FragColor=vec4(k,a*.75*(1.-ka)+ka);}`;
+/* names: which ones show, and where, is decided on the processor a few times a second (layout(), no overlap, by zoom); here each
+   label only reads its two numbers: vis (0 hidden and not drawn .. 1) and dir (0 right of its star, 1 left, 2 above, 3 below).
+   l = index + width/1000 */
+const VS_TEXT='precision highp float;attribute vec4 a;attribute vec4 o;attribute vec4 c;attribute float l;uniform vec4 vis[16];uniform vec4 dir[16];'+PLACE+`varying vec4 v;varying highp vec2 st;
+float pick(vec4 g,float j){return j<.5?g.x:j<1.5?g.y:j<2.5?g.z:g.w;}
+void main(){vec4 q=aside(place(sway(a.xyz,a.w)),a.xyz);float i=floor(l),j=i-4.*floor(i/4.);int n=int(floor(i/4.));float s=pick(vis[n],j),d=pick(dir[n],j),w=fract(l)*1000.,x=o.x,y=o.y;
+ if(c.a<1.5){if(d>.5&&d<1.5)x=o.x-w-24.;else if(d>1.5){x=o.x-12.-w*.5;y=o.y+(d<2.5?-27.:27.);}}v=vec4(c.rgb,s*(c.a<1.5?1.:smoothstep(.7,1.,opn.x))*edge(q,a.xyz));
+ st=o.zw;gl_Position=v.a<.02?vec4(9.,9.,0.,1.):clip(q.xy+vec2(x,-y)*tm.z);}`;
+/* the atlas is premultiplied: red = the text (Mineral, near white), green = the mark of the kind (colour of the group), alpha = the plate */
+const FS_TEXT=HP+'varying vec4 v;varying highp vec2 st;uniform sampler2D atlas;void main(){vec4 t=texture2D(atlas,st);gl_FragColor=vec4(vec3(.957,.961,.949)*t.r+v.rgb*t.g,t.a)*v.a;}';
+const INK={text:[244,245,242],plate:[0,0,0],plateAlpha:.92,h:26}; // the test checks contrast from these numbers
 
 const SOLID=`attribute vec3 p;attribute vec3 n;attribute float m;uniform mat3 rm;uniform vec4 box;uniform vec4 mv;uniform vec3 sc;varying vec3 N;varying vec3 P;varying float M;varying float Z;
 void main(){vec3 q=p*sc;P=q;N=rm*n;M=m;vec3 w=rm*q+mv.xyz;float k=340./(340.-w.z);Z=w.z;gl_Position=vec4((w.xy*k*mv.w+box.zw)/box.xy*2.,-w.z/500.,1.);}`;
@@ -167,6 +184,30 @@ const S={rest:{t:'Disponível',i:'◇',glow:.62,flow:.07,net:.78,gap:0,eye:.94},
    so the first steps are the sharp ones */
 const LEVELS=[{r:2,n:1},{r:1.5,n:1},{r:1.25,n:.85},{r:1,n:.7},{r:.85,n:.5},{r:.7,n:.4}],DUST=1500,CLUSTERS={project:[-.68,.46,.30],ai:[.62,.52,.34],auto:[-.70,-.42,.34],time:[.70,-.46,.36],app:[-.06,-.60,.60],alert:[-.04,.66,.56],info:[.44,.02,.74],cmd:[-.74,.03,.42]};
 const TITLE={project:'PROJETOS',ai:'INTELIGÊNCIAS',auto:'AUTOMAÇÕES',time:'AGENDA',app:'APLICATIVOS',alert:'ATENÇÃO',info:'CONCLUÍDAS',cmd:'COMANDOS'};
+const GROUP={project:'Projetos',ai:'Inteligências e agentes',auto:'Automações',time:'Agenda e tarefas',app:'Aplicativos e páginas',alert:'Atenção',info:'Concluídas',cmd:'Comandos'};
+/* ---------- what each interactive star is ----------
+   Ten kinds. The colour stays the one of its group (Ajustes › Sinapses); the kind has its own mark, drawn around the star and
+   again before its name, so it never depends on colour alone. A source may say the kind itself (field "kind"). */
+const KINDS=[['projeto','Projeto'],['agente','Agente'],['ferramenta','Ferramenta'],['modelo','Modelo de IA'],['skill','Skill'],['tarefa','Tarefa'],['processo','Processo'],['memoria','Memória'],['integracao','Integração'],['comando','Comando']],KIND_I=Object.fromEntries(KINDS.map((k,i)=>[k[0],i]));
+function kindOf(s){if(s.kind&&KIND_I[s.kind]!==undefined)return s.kind;const k=String(s.key||''),id=k.slice(k.indexOf(':')+1),lab=String(s.label||''),
+  mission=()=>((window.NXmissions&&NXmissions.state&&NXmissions.state.missions)||[]).some(m=>'m'+m.id===id)||/^Claude · |^Autorizar: /.test(lab),media=/^(Imagem|Vídeo): /.test(lab);
+ switch(s.cat){case'cmd':return'comando';case'project':return'projeto';case'auto':return'processo';case'time':return'tarefa';
+  case'ai':return id==='agora'||media?'processo':mission()?'agente':'modelo';
+  case'app':return id==='uso'?'integracao':'ferramenta';
+  case'alert':return id==='tela'?'integracao':media?'processo':'agente';
+  case'info':return media?'processo':'tarefa';default:return'tarefa'}}
+/* state and action in words, for the label, the list and the screen reader: what it is, how it is and what a touch does */
+function stateOf(s){const l=+s.live||0;return l>=1?'em andamento':l>=.3?'ativo':l<=.05?'desligado':'disponível'}
+function actionOf(s){const k=String(s.key||''),id=k.slice(k.indexOf(':')+1),kd=kindOf(s);
+ if(k==='time:novo')return'Toque para agendar uma ação';if(s.cat==='time'&&id[0]==='s')return'Toque para editar a ação agendada';if(s.cat==='time')return'Toque para ver o compromisso';
+ if(kd==='comando')return'Toque para ver os passos do comando';if(kd==='modelo')return'Toque para ver a conexão';if(id==='uso')return'Toque para liberar o acesso ao uso';if(id==='tela')return'Toque para abrir os Ajustes';
+ if(s.cat==='alert'&&/^Autorizar: /.test(String(s.label||'')))return'Toque para autorizar ou recusar';if(kd==='agente'||s.cat==='info'&&kd==='tarefa')return'Toque para abrir a missão';
+ if(s.cat==='app')return(window.NXui&&NXui.pages||[]).some(p=>'p'+p[0]===id)?'Toque para ver e abrir a página':'Toque para abrir ou fechar o aplicativo';return'Toque para ver os detalhes'}
+function describe(s){const kd=kindOf(s);return{name:String(s.label||''),kind:kd,kindName:KINDS[KIND_I[kd]][1],group:GROUP[s.cat]||'',state:stateOf(s),action:actionOf(s),
+ get text(){return this.name+'. '+this.kindName+', grupo '+this.group+'. '+this.state[0].toUpperCase()+this.state.slice(1)+'. '+this.action+'.'}}}
+/* the mark of each kind as a small path (24 x 24), for the name labels and the list; the star draws the same idea on the card */
+const GLYPH={projeto:'M12 3 21 12 12 21 3 12Z M12 1v3M12 20v3M1 12h3M20 12h3',agente:'M12 3 21 12 12 21 3 12Z M12 7 17 12 12 17 7 12Z',ferramenta:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',modelo:'M12 12m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 9 15 12 12 15 9 12Z',
+ skill:'M12 2v6M12 16v6M2 12h6M16 12h6M12 9 15 12 12 15 9 12Z',tarefa:'M5 12l4 4 10-10M5 20h14',processo:'M6 6h.01M18 6h.01M6 18h.01M18 18h.01M12 8 16 12 12 16 8 12Z',memoria:'M4 13a8 8 0 0 1 16 0M12 10 15 13 12 16 9 13Z',integracao:'M3 12h5M16 12h5M3 12m-1 0h.01M21 12h.01M12 8 16 12 12 16 8 12Z',comando:'M9 5l7 7-7 7M4 5l7 7-7 7'};
 
 window.NXScene=(()=>{
  let gl=null,canvas,wrap,planet,NX,P={},buf={},atlasT=null,ready=false,ok=false;
@@ -212,7 +253,7 @@ window.NXScene=(()=>{
  function build(){
   ready=false;const NU=['rot','box','ext','tm','rip','opn','side'];
   inst=gl.getExtension('ANGLE_instanced_arrays');if(!inst)throw Error('sem instanciamento');
-  P={sky:prog(VS_QUAD,FS_SKY,['p'],['v','u']),star:prog(VS_STAR,FS_STAR,['s','o'],['v','u']),dust:prog(VS_DUST,FS_DUST,['a','b'],NU),line:prog(VS_LINE,FS_LINE,['s0','a','b','k','c'],NU.concat('flow')),node:prog(VS_NODE,FS_NODE,['a','d','c'],NU),text:prog(VS_TEXT,FS_TEXT,['a','o','c','l'],NU.concat('atlas')),
+  P={sky:prog(VS_QUAD,FS_SKY,['p'],['v','u']),star:prog(VS_STAR,FS_STAR,['s','o'],['v','u']),dust:prog(VS_DUST,FS_DUST,['a','b'],NU),line:prog(VS_LINE,FS_LINE,['s0','a','b','k','c'],NU.concat('flow')),node:prog(VS_NODE,FS_NODE,['a','d','c'],NU),text:prog(VS_TEXT,FS_TEXT,['a','o','c','l'],NU.concat('atlas','vis','dir')),
    lens:prog(VS_SOLID,FS_LENS,['p','n','m'],['rm','box','mv','sc','eye','k']),glow:prog(VS_GLOW,FS_GLOW,['p'],['box','g','c']),aura:prog(VS_GLOW,FS_AURA,['p'],['box','g','m','k']),blit:prog(VS_QUAD,FS_BLIT,['p'],['m'])};
   const L=lens();if(!ambient.dust)net();
   buf={quad:make(new Float32Array([-1,-1,1,-1,-1,1,1,1])),dust:make(ambient.dust),line:make(ambient.line),half:L.map(x=>({b:make(x),n:x.length/7})),strip:make(strip(SEG)),node:gl.createBuffer(),link:gl.createBuffer(),text:gl.createBuffer()};
@@ -240,7 +281,7 @@ window.NXScene=(()=>{
    const i=seat.get(s.key),c=CLUSTERS[s.cat]||CLUSTERS.info,row=i%7,col=(i/7)|0,odd=row%2?1:-1,j=Math.sin(i*12.9+c[0]*7)*.5,p=[c[0]+odd*(.075+.03*j)+(col?(col%2?1:-1)*Math.ceil(col/2)*.27:0),c[1]+odd*((row+1)>>1)*.112+(col%2)*.045,c[2]+j*.16],l=Math.hypot(...p);s.pos=p;const cq=Math.cos(.7),sq=Math.sin(.7);s.d=[(p[0]*cq-p[2]*sq)/l,p[1]/l,(p[0]*sq+p[2]*cq)/l]; /* facing a synapse brings it to the free side, never behind the symbol */
    s.sd=(i*.37+.11)%1}
  }
- const rgb=s=>s.c.map(x=>x/255),nrow=s=>[...s.pos,s.sd,s.live||0,s.end||0,s.s*.92,0,...rgb(s),1];
+ const rgb=s=>s.c.map(x=>x/255),nrow=s=>[...s.pos,s.sd,s.live||0,s.end||0,s.s*.92,KIND_I[kindOf(s)]+1,...rgb(s),1];
  /* a relation is drawn only when the data has it: a mission belongs to its project; the rest only shows its group */
  function relations(){const out=[],by=new Map(surf.map(s=>[s.key,s])),M=window.NXmissions&&NXmissions.state;if(M)for(const m of M.missions||[]){const p=(M.projects||[]).find(p=>p.name===m.project),a=p&&by.get('project:'+p.id);if(a)for(const k of['ai:m','alert:m','info:m']){const b=by.get(k+m.id);if(b)out.push([a,b,Math.max(a.live,b.live)>.5])}}
   const now_=by.get('ai:agora');if(now_)for(const s of surf)if(s!==now_&&s.cat==='ai'&&s.live>=1)out.push([now_,s,true]);return out}
@@ -251,17 +292,50 @@ window.NXScene=(()=>{
   for(const[a,b,l]of relations())curve(v,P4(a),P4(b),.3,.06,l?2:1,[...rgb(b),l?1.5:.8]);
   links=v.length/16;gl.bindBuffer(gl.ARRAY_BUFFER,buf.link);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);atlasQ=0;
  }
- /* names: drawn once into a small texture, redrawn only when a name or the resolution changes */
+ /* names: drawn once into a small texture, redrawn only when a name or the resolution changes. Each one sits on a dark plate,
+    with the mark of its kind in the colour of its group and the name in Mineral: legible over any part of the net (AA) */
+ let labs=[];const VIS=new Float32Array(64),VIST=new Float32Array(64),DIR=new Float32Array(64);
  function atlas(k){
-  atlasQ=k;const named=surf.filter(s=>s.label).slice(0,48),cats=[...new Set(surf.map(s=>s.cat))],H=22,W=300,rows=Math.max(1,named.length+cats.length),c=document.createElement('canvas');c.width=Math.ceil(W*k);c.height=Math.ceil(H*rows*k);const g=c.getContext('2d');g.scale(k,k);g.fillStyle='#fff';g.textBaseline='middle';g.shadowColor='rgba(4,7,12,.95)';g.shadowBlur=3.2*k;const v=[];
-  const put=(i,w,x,y,p,col,side=0)=>{const u=w/W,a=i/rows,b=(i+1)/rows;for(const e of[[x,y,0,a],[x+w,y,u,a],[x,y+H,0,b],[x,y+H,0,b],[x+w,y,u,a],[x+w,y+H,u,b]])v.push(...p,...e,...col,side*2+w/1000)};
-  let rest=0;const lively=new Set(named.filter(s=>s.show&&s.live>=.3).sort((a,b)=>b.live-a.live).filter(()=>rest++<(boxW<720?0:4))),count={};
-  named.forEach((s,i)=>{const t=s.label.length>27?s.label.slice(0,26)+'…':s.label;g.font='500 13px Inter,system-ui';const w=Math.min(W-2,Math.ceil(g.measureText(t).width)+4);g.fillText(t,2,H*i+H/2);
-   count[s.cat]=(count[s.cat]||0)+1;if(!s.show&&count[s.cat]>4)return;const left=s.pos[0]<(CLUSTERS[s.cat]||CLUSTERS.info)[0]-.01;put(i,w,12,-H/2,[...s.pos,s.sd],[...rgb(s).map(x=>x*.45+.52),lively.has(s)?.95:0],left?1:0)});
-  cats.forEach((k_,j)=>{const i=named.length+j,p=CLUSTERS[k_]||CLUSTERS.info,m=surf.find(s=>s.cat===k_),n=surf.filter(s=>s.cat===k_).length;g.font='700 11px Inter,system-ui';try{g.letterSpacing='1.6px'}catch(_){}const t=(TITLE[k_]||'')+'  '+n,w=Math.min(W-2,Math.ceil(g.measureText(t).width)+4);g.fillText(t,2,H*i+H/2);try{g.letterSpacing='0px'}catch(_){}
-   put(i,w,-w/2,-H/2-30-(Math.min(7,n)>>1)*29,[...p,.5],[...rgb(m),2])});
+  atlasQ=k;const named=surf.filter(s=>s.label).slice(0,48),cats=[...new Set(surf.map(s=>s.cat))].slice(0,15),H=INK.h,W=330,rows=Math.max(1,named.length+cats.length),c=document.createElement('canvas');c.width=Math.ceil(W*k);c.height=Math.ceil(H*rows*k);const g=c.getContext('2d');g.scale(k,k);g.textBaseline='middle';const v=[];labs=[];VIS.fill(0);
+  const plate=(i,w)=>{const y=H*i+1,h=H-2,r=h/2;g.fillStyle='rgba(0,0,0,'+INK.plateAlpha+')';g.beginPath();g.moveTo(r,y);g.lineTo(w-r,y);g.arc(w-r,y+r,r,-Math.PI/2,Math.PI/2);g.lineTo(r,y+h);g.arc(r,y+r,r,Math.PI/2,Math.PI*1.5);g.closePath();g.fill()};
+  const icon=(i,d,x,sz=14)=>{g.save();g.translate(x,H*i+H/2-sz/2);g.scale(sz/24,sz/24);g.strokeStyle='#0f0';g.lineWidth=2.8;g.lineCap='round';g.lineJoin='round';g.stroke(new Path2D(d));g.restore()};
+  const put=(i,w,x,y,p,col)=>{const u=w/W,a=i/rows,b=(i+1)/rows;for(const e of[[x,y,0,a],[x+w,y,u,a],[x,y+H,0,b],[x,y+H,0,b],[x+w,y,u,a],[x+w,y+H,u,b]])v.push(...p,...e,...col,i+w/1000)};
+  named.forEach((s,i)=>{const t=s.label.length>27?s.label.slice(0,26)+'…':s.label,kd=kindOf(s);g.font='500 13px Inter,system-ui';const w=Math.min(W-2,Math.ceil(g.measureText(t).width)+40);
+   plate(i,w);icon(i,GLYPH[kd],8);g.fillStyle='#f00';g.fillText(t,28,H*i+H/2+.5);
+   const left=s.pos[0]<(CLUSTERS[s.cat]||CLUSTERS.info)[0]-.01;put(i,w,12,-H/2,[...s.pos,s.sd],[...rgb(s),1]);labs.push({i,s,key:s.key,w,left})});
+  cats.forEach((k_,j)=>{const i=named.length+j,p=CLUSTERS[k_]||CLUSTERS.info,m=surf.find(s=>s.cat===k_),n=surf.filter(s=>s.cat===k_).length;g.font='700 11px Inter,system-ui';try{g.letterSpacing='1.6px'}catch(_){}const t=(TITLE[k_]||'')+'  '+n,w=Math.min(W-2,Math.ceil(g.measureText(t).width)+34);
+   plate(i,w);icon(i,'M12 5 19 12 12 19 5 12Z',8,12);g.fillStyle='#f00';g.fillText(t,24,H*i+H/2+.5);try{g.letterSpacing='0px'}catch(_){}
+   const oy=-H/2-30-(Math.min(7,n)>>1)*29;put(i,w,-w/2,oy,[...p,.5],[...rgb(m),2]);labs.push({i,title:true,cat:k_,p,w,oy})});
   texts=v.length/13;gl.bindBuffer(gl.ARRAY_BUFFER,buf.text);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);if(!atlasT)atlasT=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atlasT);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);param();
+  layAt=0;
  }
+
+ /* ---------- where each name goes: progressive by zoom, never on top of another name, a star or the interface ----------
+    Worked out on the processor 2 to 10 times a second, only from numbers the scene already has; the card only receives 64 numbers. */
+ let layAt=0,obst=[],obstAt=0,sel=null;
+ const meet=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3];
+ function obstacles(t){if(t-obstAt<1000)return obst;obstAt=t;obst=[];for(const q of['.topbar','#oniTools','#cmd','#nxOrb','#nxBell','#oniList:not([hidden])']){const e=document.querySelector(q);if(!e)continue;const r=e.getBoundingClientRect();if(r.width>0&&r.height>0)obst.push([r.left-4,r.top-4,r.right+4,r.bottom+4])}return obst}
+ /* the same numbers as the shader, for any point of the net (sd: its sway) */
+ function project(p,sd,L){const cy=Math.cos(L.y),sy=Math.sin(L.y),cp=Math.cos(L.p),sp=Math.sin(L.p),f=sd*6.2832,w=[Math.sin(T*.27+f),Math.sin(T*.23+f*2.3),Math.cos(T*.21+f*1.7)].map(x=>x*.0091),x=p[0]+w[0],y=p[1]+w[1],z=p[2]+w[2],ax=cy*x+sy*z,az=cy*z-sy*x,ny=cp*y-sp*az,nz=sp*y+cp*az,k=2.4/(2.4-nz*L.z);
+  const dx=L.zoom*k*ax*L.w,px=L.side?Math.sign(dx||1)*Math.sqrt(dx*dx+L.side*L.side):dx;return{x:(L.ox+px)/L.k+boxW/2,y:boxH/2-(L.oy+L.zoom*k*ny*L.h)/L.k,front:az/(Math.hypot(x,z)||1)>-.62,depth:nz}}
+ const ZOOM_ALL=1.35,ZOOM_TITLES=1.6;
+ function layout(t){
+  layAt=t;const L=last_;VIST.fill(0);if(!L||!labs.length||peek>=0)return;const e=L.e,open_=e>.5,Z=L.zoom,ob=obstacles(t).slice(),c=core(),m=6;
+  {const r=open_?Math.max(26,c.r*.2):c.r;ob.push([c.x-r,c.y-r,c.x+r,c.y+r])} // the symbol: whole at home, the small star with the net open
+  const pts=api.surface(),by=new Map(pts.map(p=>[p.key,p])),dots=pts.filter(p=>p.front).map(p=>[p.x-9,p.y-9,p.x+9,p.y+9,p.key]),cand=[];
+  let lively=null;if(!open_){let n=0;lively=new Set(labs.filter(b=>!b.title&&b.s.show&&b.s.live>=.3).sort((a,b)=>b.s.live-a.s.live).filter(()=>n++<(boxW<720?0:4)).map(b=>b.key))}
+  for(const b of labs){
+   if(b.title){if(!open_||Z>=ZOOM_TITLES)continue;const p=project(b.p,.5,L);if(p.depth<-.2)continue;cand.push({b,pri:250,rects:[[p.x-b.w/2,p.y+b.oy,p.x+b.w/2,p.y+b.oy+INK.h]]});continue}
+   const p=by.get(b.key);if(!p||!p.front||p.depth<.1)continue;const s=b.s,mine=b.key===sel;
+   if(!mine&&(open_?Z<ZOOM_ALL&&!(s.show||s.live>=.3):!lively.has(b.key)))continue;
+   const h=INK.h/2,r=[p.x+12,p.y-h,p.x+12+b.w,p.y+h],l=[p.x-12-b.w,p.y-h,p.x-12,p.y+h],up=[p.x-b.w/2,p.y-27-h,p.x+b.w/2,p.y-27+h],dn=[p.x-b.w/2,p.y+27-h,p.x+b.w/2,p.y+27+h],left=open_?b.left:p.x<c.x;
+   cand.push({b,pri:(mine?1e4:0)+(s.live>=1?400:0)+(s.show?200:0)+100*(+s.live||0)+p.depth*10,rects:left?[l,r,up,dn]:[r,l,up,dn],dirs:left?[1,0,2,3]:[0,1,2,3]})}
+  cand.sort((a,b)=>b.pri-a.pri);const placed=[];
+  for(const q of cand){q.b.rect=null;for(let j=0;j<q.rects.length;j++){const R=q.rects[j];if(R[0]<m||R[2]>boxW-m||R[1]<m||R[3]>boxH-m)continue;if(ob.some(o=>meet(o,R))||placed.some(o=>meet(o,R))||dots.some(o=>o[4]!==q.b.key&&meet(o,R)))continue;
+   placed.push(R);VIST[q.b.i]=1;const d=q.dirs?q.dirs[j]:0;if(DIR[q.b.i]!==d){if(VIS[q.b.i]>.05)VIS[q.b.i]=0;DIR[q.b.i]=d}q.b.rect=R;break}}
+ }
+ /* a name that changes place fades in again from where it goes; it never slides across other things */
+ function fadeLabels(dt){const k=still?1:1-Math.exp(-14*dt);for(let i=0;i<64;i++){const d=VIST[i]-VIS[i];if(d){VIS[i]=Math.abs(d)<.01?VIST[i]:VIS[i]+d*k}}}
 
  /* ---------- framing: the free part of the screen, from what the interface really occupies ---------- */
  /* The symbol has one place: the centre. Cards, answers, notifications and dialogs pass over it, so none of them takes part in this
@@ -301,6 +375,25 @@ window.NXScene=(()=>{
   dock.tau+=dt*PACE;const w=to?3.4:6.4,x=dock.d-to,e=Math.exp(-w*dt),c=(dock.v+w*x)*dt;dock.d=to+(x+c)*e;dock.v=(dock.v-w*c)*e;
   if(Math.abs(dock.d-to)<.0008&&Math.abs(dock.v)<.004){dock.d=to;dock.v=0}
  }
+ /* ---------- the camera inside the net: zoom, pan, selection ----------
+    cam.x and cam.y are CSS pixels (y upwards), cam.z the zoom. Targets (tx, ty, tz) move at once with the fingers and softly with buttons. */
+ const ZMAX=3.2,lock={on:false,yaw:0,pitch:0,dy:0,dp:0,turn:false,ty:0,tp:0,then:null};
+ const exploring=()=>openTo>.5&&(cam.tz>1.004||Math.abs(cam.tx)+Math.abs(cam.ty)>.5||!!sel);
+ const view=o=>lock.on?{yaw:lock.yaw,pitch:lock.pitch}:{yaw:o.yaw+lock.dy,pitch:o.pitch+lock.dp};
+ const camMoving=()=>lock.turn||Math.abs(cam.tz-cam.z)>.002||Math.abs(cam.tx-cam.x)+Math.abs(cam.ty-cam.y)>.3;
+ function fence(){const lx=(cam.tz-1)*fr.w*1.25,ly=(cam.tz-1)*fr.h*1.15;cam.tx=clamp(cam.tx,-lx,lx);cam.ty=clamp(cam.ty,-ly,ly);if(cam.tz<1.004){cam.tz=1;cam.tx=cam.ty=0}}
+ const notify=()=>{layAt=0;api.onCamera&&api.onCamera(api.camera);wake()};
+ /* zoom about a point of the screen F (CSS px), from the camera b; mx, my: how far the fingers have travelled together */
+ function zoomAbout(z,F,b,mx=0,my=0){const c=core(),q=clamp(z,1,ZMAX)/b.z;cam.tz=clamp(z,1,ZMAX);cam.tx=(F.x-c.x)-(F.x-c.x-b.x)*q+mx;cam.ty=(c.y-F.y)-(c.y-F.y-b.y)*q+my;fence()}
+ function zoomStep(f,F){const c=core();zoomAbout(cam.tz*f,F||{x:c.x+cam.tx,y:c.y-cam.ty},{z:cam.tz,x:cam.tx,y:cam.ty});if(cam.tz===1)sel=null;notify()}
+ /* a star behind the others is first turned to the front (the same way NXenergy.face turns the planet), then brought closer */
+ function select(s){const p=api.surface().find(q=>q.key===s.key);if(!p)return false;sel=s.key;if(!lock.on){const v=view(NX.orbit);lock.on=true;lock.yaw=v.yaw;lock.pitch=v.pitch}
+  if((!p.front||p.depth<.15)&&s.d&&!lock.then){const t=Math.atan2(-s.d[0],s.d[2]);lock.ty=t+TURN*Math.round((lock.yaw-t)/TURN);lock.tp=clamp(Math.atan2(s.d[1],Math.hypot(s.d[0],s.d[2])),-1.12,1.12);lock.turn=true;lock.then=s;cam.tz=clamp(Math.max(cam.tz,1.8),1,ZMAX);fence();notify();return true}const c=core(),z0=last_?last_.zoom:cam.z,z1=clamp(Math.max(cam.tz,1.8),1,ZMAX),q=z1/z0;
+  cam.tx=-(p.x-c.x-cam.x)*q;cam.ty=(p.y-c.y+cam.y)*q-SEL_DY;cam.tz=z1;fence();notify();return true}
+ /* the selected star keeps its light on (the same flare of a touch, held) until it is no longer selected */
+ let marked=null;function mark(key){if(key===marked)return;const t=now()/1000,put=(k,v)=>{const i=surf.findIndex(s=>s.key===k);if(i<0)return;surf[i].end=v;if(gl&&buf.node){gl.bindBuffer(gl.ARRAY_BUFFER,buf.node);gl.bufferSubData(gl.ARRAY_BUFFER,i*48+20,new Float32Array([v]))}};if(marked)put(marked,t);if(key)put(key,t+86400);marked=key;wake()}
+ const SEL_DY=92; // the selected star stops a little below the symbol, never under it
+ function overview(){cam.tx=cam.ty=0;cam.tz=1;sel=null;notify()}
  const half=(i,d=dock.d,tau=dock.tau,q=angle(tau)-dock.off-Math.PI,roll=spin(tau,i)-dock.roll[i])=>orbit(i,tau,d,q,roll);
  let held=()=>false; // a finger dragging the symbol (set by the touch handlers)
 
@@ -310,8 +403,8 @@ window.NXScene=(()=>{
   const time=t/1000,Qt=tier(),c=core(),e=c.e,cx=(c.x-boxW/2)*k,cy=(boxH/2-c.y)*k;let timing=false;
   if(q&&!query&&frames%30===0){query=q.createQueryEXT();q.beginQueryEXT(q.TIME_ELAPSED_EXT,query);timing=true}
   gl.activeTexture(gl.TEXTURE0);const seen=peek<0?1:peek,home=bgOnly?0:seen,px=still?0:par[0],py=still?0:par[1],room=!bgOnly&&boxH>=430;
-  const s=S[stateNow],R=c.r*k,w=mixTo(Math.min(c.r*1.72,Math.sqrt(Math.max(3600,(boxW/2-46)**2-(c.r*1.1)**2))),fr.w*.88,e)*k,h=mixTo(c.r*.98,fr.h*.80,e)*k,y=o.yaw%6.2831853,zoom=mixTo(1,cam.z,e)*(1+(o.zoom-1)*.5),ox=cx+cam.x*k*e,oy=cy+cam.y*k*e,sideX=e>.96?0:R*1.10*(1-e);
-  const set=(p,vis,line,far)=>{gl.useProgram(p.p);const u=p.u,a=far?y+netOff:y;gl.uniform4f(u.rot,Math.cos(a),Math.sin(a),Math.cos(o.pitch),Math.sin(o.pitch));gl.uniform4f(u.box,W,H,ox,oy);gl.uniform4f(u.ext,w,h,mixTo(.62,.95,e),zoom);gl.uniform4f(u.tm,far?netT:T,time,k,0);gl.uniform4f(u.rip,(rip[0]-boxW/2)*k,(boxH/2-rip[1])*k,rip[2],rip[3]);gl.uniform4f(u.opn,e,vis,cur.net,line);gl.uniform2f(u.side,sideX,(fr.x+fr.w-boxW/2)*k)};
+  const s=S[stateNow],R=c.r*k,w=mixTo(Math.min(c.r*1.72,Math.sqrt(Math.max(3600,(boxW/2-46)**2-(c.r*1.1)**2))),fr.w*.88,e)*k,h=mixTo(c.r*.98,fr.h*.80,e)*k,vw=view(o),y=vw.yaw%6.2831853,zoom=mixTo(1+(o.zoom-1)*.5,cam.z,e),ox=cx+cam.x*k*e,oy=cy+cam.y*k*e,sideX=e>.96?0:R*1.10*(1-e);
+  const set=(p,vis,line,far)=>{gl.useProgram(p.p);const u=p.u,a=far?y+netOff:y;gl.uniform4f(u.rot,Math.cos(a),Math.sin(a),Math.cos(vw.pitch),Math.sin(vw.pitch));gl.uniform4f(u.box,W,H,ox,oy);gl.uniform4f(u.ext,w,h,mixTo(.62,.95,e),zoom);gl.uniform4f(u.tm,far?netT:T,time,k,0);gl.uniform4f(u.rip,(rip[0]-boxW/2)*k,(boxH/2-rip[1])*k,rip[2],rip[3]);gl.uniform4f(u.opn,e,vis,cur.net,line);gl.uniform2f(u.side,sideX,(fr.x+fr.w-boxW/2)*k)};
   const quiet=1-shine*.15;
   // sky, stars and the ambient net. At home and calm they are painted once and shown as one picture; a finger turning
   // the symbol moves the symbol and the synapses, never this picture. It comes alive to open the net and for the ripple of a touch
@@ -350,8 +443,8 @@ window.NXScene=(()=>{
   const R50=R/50;
   // one body: core, halves and light in the same space, with depth, so a half passes in front of the star and behind it
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);sun('core');body(W,H,cx,cy,1);gl.depthMask(false);sun('light');gl.depthMask(true);gl.disable(gl.DEPTH_TEST);
-  if(texts&&peek<0){set(P.text,1,1);gl.uniform1i(P.text.u.atlas,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atlasT);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindBuffer(gl.ARRAY_BUFFER,buf.text);attr([[4,0],[4,16],[4,32],[1,48]],52);gl.drawArrays(gl.TRIANGLES,0,texts)}
-  lastDraws=draws;draws=0;last_={ox,oy,w,h,side:sideX,zoom,k,y,p:o.pitch,e,z:mixTo(.62,.95,e)};
+  if(texts&&peek<0){set(P.text,1,1);gl.uniform4fv(P.text.u.vis,VIS);gl.uniform4fv(P.text.u.dir,DIR);gl.uniform1i(P.text.u.atlas,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atlasT);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindBuffer(gl.ARRAY_BUFFER,buf.text);attr([[4,0],[4,16],[4,32],[1,48]],52);gl.drawArrays(gl.TRIANGLES,0,texts)}
+  lastDraws=draws;draws=0;last_={ox,oy,w,h,side:sideX,zoom,k,y,p:vw.pitch,e,z:mixTo(.62,.95,e)};
   if(timing)q.endQueryEXT(q.TIME_ELAPSED_EXT);
   else if(query&&q.getQueryObjectEXT(query,q.QUERY_RESULT_AVAILABLE_EXT)){if(!gl.getParameter(q.GPU_DISJOINT_EXT))gpuMs=q.getQueryObjectEXT(query,q.QUERY_RESULT_EXT)/1e6;q.deleteQueryEXT(query);query=null}
  }
@@ -382,7 +475,11 @@ window.NXScene=(()=>{
   // planet's own levels: 22% brighter with the voice chat on, 36% while it speaks
   const want_=NX.speaking?1:NX.listening||NX.talk?.62:0;shine=mixTo(shine,want_,1-Math.exp(-5*dt));if(shine<.004)shine=0;
   const v=heard(t);level_=mixTo(level_,v,1-Math.exp(-(v>level_?14:6)*dt));
-  if(t>cam.until){cam.tx=cam.ty=0;cam.tz=1}for(const p of['x','y','z'])cam[p]=mixTo(cam[p],cam['t'+p],still?1:1-Math.exp(-2.8*dt));
+  // exploring the net: the turn stops, so what is under the finger stays there; back at the overview it catches up softly
+  const ex=exploring();if(ex&&!lock.on){const v=view(NX.orbit);lock.on=true;lock.yaw=v.yaw;lock.pitch=v.pitch}else if(!ex&&lock.on){const o=NX.orbit;lock.on=false;lock.dy=wrap_(lock.yaw-o.yaw);lock.dp=lock.pitch-o.pitch}
+  if(lock.on&&lock.turn){const k=still?1:1-Math.exp(-6*dt);lock.yaw+=(lock.ty-lock.yaw)*k;lock.pitch+=(lock.tp-lock.pitch)*k;if(Math.abs(lock.ty-lock.yaw)+Math.abs(lock.tp-lock.pitch)<.004){lock.yaw=lock.ty;lock.pitch=lock.tp;lock.turn=false;const s=lock.then;if(s&&s.key===sel)requestAnimationFrame(()=>{select(s);lock.then=null});else lock.then=null}}
+  if(!lock.on){lock.turn=false;lock.then=null;const kd=still?0:Math.exp(-2.4*dt);lock.dy*=kd;lock.dp*=kd;if(Math.abs(lock.dy)+Math.abs(lock.dp)<1e-4)lock.dy=lock.dp=0}
+  for(const p of['x','y','z'])cam[p]=mixTo(cam[p],cam['t'+p],still?1:1-Math.exp(-6.5*dt));mark(sel);
   
  }
 
@@ -401,11 +498,13 @@ window.NXScene=(()=>{
   raf=0;if(!active||document.hidden||!ok||gl.isContextLost()||!ready){last=0;return}
   if(NX.view!=='universe'){closed()}
   if(NX.view!=='universe'&&peek<0){last=0;if(!bgOnly){bgOnly=true;draw(t,NX.orbit)}return}bgOnly=false;
-  const o=NX.orbit,busy=o.busy||NX.talk||NX.speaking||NX.pending||pinch||Math.abs(openTo-open)>.002||shine>.02,idle=mode==='low'||(!bench&&t-touchAt>120000&&!busy),d=busy&&div<2&&mode!=='low'?1:Math.max(div,idle&&!o.touching?2:1);
-  if(last&&t-last<(d-.45)*vs){raf=requestAnimationFrame(tick);return}
+  // the net open and calm (no finger for 3 s, camera still): 30 frames are enough for the slow pulses, and the card gets half the work
+  const o=NX.orbit,busy=o.busy||NX.talk||NX.speaking||NX.pending||pinch||Math.abs(openTo-open)>.002||shine>.02||camMoving(),idle=mode==='low'||(!bench&&(t-touchAt>120000||open>.98&&openTo===1&&t-touchAt>3000)&&!busy),d=busy&&div<2&&mode!=='low'?1:Math.max(div,idle&&!o.touching?2:1);
+  pace=d;if(last&&t-last<(d-.45)*vs){raf=requestAnimationFrame(tick);return}
   const iv=last?t-last:0;last=t;if(iv>4&&iv<vs*1.4)vs+=(clampv(iv)-vs)*.02;
   const a=now(),dt=iv?Math.min(.12,iv/1000):1/60;NX.stepMars(t,dt);const s=NX.orbit;still=s.paused;if(!still){T+=dt;if(!painted){netT+=dt;netOff*=Math.exp(-1.6*dt)}}
-  step(t,dt,iv?Math.min(.5,iv/1000):dt);moor(iv?Math.min(.5,iv/1000):dt);draw(t,s);const w=now()-a;js+=w;jsN++;frames++;
+  step(t,dt,iv?Math.min(.5,iv/1000):dt);moor(iv?Math.min(.5,iv/1000):dt);
+  if(t-layAt>(open>.5?(camMoving()||!lock.on&&!still||pinch?110:400):500))layout(t);fadeLabels(dt);draw(t,s);const w=now()-a;js+=w;jsN++;frames++;
   if(iv){if(d===1||div===2)adapt(iv,t);if(bench)bench.push([iv,w,gpuMs])}
   if(t-fpsAt>1000){fps=fpsAt?Math.round(frames*10000/(t-fpsAt))/10:0;fpsAt=t;frames=0;js=jsN?js/jsN:0;api.jsMs=js;js=0;jsN=0}
   if(still&&!s.moving&&!s.touching&&!busy&&flash<.02&&flashEnd<t/1000&&t-rip[2]*1000>1600&&tintK<.02){setTimeout(wake,500);return}
@@ -413,21 +512,46 @@ window.NXScene=(()=>{
  }
  function wake(){if(ok&&active&&!raf&&!document.hidden)raf=requestAnimationFrame(tick)}
 
- /* ---------- touch ---------- */
+ /* ---------- touch ----------
+    Home: opening the fingers opens the net. Inside the net: opening the fingers zooms in, closing them zooms out; one finger pans
+    when zoomed in and turns the net at the overview; a touch on a star (or on its name) selects it and opens it.
+    The net closes only from the overview, with a pinch that starts there and passes the limit of 42% (fingers at 70% of the
+    distance they started at), the same limit as Neural Collapse. A pinch that started zoomed in stops at the overview. */
+ const LIMIT=.42,mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
  function touches(){
-  const pts=new Map();let drag=null;held=()=>!!drag&&drag.moved;const mine=e=>NX.view==='universe'&&e.target.closest&&e.target.closest('#universeView')&&!e.target.closest('button,a,input,textarea,select');
-  document.addEventListener('pointerdown',e=>{touchAt=now();wake();if(!mine(e))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.max(24,Math.hypot(a.x-b.x,a.y-b.y)),o:open,dir:0};drag=null}else drag={moved:false,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:now()}},{passive:true,capture:true});
+  const pts=new Map();let drag=null;held=()=>!!drag&&drag.moved&&!drag.pan;const mine=e=>NX.view==='universe'&&e.target.closest&&e.target.closest('#universeView')&&!e.target.closest('button,a,input,textarea,select');
+  document.addEventListener('pointerdown',e=>{touchAt=now();wake();if(!mine(e))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){const[a,b]=[...pts.values()];
+    pinch={d:Math.max(24,Math.hypot(a.x-b.x,a.y-b.y)),o:open,dir:0,mode:openTo<.5?'open':exploring()?'zoom':'either',cam:{z:cam.tz,x:cam.tx,y:cam.ty},m0:mid(a,b)};drag=null}
+   else drag={moved:false,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:now()}},{passive:true,capture:true});
   document.addEventListener('pointermove',e=>{if(NX.view==='universe'&&!still){const a=(e.clientX/innerWidth-.5)*-10,b=(e.clientY/innerHeight-.5)*-8;if(Math.abs(a-par[0])+Math.abs(b-par[1])>.1){par=[a,b];wake()}}if(e.pointerType==='mouse'&&!pts.size&&NX.view==='universe'){const c=core();focTX=clamp((e.clientX-c.x)/420,-1,1);focTY=clamp((c.y-e.clientY)/320,-1,1);focUntil=now()+1500}
    if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});touchAt=now();
-   if(pinch&&pts.size===2){const[a,b]=[...pts.values()],n=clamp(pinch.o+Math.log2(Math.max(24,Math.hypot(a.x-b.x,a.y-b.y))/pinch.d)*.92,0,1);if(Math.abs(n-openTo)>.002)pinch.dir=n-openTo;openTo=n}
-   else if(drag&&pts.size===1){const c=core();if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>=12)drag.moved=true;lookTX=clamp(lookTX+(e.clientX-drag.x)*.0062,-1.25,1.25);lookTY=clamp(lookTY+(e.clientY-drag.y)*.0050,-.85,.85);drag.x=e.clientX;drag.y=e.clientY;focTX=clamp((e.clientX-c.x)/260,-1,1);focTY=clamp((c.y-e.clientY)/260,-1,1);focUntil=now()+900}},{passive:true,capture:true});
-  const end=e=>{if(!pts.delete(e.pointerId))return;if(pinch&&pts.size<2){const n=pinch.o<.5?openTo>.26:openTo>.80;pinch=null;api.setOpen(n)}
+   if(pinch&&pts.size===2){const[a,b]=[...pts.values()],r=Math.max(24,Math.hypot(a.x-b.x,a.y-b.y))/pinch.d,m=mid(a,b);
+    if(pinch.mode==='either'){if(r>1.04)pinch.mode='zoom';else if(r<.96)pinch.mode='close'}
+    if(pinch.mode==='open'){const n=clamp(pinch.o+Math.log2(r)*.92,0,1);if(Math.abs(n-openTo)>.002)pinch.dir=n-openTo;openTo=n}
+    else if(pinch.mode==='zoom'){zoomAbout(pinch.cam.z*r,pinch.m0,pinch.cam,m.x-pinch.m0.x,pinch.m0.y-m.y);if(cam.tz<=1.004)sel=null;cam.x=cam.tx;cam.y=cam.ty;cam.z=cam.tz;notify()}
+    else if(pinch.mode==='close'){const p=clamp((1-r)/.72,0,1);openTo=1-p*.6;if(p>=LIMIT){pinch.mode='done';api.setOpen(false)}}}
+   else if(drag&&pts.size===1){const c=core();if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>=12)drag.moved=true;
+    if(openTo>.5&&cam.tz>1.004){if(drag.moved){drag.pan=true;cam.tx+=e.clientX-drag.x;cam.ty-=e.clientY-drag.y;fence();cam.x=cam.tx;cam.y=cam.ty;notify()}}
+    else{lookTX=clamp(lookTX+(e.clientX-drag.x)*.0062,-1.25,1.25);lookTY=clamp(lookTY+(e.clientY-drag.y)*.0050,-.85,.85);focTX=clamp((e.clientX-c.x)/260,-1,1);focTY=clamp((c.y-e.clientY)/260,-1,1);focUntil=now()+900}
+    if(drag.moved||!(openTo>.5&&cam.tz>1.004)){drag.x=e.clientX;drag.y=e.clientY}}},{passive:true,capture:true});
+  const end=e=>{if(!pts.delete(e.pointerId))return;if(pinch&&pts.size<2){const P=pinch;pinch=null;if(P.mode==='open')api.setOpen(P.o<.5?openTo>.26:openTo>.80);else if(P.mode==='close'||P.mode==='either'){openTo=1;wake()}}
    if(drag&&e.type==='pointerup'&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<12&&now()-drag.t<600)tap(e.clientX,e.clientY);drag=null};
   document.addEventListener('pointerup',end,{passive:true,capture:true});document.addEventListener('pointercancel',end,{passive:true,capture:true});
-  wrap.addEventListener('wheel',e=>{if(NX.view!=='universe')return;touchAt=now();if(!e.ctrlKey&&Math.abs(e.deltaY)<4)return;openTo=clamp(openTo-Math.sign(e.deltaY)*.18,0,1);clearTimeout(wheelT);wheelT=setTimeout(()=>api.setOpen(openTo>.45),260);wake()},{passive:true});
-  wrap.addEventListener('keydown',e=>{if(e.target!==wrap)return;touchAt=now();if(e.key==='+'||e.key==='='||e.key==='Enter')api.setOpen(true);else if(e.key==='-'||e.key==='0'||e.key==='Escape')api.setOpen(false);else if(e.key==='ArrowLeft')lookTX=Math.max(-1.2,lookTX-.3);else if(e.key==='ArrowRight')lookTX=Math.min(1.2,lookTX+.3);else if(e.key==='ArrowUp')lookTY=Math.max(-.8,lookTY-.25);else if(e.key==='ArrowDown')lookTY=Math.min(.8,lookTY+.25)});
+  /* mouse wheel: the same rules. A turn of the wheel that starts at the overview and goes down closes the net; one that started
+     zoomed in stops at the overview */
+  let wheelAt=0,wheelMode='';
+  wrap.addEventListener('wheel',e=>{if(NX.view!=='universe')return;touchAt=now();const t=now(),fresh=t-wheelAt>350;wheelAt=t;
+   if(fresh)wheelMode=openTo<.5?'open':exploring()?'zoom':'either';
+   if(wheelMode==='open'){if(!e.ctrlKey&&Math.abs(e.deltaY)<4)return;openTo=clamp(openTo-Math.sign(e.deltaY)*.18,0,1);clearTimeout(wheelT);wheelT=setTimeout(()=>api.setOpen(openTo>.45),260);wake();return}
+   if(Math.abs(e.deltaY)<1)return;const F={x:e.clientX,y:e.clientY};
+   if(e.deltaY<0){wheelMode='zoom';zoomStep(1.25,F)}else if(cam.tz>1.004){wheelMode='zoom';zoomStep(.8,F)}else if(wheelMode==='either'){wheelMode='done';api.setOpen(false)}},{passive:true});
+  wrap.addEventListener('keydown',e=>{if(e.target!==wrap)return;touchAt=now();const k=e.key,on=openTo>.5,zoomed=cam.tz>1.004;
+   if(on&&(k==='+'||k==='='))zoomStep(1.25);else if(on&&k==='-')zoomed?zoomStep(.8):api.setOpen(false);else if(on&&k==='0')overview();else if(on&&k==='Escape')api.back();
+   else if(k==='+'||k==='='||k==='Enter')api.setOpen(true);else if(k==='-'||k==='0'||k==='Escape')api.setOpen(false);
+   else if(on&&zoomed&&/^Arrow/.test(k)){cam.tx+=k==='ArrowLeft'?80:k==='ArrowRight'?-80:0;cam.ty+=k==='ArrowUp'?-80:k==='ArrowDown'?80:0;fence();notify()}
+   else if(k==='ArrowLeft')lookTX=Math.max(-1.2,lookTX-.3);else if(k==='ArrowRight')lookTX=Math.min(1.2,lookTX+.3);else if(k==='ArrowUp')lookTY=Math.max(-.8,lookTY-.25);else if(k==='ArrowDown')lookTY=Math.min(.8,lookTY+.25)});
  }
- let wheelT=0;
+ let wheelT=0,pace=1;
  /* an empty touch only makes a local ripple; it never looks like work was started */
  function tap(x,y){const c=core(),d=Math.hypot(x-c.x,y-c.y)/c.r;rip=[x,y,now()/1000,d<.36?1:.62];if(d<.5){flash=Math.max(flash,1-d*.8);focTX=clamp((x-c.x)/(c.r*.4),-1,1);focTY=clamp((c.y-y)/(c.r*.4),-1,1);focUntil=now()+900}wake()}
 
@@ -454,13 +578,23 @@ window.NXScene=(()=>{
   setSurface(list){const sig=JSON.stringify(list.map(s=>[s.key,s.c,s.live,s.show&&s.label,s.s,s.label]));const same=sig===api._sig,old=new Map(surf.map(s=>[s.key,s]));api._sig=sig;settle(list);for(const s of list){const o=old.get(s.key);if(o)s.end=o.end}surf=list; /* the list is renewed every few seconds: the new objects always receive their place, even when nothing visible changed */
    if(same)return false;if(gl&&buf.node)pack();wake();return true},
   /* where each synapse is on the screen: worked out only when somebody touches */
-  surface(){const L=last_;if(!L)return[];const o=NX.orbit,cy=Math.cos(o.yaw),sy=Math.sin(o.yaw),cp=Math.cos(o.pitch),sp=Math.sin(o.pitch);
-   return surf.map(s=>{const f=s.sd*6.2832,w=[Math.sin(T*.27+f),Math.sin(T*.23+f*2.3),Math.cos(T*.21+f*1.7)].map(x=>x*.0091),[x,y,z]=s.pos.map((v,i)=>v+w[i]),ax=cy*x+sy*z,az=cy*z-sy*x,ny=cp*y-sp*az,nz=sp*y+cp*az,k=2.4/(2.4-nz*L.z);
-    const dx=L.zoom*k*ax*L.w,px=L.side?Math.sign(dx||1)*Math.sqrt(dx*dx+L.side*L.side):dx;
-    return{s,key:s.key,x:(L.ox+px)/L.k+boxW/2,y:boxH/2-(L.oy+L.zoom*k*ny*L.h)/L.k,front:az/(Math.hypot(x,z)||1)>-.62,depth:nz}})},
+  surface(){const L=last_;if(!L)return[];return surf.map(s=>({s,key:s.key,...project(s.pos,s.sd,L)}))},
+  /* what a touch at x, y means: the nearest star within 22 px (a 44 px target), or a name that is showing (44 px tall) */
+  hit(x,y){const pts=api.surface().filter(p=>p.front);let best=null,bd=23;for(const p of pts){const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=p}}
+   if(!best)for(const b of labs)if(!b.title&&b.rect&&Math.abs(VIS[b.i])>.5){const R=b.rect,cy=(R[1]+R[3])/2;if(x>=R[0]-4&&x<=R[2]+4&&Math.abs(y-cy)<=22){best=pts.find(p=>p.key===b.key)||null;if(best)break}}
+   return best},
+  kinds:KINDS,kindOf,describe,glyph:GLYPH,ink:INK,
+  get camera(){return{z:cam.tz,x:cam.tx,y:cam.ty,zNow:cam.z,selected:sel,exploring:exploring(),overview:!exploring(),locked:lock.on,moving:camMoving(),max:ZMAX}},
+  zoomIn(F){if(openTo<.5)return api.setOpen(true);zoomStep(1.25,F)},zoomOut(F){if(openTo>.5)zoomStep(.8,F)},center(){cam.tx=cam.ty=0;notify()},overview(){overview()},
+  /* back: from a zoom or a selection to the overview; from the overview, to the home screen */
+  back(){if(openTo<.5)return;if(exploring())overview();else api.setOpen(false)},
+  select(key){const s=surf.find(s=>s.key===key);return!!s&&openTo>.5&&select(s)},
+  /* names on screen now, for tests and the list: text, rectangle in CSS px, side */
+  labels(){return labs.filter(b=>b.rect&&Math.abs(VIST[b.i])>.5).map(b=>({key:b.key||'',title:!!b.title,text:b.title?TITLE[b.cat]:b.s.label,rect:b.rect.slice(),place:['direita','esquerda','acima','abaixo'][DIR[b.i]]}))},
+  relayout(){layout(now());for(let i=0;i<64;i++)VIS[i]=VIST[i];wake()},
   flash(s,f=1){s.end=now()/1000+f/.8;flashEnd=Math.max(flashEnd,s.end);const i=surf.indexOf(s);if(i<0||!buf.node)return;gl.bindBuffer(gl.ARRAY_BUFFER,buf.node);gl.bufferSubData(gl.ARRAY_BUFFER,i*48+20,new Float32Array([s.end]));
-   if(f>=1){const p=api.surface()[i];if(p){rip=[p.x,p.y,now()/1000,.9];const c=core();if(c.e>.5){cam.tx=(c.x-p.x)*.34;cam.ty=(p.y-c.y)*.34;cam.tz=1.16;cam.until=now()+5200}}}wake()},
-  setOpen(v){const n=v?1:0;if(n===openTo&&!pinch&&Math.abs(open-n)<.01)return;openTo=n;if(v)flash=Math.max(flash,.85);else{cam.until=0}touchAt=now();document.body.classList.toggle('oni-open',!!v);api.onOpen&&api.onOpen(!!v);wake()},
+   if(f>=1){const p=api.surface()[i];if(p){rip=[p.x,p.y,now()/1000,.9];if(core().e>.5&&openTo>.5)select(s)}}wake()},
+  setOpen(v){const n=v?1:0;if(n===openTo&&!pinch&&Math.abs(open-n)<.01&&document.body.classList.contains('oni-open')===!!v)return;/* a pinch that already reached the end still has to say so */openTo=n;if(v)flash=Math.max(flash,.85);else{cam.tx=cam.ty=0;cam.tz=1;sel=null;layAt=0}touchAt=now();document.body.classList.toggle('oni-open',!!v);api.onOpen&&api.onOpen(!!v);wake()},
   signal(s,ms=2600){if(!S[s])return;hold={s,until:now()+ms};if(s==='done'||s==='learn')flash=1;wake()},
   /* microphone level, 0..1, straight from the app that is recording */
   micLevel(v){voice={v:clamp(v,0,1),at:now()};wake()},
@@ -472,7 +606,7 @@ window.NXScene=(()=>{
   region(){return region},core(){const c=core();return{x:c.x,y:c.y,r:c.r,e:c.e}},
   stats(){const e=gl&&gl.getExtension('WEBGL_debug_renderer_info');return{engine:'onira',fps,js:Math.round(api.jsMs*100)/100,gpu:gpuMs===null?null:Math.round(gpuMs*10)/10,scale:Math.round(scale()*100)/100,level,mode,div,symbol:Math.round(scale()*100)/100,width:canvas.width,height:canvas.height,points:surf.length,state:stateNow,gpuName:e?String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)):''}},
   bench(on_){if(on_){bench=[];return}const b=bench||[];bench=null;return b},
-  _lab:{halves:HALVES,outline,cost(){return{baked:painted,uploads:made,draws:lastDraws}},get dock(){return dock.d},get loose(){return dock.to===1},get calm(){return dock.calm},get cool(){return cool},centres:CENTRE,
+  _lab:{get pace(){return pace},halves:HALVES,outline,dust(n){const L=last_,d=ambient.dust,o=[];if(!L)return o;for(let i=0;i<Math.min(n,DUST);i++){const p=project([d[i*8],d[i*8+1],d[i*8+2]],d[i*8+3],L);o.push({x:p.x,y:p.y,front:p.front})}return o},cost(){return{baked:painted,uploads:made,draws:lastDraws}},get dock(){return dock.d},get loose(){return dock.to===1},get calm(){return dock.calm},get cool(){return cool},centres:CENTRE,
    get colour(){const a=spectrum(T/34),w=.5+.5*Math.sin(coolT*TURN*.32);return a.map((x,i)=>mixTo(mixTo(x,tint[i],tintK),mixTo(GREEN[i],BLUE[i],w),cool))},
    /* where each half is now: centre, size and own turn, in units of the symbol, before the tilt given by the finger */
    get halvesNow(){return[0,1].map(i=>half(i))},
