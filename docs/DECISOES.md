@@ -103,3 +103,6 @@
   - Ações recomendadas dizem só o que fazem: a resposta ao agente fica guardada, sem canal de entrega.
   - "Medir desempenho" comparava o desenho com ele mesmo desde a troca do símbolo, e a página não vê o atraso da placa de vídeo. Agora mede a nitidez de hoje e um degrau abaixo, com os números do próprio Android (`FrameLog`). A nitidez automática só muda depois dessa medida no VAIO.
   - Voltar fecha o que está por cima, um de cada vez. Silêncio depois do nome volta a esperar o nome.
+
+## 31/12/2026: rede sem a confirmação do Android conta como conectada
+Na base-347 a ONIRA passou a recusar na hora os pedidos que precisam de IA quando o Android dizia "sem internet". Ela usava o selo VALIDATED do Android, que algumas redes Wi-Fi nunca recebem mesmo navegando normalmente, e o Lucca recebeu "sem internet" com internet funcionando. Agora só conta como sem internet quando não há rede nenhuma; se a rede existe mas não foi confirmada, ela tenta, e a falha real é tratada pela troca inteligente (Smart Fallback).

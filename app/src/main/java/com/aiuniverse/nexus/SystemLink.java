@@ -54,7 +54,7 @@ final class SystemLink implements Sistema.Port {
         try { StatFs s = new StatFs(app.getFilesDir().getPath()); f.put("disco_livre", s.getAvailableBytes() / 1048576d); f.put("disco_total", s.getTotalBytes() / 1048576d); } catch (Exception ignored) {}
         try { Intent b = app.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)); int t = b == null ? 0 : b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0); if (t > 0) f.put("temperatura", t / 10d); } catch (Exception ignored) {}
         try { PowerManager p = app.getSystemService(PowerManager.class); f.put("calor", (double) p.getCurrentThermalStatus()); f.put("economia", p.isPowerSaveMode() ? 1d : 0d); } catch (Exception ignored) {}
-        try { android.net.ConnectivityManager c = app.getSystemService(android.net.ConnectivityManager.class); android.net.NetworkCapabilities n = c.getNetworkCapabilities(c.getActiveNetwork()); f.put("rede", n != null && n.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) ? 1d : 0d); } catch (Exception ignored) {}
+        try { android.net.ConnectivityManager c = app.getSystemService(android.net.ConnectivityManager.class); android.net.NetworkCapabilities n = c.getNetworkCapabilities(c.getActiveNetwork()); f.put("rede", n != null && n.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) ? 1d : 0d); } catch (Exception ignored) {}
         JSONArray first = Lat.values("primeira"); if (first.length() >= 3) f.put("primeira_ms", (double) Lat.values(first, 50)); return f;
     }
     @Override public List<String> risks() {
