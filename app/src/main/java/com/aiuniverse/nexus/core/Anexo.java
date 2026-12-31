@@ -31,6 +31,11 @@ public final class Anexo {
         if (has(k, "nota fiscal|danfe|cupom fiscal|nfc-?e|\\brecibo\\b|extrato de venda|sat no") && total(k) > 0) { f.kind = Kind.NOTA; f.value = total(k); f.day = date(k, today); f.who = payee(t); return f; }
         f.kind = image && letters(t) < 120 ? Kind.FOTO : letters(t) > 0 ? Kind.DOCUMENTO : image ? Kind.FOTO : Kind.OUTRO; return f;
     }
+    /** Any sign of a bank statement, for the door that leads to a cloud AI: here a doubt counts as yes. */
+    public static boolean statement(String name, String text, int moves) {
+        String k = Text.fold(text == null ? "" : text), n = Text.fold(name == null ? "" : name); if (n.endsWith(".ofx") || has(k, "<ofx>|<stmttrn>|ofxheader")) return true;
+        return moves >= 2 && (has(k, "\\bextrato\\b|\\bsaldo\\b|movimentac(?:ao|oes)|lancamentos|\\bpix\\b|\\bted\\b") || has(n, "extrato|statement|nubank|itau|bradesco|santander|caixa|inter\\b")) || moves >= 4;
+    }
     private static boolean has(String k, String re) { return Pattern.compile(re).matcher(k).find(); }
     private static int rows(String k) { int n = 0; for (String x : k.split("\n")) if (!x.trim().isEmpty()) n++; return n; }
     private static int letters(String t) { int n = 0; for (int i = 0; i < t.length(); i++) if (Character.isLetter(t.charAt(i))) n++; return n; }

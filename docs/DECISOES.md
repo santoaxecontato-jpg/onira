@@ -97,3 +97,9 @@
   - Boletos do Gmail e do Drive por um script na conta dele, só leitura. O MCP do Google Workspace fica de fora: exige projeto no Google Cloud e, em teste, perde o acesso a cada 7 dias.
   - Wi-Fi sem internet conta como sem internet. Sem internet e sem o pacote de português, o reconhecedor do detector do nome assume.
   - Ollama e ComfyUI não entram: não cabem no computador atual.
+- 31/12/2026 (revisões pedidas pelo Lucca, ramo `nexus-24`): auditoria do prometido e revisão da interface. Nenhuma regra mudou; o código passou a cumprir as que já existiam.
+  - Conteúdo de arquivo só vai a uma IA com o sim, um por arquivo; extrato é recusado e segue pelo anexo. Barra de avisos e tela de bloqueio nunca são lidas; tela protegida também não é rolada.
+  - "Outro compatível" conta como pago até ele marcar que é grátis.
+  - Ações recomendadas dizem só o que fazem: a resposta ao agente fica guardada, sem canal de entrega.
+  - "Medir desempenho" comparava o desenho com ele mesmo desde a troca do símbolo, e a página não vê o atraso da placa de vídeo. Agora mede a nitidez de hoje e um degrau abaixo, com os números do próprio Android (`FrameLog`). A nitidez automática só muda depois dessa medida no VAIO.
+  - Voltar fecha o que está por cima, um de cada vez. Silêncio depois do nome volta a esperar o nome.

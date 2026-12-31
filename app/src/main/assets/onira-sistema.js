@@ -23,7 +23,7 @@ const L=[
  {id:'movimento',cat:'aparencia',alvo:'#motionToggle',explica:'As animações decorativas da tela inicial.',nome:'Movimento da cena',outros:'movimento|rotação',chave:['nexus-motion-paused'],opcoes:onoff,get:()=>NX.orbitHost.orbit.paused?'off':'on',set:v=>press('motionToggle',v,()=>NX.orbitHost.orbit.paused?'off':'on')}
 ];
 /* Kept by the page, but not a choice of the person: automatic state, measures and data. "onira" swaps the whole look and restarts the page, so it stays a button. */
-const NOT=['nx-level','onira-nitidez','onira-nitidez-2','nx-missions','nx-colors','onira','nx-bench','nx-engine'];
+const NOT=['nx-level','onira-nitidez','onira-nitidez-2','nx-missions','nx-colors','onira','nx-bench','nx-engine','onira-medida'];
 /* where a setting lives, said by the page itself (onira-ajustes.js); the category is the promise, and qa/ajustes.mjs checks that both agree */
 const where=c=>{const A=window.NXajustes,e=A?.resolve(c.alvo),n=A?.cats.find(x=>x.id===c.cat)?.nome||'';return{categoria:n,onde:e?'Ajustes › '+A.pathOf(e):n?'Ajustes › '+n:''}};
 const seen=()=>L.map(c=>({id:c.id,nome:c.nome,outros:c.outros,opcoes:c.opcoes,valor:String(c.get()??''),explica:c.explica,...where(c)})).filter(c=>c.valor!==''&&Object.keys(c.opcoes).length);let told='';

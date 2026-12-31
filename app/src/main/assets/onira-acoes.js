@@ -166,7 +166,7 @@
       if (b.responder) mode('Responder', 'responder', '', true);
     }
     if (sent === 'falhou' && !closed) add('Enviar de novo', function () { send(e, 'reenviar', ''); }, '', 'reenviar', true);
-    add('Abrir origem', function () { send(e, 'abrir_origem', ''); }, '', 'abrir_origem');
+    if (e.abreOrigem) add('Abrir origem', function () { send(e, 'abrir_origem', ''); }, '', 'abrir_origem');
     if (!closed) {
       var open = add(s.more ? 'Menos ações' : 'Mais ações', function () { s.more = !s.more; refresh(e.id, '[data-k="mais"]'); }, '', 'mais');
       open.setAttribute('aria-expanded', String(!!s.more));

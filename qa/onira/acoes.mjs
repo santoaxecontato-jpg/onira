@@ -87,7 +87,7 @@ try{
  d=await other('prioridade',()=>word('Baixa'));ok(d.decisao==='prioridade'&&d.texto==='15','prioridade');
  d=await other('anotacao',type('ligar depois','Guardar anotação'));ok(d.decisao==='anotacao'&&d.texto==='ligar depois','anotação');
  d=await other('delegar',type('Pessoa Fictícia','Delegar'));ok(d.decisao==='delegar'&&d.texto==='Pessoa Fictícia','delegar');
- await press(C('urg'),'abrir_origem');ok((await decisions()).at(-1).decisao==='abrir_origem','abrir origem');
+ ok(!(await run(`!!${C('urg')}.querySelector('[data-k="abrir_origem"]')`)),'sem caminho no aplicativo, não há botão Abrir origem');
  const n=(await decisions()).length;d=await other('cancelar',()=>Promise.resolve());ok((await decisions()).length===n,'cancelar pede confirmação');
  await press(C('urg'),'sim');d=(await decisions()).at(-1);ok(d.decisao==='cancelar'&&d.id==='urg','cancelar confirmado');
  await press(C('orc'),'mais');await press(C('orc'),'resolvido');await press(C('orc'),'sim');d=(await decisions()).at(-1);ok(d.decisao==='resolvido'&&d.id==='orc'&&!(await text('orc')).includes('Prova:'),'resolvido é pedido ao aplicativo; a tela não muda o estado sozinha');

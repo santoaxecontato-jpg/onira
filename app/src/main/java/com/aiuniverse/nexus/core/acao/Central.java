@@ -294,11 +294,13 @@ public final class Central {
     }
     public synchronized String efeito(String id, boolean sim) {
         Item i = itens.get(id); if (i == null) return "";
-        if (i.tema.equals(AUTORIZACAO)) return sim ? "Respondo a " + i.e.remetente + " que pode continuar, só neste escopo: " + corte(i.escopo, 120) : "Respondo a " + i.e.remetente + " para não fazer e manter a tarefa suspensa.";
+        if (i.tema.equals(AUTORIZACAO)) return sim ? "Registro o seu sim para " + i.e.remetente + " continuar, só neste escopo: " + corte(i.escopo, 120) + ". Eu ainda não consigo entregar a resposta ao agente; ela fica guardada aqui." : "Registro o seu não para " + i.e.remetente + ". Eu ainda não consigo entregar a resposta ao agente; ela fica guardada aqui.";
         if (!sim) return "Tiro da lista. Não envio nada a ninguém.";
-        if (i.tema.equals(FINANCEIRO)) return "Só abre o caminho da cobrança. Não paga nada.";
-        if (i.tema.equals(ORCAMENTO) || i.tema.equals(RECLAMACAO) || i.tema.equals(ATENDIMENTO)) return "Só prepara o texto. Nada é enviado sem a sua confirmação.";
-        return "Só abre o caminho. A pendência continua até haver prova de que terminou.";
+        if (i.tema.equals(FINANCEIRO)) return "Fica anotado que você vai conferir. Não abro nem pago a cobrança daqui.";
+        if (i.tema.equals(ORCAMENTO)) return "Fica anotado que você vai fazer o orçamento. Ainda não escrevo o orçamento e nada é enviado.";
+        if (i.tema.equals(COMPROMISSO)) return "Fica anotado que você aceitou. Para criar o compromisso, peça: marque, com o dia e a hora.";
+        if ( i.tema.equals(RECLAMACAO) || i.tema.equals(ATENDIMENTO)) return "Só prepara o texto. Nada é enviado sem a sua confirmação.";
+        return "Fica anotado como confirmado. A pendência continua até haver prova de que terminou.";
     }
 
     /* ---------------- decidir ---------------- */

@@ -352,7 +352,7 @@ window.NXScene=(()=>{
  function core(){const e=ease(open),h=home.W&&home.W!==boxW?{x:boxW/2,y:want.y,r:Math.min(home.r,want.w*.8,want.h*.8)}:home;return{x:mixTo(h.x,fr.x,e),y:mixTo(h.y,fr.y,e),r:h.r,e}}
  const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 
- const tier=()=>LEVELS[mode==='low'?3:mode==='high'?0:level],scale=()=>Math.min(window.devicePixelRatio||1,tier().r);
+ let forced=null;const tier=()=>LEVELS[forced!==null?forced:mode==='low'?3:mode==='high'?0:level],scale=()=>Math.min(window.devicePixelRatio||1,tier().r);
  const matrix=(yaw,pitch,roll=0)=>{const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),cr=Math.cos(roll),sr=Math.sin(roll);
   const a=[cy,sp*sy,-cp*sy,0,cp,sp,sy,-sp*cy,cp*cy]; // columns of Rx(pitch)*Ry(yaw)
   return roll?[a[0]*cr-a[1]*sr,a[0]*sr+a[1]*cr,a[2],a[3]*cr-a[4]*sr,a[3]*sr+a[4]*cr,a[5],a[6]*cr-a[7]*sr,a[6]*sr+a[7]*cr,a[8]]:a};
@@ -487,7 +487,7 @@ window.NXScene=(()=>{
     the middle of the frames, and a lost step can always be won back, each time after a longer wait */
  const clampv=x=>Math.max(6,Math.min(20,x));
  function adapt(iv,t){
-  if(mode!=='auto'||t-startAt<1200||iv>1500||NX.view!=='universe'){win.length=0;return}
+  if(mode!=='auto'||bench||t-startAt<1200||iv>1500||NX.view!=='universe'){win.length=0;return}
   win.push(iv);const total=win.reduce((a,b)=>a+b,0);if(win.length<45&&(total<900||win.length<5))return;const s=win.slice().sort((a,b)=>a-b),mid=s[s.length>>1],avg=total/win.length,target=vs*div;win=[];
   if(mid>target*1.5||avg>target*1.3){good=0;const far=mid>target*3?3:mid>target*1.9?2:0;if(far||++slow>=2){slow=0;retry=t+patience;patience=Math.min(6e5,patience*2);if(level<LEVELS.length-1)setLevel(Math.min(LEVELS.length-1,level+(far||1)));else if(div<2)div=2}}
   else{slow=0;if(++good>=10&&t>retry&&(level>1||div>1)){good=0;if(div>1)div=1;else setLevel(level-1)}}
@@ -605,6 +605,8 @@ window.NXScene=(()=>{
   reset(){lookTX=lookTY=0;api.setOpen(false)},
   region(){return region},core(){const c=core();return{x:c.x,y:c.y,r:c.r,e:c.e}},
   stats(){const e=gl&&gl.getExtension('WEBGL_debug_renderer_info');return{engine:'onira',fps,js:Math.round(api.jsMs*100)/100,gpu:gpuMs===null?null:Math.round(gpuMs*10)/10,scale:Math.round(scale()*100)/100,level,mode,div,symbol:Math.round(scale()*100)/100,width:canvas.width,height:canvas.height,points:surf.length,state:stateNow,gpuName:e?String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)):''}},
+  /* only while measuring: the picture in another sharpness, without changing the choice. Answers false when the size would be the same */
+  sharp(step){forced=null;const a=scale();if(!step){wake();return true}let i=LEVELS.indexOf(tier());while(++i<LEVELS.length)if(Math.min(window.devicePixelRatio||1,LEVELS[i].r)<a-.05){forced=i;wake();return true}return false},
   bench(on_){if(on_){bench=[];return}const b=bench||[];bench=null;return b},
   _lab:{get pace(){return pace},halves:HALVES,outline,dust(n){const L=last_,d=ambient.dust,o=[];if(!L)return o;for(let i=0;i<Math.min(n,DUST);i++){const p=project([d[i*8],d[i*8+1],d[i*8+2]],d[i*8+3],L);o.push({x:p.x,y:p.y,front:p.front})}return o},cost(){return{baked:painted,uploads:made,draws:lastDraws}},get dock(){return dock.d},get loose(){return dock.to===1},get calm(){return dock.calm},get cool(){return cool},centres:CENTRE,
    get colour(){const a=spectrum(T/34),w=.5+.5*Math.sin(coolT*TURN*.32);return a.map((x,i)=>mixTo(mixTo(x,tint[i],tintK),mixTo(GREEN[i],BLUE[i],w),cool))},

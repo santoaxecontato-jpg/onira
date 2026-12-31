@@ -46,7 +46,7 @@ public final class Tela {
         List<Object> tipos = new ArrayList<>(); for (Tipo t : e.tipos) tipos.add(t.name()); m.put("tipos", tipos);
         m.put("categoria", e.categoria.name()); m.put("prioridade", e.prioridade); m.put("prazo", e.prazo); m.put("acao", e.acao); m.put("ferramentas", new ArrayList<Object>(e.ferramentas)); m.put("sugestao", e.sugestao);
         m.put("precisaAutorizacao", e.precisaAutorizacao); m.put("confianca", e.confianca); m.put("estado", e.estado.name()); m.put("evidencia", e.evidencia); m.put("alertas", new ArrayList<Object>(e.alertas));
-        m.put("revisao", revisao(i));
+        m.put("revisao", revisao(i)); m.put("abreOrigem", porta != null);
         if (i.aberto() && !i.tema.equals(Central.INFO) && i.decisao.isEmpty()) {
             Map<String,Object> b = new LinkedHashMap<>(); botao(b, "confirmar", i, true); botao(b, "negar", i, false);
             if (autorizacao && e.remetenteConferido && !Seguranca.suspeito(e.alertas)) b.put("responder", true);

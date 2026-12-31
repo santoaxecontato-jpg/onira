@@ -171,7 +171,7 @@ class AiRouter {
     JSONArray describe() {
         JSONArray a = new JSONArray();
         try {
-            for (P p : ALL) a.put(new JSONObject().put("id", p.id).put("name", p.name).put("ready", ready(p.id)).put("on", on(p.id)).put("paid", paid(p.id)).put("first", p.id.equals(prefs.getString("first", ""))).put("p50", Lat.values(numbers("t:" + p.id), 50)).put("p95", Lat.values(numbers("t:" + p.id), 95)).put("n", numbers("t:" + p.id).length()).put("used", usedToday(p.id)).put("bench", new JSONObject(prefs.getString("bench:" + p.id, "{}")))
+            for (P p : ALL) a.put(new JSONObject().put("id", p.id).put("name", p.name).put("ready", ready(p.id)).put("on", on(p.id)).put("paid", charges(p.id)).put("first", p.id.equals(prefs.getString("first", ""))).put("p50", Lat.values(numbers("t:" + p.id), 50)).put("p95", Lat.values(numbers("t:" + p.id), 95)).put("n", numbers("t:" + p.id).length()).put("used", usedToday(p.id)).put("bench", new JSONObject(prefs.getString("bench:" + p.id, "{}")))
                     .put("model", prefs.getString("pin:" + p.id + ":rapida", prefs.getString("model:" + p.id, ""))).put("resting", resting(p.id)));
             if (vault.has("ai:cloudflare")) { JSONObject c = null; for (int i = 0; i < a.length(); i++) if (cloud(a.getJSONObject(i).optString("id"))) c = a.getJSONObject(i); if (c != null) c.put("quota", new JSONObject().put("used", neurons()).put("cap", Nuvem.CAP).put("free", Nuvem.FREE)).put("missing", !ready("cloudflare")).put("diag", new JSONObject(prefs.getString("diag:cloudflare", "{}"))); }
             a.put(new JSONObject().put("id", "pc").put("name", "Ponte do PC").put("ready", pc != null && pc.available()).put("on", on("pc")).put("model", "").put("resting", resting("pc")));
@@ -189,7 +189,10 @@ class AiRouter {
 
     /** DeepSeek charges per use; Cerebras became a one-time trial that asks for a payment method. */
     static boolean paid(String id) { return "deepseek".equals(id) || "cerebras".equals(id); }
-    boolean on(String id) { return prefs.getBoolean("on:" + id, true) && (!paid(id) || prefs.getBoolean("paid_ok", false)); }
+    /** Any address with a key can charge: "Outro compatível" only counts as free when the person says so while saving it. */
+    private boolean charges(String id) { return paid(id) || "outro".equals(id) && !prefs.getBoolean("outro_gratis", false); }
+    void otherIsFree(boolean yes) { prefs.edit().putBoolean("outro_gratis", yes).apply(); }
+    boolean on(String id) { return prefs.getBoolean("on:" + id, true) && (!charges(id) || prefs.getBoolean("paid_ok", false)); }
     void set(String id, boolean on) { if (known(id) || "pc".equals(id)) prefs.edit().putBoolean("on:" + id, on).apply(); }
     void allowPaid(boolean yes) { prefs.edit().putBoolean("paid_ok", yes).apply(); }
     void prefer(String id) { prefs.edit().putString("first", id.equals(prefs.getString("first", "")) ? "" : id).apply(); }
@@ -231,10 +234,10 @@ class AiRouter {
     private List<Fallback.Opcao> opcoes(String kind) {
         List<Fallback.Opcao> l = new ArrayList<>(); String first = prefs.getString("first", ""); boolean free = false;
         // "Only AI" means no free one is connected at all, resting or not.
-        for (P x : ALL) if (!paid(x.id) && ready(x.id) && on(x.id)) free = true;
-        List<String> ids = new ArrayList<>(order(kind)); for (String id : new String[]{"deepseek", "cerebras"}) if (!ids.contains(id) && ready(id) && prefs.getBoolean("on:" + id, true)) ids.add(id);
+        for (P x : ALL) if (!charges(x.id) && ready(x.id) && on(x.id)) free = true;
+        List<String> ids = new ArrayList<>(order(kind)); for (String id : new String[]{"deepseek", "cerebras", "outro"}) if (!ids.contains(id) && ready(id) && prefs.getBoolean("on:" + id, true)) ids.add(id);
         for (String id : ids) {
-            Catalogo.Item i = Catalogo.get(id); Catalogo.Classe c = "pc".equals(id) ? Catalogo.Classe.ASSINATURA : paid(id) ? Catalogo.Classe.PAGA_USO : i != null ? i.classe : Catalogo.Classe.GRATIS;
+            Catalogo.Item i = Catalogo.get(id); Catalogo.Classe c = "pc".equals(id) ? Catalogo.Classe.ASSINATURA : charges(id) ? Catalogo.Classe.PAGA_USO : i != null ? i.classe : Catalogo.Classe.GRATIS;
             Fallback.Opcao o = new Fallback.Opcao(id, "pc".equals(id) ? "Claude" : title(id).replaceFirst(" \\(.*\\)$", ""), c, "texto"); o.preferida = id.equals(first);
             o.internet = !"pc".equals(id); // the PC is reached through the local network
             // A yes for paid services: the general switch for charged APIs, the person's preference or the PC as the only AI for the Claude plan, or a yes in this half hour.
@@ -402,7 +405,7 @@ class AiRouter {
     private final ThreadLocal<Boolean> council = new ThreadLocal<>(); private volatile java.util.concurrent.ExecutorService table;
     /** Several services answer the same question without seeing each other; then one compares the answers. Used only when asked for: it spends up to four requests. */
     JSONObject council(String question, boolean priv, java.util.function.Consumer<String> step) throws Exception {
-        List<String> ids = new ArrayList<>(); for (String id : order("profunda")) if (!"pc".equals(id) && !paid(id) && !resting(id) && !(priv && java.util.Arrays.asList(KEEPS).contains(id))) ids.add(id); if (ids.size() < 2) throw new IllegalStateException("O Conselho precisa de pelo menos duas inteligências conectadas e com limite disponível."); if (ids.size() > 3) ids = ids.subList(0, 3);
+        List<String> ids = new ArrayList<>(); for (String id : order("profunda")) if (!"pc".equals(id) && !charges(id) && !resting(id) && !(priv && java.util.Arrays.asList(KEEPS).contains(id))) ids.add(id); if (ids.size() < 2) throw new IllegalStateException("O Conselho precisa de pelo menos duas inteligências conectadas e com limite disponível."); if (ids.size() > 3) ids = ids.subList(0, 3);
         step.accept("O Conselho está pensando: " + names(ids)); JSONArray ask = new JSONArray().put(new JSONObject().put("role", "system").put("content", "Você é um dos conselheiros de uma pequena empresa brasileira. Responda em português do Brasil, em até 180 palavras: sua recomendação, o motivo mais forte, o maior risco e o que você não tem como saber. Não invente dados.")).put(new JSONObject().put("role", "user").put("content", question));
         java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(ids.size()); table = pool; Map<String,java.util.concurrent.Future<Reply>> f = new java.util.LinkedHashMap<>(); JSONArray voices = new JSONArray(); StringBuilder all = new StringBuilder();
         try {
