@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 /** Receives the return of the authorization page inside the tablet itself. Only this device can reach it, and only one answer with the right secret is accepted. */
 public final class Login implements AutoCloseable {
     public static final int PORT = 53682; public static final String RETURN = "http://127.0.0.1:" + PORT + "/onira"; private final ServerSocket door; public final String state;
-    public Login() throws IOException { door = new ServerSocket(PORT, 2, InetAddress.getByName("127.0.0.1")); byte[] b = new byte[24]; new java.security.SecureRandom().nextBytes(b); StringBuilder s = new StringBuilder(); for (byte x : b) s.append(String.format("%02x", x)); state = s.toString(); }
+    public Login() throws IOException { door = new ServerSocket(PORT, 2, InetAddress.getByName("127.0.0.1")); byte[] b = new byte[24]; new java.security.SecureRandom().nextBytes(b); StringBuilder s = new StringBuilder(); for (byte x : b) s.append(String.format("%02x", x)); state = s.toString(); } // nosemgrep: unencrypted-socket -- só 127.0.0.1, dentro do próprio tablet, com segredo de uso único
     private static String part(String url, String k) { Matcher m = Pattern.compile("[?&]" + k + "=([^&\\s#]+)").matcher(url); return m.find() ? m.group(1) : ""; }
     /** Code of this address, "" when it is not ours. Also used when the person pastes the address by hand. */
     public String code(String url) { return part(url, "state").equals(state) && part(url, "code").matches("[A-Za-z0-9._~-]{8,400}") ? part(url, "code") : ""; }

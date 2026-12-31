@@ -56,7 +56,7 @@ def execute_action(root,body,enabled=False):
         exe=Path(os.environ.get("SystemRoot",r"C:\Windows"))/"System32"/ACTIONS[action]
         if not exe.is_file():raise ValueError("Aplicativo não localizado")
         # Explicit user-selected fixed program; no shell, arguments, paths supplied by model.
-        subprocess.Popen([str(exe)],shell=False,cwd=str(exe.parent))
+        subprocess.Popen([str(exe)],shell=False,cwd=str(exe.parent))  # nosemgrep: dangerous-subprocess-use-tainted-env-args -- programa fixo de System32, sem argumentos e sem shell
         return {"ok":True,"request_id":rid,"message":"Windows recebeu a solicitação para abrir "+ACTIONS[action]+". Verifique a tela do PC."}
     if set(params)!={"title","date","time"} or not text(params.get("title"),120) or not date(params.get("date")) or (params.get("time")!="" and not time(params.get("time"))):raise ValueError("Informe título, data e horário válido")
     # Only signal; never silently claim Google execution. Consumer must dedupe and authorize.

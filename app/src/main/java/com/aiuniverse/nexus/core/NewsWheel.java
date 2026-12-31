@@ -28,7 +28,7 @@ public final class NewsWheel {
         List<Map<String,Object>> out = new ArrayList<>();
         if (xml == null || new String(xml, 0, Math.min(xml.length, 4000), StandardCharsets.ISO_8859_1).toUpperCase(Locale.ROOT).contains("<!ENTITY")) return out;
         try {
-            DocumentBuilderFactory f = DocumentBuilderFactory.newInstance(); f.setExpandEntityReferences(false); javax.xml.parsers.DocumentBuilder b = f.newDocumentBuilder();
+            DocumentBuilderFactory f = DocumentBuilderFactory.newInstance(); f.setExpandEntityReferences(false); javax.xml.parsers.DocumentBuilder b = f.newDocumentBuilder(); // nosemgrep: documentbuilderfactory-disallow-doctype-decl-missing -- arquivo com <!ENTITY é recusado antes e nada de fora é aberto; o Android não aceita a opção que a regra pede
             b.setErrorHandler(null); b.setEntityResolver((p, s) -> new org.xml.sax.InputSource(new java.io.StringReader(""))); // nothing outside the file is ever opened
             List<Element> items = new ArrayList<>(); collect(b.parse(new ByteArrayInputStream(xml)).getDocumentElement(), items, 0);
             for (Element e : items) { Map<String,Object> x = item(e, source); if (x != null) out.add(x); if (out.size() >= 40) break; }

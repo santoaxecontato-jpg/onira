@@ -108,7 +108,7 @@ hooks.push((type,v)=>{
  if(type==='voice_cancel'&&!NX.waiting){if(dict)stopDict();NX.endVoice();endNative();$('cmdMic').classList.remove('on');NX.caption('',true);return true}
  if(type==='voice_more'){NX.caption(v||'Ouvindo…',true);return true}
  return false});
-const endNative=()=>window.postMessage('nx-voice-end','*');
+const endNative=()=>window.postMessage('nx-voice-end','*'); // nosemgrep: wildcard-postmessage-configuration -- aviso sem dados para a própria página (o endereço dela é file://, sem origem)
 /* The square during a dictation: the recording is dropped and the field goes back to what it had. */
 function dropDict(){if(!dict)return false;stopDict();put(base);draft=null;return true}
 window.NXvoice={result,dropDict,partial,level,error,mayWait,get wakeReady(){return !!cfg?.wake?.ready},summary,get cfg(){return cfg},set cfg(v){cfg=v;render()}};

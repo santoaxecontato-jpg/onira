@@ -114,8 +114,25 @@ jobs:
             qa-results/
             app/build/reports/lint-results-debug.*
           retention-days: 2
+  seguranca:
+    # Keys left in the code and known security mistakes (docs/SEGURANCA.md). Runs beside the build, so it adds no waiting.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Gitleaks and Semgrep
+        run: bash qa/seguranca/run.sh
   release:
-    needs: build
+    needs: [build, seguranca]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
