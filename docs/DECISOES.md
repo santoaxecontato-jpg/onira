@@ -97,3 +97,4 @@
   - Boletos do Gmail e do Drive por um script na conta dele, só leitura. O MCP do Google Workspace fica de fora: exige projeto no Google Cloud e, em teste, perde o acesso a cada 7 dias.
   - Wi-Fi sem internet conta como sem internet. Sem internet e sem o pacote de português, o reconhecedor do detector do nome assume.
   - Ollama e ComfyUI não entram: não cabem no computador atual.
+- 31/12/2026 (pedido do Lucca, "ela não conseguiu fazer imagem nem vídeo"): pedido claro de imagem ou vídeo ("faça uma imagem de…") chama a ferramenta direto, sem depender de um modelo escolher (`core/Criacao`). Pedido que depende da conversa ("disso", "minha loja") ou tem outro passo continua com a IA. O motivo da falha aparece inteiro no card, na resposta e em Ajustes. A foto na NVIDIA desiste em 90 s para não segurar a próxima ferramenta.

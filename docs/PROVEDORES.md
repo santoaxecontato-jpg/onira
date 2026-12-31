@@ -75,3 +75,16 @@ A FLUX.1 schnell da Cloudflare recebe só a descrição (até 2.048 letras) e os
 
 ### Conferido nesta sessão (31/12/2026)
 Groq: 10/min, 100/dia, 8 mil tokens/min por modelo; Whisper turbo 7.200 s de áudio/dia (https://console.groq.com/docs/rate-limits; a página não separa com clareza o plano grátis do Developer). Tavily: 1.000 créditos/mês sem cartão, busca básica 1 crédito (https://docs.tavily.com/documentation/api-credits). OpenRouter: comprar 10 créditos aumenta o limite diário; o número por minuto não está na página (https://openrouter.ai/docs/api/reference/limits). Gemini Flash e Flash-Lite grátis, e no grátis o Google usa o conteúdo. NVIDIA, Mistral, Cerebras e Claude: não conferidos nesta sessão (valem as datas acima).
+
+## Imagem e vídeo: o que as páginas oficiais dizem em 31/12/2026
+Lido daqui, sem chave e sem chamada real. Nada abaixo prova o que acontece com a conta do Lucca.
+
+| Item | O que diz | Fonte |
+|---|---|---|
+| FLUX.3 klein na NVIDIA | "Free Endpoint: Not available". Endereço e formato (`artifacts[0].base64`) continuam documentados e iguais aos usados | https://build.nvidia.com/black-forest-labs/flux-3-image-klein e /apireference |
+| Cosmos3 Nano na NVIDIA | "Free Endpoint: Available". Pedido com `model_mode`, `prompt`, `resolution`, `num_frames`, `fps`; imagem em `input_reference`; resposta `b64_video` | https://build.nvidia.com/nvidia/cosmos3-nano , /apireference e /modelcard |
+| FLUX.1 schnell na Cloudflare | `prompt` até 2.048, `steps` até 8, resposta com `image` em base64; 4,80 neurons por bloco e 9,60 por passo; 10.000 neurons grátis por dia | https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/ e /workers-ai/platform/pricing/ |
+
+Relato de um usuário, não confirmado pela NVIDIA (fórum, 28 e 29/12/2026): Cosmos3 Nano respondendo 404, FLUX.1 retirado (410, em 06/12/2026). https://forums.developer.nvidia.com/t/cosmos3-nano-returns-http-404-not-provisioned-public-api-endpoints-and-flux-2-klein-4b-returns-content-filtered-for-every-prompt/394076
+
+Consequência: o caminho grátis de imagem em que dá para contar é a Cloudflare. A NVIDIA continua na lista; se responder 404 ou 410, a ONIRA diz o motivo e passa adiante. Vídeo só tem a NVIDIA: não há segunda ferramenta grátis.
