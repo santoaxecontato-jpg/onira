@@ -12,5 +12,6 @@ $R com.aiuniverse.nexus.core.academia.TributarioTest
 $R com.aiuniverse.nexus.SaberTest
 $R com.aiuniverse.nexus.CfoTest
 $R com.aiuniverse.nexus.core.academia.AcademiaTest
+$R com.aiuniverse.nexus.core.academia.ComandosTest
 # Por último: roteamento, ligação no núcleo, exame e mapa. Com uma pasta como argumento, grava mapa.txt e mapa.json.
 $R com.aiuniverse.nexus.ExameTest "${1:-}"

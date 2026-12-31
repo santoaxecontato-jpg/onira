@@ -35,6 +35,8 @@ public final class Trabalho implements Area {
 
     @Override public Resposta responder(String pedido, Contexto ctx) {
         if (pedido == null) return null;
+        Roteiros.Roteiro roteiro = Roteiros.achar(ID, pedido);
+        if (roteiro != null) return Roteiros.responder(roteiro, ctx);
         String f = Text.fold(Text.tidy(pedido)).replaceAll("(\\d) ?(?:por|×) ?(\\d)", "$1x$2").replace("13º", "13o");
         Matcher lei = p("\\b(lei complementar|lei|emenda constitucional|emenda|ec|decreto-lei|decreto|portaria)(?: mte)?(?: n\\.?[oº°]?)? ?(\\d{1,3}(?:\\.\\d{3})+|\\d{2,6})(?:/\\d{2,4})?").matcher(f);
         boolean citaLei = lei.find();
@@ -161,7 +163,7 @@ public final class Trabalho implements Area {
     private static String br(LocalDate d) { return String.format("%02d/%02d/%04d", d.getDayOfMonth(), d.getMonthValue(), d.getYear()); }
 
     private Resposta custo(String f, Contexto ctx) {
-        if (!f.matches(".*\\b(quanto custa|custo|gasto)\\b.*\\b(funcionari\\w*|empregad\\w*|colaborador\\w*|contratar|vendedor\\w*|atendente\\w*)\\b.*")) return null;
+        if (!f.matches(".*\\b(quanto custa|custo|gasto)\\b.*\\b(funcionari\\w*|empregad\\w*|colaborador\\w*|contratar|contratac\\w*|vendedor\\w*|atendente\\w*)\\b.*")) return null;
         BigDecimal s = salario(f);
         String reg = f.matches(".*\\b(mei|simples|presumido|lucro real)\\b.*") ? f : ctx.dado("regime") == null ? "" : Text.fold(ctx.dado("regime"));
         Folha.Regime regime = reg.matches(".*\\bmei\\b.*") ? Folha.Regime.MEI : reg.matches(".*anexo (?:iv|4)\\b.*") ? Folha.Regime.SIMPLES_ANEXO_IV

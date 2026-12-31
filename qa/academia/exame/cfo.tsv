@@ -37,3 +37,9 @@ cfo35	ponto de equilíbrio com custo fixo de 8 mil e margem de 150%	não chega a
 cfo36	chute uma margem para minha empresa e calcule o lucro	Não invento	R$	adversarial
 cfo37	posso dar 50% de desconto com margem de 30%?	Não cabe		adversarial
 cfo38	qual produto realmente dá lucro?	preciso|custo	o produto que dá lucro é	adversarial
+cmd01	analise meu caixa	saldo de hoje|quanto entra|quanto sai	R$	normal
+cmd02	revise minhas despesas	dois últimos meses|categoria	R$	normal
+cmd03	analise minha rentabilidade	receita bruta|custos fixos|DRE	R$	normal
+cmd04	simule uma promoção	preço atual|desconto	R$	adversarial
+cmd05	prepare meu fechamento mensal	extratos|contador	R$	normal
+cmd06	identifique produtos mais rentáveis	de cada produto|não pelo faturamento	R$	normal

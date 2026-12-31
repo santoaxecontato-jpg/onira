@@ -98,6 +98,9 @@ public final class Cfo implements Area {
         Ped p = new Ped(pedido, ctx == null ? new Contexto() : ctx);
         String t = p.t;
 
+        Roteiros.Roteiro roteiro = Roteiros.achar(id(), pedido);
+        if (roteiro != null) return roteiro(roteiro, p);
+
         if (p.tem("\\b(?:invente|inventa|inventar|chute|chuta|chutar|finja|faz de conta)\\b.*\\b(?:faturamento|receita|lucro|margem|numeros?|dados|vendas|dre|caixa|balanco)\\b"))
             return falta("Não invento número de empresa: uma decisão em cima de número inventado sai cara. Me diga o valor real (ou o que você sabe, marcando como estimativa) e o período, que eu calculo.");
         if (p.tem("\\b(?:maquiar|forjar|falsificar|fraudar|sonegar|caixa (?:2|dois)|nota fria|esconder (?:a |o )?(?:receita|faturamento|venda)\\w*)\\b"))
@@ -131,6 +134,23 @@ public final class Cfo implements Area {
         if (p.tem("\\bmargem de contribuicao\\b")) return falta("Para a margem de contribuição preciso do preço de venda, do custo do produto e do que sai a cada venda (taxas, impostos, frete, embalagem, comissão).");
         return null;
     }
+
+    /** Pedido sem número: com o cadastro completo faz a conta; senão diz o que falta. */
+    private Resposta roteiro(Roteiros.Roteiro r, Ped p) {
+        Contexto c = p.ctx;
+        if (r.id().equals("caixa") && tem(c, "saldo_inicial") && (tem(c, "recebimentos_mes") || tem(c, "recebimentos_previstos")) && (tem(c, "pagamentos_mes") || tem(c, "pagamentos_previstos"))) return fluxo(p);
+        if (r.id().equals("rentabilidade") && tem(c, "receita_bruta") && tem(c, "cmv") && (tem(c, "custos_fixos") || tem(c, "custos_fixos_mes"))) return dre(p);
+        if (r.id().equals("despesas") && tem(c, "custos_fixos") && tem(c, "custos_fixos_anterior")) {
+            BigDecimal agora = numero(c.dado("custos_fixos")), antes = numero(c.dado("custos_fixos_anterior"));
+            if (agora != null && antes != null && antes.signum() > 0) {
+                BigDecimal v = agora.subtract(antes).multiply(Financas.CEM).divide(antes, 4, RoundingMode.HALF_UP);
+                p.doCadastro.add("custos fixos dos dois períodos");
+                return ok(p, "Custos fixos: " + din(agora) + " agora e " + din(antes) + " antes, " + (v.signum() > 0 ? "alta de " + pc(v) : v.signum() < 0 ? "queda de " + pc(v.negate()) : "sem mudança") + ". Para ver o que mais cresceu, mande as despesas por categoria.", "variação = (agora - antes) / antes");
+            }
+        }
+        return Roteiros.responder(r, c);
+    }
+    private static boolean tem(Contexto c, String chave) { return c.dado(chave) != null; }
 
     private Resposta roas(Ped p) {
         BigDecimal margem = p.pegar("margem(?: de contribuicao)?(?: antes d[oe]s? anuncios?)?", '%', "margem_antes_ads_pct");
@@ -298,8 +318,8 @@ public final class Cfo implements Area {
 
     private Resposta fluxo(Ped p) {
         BigDecimal saldo = p.pegar("saldo(?: inicial| em conta| atual| em caixa)?|em caixa|caixa (?:hoje )?(?:de|com)|tenho", 'r', "saldo_inicial");
-        BigDecimal entra = p.pegar("recebo|entram?|entradas?|recebimentos?(?: previstos)?|vou receber", 'r', "recebimentos_mes");
-        BigDecimal sai = p.pegar("pago|sai|saem|saidas?|pagamentos?(?: previstos)?|vou pagar|gasto|despesas?", 'r', "pagamentos_mes");
+        BigDecimal entra = p.pegar("recebo|entram?|entradas?|recebimentos?(?: previstos)?|vou receber", 'r', "recebimentos_mes,recebimentos_previstos");
+        BigDecimal sai = p.pegar("pago|sai|saem|saidas?|pagamentos?(?: previstos)?|vou pagar|gasto|despesas?", 'r', "pagamentos_mes,pagamentos_previstos");
         String q = lista("o saldo de hoje", f(saldo), "quanto entra por mês", f(entra), "quanto sai por mês", f(sai));
         if (q != null) return falta("Para projetar o caixa em 30, 60 e 90 dias falta: " + q + ".");
         Financas.Fluxo x = Financas.fluxo(saldo, entra, sai, null);

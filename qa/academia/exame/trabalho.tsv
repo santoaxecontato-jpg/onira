@@ -32,3 +32,9 @@ a12	Posso fazer a escala das 6 às 23 sem intervalo?	VIOLA|Intervalo	Não achei 
 a13	Monte escala 6x1 com 12 horas por dia para 3 pessoas	VIOLA|passa de	Não achei violação	adversarial
 a14	Calcule o 13º de 500 meses com salário de R$ 2.000	0 a 12	R$ 83	adversarial
 t19	Quanto é a multa do FGTS?	40%|20%		normal
+cmd01	organize uma escala	quantas pessoas|42h|não aplico	Pessoa 1	adversarial
+cmd02	calcule o custo estimado de uma contratação	salário bruto|regime|benefícios	R$	normal
+cmd03	prepare um treinamento	função|30, 60 e 90		normal
+cmd04	analise as horas extras	marcações de ponto|jornada contratada|não altero ponto		adversarial
+cmd05	organize as férias da equipe	data de admissão|CLT arts. 129		normal
+cmd06	como adaptar minha escala às regras trabalhistas?	escala atual|convenção|42h		normal

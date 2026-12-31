@@ -34,6 +34,8 @@ public final class Tributario implements Area {
         if (pedido == null || pedido.isBlank() || pedido.length() > 600) return null;
         String q = dobra(pedido);
         Resposta x = sonegacao(q); if (x != null) return x;
+        x = porte(q); if (x != null) return x;
+        x = roteiro(pedido, q, ctx); if (x != null) return x;
         x = atoCitado(q); if (x != null) return x;
         x = aliquotaEstranha(q); if (x != null) return x;
         if (tem(q, "prepar\\w+|adequ\\w+|adaptar|checklist") && tem(q, "reforma|2027|cbs|ibs")) return preparar(q, ctx);
@@ -97,6 +99,25 @@ public final class Tributario implements Area {
     }
 
     // ---- procedimentos e contas ----
+    private static final Pattern PORTE = Pattern.compile("\\bdiferenca entre (?:o |a |um |uma )?(mei|me|microempresa) e (?:o |a |um |uma )?(mei|me|microempresa)\\b");
+    /** "Qual a diferença entre MEI e ME": os dois lados, lado a lado. */
+    private Resposta porte(String q) {
+        Matcher m = PORTE.matcher(q);
+        if (!m.find() || m.group(1).equals("mei") == m.group(2).equals("mei")) return null;
+        return r("MEI e ME não são a mesma coisa. MEI é uma modalidade de microempresa, só para empresário individual (ou produtor rural) em atividade permitida: receita de até R$ 81 mil por ano em 2026 (R$ 110 mil em 2027 e R$ 140 mil de 2028 em diante, pela LC 238/2026, com condição orçamentária que não conferi se foi cumprida), no máximo um empregado e um valor fixo de imposto por mês. "
+            + "ME (microempresa) é um porte: receita de até R$ 360 mil por ano. Pode ser empresário individual ou sociedade, ter outros empregados e escolher o regime; no Simples paga um percentual sobre a receita, não um valor fixo.", Resposta.Situacao.VIGENTE)
+            .fonte("LC 123/2006, arts. 3º, 18-A, 18-C e 18-E § 3º, https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm")
+            .fonte("LC 238/2026, https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp238.htm").comProfissional();
+    }
+    private Resposta roteiro(String pedido, String q, Contexto ctx) {
+        Roteiros.Roteiro t = Roteiros.achar(id(), pedido); if (t == null) return null;
+        BigDecimal vendas = t.id().equals("impacto-split") ? dado(ctx, "faturamento_mes") : null;
+        if (vendas != null && vendas.signum() > 0) return split(q + " venda de " + vendas.toPlainString().replace('.', ','), ctx)
+            .limite("Usei o faturamento do mês que está no cadastro da empresa, como se fosse uma venda só.");
+        Resposta x = Roteiros.responder(t, ctx);
+        if (x.situacao == Resposta.Situacao.FUTURA && !ctx.hoje.isBefore(COBRANCA)) x.situacao = Resposta.Situacao.VIGENTE;
+        return x;
+    }
     private Resposta preparar(String q, Contexto ctx) {
         String reg = TribPreparar.regime(ctx.dado("regime") != null ? ctx.dado("regime") : q);
         StringBuilder b = new StringBuilder("Preparar minha empresa para a reforma tributária" + (reg.isEmpty() ? "" : " (" + (reg.equals("mei") ? "MEI" : reg.equals("simples") ? "Simples Nacional" : reg.equals("hibrido") ? "Simples com regime regular" : "regime regular") + ")") + ":");
