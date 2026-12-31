@@ -9,6 +9,8 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.util.Base64;
+import com.aiuniverse.nexus.core.Etapa;
+import com.aiuniverse.nexus.core.Fallback;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.File;
@@ -43,12 +45,13 @@ final class Media {
     private static final List<JSONObject> JOBS = new ArrayList<>();
     private Media() {}
 
-    static boolean ready(AiRouter r, Cap c) { return r.on(c.provider) && !r.keyOf(c.provider).isEmpty(); }
+    static boolean ready(AiRouter r, Cap c) { return "imagem".equals(c.id) ? canImage(r) : r.on(c.provider) && !r.keyOf(c.provider).isEmpty(); }
     static String guide(AiRouter r) { StringBuilder b = new StringBuilder(); for (Cap c : ALL) if (!c.tool.isEmpty() && ready(r, c)) b.append('\n').append(c.tool); return b.toString(); }
     static JSONArray describe(Context c, AiRouter r) {
         JSONArray a = new JSONArray(); android.content.SharedPreferences p = c.getSharedPreferences("nexus_media", Context.MODE_PRIVATE);
         try { for (Cap x : ALL) a.put(new JSONObject().put("id", x.id).put("name", x.name).put("provider", AiRouter.title(x.provider)).put("model", x.model).put("limit", x.limit).put("terms", x.terms).put("docs", x.docs).put("ready", ready(r, x)).put("last", p.getString("last:" + x.id, ""))); } catch (Exception ignored) {} return a;
     }
+    private static void note(Context c, String id, String provider, String what) { Usage.add(provider, id, 0, 0, !what.startsWith("falhou")); c.getSharedPreferences("nexus_media", Context.MODE_PRIVATE).edit().putString("last:" + id, new java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.ROOT).format(new java.util.Date()) + " · " + AiRouter.title(provider) + " · " + what).apply(); }
     private static void note(Context c, String id, String what) { Usage.add(id.equals("imagem") || id.equals("video") ? "nvidia" : id.equals("transcricao") ? "groq" : "gemini", id.equals("transcricao") ? "voz" : id.equals("youtube") ? "video" : id, 0, 0, !what.startsWith("falhou")); c.getSharedPreferences("nexus_media", Context.MODE_PRIVATE).edit().putString("last:" + id, new java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.ROOT).format(new java.util.Date()) + " · " + what).apply(); }
     static JSONArray jobs() { synchronized (JOBS) { return new JSONArray(JOBS); } }
 
@@ -67,16 +70,31 @@ final class Media {
         if (r.code != 200) throw new IllegalStateException("a NVIDIA respondeu com erro " + r.code);
         return new JSONObject(r.text());
     }
+    /** Some free image tool is connected: NVIDIA or Cloudflare. */
+    static boolean canImage(AiRouter r) { for (Fallback.Opcao o : r.opcoesImagem()) if (o.pronta && !o.classe.paga()) return true; return false; }
+    /** One picture. NVIDIA first; when it is at its limit, off or fails, the next free one (Cloudflare, inside its daily quota) — see core/Fallback.
+     *  A text model never receives this request, and nothing paid is used without the person's yes. */
     static String image(Context c, AiRouter router, AgentTools.Host host, String prompt, String shape) throws Exception {
-        String s = AgentLogic.norm(shape); JSONObject b = new JSONObject().put("prompt", cut(prompt, 1900)).put("width", s.startsWith("horiz") ? 1344 : s.startsWith("vert") ? 768 : 1024).put("height", s.startsWith("horiz") ? 768 : s.startsWith("vert") ? 1344 : 1024).put("steps", 16);
+        String s = AgentLogic.norm(shape); int w = s.startsWith("horiz") ? 1344 : s.startsWith("vert") ? 768 : 1024, h = s.startsWith("horiz") ? 768 : s.startsWith("vert") ? 1344 : 1024;
         JSONObject job = job("image", prompt); host.ui("media_jobs", jobs());
         try {
-            JSONObject o; String key = router.keyOf("nvidia"), url = "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.3-image-klein";
-            try { o = nvidia(url, b, key); } catch (IllegalStateException e) { if (!String.valueOf(e.getMessage()).contains("formato") || s.isEmpty()) throw e; o = nvidia(url, b.put("width", 1024).put("height", 1024), key); }
-            JSONObject art = o.getJSONArray("artifacts").getJSONObject(0); if ("CONTENT_FILTERED".equals(art.optString("finishReason"))) throw new IllegalStateException("o filtro de conteúdo barrou a imagem; mude a descrição");
-            File f = new File(folder("Imagens"), nameOf(prompt, ".jpg")); byte[] data = Base64.decode(art.getString("base64"), Base64.DEFAULT); try (FileOutputStream w = new FileOutputStream(f)) { w.write(data); }
-            done(c, host, job, f, preview(data), "imagem"); return "Imagem pronta e salva em NEXUS/Imagens. Ela já aparece na tela. " + TRIAL;
-        } catch (Exception e) { fail(c, host, job, e, "imagem"); throw e; }
+            Fallback.Pedido p = new Fallback.Pedido(router.tarefa, "imagem-gerar", "gerar a imagem"); p.texto = prompt; p.prazo = 300_000; p.maxTentativas = 4;
+            Fallback.Resultado<byte[]> r = router.fallback().executar(p, router.opcoesImagem(), (o, ajuste) -> {
+                if (o.id.equals("nvidia/imagem")) {
+                    JSONObject b = new JSONObject().put("prompt", cut(prompt, 1900)).put("width", ajuste ? 1024 : w).put("height", ajuste ? 1024 : h).put("steps", 16);
+                    JSONObject art = nvidia("https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.3-image-klein", b, router.keyOf("nvidia")).getJSONArray("artifacts").getJSONObject(0);
+                    if ("CONTENT_FILTERED".equals(art.optString("finishReason"))) throw new Fallback.Falhou(Etapa.Falha.BAIXA_QUALIDADE, "o filtro de conteúdo da NVIDIA barrou a imagem");
+                    note(c, "imagem", "nvidia", "funcionou"); return Base64.decode(art.getString("base64"), Base64.DEFAULT);
+                }
+                if (o.id.equals("cloudflare/imagem")) { byte[] x = router.cloudImage(prompt); note(c, "imagem", "cloudflare", "funcionou"); return x; }
+                throw new Fallback.Falhou(Etapa.Falha.SEM_CAPACIDADE, "ainda não sei chamar " + o.nome);
+            });
+            if (r.fim != Fallback.Fim.FEITO) { IllegalStateException e = new IllegalStateException(r.texto); fail(c, host, job, e, "imagem"); if (r.fim == Fallback.Fim.AUTORIZAR) return r.texto; throw e; }
+            boolean trial = r.usada.id.startsWith("nvidia"); String terms = trial ? TRIAL : "Feita pela Cloudflare, na cota grátis de hoje.";
+            File f = new File(folder("Imagens"), nameOf(prompt, ".jpg")); try (FileOutputStream out = new FileOutputStream(f)) { out.write(r.valor); }
+            done(c, host, job, f, preview(r.valor), "imagem", terms);
+            return "Imagem pronta e salva em NEXUS/Imagens. Ela já aparece na tela. " + (r.texto.isEmpty() ? "" : r.texto + " ") + (!trial && w != h ? "Saiu quadrada: a Cloudflare não escolhe o formato. " : "") + terms;
+        } catch (Exception e) { if (!"fail".equals(job.optString("state"))) fail(c, host, job, e, "imagem"); throw e; }
     }
     static String video(Context c, AiRouter router, AgentTools.Host host, String prompt, int seconds, String shape, File image) throws Exception {
         synchronized (JOBS) { for (JSONObject j : JOBS) if ("video".equals(j.optString("kind")) && "run".equals(j.optString("state"))) return "Já há um vídeo em produção. Espere ele terminar."; }
@@ -92,8 +110,9 @@ final class Media {
         return "Comecei o vídeo. Leva alguns minutos; deixe o NEXUS aberto que eu aviso quando ficar pronto. " + TRIAL;
     }
     private static JSONObject job(String kind, String prompt) throws Exception { JSONObject j = new JSONObject().put("id", UUID.randomUUID().toString().substring(0, 8)).put("kind", kind).put("prompt", cut(prompt, 140)).put("state", "run").put("at", System.currentTimeMillis()); synchronized (JOBS) { JOBS.add(j); while (JOBS.size() > 8) JOBS.remove(0); } return j; }
-    private static void done(Context c, AgentTools.Host host, JSONObject j, File f, String preview, String cap) throws Exception {
-        synchronized (JOBS) { j.put("state", "done").put("path", f.getPath()).put("where", "NEXUS/" + f.getParentFile().getName() + "/" + f.getName()).put("preview", preview).put("note", TRIAL); } note(c, cap, "funcionou"); host.ui("media_jobs", jobs()); tell(c, ("video".equals(cap) ? "Vídeo pronto: " : "Imagem pronta: ") + j.optString("prompt"));
+    private static void done(Context c, AgentTools.Host host, JSONObject j, File f, String preview, String cap) throws Exception { done(c, host, j, f, preview, cap, TRIAL); note(c, cap, "funcionou"); }
+    private static void done(Context c, AgentTools.Host host, JSONObject j, File f, String preview, String cap, String terms) throws Exception {
+        synchronized (JOBS) { j.put("state", "done").put("path", f.getPath()).put("where", "NEXUS/" + f.getParentFile().getName() + "/" + f.getName()).put("preview", preview).put("note", terms); } host.ui("media_jobs", jobs()); tell(c, ("video".equals(cap) ? "Vídeo pronto: " : "Imagem pronta: ") + j.optString("prompt"));
     }
     private static void fail(Context c, AgentTools.Host host, JSONObject j, Exception e, String cap) { try { synchronized (JOBS) { j.put("state", "fail").put("error", AiRouter.safe(e)); } note(c, cap, "falhou: " + AiRouter.safe(e)); host.ui("media_jobs", jobs()); if ("video".equals(cap)) tell(c, "O vídeo não saiu: " + AiRouter.safe(e)); } catch (Exception ignored) {} }
     private static void tell(Context c, String text) {
