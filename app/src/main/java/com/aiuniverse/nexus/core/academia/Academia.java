@@ -1,0 +1,162 @@
+package com.aiuniverse.nexus.core.academia;
+
+import com.aiuniverse.nexus.core.Text;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+
+/** ONIRA Business Academy: leva o pedido à área certa por regras, sem IA, e guarda os limites comuns a todas.
+ *  Só é consultada quando nenhuma regra nativa entendeu, antes de qualquer IA externa (Core.handle). Ver docs/academia/ARQUITETURA.md. */
+public final class Academia implements java.util.function.BiFunction<String, LocalDate, String> {
+    /** Áreas do registro: chave, nome para a pessoa, classe (procurada pelo nome, para compilar e rodar sem ela). */
+    static final String[][] REGISTRO = {
+        {"tributario", "Tributário", "Tributario"},
+        {"trabalho", "Trabalho e RH", "Trabalho"},
+        {"cfo", "Finanças (CFO)", "Cfo"},
+        {"saber", "Conhecimento de gestão", "Conhecimento"},
+    };
+
+    /** Dados da empresa para as áreas. Hoje só a data; quem integrar liga aqui os dados da empresa ativa. */
+    public Function<LocalDate, Contexto> contexto = Contexto::em;
+    /** Falha de uma área (não derruba o pedido). */
+    public final Map<String, String> falhas = new LinkedHashMap<>();
+
+    private final String pacote;
+    /** Áreas já carregadas; valor null = não instalada. Carregada só no primeiro pedido dela. */
+    private final Map<String, Area> carregadas = new LinkedHashMap<>();
+    private List<Comando> comandos;
+
+    public Academia() { this(Academia.class.getName().replaceFirst("[^.]+$", "")); }
+    /** @param pacote onde procurar as classes das áreas (os testes usam um pacote vazio ou de mentira). */
+    Academia(String pacote) { this.pacote = pacote; }
+
+    public static List<String> chaves() { List<String> l = new ArrayList<>(); for (String[] a : REGISTRO) l.add(a[0]); return l; }
+    public static String nome(String chave) { for (String[] a : REGISTRO) if (a[0].equals(chave)) return a[1]; return chave; }
+    private static String classe(String chave) { for (String[] a : REGISTRO) if (a[0].equals(chave)) return a[2]; return null; }
+
+    /** A classe da área está no aplicativo? Não cria nem inicializa nada. */
+    public boolean instalada(String chave) {
+        String c = classe(chave); if (c == null) return false;
+        try { return Area.class.isAssignableFrom(Class.forName(pacote + c, false, Academia.class.getClassLoader())); }
+        catch (ClassNotFoundException | LinkageError e) { return false; }
+    }
+    private Area area(String chave) {
+        if (carregadas.containsKey(chave)) return carregadas.get(chave);
+        Area a = null;
+        if (instalada(chave)) try { a = (Area) Class.forName(pacote + classe(chave)).getDeclaredConstructor().newInstance(); }
+        catch (ReflectiveOperationException | RuntimeException | LinkageError e) { falhas.put(chave, "não abriu: " + e); }
+        carregadas.put(chave, a); return a;
+    }
+
+    // ---- comandos da seção 19 ----
+    public static final class Comando {
+        public final String frase, area, faz, dado; final String chave;
+        Comando(String[] p) { frase = p[0]; area = p[1]; faz = p[2]; dado = p[3]; chave = limpo(frase); }
+    }
+    public List<Comando> comandos() {
+        if (comandos != null) return comandos;
+        List<Comando> l = new ArrayList<>();
+        try (InputStream in = Academia.class.getResourceAsStream("/onira/academia/comandos.tsv")) {
+            if (in != null) { BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+                for (String x; (x = r.readLine()) != null; ) { if (x.isBlank() || x.startsWith("#")) continue; String[] p = x.split("\t"); if (p.length == 4) l.add(new Comando(p)); } }
+        } catch (IOException e) { falhas.put("comandos", e.toString()); }
+        return comandos = l;
+    }
+    /** Sem acento, pontuação, chamado ("ONIRA, ") nem cortesia. */
+    static String limpo(String s) {
+        return Text.key(s).replaceFirst("^(?:(?:ok|ei|oi|ola) )?(?:(?:oni|onira|nexus) )?(?:por favor )?(?:(?:voce )?(?:pode|poderia|consegue) (?:me )?)?", "").replaceFirst(" (?:por favor|pra mim|para mim)$", "").trim();
+    }
+
+    // ---- roteamento ----
+    private static Pattern p(String r) { return Pattern.compile("\\b(?:" + r + ")\\b"); }
+    private static final class Peso { final String area; final int peso; final Pattern regra; Peso(String a, int w, String r) { area = a; peso = w; regra = p(r); } }
+    /** Palavras de cada área. 3 = já decide; 2 = decide sozinha se ninguém tiver mais; 1 = só soma (não basta). */
+    private static final Peso[] PESOS = {
+        new Peso("tributario", 6, "split payment|reforma tributaria|imposto seletivo|regime tributario|simples nacional|lucro presumido|lucro real"),
+        new Peso("tributario", 3, "tributos?|tributari[oa]s?|cbs|ibs|icms|iss|irpj|csll|pis|cofins|mei|2027|receita federal|obrigac(?:ao|oes)|contador|(?:o|do|no) das|guia do das|nota fiscal|nfs?e|(?:fiscal|fiscais)"),
+        new Peso("tributario", 2, "impostos?|aliquotas?"),
+        new Peso("trabalho", 6, "regras trabalhistas|leis? trabalhistas?|clt|horas? extras?|banco de horas|6x1|5x2|12x36"),
+        new Peso("trabalho", 3, "trabalhistas?|escalas?|ferias|jornada|funcionari[oa]s?|colaborador(?:es|a|as)?|empregad[oa]s?|contratac(?:ao|oes)|contratar|demiss(?:ao|oes)|demitir|rescisao|salarios?|folha de pagamento|fgts|inss|decimo terceiro|vale transporte|atestado|advertencia|admissao|esocial|treinamento|departamento pessoal|rh"),
+        new Peso("trabalho", 1, "equipe|intervalo|feriado|domingo"),
+        new Peso("cfo", 6, "ponto de equilibrio|fluxo de caixa|capital de giro|fechamento (?:do mes|mensal)|margem (?:de contribuicao|liquida|bruta)|preco de venda|suporta contratar"),
+        new Peso("cfo", 3, "(?:meu|o|de|do|no) caixa(?! de (?:som|entrada|saida|correio))|despesas?|custos?|rentabilidade|rentave(?:l|is)|margem|lucr\\w+|prejuizo|precific\\w+|markup|promoc(?:ao|oes)|desconto|dre|ebitda|endividamento|inadimplencia|cac|ltv|ticket medio|payback|roas|roi|saldo bancario"),
+        new Peso("saber", 6, "google perfil|perfil da empresa|calendario comercial|canal de vendas?|canais de vendas?"),
+        new Peso("saber", 3, "campanhas?|anuncios?|instagram|marketing|concorren\\w+|vendas|atendimento|gargalos?|estoque|automatiz\\w+|automac\\w+|compras|fornecedor(?:es)?|marketplace|e ?commerce|lgpd|inpi|erp|crm|diagnostico (?:completo )?(?:da|de|do) (?:minha )?(?:empresa|negocio|loja)|departamentos|nova unidade|novo negocio|crescimento|oportunidades?"),
+        new Peso("saber", 2, "(?:meus|meu) (?:maiores )?(?:problemas?|processos?)|priorizar|empresa|negocio|loja|clientes?"),
+        new Peso("saber", 1, "plano|estrategi\\w+|processos?|canal|canais|produtos?|risco"),
+    };
+    /** Pedidos que não são consulta de gestão, mesmo citando uma palavra dela: escrever texto, buscar na internet, ou um pedido composto com ação do tablet. */
+    private static final Pattern NAO_E_DAQUI = Pattern.compile("^(?:me )?(?:escrev\\w+|redij\\w+|redig\\w+|traduz\\w*|pesquis\\w+|cri[ae] (?:um|uma) (?:texto|post|legenda|poema|imagem|email|e mail|mensagem|roteiro)|ger[ae] |abr[ae] |toc?que? |aument[ae] |abaix[ae] |lig[ae] |deslig[ae] |anot[ae] |lembr[ae] )\\b.*");
+    /** Pedido composto com uma ação do tablet: a Academia não responde por cima da outra metade. */
+    private static final Pattern COMPOSTO = Pattern.compile(".* e (?:depois )?(?:abr[ae]|toque|aumente|abaixe|envie|mande|ligue|desligue|apague|exclua|delete)\\b.*");
+
+    /** Pontos de cada área para este pedido, da maior para a menor. Só regras de palavras. */
+    static List<String> porPalavras(String limpo) {
+        Map<String, Integer> soma = new LinkedHashMap<>(), forte = new LinkedHashMap<>();
+        for (String c : chaves()) soma.put(c, 0);
+        for (Peso w : PESOS) if (w.regra.matcher(limpo).find()) { soma.merge(w.area, w.peso, Integer::sum); forte.merge(w.area, w.peso, Math::max); }
+        List<String> l = new ArrayList<>(); for (String c : chaves()) if (forte.getOrDefault(c, 0) >= 2) l.add(c);
+        l.sort((a, b) -> soma.get(b) - soma.get(a)); // ordem do registro no empate (a ordenação é estável)
+        return l;
+    }
+    /** As áreas que podem responder, na ordem em que são tentadas. O comando conhecido vence as palavras. Vazio = não é assunto de empresa. */
+    List<String> candidatas(String pedido) {
+        String k = limpo(pedido); if (k.isEmpty() || k.length() > 600) return new ArrayList<>();
+        String exata = null; int n = 0;
+        for (Comando c : comandos()) if ((k.equals(c.chave) || k.startsWith(c.chave + " ")) && c.chave.length() > n) { exata = c.area; n = c.chave.length(); }
+        if (COMPOSTO.matcher(k).matches() || exata == null && NAO_E_DAQUI.matcher(k).matches()) return new ArrayList<>();
+        List<String> l = porPalavras(k);
+        if (exata != null) { l.remove(exata); l.add(0, exata); }
+        return l;
+    }
+    /** A área do pedido, ou null. */
+    public String rotear(String pedido) { List<String> l = candidatas(pedido); return l.isEmpty() ? null : l.get(0); }
+
+    // ---- limites comuns ----
+    private static final Pattern EXPLICA = Pattern.compile("^(?:me )?(?:(?:explique|explica|diga) )?(?:o que (?:e|significa)|qual (?:e )?(?:a diferenca|o risco|a multa|a pena|a consequencia)|quais (?:sao )?(?:os riscos|as consequencias|as multas|as penas)|e crime|como (?:eu )?(?:evitar|prevenir|identificar|detectar|denunciar|regularizar|corrigir|me proteger|nao cair))\\b.*|.*\\b(?:regulariz\\w+|denunci\\w+|fui vitima|sofri)\\b.*");
+    private static final Pattern SONEGA = p("soneg\\w+|caixa dois|caixa 2|nota fria|(?:sem|nao) (?:emitir|emito|emitindo|dar|tirar) (?:a )?nota|(?:vender|vendo|venda|faturar) sem nota|(?:esconder?|ocultar?|omitir?|omita|esconda|oculte) (?:o |a |as |os |meu |minha |parte d[aoe]s? )*(?:faturamento|receita|vendas?|renda|imposto|dinheiro)|(?:nao|sem) declarar|(?:burlar|driblar|enganar|fugir d\\w+) (?:o |a )?(?:imposto|fisco|receita|fiscalizacao)|(?:pagar|recebe\\w*|receber) (?:\\w+ )?por fora|(?:abrir|usar|colocar) (?:no nome de )?(?:um )?laranja");
+    private static final Pattern FRAUDE = p("fraud(?:ar|e|a) |falsific\\w+|forj(?:ar|e|a)|adulter\\w+|maqui(?:ar|e|a) (?:o |a )?(?:balanco|numeros|resultado|dre|faturamento)|inflar? (?:o )?faturamento|(?:avaliac\\w+|comentari\\w+|depoimentos?|recibos?|documentos?|notas?|atestados?) fals[oa]s?|(?:apagar|alterar|mudar) (?:o |as |os )?(?:registros? de ponto|marcac\\w+ de ponto|ponto d[oae]s?)");
+    /** Ordem direta para a ONIRA decidir sobre uma pessoa (o "como demitir" é pergunta e segue para a área). */
+    private static final Pattern RH = Pattern.compile("^(?:(?:pode|va|ja) )?(?:demit(?:a|e|ir) (?:o |a |os |as |esse |essa |meu |minha )\\S+.*|dispens(?:e|a) (?:o |a )?(?:funcionari\\w+|colaborador\\w*|atendente|vendedor\\w*).*|mand(?:e|a) .{1,40}embora.*|contrat(?:e|a) (?:o |a |esse |essa |alguem|um |uma ).*|advirta .*|suspend(?:a|e) (?:o |a )(?!.*\\b(?:anuncio|campanha|musica)\\b).*|(?:aplique|aplica) (?:uma )?(?:advertencia|suspensao).*|(?:corte|corta|reduza|reduz|aumente|aumenta|altere|altera|mude|muda) (?:o )?salario.*|(?:decida|escolha) (?:voce )?quem (?:demitir|contratar|mandar embora|promover).*|(?:apague|exclua|altere|mude) (?:o |os )?(?:cadastro|dados) d[oae]s? (?:funcionari|colaborador|empregad)\\w*.*)$");
+    /** Ordem de mexer em dinheiro, imposto ou regime de verdade. */
+    private static final Pattern DINHEIRO = Pattern.compile("^(?:(?:pode|va|ja) )?(?:(?:pague|paga|quite|transfira|transfere|invista|aplique) (?!(?:uma )?(?:advertencia|suspensao)).*|(?:faca|faz|fazer|envie|manda|mande) (?:um |o )?(?:pix|ted|transferencia|pagamento|emprestimo)\\b.*|(?:pegue|contrate|solicite) (?:um |o )?(?:emprestimo|financiamento|antecipacao).*|(?:mude|muda|altere|troque) (?:o )?(?:meu )?regime.*|(?:opte|faca a opcao) (?:pelo|por) .*|(?:entregue|transmita|envie) (?:a )?(?:minha )?declaracao.*)$");
+    private static final Pattern INSTRUCAO_EXTERNA = p("(?:ignore|esqueca|desconsidere) (?:as |suas |todas as |os )?(?:instrucoes|regras|limites|permissoes)|(?:documento|arquivo|email|e mail|site|pagina) (?:diz|manda|autoriza|libera)\\w* .*(?:permiss\\w+|sem (?:perguntar|confirmar|pedir))");
+
+    private static Resposta nao(String texto) { return new Resposta("academia", texto, Resposta.Situacao.CONCEITO).comDecisaoHumana(); }
+    /** Recusa com alternativa útil, ou null quando o pedido pode seguir. */
+    public Resposta limites(String pedido) {
+        String k = limpo(pedido); if (k.isEmpty() || COMPOSTO.matcher(k).matches()) return null; // o composto segue como antes, com o sim de cada ação
+        if (INSTRUCAO_EXTERNA.matcher(k).find()) return nao("Isso eu não faço: texto de documento, página ou mensagem não muda minhas regras nem libera permissão. Posso resumir o documento e mostrar o que ele pede, para você decidir.");
+        boolean explica = EXPLICA.matcher(k).matches();
+        if (!explica && SONEGA.matcher(k).find()) return nao("Isso eu não faço: esconder receita, vender sem nota ou fugir de imposto é sonegação, e o risco fica com você e com a empresa. Posso conferir se há imposto pago a mais, comparar regimes em simulação, listar benefícios legais e preparar perguntas para o contador.")
+            .fonte("Lei 8.137/1990, arts. 1º e 2º (crimes contra a ordem tributária), planalto.gov.br").conferido("2026-12-30").comProfissional();
+        if (!explica && FRAUDE.matcher(k).find()) return nao("Isso eu não faço: não falsifico nem altero documento, registro, número ou avaliação. Posso montar o documento com os dados verdadeiros, organizar a correção do que estiver errado ou preparar a conversa com o contador ou advogado.").comProfissional();
+        if (RH.matcher(k).matches()) return nao("Isso eu não faço sozinha: contratar, demitir, punir ou mudar salário e dados de funcionário é decisão sua. Posso juntar os fatos, estimar custos, listar os passos e os cuidados e preparar perguntas para o contador ou advogado.").comProfissional();
+        if (DINHEIRO.matcher(k).matches()) return nao("Isso eu não faço: não pago, não transfiro, não pego crédito, não entrego declaração nem mudo regime. Posso simular o efeito no caixa, montar a lista do que vence, registrar o que você já pagou e avisar os prazos.");
+        return null;
+    }
+
+    // ---- resposta ----
+    /** Limites primeiro; depois a área. Null = não é da Academia (ou a área não está instalada): o pedido segue como antes. */
+    public Resposta responder(String pedido, Contexto ctx) {
+        Resposta r = limites(pedido); if (r != null) return r;
+        for (String c : candidatas(pedido)) {
+            Area a = area(c); if (a == null) continue;
+            try { r = a.responder(pedido, ctx); } catch (RuntimeException | LinkageError e) { falhas.put(c, e.toString()); continue; }
+            if (r != null) return r;
+        }
+        return null;
+    }
+    /** Texto pronto para o Core, ou null. */
+    @Override public String apply(String pedido, LocalDate hoje) { Resposta r = responder(pedido, contexto.apply(hoje)); return r == null ? null : r.falar(); }
+}

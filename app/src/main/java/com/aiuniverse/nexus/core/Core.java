@@ -32,6 +32,13 @@ public final class Core {
     /** What she knows about herself: the last to be asked, before any model. */
     public final Manual manual;
     public void stop() { runner.stop(); }
+    /** Business areas answered by rules and formulas; each one is loaded at its first request. */
+    private final java.util.function.BiFunction<String,java.time.LocalDate,String> academia = academy();
+    /** Found by name, so the core also builds and runs without that folder. */
+    @SuppressWarnings("unchecked") private static java.util.function.BiFunction<String,java.time.LocalDate,String> academy() {
+        try { return (java.util.function.BiFunction<String,java.time.LocalDate,String>) Class.forName("com.aiuniverse.nexus.core.academia.Academia").getDeclaredConstructor().newInstance(); }
+        catch (ReflectiveOperationException | RuntimeException | LinkageError e) { return null; }
+    }
     /** Facts the NEXUS screen sends to the core (today: "projetos"). Data only; it is never read as an order. */
     public void facts(String name, String json) { if (name.matches("projetos") && json != null && json.length() < 400_000 && Json.object(json) != null) store.write("tela." + name, json); }
     public String memoryText(String name) { return store.read("tela." + name); }
@@ -53,6 +60,8 @@ public final class Core {
         if (!r.question.isEmpty()) { o.handled = true; o.text = r.question; return o; }
         if (!r.teach.isEmpty()) { o.handled = true; o.text = teach(r.teach, r.teachBody, k.matches(".*\\bcomando\\b.*")); return o; }
         List<Act> acts = r.routine.isEmpty() ? r.acts : routines.steps(r.routine, env.now());
+        // Business Academy (core/academia): only what no native rule understood, and always before an outside model.
+        if (academia != null && (r.toAi || acts.isEmpty() || acts.size() == 1 && acts.get(0).tool.equals(Act.AI))) { String own = academia.apply(said, env.now().toLocalDate()); if (own != null) { o.handled = true; o.text = own; health.count("nativas", 1); health.count("consultas_evitadas", 1); health.save(true); return o; } }
         if (r.toAi || acts.isEmpty()) { evolution.missed(said); return offline(o, said); }
         boolean ai = false; for (Act a : acts) ai |= a.tool.equals(Act.AI); if (ai && !canAsk && acts.size() == 1) return o;
         if (!r.skill.isEmpty() && evolution.needsYes(r.skill)) { StringBuilder b = new StringBuilder(); for (Act a : acts) b.append(b.length() == 0 ? "" : " e ").append(a.meaning.isEmpty() ? a.said : a.meaning); if (!env.confirm("Entendi \"" + said.trim() + "\" como: " + b + ". É isso?")) { evolution.used(r.skill, false, false); o.handled = true; o.text = "Certo, não fiz nada e não vou mais entender assim."; return o; } }

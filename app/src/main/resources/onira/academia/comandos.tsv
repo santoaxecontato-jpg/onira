@@ -1,0 +1,41 @@
+# Comandos empresariais (seção 19 do pedido). frase<TAB>área<TAB>o que faz<TAB>dado necessário
+ONIRA, analise meu caixa.	cfo	Lê entradas, saídas e saldo e aponta o que pressiona o caixa	saldo, entradas e saídas do período
+ONIRA, revise minhas despesas.	cfo	Separa custos fixos e variáveis e mostra o que mais cresceu	despesas por mês e categoria
+ONIRA, calcule meu ponto de equilíbrio.	cfo	Calcula quanto é preciso vender para pagar os custos	custos fixos e margem de contribuição
+ONIRA, analise minha rentabilidade.	cfo	Calcula margens e mostra onde o lucro se perde	receita, custos e despesas
+ONIRA, simule uma promoção.	cfo	Simula o efeito de um desconto no lucro e no volume necessário	preço, custo, taxas e desconto
+ONIRA, prepare meu fechamento mensal.	cfo	Monta o roteiro de fechamento do mês	extratos, vendas, contas pagas e a receber
+ONIRA, posso oferecer esse desconto?	cfo	Diz se o desconto mantém margem positiva	preço, custo, taxas e desconto
+ONIRA, organize uma escala.	trabalho	Propõe escala para conferência, com os cuidados da lei	pessoas, horários de funcionamento e jornada contratada
+ONIRA, calcule o custo estimado de uma contratação.	trabalho	Estima o custo mensal de um funcionário	salário, regime tributário e benefícios
+ONIRA, prepare um treinamento.	trabalho	Monta um roteiro de treinamento	função e o que a pessoa precisa aprender
+ONIRA, analise as horas extras.	trabalho	Confere horas extras e seus limites, sem decidir nada	marcações de ponto e jornada contratada
+ONIRA, organize as férias da equipe.	trabalho	Lista períodos e prazos de férias para você decidir	data de admissão e férias já tiradas
+ONIRA, como adaptar minha escala às regras trabalhistas?	trabalho	Aponta as regras que a escala precisa respeitar	escala atual e categoria ou convenção
+ONIRA, prepare minha empresa para 2027.	tributario	Lista o que conferir para a reforma tributária	regime, atividade, estado e faturamento
+ONIRA, analise o impacto do split payment.	tributario	Simula o efeito da retenção no caixa, marcado como hipótese	vendas por meio de pagamento e margem
+ONIRA, quais mudanças tributárias podem me afetar?	tributario	Separa o que vale, o que começa depois e o que é projeto	regime, atividade e estado
+ONIRA, organize minha lista de obrigações.	tributario	Monta a lista de obrigações para o contador confirmar	regime, atividade e se há funcionários
+ONIRA, prepare perguntas para meu contador.	tributario	Gera as perguntas sobre o caso da empresa	regime e o assunto da dúvida
+ONIRA, analise minhas campanhas.	saber	Roteiro para avaliar anúncios pelo lucro, não só pelo retorno	gasto, vendas e margem por campanha
+ONIRA, revise meu Instagram.	saber	Lista o que revisar no perfil e no conteúdo	endereço do perfil e métricas
+ONIRA, busque concorrentes.	saber	Orienta o levantamento de concorrentes com fontes públicas	ramo e cidade
+ONIRA, organize meu calendário comercial.	saber	Lista datas e preparação de cada uma	ramo, canais e antecedência de estoque
+ONIRA, identifique oportunidades de crescimento.	saber	Aponta oportunidades e como testar cada uma	vendas por canal e por produto
+ONIRA, analise minhas vendas.	saber	Roteiro de análise de vendas, ticket e recorrência	vendas por período, produto e canal
+ONIRA, identifique produtos mais rentáveis.	cfo	Ordena produtos pelo que sobra de cada venda	preço, custo, taxas e quantidade por produto
+ONIRA, revise meu atendimento.	saber	Lista de verificação do atendimento e pós-venda	canais, tempo de resposta e reclamações
+ONIRA, analise meus canais de venda.	saber	Compara canais por venda, custo e margem	vendas e taxas por canal
+ONIRA, prepare uma estratégia de crescimento.	saber	Monta a estratégia com metas e testes	objetivo, prazo e orçamento
+ONIRA, identifique gargalos.	saber	Roteiro para achar onde o trabalho para	etapas do processo e tempos
+ONIRA, revise meu estoque.	saber	Aponta excesso, falta e itens parados	estoque atual e vendas por item
+ONIRA, quais processos posso automatizar?	saber	Lista candidatos à automação e o critério de escolha	tarefas repetidas e tempo gasto
+ONIRA, organize minhas compras.	saber	Sugere o que comprar e quando	estoque, giro e prazo do fornecedor
+ONIRA, revise meus fornecedores.	saber	Critérios para comparar fornecedores e riscos de depender de um só	fornecedores, prazos e problemas
+ONIRA, faça um diagnóstico completo da empresa.	saber	Diagnóstico por departamento, dizendo o que falta de dado	dados de vendas, financeiro, estoque e equipe
+ONIRA, quais são meus maiores problemas atualmente?	saber	Lista os problemas que os dados mostram	indicadores recentes
+ONIRA, quais oportunidades estou deixando passar?	saber	Aponta oportunidades não aproveitadas	vendas, clientes e canais
+ONIRA, prepare um plano de crescimento.	saber	Plano com prioridades, metas e revisão	objetivo, prazo e recursos
+ONIRA, o que devo priorizar esta semana?	saber	Ordena as prioridades por urgência e impacto	pendências, prazos e indicadores
+ONIRA, revise todos os departamentos.	saber	Passa pelas áreas com uma lista de verificação	dados de cada departamento
+ONIRA, o negócio suporta contratar outro funcionário?	cfo	Simula se o resultado paga o custo de mais uma pessoa	resultado mensal e custo estimado
