@@ -1,0 +1,19 @@
+name: Laboratório do nome
+# Mede se o detector do tablet ouve um nome novo. Vozes sintéticas e frases públicas; nada do Lucca.
+on:
+  push:
+    branches: [lab-fom]
+permissions:
+  contents: read
+jobs:
+  nome:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg unzip > /dev/null; pip install -q vosk piper-tts numpy
+          python qa/voz/nome_fom.py
