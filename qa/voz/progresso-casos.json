@@ -1,0 +1,128 @@
+{
+ "sobre": "Etapas reais de tarefas inventadas e o que o card mostra e a voz diz em cada modo. Lido por core/Progresso (ProgressoTest, JVM) e por onira-progresso.js (qa/voz/progresso.mjs, Chromium): os dois têm de concordar. Em 'aceitas', false é evento recusado. Em 'feitas', a contagem depois de cada evento. Em 'falas', '♪passo' e '♪falha' são os sons do modo Visual e sonoro.",
+ "casos": [
+  {
+   "nome": "duas ferramentas e conclusão, pedido digitado",
+   "tarefa": "q1", "conversa": false, "respostaFalada": false,
+   "eventos": [
+    {"tipo": "inicio", "texto": "abra o app de vídeos e toque a primeira música", "quando": 0},
+    {"tipo": "etapa", "texto": "Pensando…", "quando": 100},
+    {"tipo": "ferramenta", "texto": "Abrindo o app de vídeos", "ferramenta": "abrir_app", "tentativa": 1, "quando": 1800},
+    {"tipo": "etapa", "texto": "Decidindo o próximo passo…", "quando": 2500},
+    {"tipo": "ferramenta", "texto": "Tocando na tela", "ferramenta": "tocar", "tentativa": 1, "quando": 3000},
+    {"tipo": "concluido", "texto": "Abri o app e toquei a primeira música.", "quando": 4000}
+   ],
+   "aceitas": [true, true, true, true, true, true],
+   "feitas": [0, 0, 0, 1, 1, 2],
+   "fim": {"estado": "concluido", "rotulo": "Concluído", "feitas": 2, "falhas": 0, "ferramenta": "tocar", "tentativa": 1, "restantes": -1},
+   "falas": {
+    "silencioso": [], "visual": [], "auto": [],
+    "som": ["♪passo", "♪passo", "♪passo"],
+    "resumida": ["Abrindo o app de vídeos", "Tocando na tela", "Pronto."],
+    "detalhada": ["Começando.", "Abrindo o app de vídeos", "Tocando na tela", "Pronto."]
+   }
+  },
+  {
+   "nome": "troca de ferramenta na conversa",
+   "tarefa": "q2", "conversa": true, "respostaFalada": true,
+   "eventos": [
+    {"tipo": "inicio", "texto": "pesquise o preço do frete da Loja Exemplo", "quando": 0},
+    {"tipo": "ferramenta", "texto": "Pesquisando na internet", "ferramenta": "pesquisar_web", "tentativa": 1, "quando": 400},
+    {"tipo": "falha", "texto": "O serviço de busca demorou demais", "ferramenta": "pesquisar_web", "tentativa": 1, "restantes": 1, "falha": "temporaria", "quando": 2000},
+    {"tipo": "troca", "texto": "Usando a busca reserva", "ferramenta": "busca_reserva", "tentativa": 1, "restantes": 0, "quando": 2100},
+    {"tipo": "concluido", "texto": "O frete sai por 19 reais.", "quando": 3500}
+   ],
+   "aceitas": [true, true, true, true, true],
+   "feitas": [0, 0, 0, 0, 1],
+   "fim": {"estado": "concluido", "rotulo": "Concluído", "feitas": 1, "falhas": 1, "ferramenta": "busca_reserva", "tentativa": 1, "restantes": 0},
+   "falas": {
+    "silencioso": [], "visual": [],
+    "auto": ["Tentando outro caminho."],
+    "som": ["♪passo"],
+    "resumida": ["Tentando outro caminho."],
+    "detalhada": ["Começando.", "Pesquisando na internet", "Essa etapa falhou.", "Tentando outro caminho."]
+   }
+  },
+  {
+   "nome": "autorização num pedido digitado",
+   "tarefa": "q3", "conversa": false, "respostaFalada": false,
+   "eventos": [
+    {"tipo": "inicio", "texto": "mande o resumo para o grupo da Empresa Teste", "quando": 0},
+    {"tipo": "ferramenta", "texto": "Preparando a mensagem", "ferramenta": "enviar_mensagem", "tentativa": 1, "quando": 2000},
+    {"tipo": "autorizacao", "texto": "Enviar a mensagem para o grupo?", "ferramenta": "enviar_mensagem", "quando": 2100},
+    {"tipo": "etapa", "texto": "Autorizado. Continuando…", "ferramenta": "enviar_mensagem", "quando": 5000},
+    {"tipo": "concluido", "texto": "Mensagem enviada.", "quando": 5600}
+   ],
+   "aceitas": [true, true, true, true, true],
+   "feitas": [0, 0, 0, 0, 1],
+   "fim": {"estado": "concluido", "rotulo": "Concluído", "feitas": 1, "falhas": 0, "ferramenta": "enviar_mensagem", "tentativa": 1, "restantes": -1},
+   "falas": {
+    "silencioso": [], "visual": [], "auto": [],
+    "som": ["♪passo", "♪passo", "♪passo"],
+    "resumida": ["Preparando a mensagem", "Preciso da sua autorização.", "Pronto."],
+    "detalhada": ["Começando.", "Preparando a mensagem", "Preciso da sua autorização.", "Autorizado. Continuando…", "Pronto."]
+   }
+  },
+  {
+   "nome": "autorização na conversa: a página já pergunta em voz alta",
+   "tarefa": "q4", "conversa": true, "respostaFalada": true,
+   "eventos": [
+    {"tipo": "inicio", "texto": "apague os arquivos temporários", "quando": 0},
+    {"tipo": "autorizacao", "texto": "Apagar 12 arquivos temporários?", "quando": 300},
+    {"tipo": "concluido", "texto": "Apaguei 12 arquivos.", "quando": 4000}
+   ],
+   "aceitas": [true, true, true],
+   "feitas": [0, 0, 0],
+   "fim": {"estado": "concluido", "rotulo": "Concluído", "feitas": 0, "falhas": 0, "ferramenta": "", "tentativa": 0, "restantes": -1},
+   "falas": {"silencioso": [], "visual": [], "auto": [], "som": [], "resumida": [], "detalhada": ["Começando."]}
+  },
+  {
+   "nome": "cancelado no meio: nada continua depois",
+   "tarefa": "q5", "conversa": false, "respostaFalada": false,
+   "eventos": [
+    {"tipo": "inicio", "texto": "baixe o relatório do mês da Empresa Teste", "quando": 0},
+    {"tipo": "ferramenta", "texto": "Baixando o relatório", "ferramenta": "baixar", "tentativa": 1, "quando": 2000},
+    {"cancela": true},
+    {"tipo": "ferramenta", "texto": "Abrindo o arquivo", "ferramenta": "abrir_arquivo", "tentativa": 1, "quando": 2600},
+    {"tipo": "falha", "texto": "Interrompido", "ferramenta": "baixar", "falha": "temporaria", "quando": 2650},
+    {"tipo": "cancelado", "texto": "Parei.", "quando": 2700},
+    {"tipo": "concluido", "texto": "resposta velha", "quando": 2900},
+    {"tipo": "cancelado", "texto": "Parei.", "quando": 3000}
+   ],
+   "aceitas": [true, true, false, false, true, false, false],
+   "feitas": [0, 0, 0, 0, 0, 0, 0],
+   "fim": {"estado": "cancelado", "rotulo": "Cancelado", "feitas": 0, "falhas": 0, "ferramenta": "baixar", "tentativa": 1, "restantes": -1},
+   "falas": {"silencioso": [], "visual": [], "auto": [], "som": ["♪passo"], "resumida": ["Baixando o relatório"], "detalhada": ["Começando.", "Baixando o relatório"]}
+  },
+  {
+   "nome": "falha que a pessoa resolve e desistência",
+   "tarefa": "q6", "conversa": false, "respostaFalada": false,
+   "eventos": [
+    {"tipo": "inicio", "texto": "toque no botão de pagar do app de exemplo", "quando": 0},
+    {"tipo": "ferramenta", "texto": "Lendo a tela", "ferramenta": "ler_tela", "tentativa": 1, "quando": 300},
+    {"tipo": "falha", "texto": "Falta a permissão do controle de tela", "ferramenta": "ler_tela", "tentativa": 1, "falha": "sem_permissao", "quando": 600},
+    {"tipo": "desistencia", "texto": "Não consegui ler a tela.", "falha": "sem_permissao", "quando": 900}
+   ],
+   "aceitas": [true, true, true, true],
+   "feitas": [0, 0, 0, 0],
+   "fim": {"estado": "desistencia", "rotulo": "Não concluído", "feitas": 0, "falhas": 1, "ferramenta": "ler_tela", "tentativa": 1, "restantes": -1},
+   "falas": {"silencioso": [], "visual": [], "auto": [], "som": ["♪falha", "♪falha"], "resumida": ["Falta uma permissão.", "Não consegui concluir."], "detalhada": ["Começando.", "Lendo a tela", "Falta uma permissão.", "Não consegui concluir."]}
+  },
+  {
+   "nome": "nunca a mesma frase duas vezes seguidas, e evento de outra tarefa recusado",
+   "tarefa": "q7", "conversa": false, "respostaFalada": true,
+   "eventos": [
+    {"tipo": "inicio", "texto": "leia as duas telas", "quando": 0},
+    {"tipo": "ferramenta", "texto": "Lendo a tela", "ferramenta": "ler_tela", "tentativa": 1, "quando": 2000},
+    {"tarefa": "outra", "tipo": "ferramenta", "texto": "Outra coisa", "ferramenta": "x", "quando": 2100},
+    {"tipo": "ferramenta", "texto": "Lendo a tela", "ferramenta": "ler_tela_2", "tentativa": 1, "quando": 2500},
+    {"tipo": "ferramenta", "texto": "Lendo a tela", "ferramenta": "ler_tela", "tentativa": 2, "quando": 2900},
+    {"tipo": "concluido", "texto": "As duas telas falam de frete.", "quando": 3200}
+   ],
+   "aceitas": [true, true, false, true, true, true],
+   "feitas": [0, 0, 0, 1, 2, 3],
+   "fim": {"estado": "concluido", "rotulo": "Concluído", "feitas": 3, "falhas": 0, "ferramenta": "ler_tela", "tentativa": 2, "restantes": -1},
+   "falas": {"silencioso": [], "visual": [], "auto": [], "som": ["♪passo"], "resumida": ["Lendo a tela"], "detalhada": ["Começando.", "Lendo a tela"]}
+  }
+ ]
+}
