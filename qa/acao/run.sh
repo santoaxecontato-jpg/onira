@@ -12,3 +12,4 @@ $R AvisosTest
 $R eventosTest
 $R TelaTest
 $R com.aiuniverse.nexus.core.acao.PonteTest
+$R com.aiuniverse.nexus.core.acao.RespostasTest

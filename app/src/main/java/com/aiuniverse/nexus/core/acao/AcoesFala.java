@@ -20,6 +20,8 @@ public final class AcoesFala implements Specialty {
         boolean entregar(Central.Decisao d);
         /** Vazio quando abriu; senão, o motivo ou o caminho para a pessoa fazer. */
         String abrir(Central.Item item, String acao);
+        /** Por que a resposta deste card ainda não chegaria, numa frase sem ponto; vazio quando não há impedimento. */
+        default String motivo(Central.Item item) { return ""; }
     }
     private static final String[] TOOLS = {
         "acoes_ver|Central de ações|Diz o que está registrado para resolver e o que fazer primeiro|Organização|o que preciso resolver; o que está aguardando minha autorização|sobre?,empresa?|||nenhuma|nenhum|0|nunca|situações registradas|leitura|repete fala",
@@ -142,7 +144,8 @@ public final class AcoesFala implements Specialty {
         if (!d.aceita) return "SEM_DADOS: " + d.motivo;
         if (autoriza) {
             boolean chegou = porta != null && porta.entregar(d) && central.entregue(i.e.id, d.sessao, "o agente confirmou o recebimento");
-            return (sim ? "Autorizado, só no escopo pedido. " : "Negado. ") + (chegou ? i.e.remetente + " confirmou o recebimento." : "A resposta ainda está pendente de entrega.");
+            String porque = chegou || porta == null ? "" : porta.motivo(i);
+            return (sim ? "Autorizado, só no escopo pedido. " : "Negado. ") + (chegou ? i.e.remetente + " confirmou o recebimento." : porque.isEmpty() ? "A resposta ainda está pendente de entrega." : "Pendente de entrega: " + porque + ".");
         }
         if (!sim) return "Dispensei " + curto(i) + ". Não enviei nada.";
         if (d.acao.equals("preparar_resposta")) return "Rascunho: \"" + d.texto + "\" Não enviei nada.";

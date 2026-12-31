@@ -82,6 +82,8 @@ public final class AtalhoRegistro {
         Matcher m = LINK.matcher(texto); while (m.find()) { String u = m.group().replaceAll("[).,;!?]+$", ""), h = host(u.matches("(?i)https?://.*") ? u : "https://" + u); if (h.isEmpty() || !oficial(h)) l.add("link não conferido, não vou abrir: " + (h.isEmpty() ? "endereço disfarçado" : h)); }
         return l;
     }
+    /** Só https de um domínio da tabela conferida ou cadastrado pela pessoa. É a última conferência antes de abrir. */
+    public boolean permitido(String url) { if (url == null || !url.startsWith("https://")) return false; String h = host(url); return !h.isEmpty() && oficial(h); }
     private boolean oficial(String h) {
         List<Atalho> a = new ArrayList<>(tabela); a.addAll(pessoa);
         for (Atalho x : a) { String o = host(x.url); if (o.startsWith("www.")) o = o.substring(4); if (!o.isEmpty() && (h.equals(o) || h.endsWith("." + o))) return true; }

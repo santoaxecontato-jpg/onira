@@ -105,6 +105,8 @@ public final class RecadoCaixa {
     }
     /** A gravação deu certo. Ainda não é entrega. */
     public void enviado(String chave) { Item i = itens.get(chave); if (i != null && i.fase == Fase.DECIDIDO) i.fase = Fase.ENVIADO; }
+    /** A pessoa cancelou antes de a resposta ser gravada: ela não sai mais. */
+    public void desistir(String chave) { Item i = itens.get(chave); if (i != null && i.fase == Fase.DECIDIDO) i.fase = Fase.RETIRADO; }
     /** Os recibos que vale procurar. */
     public List<String> aguardando() { List<String> l = new ArrayList<>(); for (Item i : itens.values()) if (i.fase == Fase.ENVIADO || i.fase == Fase.ENTREGUE) l.add("recebido/" + i.recado.id + ".json"); return l; }
 

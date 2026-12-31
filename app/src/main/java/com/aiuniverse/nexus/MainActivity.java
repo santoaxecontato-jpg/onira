@@ -295,6 +295,8 @@ public final class MainActivity extends Activity {
             case "update_check": Updater.check(getApplicationContext(), true, null); break;
             case "update_install": if (getPackageManager().canRequestPackageInstalls()) Updater.installNow(getApplicationContext()); else permission("install"); break;
             case "update_token": askKey("github"); break;
+            case "resp_repo": askRepo(); break;
+            case "resp_key": askAnswerKey(); break;
             case "app_details": appDetails(m.optString("package")); break;
             case "voice_start": requestVoice(m.optString("mode", "cmd"), m); break;
             case "voice_finish": ear.finish(); break;
@@ -362,6 +364,7 @@ public final class MainActivity extends Activity {
                 .put("mic", checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED).put("install", getPackageManager().canRequestPackageInstalls())
                 .put("home", rm != null && rm.isRoleHeld(RoleManager.ROLE_HOME)).put("notify", getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()).put("notes", Avisos.allowed(this)).put("usage", Running.allowed(this)).put("brilho", Settings.System.canWrite(this)));
             s.put("updateToken", agent.vault().has("github"));
+            s.put("respRepo", RespostaLink.repo(this)); s.put("respKey", agent.vault().has(RespostaLink.CHAVE));
             send("status", s);
         } catch (Exception ignored) {}
     }
@@ -419,6 +422,41 @@ public final class MainActivity extends Activity {
             });
         if (!page.isEmpty()) b.setNeutralButton("Criar chave", (d,w) -> openUrl(page));
         b.show();
+    }
+    /** The repository where the answers to the agents are written. Not a secret; the suggestion is only saved on "Salvar". */
+    private void askRepo() {
+        android.widget.EditText name = new android.widget.EditText(this); String now = RespostaLink.repo(this); name.setSingleLine(true);
+        name.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS); name.setText(now.isEmpty() ? com.aiuniverse.nexus.core.acao.Respostas.SUGERIDO : now);
+        AlertDialog d = new AlertDialog.Builder(this).setTitle("Repositório das respostas").setMessage("Um repositório privado só para as respostas, no formato dono/nome.")
+            .setView(name).setNegativeButton("Cancelar", null).setPositiveButton("Salvar", null).create(); d.show();
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String r = name.getText().toString().trim();
+            if (!r.isEmpty() && !com.aiuniverse.nexus.core.acao.Respostas.repoValido(r)) { name.setError("Use dono/nome. O repositório do aplicativo não serve."); return; }
+            RespostaLink.repo(this, r); d.dismiss(); sendStatus(); Feed.ciclo(getApplicationContext());
+        });
+    }
+    /** Same vault as the other keys; the field starts empty and the stored key is never shown. */
+    private void askAnswerKey() {
+        android.widget.EditText key = new android.widget.EditText(this); boolean stored = agent.vault().has(RespostaLink.CHAVE); key.setSingleLine(true);
+        key.setHint(stored ? "Guardada. Cole só para trocar" : "Cole a chave aqui"); key.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        key.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("Chave das respostas")
+            .setMessage("Chave \"fine-grained\" do GitHub, só para o repositório das respostas, com Contents: Read and write. Fica criptografada neste tablet e só é enviada ao GitHub.")
+            .setView(key).setNegativeButton("Cancelar", null).setPositiveButton("Salvar", null);
+        b.setNeutralButton(stored ? "Apagar a chave" : "Criar chave", null);
+        AlertDialog d = b.create(); d.show();
+        d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            if (!stored) { openUrl("https://github.com/settings/personal-access-tokens/new"); return; }
+            try { agent.vault().put(RespostaLink.CHAVE, ""); } catch (Exception e) { send("notice", "Não foi possível apagar a chave."); }
+            d.dismiss(); sendStatus();
+        });
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String k = key.getText().toString().trim(); if (k.isEmpty()) return;
+            String bad = com.aiuniverse.nexus.core.acao.Respostas.chaveRecusada(k); if (bad.isEmpty() && k.equals(agent.vault().get("github"))) bad = "Essa é a chave de leitura do aplicativo. Crie outra, só para as respostas.";
+            if (!bad.isEmpty()) { key.setError(bad); return; }
+            try { agent.vault().put(RespostaLink.CHAVE, k); } catch (Exception e) { send("notice", "Não foi possível guardar com segurança neste tablet."); return; }
+            d.dismiss(); send("notice", "Chave salva."); sendStatus(); Feed.ciclo(getApplicationContext());
+        });
     }
     /** Two fields. The dialog stays open while something is wrong and while the person copies each one from the Cloudflare page. */
     private void askCloudflare() {

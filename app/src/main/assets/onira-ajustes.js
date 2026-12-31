@@ -24,7 +24,7 @@ const CATS=[
  {id:'inteligencia',nome:'Inteligência',sobre:'O que a ONIRA sabe fazer sozinha e o que ela aprendeu com você.',outros:'aprendizado|capacidades',d:'M9 4a3 3 0 0 0-3 3a3 3 0 0 0-1 5a3 3 0 0 0 2 5a3 3 0 0 0 5 1V6a2.500 2.500 0 0 0-3-2M15 4a3 3 0 0 1 3 3a3 3 0 0 1 1 5a3 3 0 0 1-2 5a3 3 0 0 1-5 1',
   blocos:['#coreCap','#coreEvo',{h:'Relacionado',rows:[ref('Aprender algo novo com um aplicativo','#expSet'),ref('Memória e backup','[data-open=memory]')]}]},
  {id:'provedores',nome:'Provedores de IA',sobre:'As inteligências conectadas, o consumo e a velocidade de cada uma.',outros:'provedores|chaves das inteligências|inteligências artificiais|ias|serviços de ia',d:'M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12v9M12 12L4 7.500',
-  blocos:['Inteligências','O que as inteligências sabem fazer','#usageSet','Velocidade das respostas']},
+  blocos:['Inteligências','#respSet','O que as inteligências sabem fazer','#usageSet','Velocidade das respostas']},
  {id:'dispositivos',nome:'Dispositivos e conexões',sobre:'A ligação com o seu computador e com os serviços de fora.',outros:'dispositivos|conexões|computador|conexão com o computador',d:'M4 5h16v10H4zM9 19h6M12 15v4',
   blocos:['#pcSet',{h:'Outras conexões',rows:[ref('Agenda do Google','perm:Agenda','Vem da conta Google do tablet'),ref('Lojas, extratos e planilhas das empresas','Empresas')]}]},
  {id:'apps',nome:'Aplicativos e ferramentas',sobre:'Abrir aplicativos e arquivos, e encontrar o que ainda falta.',outros:'aplicativos e arquivos|ferramentas',d:'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',
