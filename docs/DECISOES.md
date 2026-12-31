@@ -97,3 +97,6 @@
   - Boletos do Gmail e do Drive por um script na conta dele, só leitura. O MCP do Google Workspace fica de fora: exige projeto no Google Cloud e, em teste, perde o acesso a cada 7 dias.
   - Wi-Fi sem internet conta como sem internet. Sem internet e sem o pacote de português, o reconhecedor do detector do nome assume.
   - Ollama e ComfyUI não entram: não cabem no computador atual.
+
+## 31/12/2026: rede sem a confirmação do Android conta como conectada
+Na base-347 a ONIRA passou a recusar na hora os pedidos que precisam de IA quando o Android dizia "sem internet". Ela usava o selo VALIDATED do Android, que algumas redes Wi-Fi nunca recebem mesmo navegando normalmente, e o Lucca recebeu "sem internet" com internet funcionando. Agora só conta como sem internet quando não há rede nenhuma; se a rede existe mas não foi confirmada, ela tenta, e a falha real é tratada pela troca inteligente (Smart Fallback).
