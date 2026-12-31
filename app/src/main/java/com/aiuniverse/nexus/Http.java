@@ -61,6 +61,7 @@ final class Http {
     }
     /** Public web pages only: each hop is checked so a page cannot reach devices on the home network. */
     static Response page(String url, int limit) throws Exception {
+        com.aiuniverse.nexus.core.SoBase.exigir("internet"); // antes até de procurar o nome na rede
         for (int hop = 0; hop < 6; hop++) {
             URL at = new URL(url); if (at.getPort() != -1 && at.getPort() != 443) throw new SecurityException("Porta não permitida"); publicHost(at.getHost());
             HttpURLConnection c = open(url);
@@ -81,6 +82,7 @@ final class Http {
         throw new IllegalStateException("Redirecionamentos demais");
     }
     static HttpURLConnection open(String url) throws Exception {
+        com.aiuniverse.nexus.core.SoBase.exigir("internet"); // modo só base: o caminho de saída para a internet fica fechado
         URL u = new URL(url);
         if (!"https".equalsIgnoreCase(u.getProtocol()) || u.getUserInfo() != null) throw new IllegalArgumentException("Só endereços https são aceitos");
         HttpURLConnection c = (HttpURLConnection) u.openConnection();

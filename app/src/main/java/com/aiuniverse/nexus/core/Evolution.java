@@ -29,6 +29,11 @@ public final class Evolution {
         String s = Interpreter.core(said), k = Text.key(s); if (k.split(" ").length < 2 || k.split(" ").length > 14 || personal(said) || !order(k)) return;
         Map<String,Object> e = memory.add("habilidade", s, of("descricao", "Entender: " + s, "causa", "nenhuma regra nativa reconhece a frase", "origem", "pedido não compreendido", "objetivo", "autonomia", "estado", "incapacidade", "exemplos", Arrays.asList(s)), now()); if (e != null && ToolBook.oneOf(Json.str(e.get("estado")), "obsoleta")) memory.change(Json.str(e.get("id")), "estado", "incapacidade", "tentativas", 0L);
     }
+    /** Asked in "só a minha base" and not known. Questions count too; what is personal stays out. */
+    void lacuna(String said) {
+        String s = Interpreter.core(said), k = Text.key(s); int n = k.isEmpty() ? 0 : k.split(" ").length; if (n < 2 || n > 30 || personal(said)) return;
+        Map<String,Object> e = memory.add("habilidade", s, of("descricao", "Saber responder: " + s, "causa", "não está na minha base", "origem", "modo só base", "objetivo", "autonomia", "estado", "incapacidade", "exemplos", Arrays.asList(s)), now()); if (e != null && "obsoleta".equals(e.get("estado"))) memory.change(Json.str(e.get("id")), "estado", "incapacidade", "tentativas", 0L);
+    }
     /** A step that failed while running. Permission and missing app are not things to learn: they are things to tell. */
     void failed(Receipt r) {
         String why = r.state == Receipt.State.SEM_PERMISSAO ? "permissão não concedida" : r.text.startsWith("NAO_ENCONTRADO") ? "aplicativo não instalado" : "a ferramenta falhou"; ToolBook.Tool t = ToolBook.get(r.act.tool); if (t == null) return;

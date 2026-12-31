@@ -22,6 +22,7 @@ final class ClaudeMode {
     private JSONObject ask(JSONObject b) throws Exception { JSONObject r = line.send(b); if (!r.optBoolean("ok")) { if (r.optBoolean("offline") || r.has("paired")) throw new Off(r.optString("error")); throw new IllegalStateException(r.optString("error", "O computador recusou o pedido.")); } return r; }
     /** @param chat the conversation on the screen: the same one goes on with what Claude already knows. */
     String talk(String chat, boolean follow, String earlier, String text, String guide) throws Exception {
+        com.aiuniverse.nexus.core.SoBase.exigir("Claude");
         String key = "t" + UUID.randomUUID(), before = follow && OPEN.containsKey(chat) ? OPEN.get(chat) : ""; JSONObject start = new JSONObject().put("op", "start").put("kind", "tablet").put("text", earlier.isEmpty() ? text : "Conversa até aqui, só para contexto:\n" + earlier + "\n\nPedido de agora:\n" + text).put("guide", guide).put("rid", key).put("model", "sonnet"); JSONObject m;
         try { m = ask(before.isEmpty() ? start : new JSONObject(start.toString()).put("mission", before).put("text", text)).getJSONObject("mission"); }
         catch (IllegalStateException e) { if (before.isEmpty() || !String.valueOf(e.getMessage()).contains("não encontrada")) throw e; m = ask(start).getJSONObject("mission"); }

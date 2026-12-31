@@ -68,6 +68,23 @@ public class RouterTest {
         hits.clear(); try { r.cloudImage("mais um"); is(false, "x"); } catch (com.aiuniverse.nexus.core.Fallback.Falhou e) { is(hits.isEmpty() && e.tipo == com.aiuniverse.nexus.core.Etapa.Falha.LIMITE, "e nenhum pedido sai depois"); }
         cfCode = 0; cfOnly = ""; r.save("cloudflare", "", "", ""); v.put("ai:groq", "");
     }
+    /** "Só a minha base" (core/SoBase): with the lock closed, the real router and network code send nothing, not even to the computer. */
+    static void soBase(android.content.Context ctx, Vault v) throws Exception {
+        for (String id : new String[]{"groq","gemini","nvidia","openrouter","deepseek","cerebras","mistral","cloudflare"}) v.put("ai:" + id, "");
+        v.put("ai:groq", "k"); v.put("ai:gemini", "k"); mode = ""; AiRouter r = new AiRouter(ctx, v); int[] pc = {0};
+        r.pc = new AiRouter.PcModel() { public AiRouter.Reply chat(JSONArray m, String k) { pc[0]++; return new AiRouter.Reply("do Claude", "Claude", "pc"); } public boolean available() { return true; } };
+        r.prefer("pc"); hits.clear(); int antes = com.aiuniverse.nexus.core.SoBase.barradas();
+        try (com.aiuniverse.nexus.core.SoBase.Janela j = com.aiuniverse.nexus.core.SoBase.fechar()) {
+            try { r.chat(ask("oi"), "rapida"); is(false, "x"); } catch (com.aiuniverse.nexus.core.SoBase.Bloqueado e) { is(pc[0] == 0 && hits.isEmpty(), "só base: nem IA na internet nem o Claude do computador"); }
+            try { Http.request("https://api.groq.com/openai/v1/models", null, null, 3000, 1000); is(false, "x"); } catch (com.aiuniverse.nexus.core.SoBase.Bloqueado e) { is(hits.isEmpty(), "só base: pedido https não sai"); }
+            try { Http.page("https://api.groq.com/openai/v1/models", 1000); is(false, "x"); } catch (com.aiuniverse.nexus.core.SoBase.Bloqueado e) { is(hits.isEmpty(), "só base: leitura de página não sai"); }
+            Throwable[] fora = {null}; Thread t = new Thread(() -> { try { Http.request("https://api.groq.com/openai/v1/models", null, null, 3000, 1000); } catch (Throwable e) { fora[0] = e; } }); t.start(); t.join();
+            is(fora[0] instanceof com.aiuniverse.nexus.core.SoBase.Bloqueado && hits.isEmpty(), "só base: outra linha de execução também não sai");
+            r.test("groq"); r.warm(); is(hits.isEmpty(), "só base: teste de chave e conexão adiantada não saem");
+        }
+        is(com.aiuniverse.nexus.core.SoBase.barradas() >= antes + 4, "as tentativas foram contadas"); r.prefer("pc"); r = new AiRouter(ctx, v); hits.clear(); r.chat(ask("oi"), "rapida"); is(!hits.isEmpty(), "trava aberta: volta ao normal");
+        v.put("ai:groq", ""); v.put("ai:gemini", "");
+    }
     public static void main(String[] a) throws Exception {
         HttpsServer s = HttpsServer.create(new InetSocketAddress("127.0.0.1", 443), 0); java.security.KeyStore ks = java.security.KeyStore.getInstance("PKCS12"); try (java.io.InputStream in = new java.io.FileInputStream(a[0])) { ks.load(in, "teste1".toCharArray()); }
         javax.net.ssl.KeyManagerFactory k = javax.net.ssl.KeyManagerFactory.getInstance("SunX509"); k.init(ks, "teste1".toCharArray()); javax.net.ssl.SSLContext c = javax.net.ssl.SSLContext.getInstance("TLS"); c.init(k.getKeyManagers(), null, null); s.setHttpsConfigurator(new HttpsConfigurator(c)); s.setExecutor(Executors.newCachedThreadPool());
@@ -128,6 +145,7 @@ public class RouterTest {
         v.put("ai:cerebras", "k"); r = new AiRouter(ctx, v); hits.clear(); try { r.chat(ask("oi"), "rapida"); is(false, "x"); } catch (IllegalStateException e) { is(hits.isEmpty() && AiRouter.paid("cerebras"), "Cerebras (teste pago) fica bloqueada sem permissão"); }
         v.put("ai:cerebras", ""); v.put("ai:mistral", "k"); v.put("ai:gemini", "k"); r = new AiRouter(ctx, v); r.personal = true; r.prefer("x"); hits.clear(); x = r.chat(ask("oi"), "rapida"); is(x.provider.equals("Gemini"), "conteúdo pessoal evita a Mistral");
         fallback(ctx, v);
+        soBase(ctx, v);
         s.stop(0); System.exit(0);
     }
 }

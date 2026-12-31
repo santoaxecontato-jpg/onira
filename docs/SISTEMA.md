@@ -99,3 +99,12 @@ Quando uma IA resolve um pedido usando só ferramentas nativas e todas dão cert
 | Procedimentos aprendidos | evolution (atualizada) | sozinho, com o sim no primeiro uso | nenhuma | sim | não | grátis | ProcedimentoTest |
 - `CoreDevice.probe("tem:")` não via as ferramentas das especialidades: Finanças, Empresas, Comandos, volumes e anotações sumiam de "o que você sabe fazer" e da contagem do manual. Corrigido.
 - De propósito, a IA de fora não chama Finanças, Fontes e Empresas: dinheiro e dado de empresa não voltam para modelo. `Fin.GUIDE` existe mas não é usado em lugar nenhum (decidir: apagar ou documentar).
+
+## Modo só base (31/12/2026)
+Para testar o que a ONIRA sabe sozinha.
+- Ligar para um pedido: "dentro da sua base de dados", "só com o que você sabe", "sem outras IAs", "sem IA", "sem internet", "sem consultar", na mesma frase do pedido. "Teste seu conhecimento" sozinho vale para a próxima pergunta.
+- Ligar por 30 minutos: "ligue o modo só base" ou "a partir de agora, sem outras IAs". Desligar: "desligue o modo só base" ou "volte ao modo normal".
+- Nesse modo ela responde só com ferramentas próprias, Manual, Academia, Business, Finanças, Ações, memória local e procedimentos aprendidos, e diz de que parte veio. Sem saber, diz "Isso eu não sei responder só com a minha base", aponta o assunto mais próximo e anota a lacuna no Core Evolution. Opinião só roda ferramenta de risco zero; "consegue fazer isso?" não executa.
+- A trava fica na saída (core/SoBase): AiRouter, Fallback, Pesquisa, Http, EnlaceRede, Net, ClaudeMode, BridgeClient e as ferramentas externas do AgentTools. Saída nova precisa chamar `SoBase.exigir`; o SoBaseSaidasTest cobra isso.
+- A trava vale para o aplicativo inteiro durante o pedido: rede de fundo também espera esses segundos. A transcrição da voz é entrada, não resposta, e continua como antes entre um pedido e outro.
+- Ações agendadas só entram no modo quando o próprio texto delas pede.

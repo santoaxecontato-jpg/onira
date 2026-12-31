@@ -90,6 +90,14 @@ hooks.push((t,v)=>{
  return false});
 addEventListener('resize',()=>{if(shown)place()});
 
+/* ---- "Só base" (core/SoBase): a small seal while ONIRA answers only with what she has inside. Android says how long it still lasts. ---- */
+const selo=document.createElement('div');selo.id='nxSoBase';selo.hidden=true;selo.setAttribute('role','status');selo.textContent='Só base';selo.title='Modo só base: sem IA de fora e sem internet';
+selo.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 10px);z-index:60;padding:5px 11px;border-radius:999px;background:#202B3B;border:1px solid #F7C76A;color:#F7C76A;font:700 12px/1.2 Manrope,Inter,system-ui,sans-serif;pointer-events:none';
+document.body.append(selo);let seloT=0;
+function soBase(ate){clearTimeout(seloT);const falta=ate-Date.now();selo.hidden=!(falta>0);if(falta>0)seloT=setTimeout(()=>soBase(0),falta);try{localStorage.setItem('onira-sobase',falta>0?String(ate):'')}catch(_){}}
+try{soBase(Number(localStorage.getItem('onira-sobase'))||0)}catch(_){}
+hooks.push((t,v)=>{if(t!=='so_base')return false;soBase(Date.now()+1000*(Number(v&&v.segundos)||0));return true});
+
 /* ---- The preference: Ajustes › Voz e áudio › Avisos de progresso, and by voice through onira-sistema.js ---- */
 const tell=()=>send('progress_mode',{value:modo});
 function setModo(v){if(!(v in MODES))return;modo=v;try{localStorage.setItem(KEY,v)}catch(_){}const s=$('progMode');if(s&&s.value!==v)s.value=v;$('progHint')&&($('progHint').textContent=HINT[v]);tell();if(v==='silencioso')hide(true);else if(S.tarefa&&!S.fim)show()}

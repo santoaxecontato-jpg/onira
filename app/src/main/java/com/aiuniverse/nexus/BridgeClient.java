@@ -122,6 +122,7 @@ final class BridgeClient {
     }
     /** Everything that goes to the PC passes here. */
     private static JSONObject falar(SharedPreferences s,String path,JSONObject body,int wait) throws Exception{
+        com.aiuniverse.nexus.core.SoBase.exigir("computador");
         // In a job without the screen nobody told the rules yet; and a pairing the PC refused is not tried again by every card on the screen.
         if(!REGRA.temPar())REGRA.pareado(true,System.currentTimeMillis());if(!path.equals("/ola")&&REGRA.barrado())throw EnlaceRede.parado(REGRA.falha());
         String op=body==null?"":body.optString("op");long saiu=System.currentTimeMillis();

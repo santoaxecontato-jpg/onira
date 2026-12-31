@@ -12,6 +12,8 @@ public final class Core {
         /** False: nothing was done here, send the whole request to a model. */ public boolean handled;
         public String text = ""; /** Part still to be answered by a model, after the native steps. */ public String forAi = ""; /** Facts for that model: what was already done. */ public String done = "";
         public Reading reading; public Runner.Result result; public long readMicros;
+        /** Answered only with what she has inside ({@link SoBase}). */ public boolean soBase;
+        /** In that mode: she did not know, and said so. */ public boolean naoSabe;
     }
     public static final int VERSION = 1;
     /** The person's commands, when that area is plugged in. */ Comandos comandos;
@@ -48,7 +50,104 @@ public final class Core {
     /** @param doubts words the voice module was not sure about: what writes to the agenda is then read back to the person first. */
     public Answer handle(String said, boolean canAsk, List<String> doubts) throws InterruptedException {
         runner.doubts.clear(); for (String d : doubts) if (!Text.key(d).isEmpty()) runner.doubts.add(Text.key(d));
-        Answer o = new Answer(); String k = Text.key(Interpreter.strip(Text.tidy(said)));
+        return decide(said, canAsk);
+    }
+    /** A request that was scheduled before never enters "só base" just because the person is testing now. */
+    public Answer handle(String said, boolean canAsk, List<String> doubts, boolean agendado) throws InterruptedException {
+        if (!agendado || SoBase.ler(said).pede) return handle(said, canAsk, doubts);
+        runner.doubts.clear(); for (String d : doubts) if (!Text.key(d).isEmpty()) runner.doubts.add(Text.key(d));
+        return geral(new Answer(), said, canAsk);
+    }
+
+    /* ---- "só a minha base" (core/SoBase) ---- */
+    private String anterior = ""; private java.time.LocalDateTime quandoAnterior;
+    private java.time.LocalDateTime ate(String chave) { String s = store.read(chave); try { return s == null || s.isEmpty() ? null : java.time.LocalDateTime.parse(s); } catch (java.time.format.DateTimeParseException e) { return null; } }
+    private boolean vale(String chave) { java.time.LocalDateTime t = ate(chave); return t != null && env.now().isBefore(t) && !env.now().plusMinutes(SoBase.MINUTOS + 1).isBefore(t); }
+    /** Seconds the mode still stays on; 0 when it is off. */
+    public long soBaseSegundos() { return vale("sobase.ate") ? Math.max(1, java.time.Duration.between(env.now(), ate("sobase.ate")).getSeconds()) : 0; }
+    /** Will this sentence be answered by the mode (or change it)? Asked before anything else looks at the request. */
+    public boolean soBaseVale(String said) { SoBase.Pedido p = SoBase.ler(said); return p.pede || p.desligar && (soBaseSegundos() > 0 || Text.key(said).contains("modo")) || soBaseSegundos() > 0 || vale("sobase.proxima"); }
+
+    @SuppressWarnings("try") // the lock only has to stay closed while the block runs
+    private Answer decide(String said, boolean canAsk) throws InterruptedException {
+        if (!soBaseVale(said)) { anterior = said; quandoAnterior = env.now(); return geral(new Answer(), said, canAsk); }
+        try (SoBase.Janela j = SoBase.fechar()) { return soBase(said); }
+    }
+    private Answer soBase(String said) throws InterruptedException {
+        SoBase.Pedido p = SoBase.ler(said); Answer o = new Answer(); o.soBase = true; o.handled = true;
+        if (p.desligar) { boolean estava = soBaseSegundos() > 0 || vale("sobase.proxima"); store.write("sobase.ate", ""); store.write("sobase.proxima", "");
+            o.text = estava ? "Modo só base desligado. Voltei a poder consultar de fora quando precisar." : "O modo só base já está desligado.";
+            if (!p.resto.isEmpty()) o.text += " Peça de novo o resto, se ainda quiser."; o.soBase = false; return o; }
+        if (p.ligar) { store.write("sobase.ate", env.now().plusMinutes(SoBase.MINUTOS).toString()); store.write("sobase.proxima", "");
+            if (p.resto.isEmpty() && !p.opiniao && !p.capacidade) { o.text = "Modo só base ligado por " + SoBase.MINUTOS + " minutos: respondo só com o que está em mim, sem IA de fora e sem internet. Para voltar, diga \"desligue o modo só base\"."; return o; } }
+        String resto = p.pede ? p.resto : Text.tidy(said);
+        if (p.pede && resto.isEmpty()) {
+            boolean antes = !anterior.isEmpty() && quandoAnterior != null && env.now().isBefore(quandoAnterior.plusMinutes(5));
+            if ((p.opiniao || p.capacidade) && antes) resto = anterior;
+            else { if (soBaseSegundos() == 0) store.write("sobase.proxima", env.now().plusMinutes(5).toString());
+                o.text = p.opiniao || p.capacidade ? "Só base. Sobre o quê? Diga o assunto, que eu respondo só com o que está em mim." : "Só base. Pode perguntar: a próxima eu respondo só com o que está em mim."; return o; }
+        }
+        store.write("sobase.proxima", ""); anterior = resto; quandoAnterior = env.now();
+        // Undoing is her own, in this mode too.
+        if (Text.key(resto).matches("(?:desfaz|desfaca|desfazer)(?: isso| tudo| o que fez)?")) { Answer u = undo(o); u.text = "Só base. " + u.text; return u; }
+        return p.capacidade && !p.opiniao ? consigo(o, resto) : sabendo(o, resto, p.opiniao, p.capacidade);
+    }
+    /** "Consegue fazer isso?": says whether there is a tool or knowledge of her own for it. Nothing runs. */
+    private Answer consigo(Answer o, String pedido) throws InterruptedException {
+        Reading r = interpreter.read(pedido); o.reading = r; List<Act> acts = r.routine.isEmpty() ? r.acts : routines.steps(r.routine, env.now());
+        List<String> sim = new ArrayList<>(); boolean fora = r.toAi;
+        for (Act a : acts) { if (externa(a)) { fora = true; continue; } if (a.tool.equals("manual") || Conversa.is(a)) continue; ToolBook.Tool t = ToolBook.get(a.tool); if (t != null) sim.add(t.about); }
+        if (!sim.isEmpty() && !fora) { o.text = "Só base. Consigo, com as minhas próprias ferramentas: " + String.join("; ", sim) + ". É só pedir; não fiz nada agora."; return o; }
+        return sabendo(o, pedido, true, true);
+    }
+    private static boolean externa(Act a) { ToolBook.Tool t = ToolBook.get(a.tool); return SoBase.externa(a.tool) || t != null && t.network; }
+    /** Answers with what is inside, saying from which part; otherwise says it does not know and keeps the gap. */
+    private Answer sabendo(Answer o, String pedido, boolean soPerguntou, boolean tambemConsegue) throws InterruptedException {
+        Reading r = interpreter.read(pedido); o.reading = r; o.readMicros = r.micros;
+        if (!r.question.isEmpty()) { o.text = "Só base. " + r.question; return o; }
+        if (!r.teach.isEmpty() && !soPerguntou) { o.text = "Só base. " + teach(r.teach, r.teachBody, Text.key(pedido).matches(".*\\bcomando\\b.*")); return o; }
+        List<Act> acts = r.routine.isEmpty() ? r.acts : routines.steps(r.routine, env.now());
+        // "O que você acha": only what reads may run; an opinion never changes anything.
+        List<Act> podem = new ArrayList<>(); boolean faltou = false;
+        for (Act a : acts) { ToolBook.Tool t = ToolBook.get(a.tool); if (externa(a) || soPerguntou && (t == null || t.risk > 0)) faltou = true; else podem.add(a); }
+        if (academia != null && (r.toAi || podem.isEmpty())) { String own = academia.apply(pedido, env.now().toLocalDate()); if (own != null) { o.text = "Só base. " + daArea() + ": " + own; health.count("nativas", 1); health.count("consultas_evitadas", 1); health.save(true); return o; } }
+        if (r.toAi || podem.isEmpty()) return naoSei(o, pedido, tambemConsegue);
+        if (!r.skill.isEmpty() && evolution.needsYes(r.skill) && !env.confirm("Entendi \"" + pedido.trim() + "\" como algo que aprendi. É isso?")) { evolution.used(r.skill, false, false); o.text = "Só base. Certo, não fiz nada e não vou mais entender assim."; return o; }
+        List<Act> plan = r.routine.isEmpty() ? Planner.plan(podem) : podem; Runner.Result x = runner.run(plan); o.result = x; last = x.receipts;
+        List<Act> did = new ArrayList<>(); for (Receipt c : x.receipts) if (c.state.done()) did.add(c.act); if (!did.isEmpty()) interpreter.remember(did);
+        if (!r.skill.isEmpty()) evolution.used(r.skill, true, x.ok());
+        boolean conversa = plan.size() == 1 && Conversa.is(plan.get(0));
+        o.text = "Só base. " + (conversa ? "" : (r.skill.isEmpty() ? origem(plan) : "Do que aprendi com você") + ": ") + x.text;
+        if (faltou || !x.forAi.isEmpty()) { o.text += " O resto" + (x.forAi.isEmpty() ? "" : ", \"" + x.forAi + "\",") + " eu não sei responder só com a minha base."; o.naoSabe = true; evolution.lacuna(x.forAi.isEmpty() ? pedido : x.forAi); }
+        health.count("nativas", 1); health.save(true); return o;
+    }
+    private Answer naoSei(Answer o, String pedido, boolean tambemConsegue) {
+        o.naoSabe = true; evolution.lacuna(pedido);
+        String perto = academia instanceof Conhecido ? ((Conhecido) academia).perto(pedido) : "";
+        if (perto.isEmpty()) { String t = manual.perto(pedido); if (!t.isEmpty()) perto = "o assunto \"" + t + "\" do meu manual"; }
+        o.text = "Só base. Isso eu não sei responder só com a minha base" + (tambemConsegue ? ", nem tenho ferramenta própria para fazer" : "") + ". "
+            + (perto.isEmpty() ? "O que eu tenho em mim: tributos, trabalho e RH, finanças, gestão, o tablet e como eu funciono." : "O mais perto que sei é " + perto + ".")
+            + " Anotei como lacuna para aprender.";
+        return o;
+    }
+    private String daArea() {
+        switch (academia instanceof Conhecido ? ((Conhecido) academia).area() : "") { case "tributario": return "Da minha área tributária"; case "trabalhista": return "Da minha área de trabalho e RH"; case "cfo": return "Da minha área de finanças"; case "conhecimento": return "Do meu conhecimento de gestão"; case "academia": return "Dos meus limites"; default: return "Da minha academia de negócios"; }
+    }
+    private static String origem(List<Act> plan) {
+        String t = plan.get(0).tool; ToolBook.Tool c = ToolBook.get(t);
+        if (t.equals("manual") || t.equals("capacidades")) return "Do meu manual";
+        if (t.startsWith("fin_")) return "Das suas finanças guardadas no tablet";
+        if (c != null && c.area.equals("Negócios")) return "Da minha parte de empresas";
+        if (t.startsWith("acoes_")) return "Das suas ações recomendadas";
+        if (t.startsWith("android_")) return "Do meu guia do Android";
+        if (t.startsWith("anotac")) return "Das suas anotações";
+        if (t.equals("conta")) return "Conta que eu mesma fiz";
+        if (t.startsWith("agenda") || t.equals("compromisso")) return "Da sua agenda no tablet";
+        return "Com as minhas próprias ferramentas";
+    }
+
+    private Answer geral(Answer o, String said, boolean canAsk) throws InterruptedException {
+        String k = Text.key(Interpreter.strip(Text.tidy(said)));
         if (k.matches("(?:desfaz|desfaca|desfazer)(?: isso| tudo| o que fez)?|volt(?:a|e|ar) (?:como|ao que) (?:estava|era)(?: antes)?")) return undo(o);
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(apag|exclu|remov|delet|desativ|ativ|reativ|deslig)\\w* (?:a |o |minha |meu )?(rotina|comando) (.{3,40})$").matcher(k);
         if (m.find()) { String what = m.group(2), n = m.group(3); boolean cmd = what.equals("comando"), off = m.group(1).matches("desativ|deslig"), kill = m.group(1).matches("apag|exclu|remov|delet"), ok;
@@ -86,6 +185,8 @@ public final class Core {
         if (x.cancelled) return ""; List<String> bad = new ArrayList<>(); for (int i = 0; i < x.receipts.size(); i++) { Receipt c = x.receipts.get(i); if (!c.state.done() && c.state != Receipt.State.PULADO) bad.add((i + 1) + ", " + Runner.label(c.act)); }
         return bad.isEmpty() ? "" : " No fim: " + bad.size() + (bad.size() == 1 ? " passo não deu certo: " : " passos não deram certo: ") + String.join("; ", bad) + ".";
     }
+    /** An area of knowledge that can also say which part answered and what it knows nearby. */
+    public interface Conhecido { String area(); String perto(String said); }
     private static boolean reserved(String name) { return Routines.name(name).matches("(?:do )?whats ?app|(?:do )?whats|relatorio do dia"); }
 
     /** Saves a command from the person's own sentence, spoken or typed on the screen. A name starting with "+" adds steps to an existing one. */
