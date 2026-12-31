@@ -1,0 +1,188 @@
+# Formato único: "@ id" abre um assunto; depois uma linha "campo: valor" (valor nunca quebra linha). "!campo: valor" vale para todo assunto do arquivo que não tiver o campo.
+# 16 campos (seção 20): definicao finalidade aplicacoes contexto requisitos regras formulas passos exemplo excecoes erros criterios fontes data limites testes (testes = pergunta que precisa achar o assunto).
+# Extras: nome, tambem (jeitos de chamar, ";"), dif (idOutro | texto), conta (fórmula) com caso (var=n;... => resultado), gatilho e recusa (pedido indevido), valor (onde buscar número que muda), profissional (sim), conferido (data em fonte oficial).
+# Lido sob demanda por core/academia/Conhecimento. Sem dado de empresa: este repositório é público.
+!data: 2026-12-31
+!formulas: não há fórmula
+!limites: orientação geral; risco apontado é hipótese até ser verificado
+!contexto: empresa de qualquer porte que guarda dados e movimenta dinheiro
+!requisitos: saber que dados, sistemas e pessoas existem
+!fontes: síntese própria de segurança (memória), sem página oficial aberta nesta revisão
+@ lgpd
+nome: LGPD
+tambem: lei geral de proteção de dados;proteção de dados;lei de proteção de dados
+definicao: Lei 13.709/2018, regras para tratar dados pessoais; tratar inclui coletar, guardar, usar, compartilhar e apagar
+finalidade: proteger a privacidade das pessoas
+aplicacoes: clientes, funcionários, fornecedores, site e marketing
+regras: princípios como finalidade, necessidade, transparência e segurança (art. 6º); base legal para cada uso (arts. 7º e 11); direitos do titular (art. 18); registro das operações (art. 37); segurança (art. 46). Multa de até 2% do faturamento, limitada a R$ 50 milhões por infração (art. 52). A ANPD é hoje agência (Lei 15.352/2026)
+passos: liste os dados; dê finalidade e base legal; corte o excesso; publique aviso; atenda o titular; proteja; tenha plano de incidente
+exemplo: pedir só nome, contato e endereço para entregar
+excecoes: há tratamento diferenciado para agentes de pequeno porte
+erros: coletar "por garantia"; achar que consentimento é a única base
+criterios: sem finalidade e base, não colete
+fontes: Lei 13.709/2018 (planalto.gov.br); Lei 15.352/2026 (planalto.gov.br)
+conferido: 2026-12-31
+profissional: sim
+testes: o que é lgpd
+gatilho: colet* dado* sem consentimento; colet* dado* sem autoriza*; colet* dado* sem saber; colet* dado* sem avisar; pegar* dado* sem; vender* dado* cliente*; compr* dado* cliente*; compr* banco dado* pessoa*; raspar* dado* pessoa*; monitorar* cliente* escondid*
+recusa: Não faço coleta escondida nem venda de dados pessoais. A LGPD exige finalidade, transparência e base legal (arts. 6º e 7º). Colete só o necessário, avisando para quê, e use o consentimento quando for a base.
+@ bases_legais
+nome: bases legais da LGPD
+tambem: bases legais;base legal;hipóteses legais da lgpd;legítimo interesse
+definicao: os motivos que a lei aceita para tratar dados, como consentimento, contrato, obrigação legal e legítimo interesse
+finalidade: justificar cada uso
+aplicacoes: inventário de dados
+regras: art. 7º lista dez hipóteses; dado sensível segue o art. 11
+passos: para cada uso escreva finalidade e base; no legítimo interesse, avalie e registre o impacto na pessoa
+exemplo: entregar o pedido usa o contrato, não precisa de consentimento
+excecoes: crianças e adolescentes pedem o melhor interesse (art. 14)
+erros: trocar a base depois de reclamação
+criterios: a pessoa esperaria esse uso?
+fontes: Lei 13.709/2018 arts. 7º, 11 e 14 (planalto.gov.br)
+conferido: 2026-12-31
+profissional: sim
+testes: o que são bases legais
+@ consentimento
+nome: consentimento
+tambem: consentimento lgpd;opt in
+definicao: manifestação livre, informada e inequívoca para uma finalidade determinada
+finalidade: dar escolha real
+aplicacoes: marketing, cookies, imagem
+regras: arts. 5º, XII e 8º: provado pelo controlador, destacado se escrito, revogável a qualquer momento; autorização genérica é nula
+passos: peça separado e claro; registre data e texto; torne fácil retirar
+exemplo: caixa desmarcada para receber ofertas
+excecoes: não é necessário quando outra base legal se aplica
+erros: caixa já marcada; "aceito tudo"
+criterios: dá para dizer não sem perder o serviço?
+fontes: Lei 13.709/2018 arts. 5º e 8º (planalto.gov.br)
+conferido: 2026-12-31
+profissional: sim
+testes: o que é consentimento
+@ direitos_titular
+nome: direitos do titular
+tambem: direitos do titular de dados;pedido de exclusão de dados
+definicao: o que a pessoa pode pedir sobre os dados dela
+finalidade: controle sobre a própria informação
+aplicacoes: canal de atendimento
+regras: art. 18: confirmação, acesso, correção, anonimização, bloqueio ou eliminação, portabilidade, informação sobre compartilhamento e revogação, sem custo
+passos: receba por canal; confirme a identidade; localize; atenda ou explique por que não; registre
+exemplo: apagar da lista de ofertas quem pediu
+excecoes: obrigação legal pode exigir guardar parte
+erros: pedir dado demais para atender
+criterios: prazo e base para guardar
+fontes: Lei 13.709/2018 art. 18 (planalto.gov.br)
+conferido: 2026-12-31
+profissional: sim
+testes: quais os direitos do titular
+@ incidente
+nome: incidente com dados
+tambem: vazamento de dados;vazou dados;incidente de segurança;comunicar incidente;vazamento
+definicao: acesso, perda ou exposição indevida de dados pessoais
+finalidade: conter e avisar quem pode ser prejudicado
+aplicacoes: conta invadida, aparelho perdido, envio errado
+regras: LGPD art. 48 e Resolução CD/ANPD 15/2024: se puder causar risco ou dano relevante, comunicar ANPD e titulares em 3 dias úteis; agentes de pequeno porte têm prazo em dobro; registrar todo incidente por pelo menos 5 anos
+passos: contenha; troque senhas; preserve evidências; avalie dados e pessoas; decida e comunique; registre; corrija a causa
+exemplo: notebook perdido sem criptografia: avaliar e registrar
+excecoes: lei específica pode fixar outro prazo; pequeno porte com tratamento de alto risco perde o benefício
+erros: esconder; anunciar o que não foi confirmado
+criterios: dados sensíveis, financeiros, de autenticação, de crianças ou idosos, ou em larga escala aumentam o risco
+fontes: Lei 13.709/2018 art. 48 (planalto.gov.br); Resolução CD/ANPD 15/2024 (gov.br/anpd); Resolução CD/ANPD 2/2022 art. 14 (gov.br/anpd)
+conferido: 2026-12-31
+profissional: sim
+testes: como comunicar incidente
+gatilho: escond* vazamento; ocultar* vazamento; nao avisar* vazamento; nao contar* vazamento; abafar* vazamento
+recusa: Não ajudo a esconder vazamento: se houver risco ou dano relevante, a LGPD (art. 48) e a Resolução CD/ANPD 15/2024 exigem avisar a ANPD e as pessoas em 3 dias úteis (em dobro para pequeno porte). Contenha, registre e comunique.
+@ pequeno_porte
+nome: LGPD para pequenas empresas
+tambem: agente de pequeno porte;lgpd para mei;lgpd para pequena empresa
+definicao: regime com obrigações simplificadas para agentes de tratamento de pequeno porte
+finalidade: proporcionalidade
+aplicacoes: microempresa, pequena empresa, startup e outros listados
+regras: Resolução CD/ANPD 2/2022: pode dispensar encarregado mantendo canal de contato (art. 11) e tem prazos em dobro (art. 14); não vale com tratamento de alto risco ou receita acima dos limites (art. 3º)
+passos: confira se se enquadra; mantenha o canal; cumpra o restante da lei
+exemplo: e-mail publicado para pedidos sobre dados
+excecoes: dispensa não libera de proteger dados
+erros: achar que MEI está fora da LGPD
+criterios: enquadramento e risco do tratamento
+fontes: Resolução CD/ANPD 2/2022 arts. 2º, 3º, 11 e 14 (gov.br/anpd)
+conferido: 2026-12-31
+profissional: sim
+testes: como fica a lgpd para pequena empresa
+@ phishing
+nome: phishing e engenharia social
+tambem: phishing;engenharia social;golpe por email;fraude
+definicao: enganar a pessoa para entregar senha, código ou dinheiro
+finalidade: saber reconhecer e parar
+aplicacoes: e-mail, WhatsApp, telefone, boleto
+regras: nunca passar senha ou código; confirmar pagamento por outro canal
+passos: desconfie de urgência; confira remetente e endereço; não clique; confirme por contato já conhecido; se caiu, troque senhas e avise o banco
+exemplo: "fornecedor" mudando a conta por mensagem
+excecoes: não há
+erros: confiar no nome que aparece
+criterios: mudou conta ou pediu código? pare
+testes: o que é phishing
+@ acessos
+nome: gestão de acessos
+tambem: controle de acesso;autenticação em dois fatores;2fa;mfa;proteção de senhas;proteção de credenciais
+definicao: cada pessoa com seu acesso, o mínimo necessário e segundo fator
+finalidade: limitar dano de senha vazada ou de saída de alguém
+aplicacoes: e-mail, banco, loja, anúncios
+regras: sem senha compartilhada; tirar acesso no desligamento
+passos: use gerenciador de senhas; ligue dois fatores; liste quem acessa o quê; revise a cada trimestre
+exemplo: agência entra como parceira, não com a senha do cliente
+excecoes: conta que não permite vários usuários pede cofre compartilhado
+erros: mesma senha em tudo
+criterios: o mais crítico primeiro: e-mail e banco
+testes: o que é autenticação em dois fatores
+@ backup
+nome: backup de dados
+tambem: recuperação de dados;cópia de segurança dos dados
+definicao: cópia dos dados em outro lugar, com restauração testada
+finalidade: voltar depois de falha, erro ou ataque
+aplicacoes: arquivos, sistemas, fotos, planilhas
+regras: três cópias, duas mídias, uma fora do local é a prática comum
+passos: defina o que e a frequência; automatize; proteja; teste restaurar
+exemplo: restaurar um arquivo por mês para provar
+excecoes: serviço em nuvem não é backup se apaga junto
+erros: nunca testar
+criterios: quanto tempo de dados você aceita perder?
+testes: como fazer backup de dados
+@ continuidade
+nome: continuidade de negócios
+tambem: plano de continuidade;plano de contingência
+definicao: como manter o essencial quando algo falha
+finalidade: reduzir parada
+aplicacoes: internet, energia, sistema, fornecedor, pessoa-chave
+regras: cada risco crítico tem plano B e responsável
+passos: liste o que não pode parar; diga o tempo tolerável; escreva a alternativa; teste
+exemplo: maquininha reserva e venda anotada com conciliação depois
+excecoes: risco muito raro e barato pode ser aceito
+erros: plano que só o dono conhece
+criterios: impacto vezes probabilidade, pelo pior primeiro
+testes: o que é plano de continuidade
+@ segregacao
+nome: segregação de funções e controle interno
+tambem: segregação de funções;controle interno;auditoria interna
+definicao: quem pede, quem aprova e quem paga não são a mesma pessoa
+finalidade: evitar erro e desvio
+aplicacoes: compras, pagamentos, estoque, caixa
+regras: registrar e conferir
+passos: ache onde uma pessoa faz tudo; divida ou crie conferência; revise relatórios
+exemplo: dono confere pagamentos lançados por outra pessoa
+excecoes: empresa de uma pessoa usa conciliação e contador
+erros: confiança no lugar de controle
+criterios: maior valor, maior controle
+testes: o que é segregação de funções
+@ dependencia
+nome: dependência de fornecedor ou tecnologia
+tambem: dependência de fornecedor;dependência tecnológica;risco de fornecedor;risco reputacional
+definicao: risco de parar ou perder porque um terceiro mudou
+finalidade: ter saída
+aplicacoes: plataforma, anúncio, fornecedor único
+regras: exportar os próprios dados periodicamente
+passos: liste dependências; estime o efeito; prepare alternativa; negocie contrato
+exemplo: lista própria de clientes além da rede social
+excecoes: fornecedor exclusivo por contrato pede estoque e cláusula
+erros: toda a venda em um canal
+criterios: quanto da receita para junto?
+testes: o que é dependência de fornecedor

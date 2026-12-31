@@ -1,0 +1,220 @@
+# Formato único: "@ id" abre um assunto; depois uma linha "campo: valor" (valor nunca quebra linha). "!campo: valor" vale para todo assunto do arquivo que não tiver o campo.
+# 16 campos (seção 20): definicao finalidade aplicacoes contexto requisitos regras formulas passos exemplo excecoes erros criterios fontes data limites testes (testes = pergunta que precisa achar o assunto).
+# Extras: nome, tambem (jeitos de chamar, ";"), dif (idOutro | texto), conta (fórmula) com caso (var=n;... => resultado), gatilho e recusa (pedido indevido), valor (onde buscar número que muda), profissional (sim), conferido (data em fonte oficial).
+# Lido sob demanda por core/academia/Conhecimento. Sem dado de empresa: este repositório é público.
+!data: 2026-12-31
+!fontes: síntese própria (memória); confira a central de ajuda oficial da plataforma
+!limites: recursos, preços, taxas e políticas mudam e não foram conferidos nesta revisão
+!contexto: venda pela internet e loja omnichannel
+!formulas: não há fórmula
+!requisitos: CNPJ ou cadastro aceito pela plataforma, catálogo com SKU, fotos, preço e estoque
+!regras: seguir os termos da plataforma e o CDC; custos vêm da tabela oficial vigente
+!excecoes: categorias restritas pedem aprovação ou não são aceitas
+!criterios: margem por canal depois de todas as taxas
+@ loja_propria
+nome: loja própria
+tambem: site próprio;loja virtual própria;plataforma de loja virtual
+definicao: loja em endereço da empresa, em plataforma ou código próprio
+finalidade: controlar marca, preço e relacionamento
+aplicacoes: catálogo, checkout, cupons, recompra
+passos: escolha a plataforma; configure pagamento, frete e políticas; cadastre produtos; teste uma compra pelo celular
+exemplo: loja com domínio próprio e checkout testado
+erros: abrir sem tráfego planejado
+criterios: compensa quando há marca ou recompra
+testes: o que é loja própria
+dif: marketplace | Na loja própria a marca é dona do cliente e precisa trazer o tráfego; no marketplace há público pronto, comissão e regras do canal.
+@ marketplace
+nome: marketplace
+tambem: marketplaces;vender em marketplace
+definicao: site que reúne vários vendedores e cobra pela venda
+finalidade: alcançar público já existente
+aplicacoes: Mercado Livre, Shopee, Amazon
+passos: abra a conta; publique poucos itens; calcule taxa e frete; responda rápido; acompanhe a reputação
+exemplo: testar demanda antes de investir em loja
+erros: preço sem incluir a comissão; depender de um canal só
+testes: o que é marketplace
+@ nuvemshop
+nome: Nuvemshop
+tambem: nuvem shop
+definicao: plataforma de loja virtual por assinatura, usada no Brasil
+finalidade: ter loja própria sem programar
+aplicacoes: catálogo, pagamentos, fretes, aplicativos e API
+passos: crie a loja; configure domínio, pagamento e envio; cadastre produtos; instale só os aplicativos necessários; acompanhe conversão, ticket e abandono
+exemplo: integração com sistema de gestão para baixar estoque
+erros: aplicativo demais deixando a loja lenta; estoque divergente
+testes: o que é nuvemshop
+@ shopify
+nome: Shopify
+definicao: plataforma internacional de loja virtual por assinatura
+finalidade: loja própria, inclusive para vender ao exterior
+aplicacoes: temas, aplicativos, API, ponto de venda
+passos: configure moeda, pagamento e frete no Brasil; confira tarifas por transação; teste o checkout
+exemplo: loja com venda nacional e internacional
+erros: ignorar custo em dólar de plano e aplicativos
+testes: o que é shopify
+@ woocommerce
+nome: WooCommerce
+definicao: extensão de código aberto que transforma um site WordPress em loja
+finalidade: controle total do site
+aplicacoes: loja com hospedagem própria, plugins, API
+passos: contrate hospedagem; instale e atualize; configure pagamento e frete; faça backup
+exemplo: empresa que já tem site em WordPress
+erros: plugin desatualizado abre falha de segurança
+criterios: só com alguém para manter
+testes: o que é woocommerce
+@ mercado_livre
+nome: Mercado Livre
+definicao: marketplace com anúncios, envio próprio e reputação do vendedor
+finalidade: alcançar muitos compradores
+aplicacoes: produtos físicos; anúncios patrocinados
+passos: cadastre ficha completa; escolha tipo de anúncio e envio; responda perguntas; cuide da reputação
+exemplo: kit com ficha técnica e fotos reais
+erros: título pobre; atrasar envio
+testes: o que é mercado livre
+@ shopee
+nome: Shopee
+definicao: marketplace com forte uso no celular, cupons e programas de frete
+finalidade: volume em itens de menor preço
+aplicacoes: produtos físicos e campanhas do canal
+passos: cadastre variações; calcule comissão e programas; acompanhe prazo de postagem
+exemplo: variações de cor em um único anúncio
+erros: entrar em programa sem recalcular a margem
+testes: o que é shopee
+@ amazon
+nome: Amazon
+tambem: amazon marketplace;vender na amazon
+definicao: marketplace com catálogo por produto e opções de logística própria
+finalidade: vender a um público que busca entrega rápida
+aplicacoes: produtos com código identificador
+passos: abra conta de vendedor; vincule ao catálogo; escolha a logística; acompanhe métricas da conta
+exemplo: anunciar na ficha que já existe do mesmo produto
+erros: ignorar métricas que suspendem a conta
+testes: o que é amazon marketplace
+@ tiktok_shop
+nome: TikTok Shop
+definicao: venda dentro do TikTok, com vídeos, lives e afiliados
+finalidade: venda por descoberta
+aplicacoes: itens demonstráveis
+passos: confira elegibilidade no país e na categoria; cadastre; defina comissão de afiliado; controle estoque
+exemplo: demonstração em vídeo com link do produto
+erros: viralizar sem estoque nem prazo
+testes: o que é tiktok shop
+@ bling
+nome: Bling
+definicao: sistema de gestão (ERP) para pequenas empresas, com estoque, pedidos e notas
+finalidade: centralizar canais
+aplicacoes: integração com lojas e marketplaces, API
+passos: cadastre SKU único; ligue um canal por vez; teste baixa de estoque; concilie pedidos
+exemplo: pedido do marketplace gerando nota e baixando estoque
+erros: SKU diferente em cada canal
+testes: o que é o bling
+@ pdv
+nome: PDV
+tambem: ponto de venda;sistema de pdv;frente de caixa
+definicao: sistema que registra a venda no balcão
+finalidade: controlar caixa, estoque e nota
+aplicacoes: loja física, feira, eventos
+passos: cadastre produtos; defina operadores e permissões; faça fechamento diário; integre ao estoque
+exemplo: leitor de código de barras ligado ao estoque
+erros: venda fora do sistema
+testes: o que é pdv
+@ merchant_center
+nome: Google Merchant Center
+tambem: merchant center;google shopping
+definicao: onde a loja envia o catálogo ao Google para aparecer no Shopping
+finalidade: mostrar produto, preço e imagem na busca
+aplicacoes: anúncios de Shopping e listagens gratuitas
+passos: verifique o site; envie o feed; corrija reprovações; mantenha preço e estoque iguais aos do site
+exemplo: corrigir produto reprovado por preço divergente
+erros: política de devolução ausente; dado diferente do site
+testes: o que é google merchant center
+@ perfil_google
+nome: Perfil da Empresa no Google
+tambem: google meu negócio;perfil da empresa no google
+definicao: ficha da empresa na busca e no mapa
+finalidade: ser achada perto
+aplicacoes: negócios com atendimento local
+passos: reivindique e verifique; preencha categoria, horário e fotos; responda avaliações
+exemplo: horário de feriado atualizado
+erros: endereço falso; comprar avaliação
+testes: o que é perfil da empresa no google
+@ catalogo_meta
+nome: catálogo da Meta
+tambem: catálogo meta;catálogo do instagram;catálogo do facebook
+definicao: lista de produtos usada em anúncios e lojas da Meta
+finalidade: anúncios dinâmicos e marcação de produto
+aplicacoes: Instagram, Facebook, WhatsApp
+passos: crie o catálogo; conecte a loja ou feed; ligue o pixel; corrija itens rejeitados
+exemplo: anúncio mostrando o produto visto
+erros: IDs do catálogo diferentes dos IDs do pixel
+testes: o que é o catálogo da meta
+@ pagamentos
+nome: plataformas de pagamento
+tambem: gateway de pagamento;meios de pagamento;checkout
+definicao: serviço que processa Pix, cartão e boleto no checkout
+finalidade: receber com segurança
+aplicacoes: loja, link de pagamento, maquininha
+regras: não guardar dados de cartão; Decreto 7.962 pede mecanismos de segurança
+passos: compare taxa, prazo de recebimento e contestação; teste cada forma; concilie com o extrato
+exemplo: Pix no topo e parcelamento com custo calculado
+erros: ignorar taxa de parcelamento e chargeback
+criterios: custo total, prazo e aprovação
+testes: o que é gateway de pagamento
+@ omnichannel
+nome: omnichannel
+tambem: gestão omnichannel;estoque sincronizado;sincronizar estoque
+definicao: canais integrados com estoque, preço e cliente coerentes
+finalidade: não vender o que não tem
+aplicacoes: loja física, site, marketplaces
+passos: defina um sistema dono do estoque; SKU único; sincronize; reserve no pedido; confira por inventário
+exemplo: venda no balcão baixando o site
+erros: dois sistemas mandando no estoque
+testes: o que é omnichannel
+dif: multicanal | Multicanal é vender em vários lugares; omnichannel é integrar esses lugares.
+@ multicanal
+nome: multicanal
+tambem: venda multicanal
+definicao: vender em mais de um canal
+finalidade: alcance e menor dependência
+aplicacoes: site, loja, marketplace
+passos: comece por um; adicione outro quando o primeiro estiver estável
+exemplo: balcão mais um marketplace
+erros: abrir todos de uma vez
+testes: o que é multicanal
+@ sku
+nome: SKU e cadastro de produto
+tambem: sku;cadastro de produtos;cadastrar produto;variações de produto
+definicao: código interno único de cada item e variação
+finalidade: controlar estoque, custo e venda sem confusão
+aplicacoes: catálogo, ERP, anúncios
+passos: crie padrão curto; um SKU por cor e tamanho; título claro, fotos reais, medidas, peso, preço e estoque
+exemplo: CAM-PRE-M para camiseta preta M
+erros: reaproveitar código de item antigo
+criterios: cada SKU tem custo e estoque próprios
+testes: o que é sku
+@ seo_produto
+nome: SEO de produto
+tambem: seo de produtos;descrição de produto;fotos de produto
+definicao: fazer a página do produto ser entendida por buscadores e compradores
+finalidade: visita sem pagar por clique
+aplicacoes: loja própria e marketplaces
+passos: título com o que o cliente busca; descrição própria; fotos claras; medidas e dúvidas; endereço limpo
+exemplo: título com tipo, material e tamanho
+erros: copiar texto do fornecedor; encher de palavra-chave
+criterios: responde a dúvida antes de o cliente perguntar
+testes: como fazer seo de produto
+@ devolucoes
+nome: devoluções na loja
+tambem: política de devolução;política de trocas;logística reversa no e commerce
+definicao: regras e fluxo para receber produto de volta
+finalidade: cumprir a lei e manter a confiança
+aplicacoes: arrependimento, defeito, troca voluntária
+regras: arrependimento em 7 dias (CDC art. 49) e defeito (art. 26) não podem ser reduzidos pela política da loja
+passos: publique a política; gere a postagem; confira o item; estorne ou troque; registre o motivo
+exemplo: código de postagem enviado no mesmo dia
+erros: política menor que a lei
+criterios: separar arrependimento, defeito e troca por gosto
+fontes: Lei 8.078/1990 arts. 26 e 49 (planalto.gov.br)
+conferido: 2026-12-31
+profissional: sim
+testes: como fazer política de devolução
