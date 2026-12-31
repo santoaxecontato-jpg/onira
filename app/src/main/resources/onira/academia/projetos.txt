@@ -1,0 +1,163 @@
+# Formato único: "@ id" abre um assunto; depois uma linha "campo: valor" (valor nunca quebra linha). "!campo: valor" vale para todo assunto do arquivo que não tiver o campo.
+# 16 campos (seção 20): definicao finalidade aplicacoes contexto requisitos regras formulas passos exemplo excecoes erros criterios fontes data limites testes (testes = pergunta que precisa achar o assunto).
+# Extras: nome, tambem (jeitos de chamar, ";"), dif (idOutro | texto), conta (fórmula) com caso (var=n;... => resultado), gatilho e recusa (pedido indevido), valor (onde buscar número que muda), profissional (sim), conferido (data em fonte oficial).
+# Lido sob demanda por core/academia/Conhecimento. Sem dado de empresa: este repositório é público.
+!data: 2026-12-31
+!fontes: síntese própria de gestão de projetos e clientes (memória), sem página oficial aberta nesta revisão
+!limites: orientação geral; ajuste ao contrato de cada cliente
+!contexto: agências, autônomos, prestadores de serviço e times com vários clientes
+!formulas: não há fórmula
+!requisitos: objetivo, responsável e prazo
+!regras: dados e arquivos de cada cliente ficam separados
+@ gestao_projetos
+nome: gestão de projetos
+tambem: gerenciar projetos;gerenciar um projeto;gestão de projeto
+definicao: conduzir um esforço com começo, fim e entrega definida
+finalidade: entregar o combinado no prazo e no custo
+aplicacoes: campanha, obra, site, evento
+passos: faça o briefing; liste entregas; estime; monte cronograma; defina responsáveis; acompanhe; aceite e registre o aprendizado
+exemplo: lançamento de site com entregas e datas de aprovação
+excecoes: rotina contínua é processo, não projeto
+erros: começar sem escopo
+criterios: escopo, prazo e custo: mudar um afeta os outros
+testes: como gerenciar um projeto
+dif: processos | Projeto tem fim e entrega única; processo se repete.
+@ processos
+nome: processo
+tambem: processo operacional
+definicao: sequência de atividades que se repete para gerar um resultado
+finalidade: repetir com qualidade
+aplicacoes: rotina da empresa
+passos: defina entrada, passos, saída e dono
+exemplo: faturamento mensal
+excecoes: trabalho único é projeto
+erros: depender da memória de uma pessoa
+criterios: repete? padronize
+testes: o que é um processo
+@ briefing
+nome: briefing
+tambem: briefing de cliente
+definicao: resumo do que o cliente precisa antes de produzir
+finalidade: evitar retrabalho
+aplicacoes: criação, projeto, evento
+passos: objetivo, público, mensagem, entregas, prazo, orçamento, referências, restrições, quem aprova
+exemplo: confirmar o briefing por escrito
+excecoes: demanda repetida usa modelo curto
+erros: aceitar "você sabe o que eu quero"
+criterios: sem objetivo e aprovador, não comece
+testes: como fazer um briefing
+@ cronograma
+nome: cronograma e dependências
+tambem: cronograma;gestão de dependências;dependências
+definicao: datas das tarefas e o que precisa terminar antes de outra começar
+finalidade: ver atraso antes que aconteça
+aplicacoes: projetos com várias etapas
+passos: liste tarefas; marque dependências; estime; ache o caminho mais longo; deixe folga; atualize
+exemplo: arte só depois do texto aprovado
+excecoes: tarefas soltas vão em kanban
+erros: contar só o tempo de fazer e esquecer a espera
+criterios: atraso no caminho crítico atrasa tudo
+testes: como fazer um cronograma
+@ kanban
+nome: Kanban
+tambem: quadro kanban
+definicao: quadro com colunas de estado e limite de trabalho em andamento
+finalidade: terminar antes de começar outro
+aplicacoes: conteúdo, suporte, produção
+passos: crie colunas; um cartão por entrega; limite o "fazendo"; puxe quando houver vaga
+exemplo: a fazer, fazendo, em aprovação, feito
+excecoes: datas rígidas pedem cronograma junto
+erros: quadro sem limite
+criterios: cartões parados mostram o gargalo
+testes: o que é kanban
+dif: scrum | Kanban é fluxo contínuo com limite; Scrum trabalha em ciclos fixos, com papéis e reuniões.
+@ scrum
+nome: Scrum
+definicao: método ágil em ciclos curtos (sprints) com dono do produto, facilitador e time
+finalidade: entregar partes úteis e ajustar
+aplicacoes: produto e software
+passos: priorize a lista; planeje o ciclo; alinhe diariamente; revise com o cliente; faça retrospectiva
+exemplo: ciclos de duas semanas
+excecoes: atendimento por demanda se adapta melhor ao kanban
+erros: fazer as reuniões e não entregar nada
+criterios: o escopo muda com frequência e há um time estável
+fontes: Guia do Scrum (scrumguides.org), citado de memória
+testes: o que é scrum
+@ aprovacoes
+nome: aprovações
+tambem: aprovação de cliente;fluxo de aprovação
+definicao: aceite registrado de uma entrega por quem pode decidir
+finalidade: encerrar discussão e proteger os dois lados
+aplicacoes: peças, orçamentos, mudanças
+passos: defina o aprovador; envie com prazo; limite rodadas; registre o sim; mudança depois vira novo pedido
+exemplo: "aprova até quinta para publicar na segunda?"
+excecoes: publicação nunca sai sem o sim quando o contrato exige
+erros: tratar silêncio como aprovação sem cláusula
+criterios: quem, o quê, quando
+testes: como fazer fluxo de aprovação
+@ rentabilidade_projeto
+nome: rentabilidade por projeto
+tambem: horas trabalhadas;lucro por projeto;rentabilidade por cliente
+definicao: o que sobra do projeto depois de horas e despesas
+finalidade: saber qual cliente dá resultado
+aplicacoes: agência, consultoria
+formulas: resultado = receita - horas x custo da hora - despesas
+conta: receita - horas * custo_hora - despesas
+caso: receita=3000;horas=30;custo_hora=60;despesas=200 => 1000
+passos: registre horas por cliente; calcule o custo da hora; some despesas; compare
+exemplo: R$ 3.000 - 30 h x R$ 60 - R$ 200 = R$ 1.000
+excecoes: projeto estratégico pode ter margem menor, por decisão escrita
+erros: não contar reuniões e ajustes
+criterios: renegociar quem dá prejuízo
+testes: o que é rentabilidade por projeto
+@ capacidade_equipe
+nome: capacidade da equipe
+tambem: planejar capacidade
+definicao: horas realmente disponíveis contra horas vendidas
+finalidade: não prometer o que não cabe
+aplicacoes: agenda, contratação
+formulas: ocupação = horas vendidas / horas disponíveis x 100
+conta: vendidas / disponiveis * 100
+caso: vendidas=120;disponiveis=160 => 75
+passos: desconte férias e rotina; some o contratado; veja o pico
+exemplo: 120 de 160 horas: 75%
+excecoes: criação precisa de folga
+erros: planejar 100%
+criterios: sem folga, negocie prazo antes de vender
+testes: o que é capacidade da equipe
+@ reunioes
+nome: reuniões
+tambem: conduzir reunião;ata de reunião
+definicao: encontro com objetivo, pauta e decisões registradas
+finalidade: decidir
+aplicacoes: cliente e equipe
+passos: pauta antes; tempo marcado; anote decisão, dono e prazo; envie o resumo
+exemplo: ata de cinco linhas
+excecoes: aviso simples vai por escrito
+erros: sair sem próximo passo
+criterios: precisa de todos?
+testes: como conduzir reunião
+@ relatorio_mensal
+nome: relatório mensal ao cliente
+tambem: relatório mensal;relatório para cliente
+definicao: resumo do que foi entregue, o resultado e o que vem
+finalidade: mostrar valor e alinhar
+aplicacoes: contratos recorrentes
+passos: entregas; números com fonte e período; o que funcionou e não funcionou; próximos passos; pendências do cliente
+exemplo: uma página com três números que importam
+excecoes: cliente de entrega única recebe termo de aceite
+erros: só métrica de vaidade
+criterios: cada número leva a uma decisão
+testes: como fazer relatório mensal
+@ gestao_clientes
+nome: gestão de clientes
+tambem: gerenciar vários clientes;carteira de clientes
+definicao: acompanhar escopo, prazos, pagamentos e satisfação de cada cliente
+finalidade: reter e evitar mistura de informações
+aplicacoes: agência e serviços
+passos: uma ficha e uma pasta por cliente; acessos separados; agenda de entregas; revisão mensal
+exemplo: nunca reutilizar público ou arquivo de um cliente em outro
+excecoes: material genérico próprio pode ser reaproveitado
+erros: senha compartilhada em grupo
+criterios: cliente que pesa demais é risco
+testes: como gerenciar vários clientes

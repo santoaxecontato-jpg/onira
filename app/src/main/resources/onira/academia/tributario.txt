@@ -159,7 +159,7 @@ data: 2026-12-31
 profissional: sim
 
 @ split
-fala: split;split payment;recolhimento na liquidacao;retencao no pagamento;antecipacao de recebiveis;marketplace;devolucao;cancelamento;conciliacao
+fala: split;split payment;recolhimento na liquidacao;retencao no pagamento;antecipacao de recebiveis;split no marketplace;devolucao;cancelamento;conciliacao
 situacao: FUTURA
 desde: 2027-01-01
 resposta: Split payment é separar e recolher a CBS e o IBS no momento em que o pagamento é liquidado: o vendedor recebe o líquido. Não é a divisão comercial de valores entre parceiros. Começa de forma gradual em 2027 (conclusão prevista para 2028), opcional e só entre empresas; os principais bancos devem oferecer no 2º semestre de 2027. Em parcelas, a retenção é proporcional; antecipar recebíveis não muda a obrigação; o retido não é o imposto final. Em devolução ou cancelamento, o regulamento pode devolver o valor ao fornecedor em até 3 dias úteis. Posso simular o efeito no caixa.

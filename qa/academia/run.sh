@@ -9,4 +9,5 @@ R="java -ea -Dstdout.encoding=UTF-8 -cp $O"
 # Uma linha por frente.
 $R TrabalhoTest
 $R com.aiuniverse.nexus.core.academia.TributarioTest
+$R com.aiuniverse.nexus.SaberTest
 $R com.aiuniverse.nexus.CfoTest

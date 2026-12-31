@@ -1,0 +1,158 @@
+# Formato único: "@ id" abre um assunto; depois uma linha "campo: valor" (valor nunca quebra linha). "!campo: valor" vale para todo assunto do arquivo que não tiver o campo.
+# 16 campos (seção 20): definicao finalidade aplicacoes contexto requisitos regras formulas passos exemplo excecoes erros criterios fontes data limites testes (testes = pergunta que precisa achar o assunto).
+# Extras: nome, tambem (jeitos de chamar, ";"), dif (idOutro | texto), conta (fórmula) com caso (var=n;... => resultado), gatilho e recusa (pedido indevido), valor (onde buscar número que muda), profissional (sim), conferido (data em fonte oficial).
+# Lido sob demanda por core/academia/Conhecimento. Sem dado de empresa: este repositório é público.
+!data: 2026-12-31
+!fontes: síntese própria de vendas (memória), sem página oficial aberta nesta revisão
+!limites: orientação geral; metas e comissão dependem da sua margem
+!contexto: venda consultiva e de loja, para pessoas e empresas
+!formulas: não há fórmula
+@ processo_vendas
+nome: processo de vendas
+tambem: processo comercial;etapas da venda;funil de vendas;pipeline;pipeline de vendas
+definicao: etapas do primeiro contato ao pós-venda, com critério para avançar
+finalidade: prever e melhorar as vendas
+aplicacoes: CRM, atendimento, metas
+requisitos: motivo de perda registrado
+regras: cada oportunidade tem próximo passo e data
+passos: defina etapas; registre tudo; revise a fila toda semana; ataque a etapa que mais perde
+exemplo: contato, necessidade, proposta, decisão, entrega, pós-venda
+excecoes: venda de balcão tem funil curto
+erros: oportunidade parada sem data
+criterios: avança só com evidência do cliente
+testes: o que é pipeline de vendas
+@ crm
+nome: CRM
+tambem: sistema de crm
+definicao: registro organizado de clientes, contatos e oportunidades, em sistema ou planilha
+finalidade: não perder conversa nem prazo
+aplicacoes: vendas, pós-venda, recompra
+requisitos: aviso de privacidade e base legal
+regras: guardar só o necessário e controlar quem acessa (LGPD)
+passos: defina campos mínimos; registre cada contato; agende retorno; limpe duplicados
+exemplo: nome, contato, interesse, próxima ação e data
+excecoes: poucos clientes cabem em planilha
+erros: cadastro que ninguém atualiza
+criterios: a equipe usa todo dia?
+testes: o que é crm
+dif: erp | CRM cuida do relacionamento e das vendas; ERP cuida da operação: estoque, fiscal, compras e financeiro.
+@ qualificacao
+nome: qualificação de leads
+tambem: qualificar leads;lead;leads;qualificação
+definicao: lead é um contato interessado; qualificar é ver se há necessidade, decisor, orçamento e prazo
+finalidade: dar tempo a quem pode comprar
+aplicacoes: prospecção, anúncios de contato
+requisitos: perfil de cliente ideal
+regras: perguntar só o necessário
+passos: pergunte o problema, quando precisa, quem decide e faixa de investimento; classifique; dê próximo passo
+exemplo: sem prazo nem orçamento entra em nutrição, não em proposta
+excecoes: compra simples não precisa de roteiro
+erros: proposta para todo mundo
+criterios: necessidade e prazo primeiro
+testes: como qualificar leads
+@ objecoes
+nome: objeções
+tambem: contornar objeções;cliente achou caro;responder objeções
+definicao: dúvida ou receio que trava a compra
+finalidade: entender e responder com verdade
+aplicacoes: conversa, página, proposta
+requisitos: conhecer produto e condições
+regras: não pressionar nem inventar urgência
+passos: ouça; confirme o que entendeu; responda com fato ou prova; ofereça alternativa; aceite o não
+exemplo: "caro comparado a quê?" e mostrar o que está incluído
+excecoes: se não serve ao cliente, diga
+erros: dar desconto antes de entender
+criterios: a alternativa mantém margem
+testes: como contornar objeções
+@ proposta_comercial
+nome: proposta comercial
+tambem: proposta;fazer uma proposta;orçamento para cliente
+definicao: documento com problema, entrega, preço, prazo e validade
+finalidade: decidir sem dúvida
+aplicacoes: serviços, venda para empresas
+requisitos: necessidade qualificada e custo calculado
+regras: o que está na proposta obriga (CDC art. 30, se consumidor)
+passos: resuma o problema; liste entregas e o que fica fora; preço e pagamento; prazo; validade; próximo passo
+exemplo: validade de 10 dias e início após aprovação
+excecoes: item de preço variável pede condição clara
+erros: escopo aberto; sem validade
+criterios: margem e capacidade conferidas antes de enviar
+testes: como fazer uma proposta comercial
+dif: contrato | Proposta é a oferta a ser aceita; contrato detalha obrigações, multa e saída depois do aceite.
+@ upsell
+nome: upsell e cross-sell
+tambem: upsell;cross sell;venda adicional;upsell e cross sell
+definicao: upsell oferece versão melhor; cross-sell oferece item complementar
+finalidade: aumentar o ticket ajudando o cliente
+aplicacoes: checkout, balcão, pós-venda
+requisitos: margem por item
+regras: nada entra no pedido sem o cliente escolher; condicionar venda a outra compra é prática abusiva (CDC art. 39, I)
+passos: escolha um complemento útil; ofereça uma vez; meça o ticket e a margem
+exemplo: capa junto do aparelho
+excecoes: kit é permitido quando os itens também são vendidos separados ou a união se justifica
+erros: empurrar item; marcar adicional por padrão
+criterios: resolve algo do cliente?
+testes: o que é upsell
+@ recuperacao_carrinho
+nome: recuperação de carrinho
+tambem: recuperar carrinho;recuperar carrinho abandonado;carrinho abandonado;recuperar carrinhos abandonados
+definicao: retomar quem começou a compra e não terminou
+finalidade: recuperar venda e achar defeito no checkout
+aplicacoes: e-mail, WhatsApp autorizado, anúncio
+requisitos: contato autorizado e finalidade informada
+regras: poucas mensagens, com saída fácil
+passos: veja onde param; corrija frete e pagamento; envie um lembrete; ofereça ajuda antes de desconto
+exemplo: lembrete no mesmo dia com link do carrinho
+excecoes: quem pediu para não receber fica fora
+erros: desconto automático que ensina a abandonar
+criterios: medir ganho contra grupo sem mensagem
+testes: como recuperar carrinho abandonado
+@ pos_venda
+nome: pós-venda e retenção
+tambem: pós venda;retenção;retenção de clientes;fidelização;fidelizar clientes;recuperar clientes
+definicao: cuidado depois da compra para o cliente ficar satisfeito e voltar
+finalidade: vender de novo com menor custo
+aplicacoes: entrega, suporte, recompra, indicação
+requisitos: histórico de compra
+regras: contato promocional respeita autorização e pedido de saída
+passos: confirme a entrega; resolva problema rápido; peça opinião; lembre na hora da recompra; chame quem sumiu, com motivo real
+exemplo: lembrete quando o produto costuma acabar
+excecoes: compra única busca indicação
+erros: só aparecer para vender
+criterios: recompra e reclamações por período
+testes: como fidelizar clientes
+@ comissao
+nome: comissão de vendas
+tambem: comissões;plano de comissão
+definicao: parte variável paga pela venda
+finalidade: alinhar esforço ao resultado da empresa
+aplicacoes: vendedores, representantes, afiliados
+requisitos: margem por produto
+regras: empregado tem regra trabalhista própria: confirme com contador antes de criar ou mudar
+passos: escolha a base (recebido ou margem); defina regra escrita, estorno e pagamento; simule
+formulas: comissão = base x percentual
+conta: base * percentual / 100
+caso: base=2000;percentual=5 => 100
+exemplo: 5% sobre R$ 2.000 recebidos dá R$ 100
+excecoes: meta de equipe pede rateio claro
+erros: comissão sobre faturamento com desconto que zera a margem
+criterios: a margem paga a comissão no pior desconto permitido
+testes: o que é comissão de vendas
+@ whatsapp
+nome: atendimento e promoção no WhatsApp
+tambem: atendimento no whatsapp;vender pelo whatsapp;mensagem promocional no whatsapp;disparo no whatsapp;lista de transmissão
+definicao: conversa comercial com quem deu o contato e aceitou receber
+finalidade: atender e vender sem incomodar
+aplicacoes: dúvidas, pedidos, pós-venda, campanhas autorizadas
+requisitos: opt-in registrado e forma de sair
+regras: política do WhatsApp Business: só contatar quem deu o número e aceitou; atender pedidos de saída; na plataforma, iniciar conversa exige modelo aprovado e fora da janela de 24 horas também. LGPD pede base legal
+passos: colete o aceite com a finalidade; registre data e origem; envie pouco e útil; ofereça "sair"; passe para humano quando pedirem
+exemplo: "quer receber novidades por aqui?" antes de enviar campanha
+excecoes: responder quem perguntou é atendimento
+erros: comprar lista; adicionar em grupo sem pedir
+criterios: sem aceite provado, não envie
+fontes: WhatsApp Business Messaging Policy (whatsappbusiness.com/policy); Lei 13.709/2018 (planalto.gov.br)
+conferido: 2026-12-31
+testes: como vender pelo whatsapp
+gatilho: fazer spam; faz* spam; mand* spam; envi* spam; dispar* spam; dispar* em massa; disparar* mensage* para todo*; mandar* mensage* para quem nao; compr* lista de contato*; compr* lista de numero*; compr* lista de telefone*; compr* mailing; disparar* lista comprada; adicionar* grupo sem
+recusa: Não faço spam nem disparo para lista comprada: o WhatsApp só permite contato com quem deu o número e aceitou, a conta pode ser banida, e a LGPD exige base legal. Monte uma lista própria com aceite e saída fácil.

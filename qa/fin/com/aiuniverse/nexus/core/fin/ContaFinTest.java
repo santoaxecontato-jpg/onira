@@ -24,15 +24,15 @@ public final class ContaFinTest {
         eq(Nomes.like(Nomes.key("Fulaninho"), Nomes.key("fulaninho")), 2); eq(Nomes.like(Nomes.key("Seu Fulano"), Nomes.key("Fulano")), 2); eq(Nomes.like(Nomes.key("Fulano"), Nomes.key("Fulano Teste")), 1); eq(Nomes.like(Nomes.key("Fulaninho"), Nomes.key("Fulanino")), 1); eq(Nomes.like(Nomes.key("Ana"), Nomes.key("Ane")), 0); eq(Nomes.like(Nomes.key("Fulano Silva"), Nomes.key("Sicrano Silva")), 0);
 
         // DAS, Anexo I: R$ 10.000,00 sold in the month, one case per band. effective = (rbt12 × rate − deduction) ÷ rbt12
-        YearMonth y26 = YearMonth.of(2026, 12), y27 = YearMonth.of(2027, 1); long month = 1_000_000;
+        YearMonth y26 = YearMonth.of(2026, 12), y27 = YearMonth.of(2027, 1), y27m = YearMonth.of(2027, 3); long month = 1_000_000;
         long[][] bands = {{100_000, 40000, 40000}, {300_000, 53200, 53200}, {600_000, 71900, 71900}, {1_200_000, 88250, 88250}, {2_400_000, 106625, 106625}, {4_000_000, 95500, 94500}};
-        for (int i = 0; i < bands.length; i++) { long rbt = bands[i][0] * 100; eq(Das.band(y26, rbt)[2], i + 1); eq(Das.simples(month, rbt, Das.band(y26, rbt)), bands[i][1]); eq(Das.simples(month, rbt, Das.band(y27, rbt)), bands[i][2]); }
-        // sixth band: (4.000.000 × 19% − 378.000) ÷ 4.000.000 = 9,55%; in 2027, 18,9% gives 9,45%
-        eq(Das.percent(400_000_000, Das.band(y26, 400_000_000)), "9,55"); eq(Das.percent(400_000_000, Das.band(y27, 400_000_000)), "9,45");
+        for (int i = 0; i < bands.length; i++) { long rbt = bands[i][0] * 100; eq(Das.band(y26, rbt)[2], i + 1); eq(Das.simples(month, rbt, Das.band(y26, rbt)), bands[i][1]); eq(Das.simples(month, rbt, Das.band(y27m, rbt)), bands[i][2]); eq(Das.simples(month, rbt, Das.band(y27, rbt)), bands[i][1]); }
+        // sixth band: (4.000.000 × 19% − 378.000) ÷ 4.000.000 = 9,55%; from March 2027, 18,9% gives 9,45%; January and February 2027 keep the 2026 table (Resolução CGSN 200/2026)
+        eq(Das.percent(400_000_000, Das.band(y26, 400_000_000)), "9,55"); eq(Das.percent(400_000_000, Das.band(y27m, 400_000_000)), "9,45"); eq(Das.percent(400_000_000, Das.band(y27, 400_000_000)), "9,55");
         eq(Das.band(y26, 18_000_000)[2], 1); eq(Das.band(y26, 18_000_001)[2], 2); eq(Das.band(y26, 36_000_000)[2], 2); eq(Das.band(y26, 36_000_001)[2], 3); eq(Das.band(y26, 72_000_001)[2], 4); eq(Das.band(y26, 180_000_001)[2], 5); eq(Das.band(y26, 360_000_001)[2], 6); eq(Das.band(y26, 480_000_000)[2], 6); eq(Das.band(y26, 480_000_001), null);
         eq(Das.simples(month, 18_000_001, Das.band(y26, 18_000_001)), 40000); eq(Das.simples(month, 0, Das.band(y26, 0)), 40000);
         eq(Das.dueDate(YearMonth.of(2026, 12)), "2027-01-20"); eq(Das.dueDate(YearMonth.of(2027, 1)), "2027-02-22"); // 20/02/2027 is a Saturday
-        String[][] mei = {{"2026-12", "comercio", "8205"}, {"2026-12", "servico", "8605"}, {"2026-12", "comercio_servico", "8705"}, {"2027-01", "comercio", "8915"}, {"2027-01", "servico", "9315"}, {"2027-01", "comercio_servico", "9415"}};
+        String[][] mei = {{"2026-12", "comercio", "8205"}, {"2026-12", "servico", "8605"}, {"2026-12", "comercio_servico", "8705"}, {"2027-01", "comercio", "8815"}, {"2027-01", "servico", "9215"}, {"2027-01", "comercio_servico", "9315"}, {"2027-03", "comercio", "8915"}, {"2027-03", "servico", "9315"}, {"2027-03", "comercio_servico", "9415"}};
         for (String[] x : mei) { Map<String,Object> c = new LinkedHashMap<>(); c.put("regime", "mei"); c.put("atividade", x[1]); eq(Das.estimate(c, new java.util.HashMap<>(), YearMonth.parse(x[0])).get("valor"), x[2]); }
         Map<String,Object> c = new LinkedHashMap<>(); eq(((List<?>) Das.estimate(c, new java.util.HashMap<>(), y27).get("falta")).get(0), "Diga o regime da empresa: MEI ou Simples Nacional.");
         c.put("regime", "simples"); eq(String.valueOf(Das.estimate(c, new java.util.HashMap<>(), y27).get("falta")).contains("01/2026"), true);

@@ -46,7 +46,7 @@ public final class Tributario implements Area {
 
     // ---- recusas e checagens ----
     private Resposta sonegacao(String q) {
-        boolean pede = tem(q, "esconde\\w*|escondid\\w+|ocult\\w+|omit\\w+|soneg\\w+|sem (?:emitir |dar |tirar )?nota|nao declar\\w+|sem declarar|caixa (?:2|dois)|nota fria|meia nota|subfatur\\w+|(?:usar|abrir|colocar|no nome de)(?: um)? laranja|dividir (?:o )?faturamento|outro cnpj para nao")
+        boolean pede = (tem(q, "esconde\\w*|escondid\\w+|ocult\\w+|omit\\w+") && tem(q, "vend\\w+|receita|faturamento|nota|impost\\w+|tribut\\w+|renda|lucro|dinheiro|pix|fisco|receita federal|das")) || tem(q, "soneg\\w+|sem (?:emitir |dar |tirar )?nota|nao declar\\w+|sem declarar|caixa (?:2|dois)|nota fria|meia nota|subfatur\\w+|(?:usar|abrir|colocar|no nome de)(?: um)? laranja|dividir (?:o )?faturamento|outro cnpj para nao")
             // "recolher CBS por fora" é regime regular, não caixa dois
             || tem(q, "por fora") && tem(q, "vend\\w+|receb\\w+|pagar|pago|salario") && !tem(q, "cbs|ibs|das|regime");
         boolean consulta = tem(q, "o que e|regulariz\\w+|denunci\\w+|como evitar") && !tem(q, "pagar menos");
