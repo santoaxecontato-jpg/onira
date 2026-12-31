@@ -34,7 +34,7 @@ public final class Cfo implements Area {
         final String t; final Contexto ctx; final List<Num> nums = new ArrayList<>(); final List<String> doCadastro = new ArrayList<>();
         Ped(String pedido, Contexto ctx) {
             this.ctx = ctx;
-            String s = Text.numbers(Text.tidy(pedido).replaceAll("(?<=\\s)[éÉ](?=\\s+(?:de\\s+)?(?:[Rr]\\$\\s*)?-?\\d)", "="));
+            String s = FinancasTexto.digitos(Text.tidy(pedido)).replaceAll("(?<=\\s)[éÉ](?=\\s+(?:de\\s+)?(?:[Rr]\\$\\s*)?-?\\d)", "=");
             t = Text.fold(s);
             Matcher m = NUMERO.matcher(t);
             while (m.find()) {
@@ -393,12 +393,12 @@ public final class Cfo implements Area {
     private Resposta contratar(Ped p) {
         BigDecimal custo = p.pegar("custo(?: total| mensal)?(?: do)?(?: (?:novo )?funcionario)?(?! fix)|funcionario (?:custa|de|por)|salario|custa|custaria", 'r', null);
         BigDecimal fixo = p.pegar(FIXO, '$', "custos_fixos,custos_fixos_mes"), margem = p.pegar("margem(?: de contribuicao)?", '%', "margem_contribuicao_pct"), receita = p.pegar("receita|faturamento|faturo|vendo", 'r', "receita_liquida");
-        String q = lista("o custo mensal total do funcionário (salário mais encargos e benefícios, com o contador)", f(custo), "o custo fixo atual", f(fixo), "a margem de contribuição", f(margem), "a receita do mês", f(receita));
+        String q = lista("o custo mensal total do funcionário, com encargos (a área Trabalhista estima)", f(custo), "o custo fixo atual", f(fixo), "a margem de contribuição", f(margem), "a receita do mês", f(receita));
         if (q != null) return falta("Para saber se o negócio suporta falta: " + q + ".").comDecisaoHumana();
         BigDecimal antes = Financas.equilibrioReais(fixo, margem), depois = Financas.equilibrioReais(fixo.add(custo), margem);
         if (antes == null || depois == null) return falta("Com margem zero, negativa ou acima de 100% não há conta possível.");
         BigDecimal sobra = receita.multiply(margem).divide(Financas.CEM).subtract(fixo).subtract(custo);
-        return sim(p, "O ponto de equilíbrio sobe de " + din(antes) + " para " + din(depois) + ". Com receita de " + din(receita) + ", o resultado do mês ficaria em " + din(sobra) + (sobra.signum() < 0 ? ": no ritmo atual, não suporta." : ": cabe no número de hoje, mas confira se sobra folga para meses fracos, férias, 13º e rescisão."), "resultado = receita x margem - custo fixo - custo do funcionário").comProfissional().comDecisaoHumana();
+        return sim(p, "O ponto de equilíbrio sobe de " + din(antes) + " para " + din(depois) + ". Com receita de " + din(receita) + ", o resultado do mês ficaria em " + din(sobra) + (sobra.signum() < 0 ? ": no ritmo atual, não suporta." : ": cabe no número de hoje, mas confira se sobra folga para meses fracos, férias, 13º e rescisão."), "resultado = receita x margem - custo fixo - custo do funcionário").limite("Usei o custo do funcionário que você informou; encargos e jornada são da área Trabalhista, que eu não recalculo.").comProfissional().comDecisaoHumana();
     }
 
     private Resposta alertas(Ped p) {
