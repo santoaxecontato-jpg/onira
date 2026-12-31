@@ -43,6 +43,8 @@ public final class Central {
         public final Evento e = new Evento();
         public String tema = INFO, idOrigem = "", sessao = "", escopo = "", validade = "", criado = "", atualizado = "", adiadoAte = "", etapa = "", decisao = "", resposta = "";
         public int vezes = 1, piso; public boolean urgente, entregue, usada; public Integer fixada;
+        /** Veio de uma notificação do tablet (só na memória; depois de reiniciar o resumo já não existe). */
+        boolean doTablet;
         /** O que a pessoa registrou; {@code area} é a categoria que o próprio aplicativo deu (alertas das empresas). */
         public String delegado = "", lembrete = "", area = "";
         public final List<String> notas = new ArrayList<>(), historico = new ArrayList<>();
@@ -58,13 +60,18 @@ public final class Central {
     }
 
     private static final int MAXIMO = 200, BYTES = 200_000;
+    /* Avisos do aparelho (docs/SEGURANCA.md): teto próprio dentro do teto geral, para nunca tomarem o lugar dos agentes e das empresas. */
+    public static final int AVISOS = 150, AVISOS_BYTES = 64 * 1024, AVISOS_DIAS = 30, AVISOS_DIAS_ABERTOS = 90;
+    private static final int AVISOS_VISTOS = 300;
+    /** O que se lê no lugar do texto depois que o aplicativo reinicia. */
+    public static final String SEM_TEXTO = "(o texto do aviso não é guardado)";
     private final Store store; private final BiFunction<String,LocalDateTime,Sentido> leitor; private final Supplier<LocalDateTime> relogio; private final Memory memoria;
     private final LinkedHashMap<String,Item> itens = new LinkedHashMap<>(); private final LinkedHashMap<String,String> vistos = new LinkedHashMap<>();
     private final List<String> dominios = new ArrayList<>(); private long proximo;
 
     /** @param leitor o intérprete (Interpreta::ler). @param memoria a do Core, para aprender com as correções; pode ser nula. */
     public Central(Store store, BiFunction<String,LocalDateTime,Sentido> leitor, Supplier<LocalDateTime> relogio, Memory memoria) {
-        this.store = store; this.leitor = leitor; this.relogio = relogio; this.memoria = memoria; carregar();
+        this.store = store; this.leitor = leitor; this.relogio = relogio; this.memoria = memoria; carregar(); if (limparAvisos(agora())) salvar();
     }
     private LocalDateTime agora() { return relogio.get().withNano(0); }
     /** Domínio oficial que a pessoa cadastrou: serve para desconfiar de imitações dele. */
@@ -72,15 +79,20 @@ public final class Central {
 
     /* ---------------- receber ---------------- */
     /** Nulo só quando é a repetição de algo que já saiu da Central. */
-    public synchronized Item receber(Recebido r) {
+    public synchronized Item receber(Recebido r) { return receber(r, false); }
+    /** Uma notificação do aparelho ({@link Aparelho}): o que não pede nada não é guardado, e o controle de repetição não leva nome nem texto. Nulo quando nada entrou. */
+    public synchronized Item receberAviso(Recebido r) { return receber(r, true); }
+    private Item receber(Recebido r, boolean aviso) {
         LocalDateTime now = agora(); String texto = r.texto == null ? "" : r.texto.length() > 4000 ? r.texto.substring(0, 4000) : r.texto;
         String origem = Text.key(r.origem), chave = Text.key(texto), quem = Text.key(r.remetente), emp = Text.key(r.empresa);
-        String visto = r.idOrigem.isEmpty() ? "" : emp + "|" + origem + "|" + quem + "|" + r.idOrigem + "|" + (chave + "|" + Text.key(r.escopo)).hashCode();
+        String visto = r.idOrigem.isEmpty() ? "" : aviso ? "d|" + r.idOrigem : emp + "|" + origem + "|" + quem + "|" + r.idOrigem + "|" + (chave + "|" + Text.key(r.escopo)).hashCode();
         if (!visto.isEmpty() && vistos.containsKey(visto)) return itens.get(vistos.get(visto));
         Item n = montar(r, texto, origem, now);
         Item alvo = continuacao(n, chave, now);
         if (alvo == null) alvo = repetido(n, now);
         if (alvo == null) {
+            if (aviso && n.tema.equals(INFO)) return null;
+            n.doTablet = aviso;
             n.e.id = "ev" + (++proximo); itens.put(n.e.id, n); historico(n, "chegou de " + (n.e.remetente.isEmpty() ? n.e.origem : n.e.remetente));
             if (n.tema.equals(AUTORIZACAO)) substituir(n);
             alvo = n;
@@ -98,6 +110,9 @@ public final class Central {
         SOBRE_ORCAMENTO = Pattern.compile("\\b(?:orcamento|proposta|pode fazer|pode produzir|fechado|vamos fechar)\\b");
     private static boolean canalAgente(String origem) { return origem.matches("agente|claude|masterbrain|painel|onira"); }
     private static boolean mensagem(String origem) { return origem.matches("whatsapp|email|e mail|sms|instagram|android|notificacao"); }
+    public static boolean doAparelho(Item i) { return soMemoria(i.e.origem); }
+    /** O texto deste card não pode ser repetido em resposta: a conversa fica guardada e pode ir para uma IA. */
+    static boolean reservado(Item i) { return i.doTablet || i.e.resumo.equals(SEM_TEXTO); }
     /** O texto de um aviso do aparelho não vai para o disco (docs/SEGURANCA.md). */
     private static boolean soMemoria(String origem) { return Text.key(origem).matches("whatsapp|sms|instagram|android|notificacao"); }
 
@@ -340,7 +355,7 @@ public final class Central {
 
     /** Rascunho sem prometer prazo, troca ou desconto: a pessoa completa e manda. */
     public static String rascunho(Item i) {
-        String ola = i.e.remetente.isEmpty() ? "Olá!" : "Olá, " + i.e.remetente.split(" ")[0] + "!";
+        String ola = i.e.remetente.isEmpty() || i.e.remetente.matches("[+(\\d].*") ? "Olá!" : "Olá, " + i.e.remetente.split(" ")[0] + "!";
         return i.tema.equals(RECLAMACAO) ? ola + " Sinto muito pelo transtorno. Vou conferir o seu caso agora e já retorno com uma posição." : ola + " Recebi a sua mensagem. Vou conferir e já retorno.";
     }
     /** Respostas decididas que o agente ainda não confirmou ter recebido. */
@@ -458,18 +473,46 @@ public final class Central {
     private Map<String,Object> gravar(Item i, boolean disco) {
         Evento e = i.e; Map<String,Object> m = new LinkedHashMap<>(); boolean oculto = disco && soMemoria(e.origem);
         m.put("id", e.id); m.put("origem", e.origem); m.put("empresa", e.empresa); m.put("projeto", e.projeto); m.put("remetente", e.remetente); m.put("conferido", e.remetenteConferido); m.put("quando", e.quando);
-        m.put("assunto", oculto ? "" : e.assunto); m.put("resumo", oculto ? "(o texto do aviso não é guardado)" : e.resumo); m.put("tema", i.tema); m.put("categoria", e.categoria.name()); m.put("prioridade", e.prioridade); m.put("prazo", e.prazo);
+        m.put("assunto", oculto ? "" : e.assunto); m.put("resumo", oculto ? SEM_TEXTO : e.resumo); m.put("tema", i.tema); m.put("categoria", e.categoria.name()); m.put("prioridade", e.prioridade); m.put("prazo", e.prazo);
         m.put("acao", e.acao); m.put("sugestao", e.sugestao); m.put("autorizacao", e.precisaAutorizacao); m.put("confianca", e.confianca); m.put("estado", e.estado.name()); m.put("evidencia", oculto ? e.evidencia.replaceFirst(":.*", "") : e.evidencia);
         List<Object> t = new ArrayList<>(); for (Tipo x : e.tipos) t.add(x.name()); m.put("tipos", t); m.put("alertas", new ArrayList<Object>(e.alertas)); m.put("ferramentas", new ArrayList<Object>(e.ferramentas));
-        m.put("idOrigem", i.idOrigem); m.put("sessao", i.sessao); m.put("escopo", oculto ? String.valueOf(i.escopo.hashCode()) : i.escopo); m.put("validade", i.validade); m.put("criado", i.criado); m.put("atualizado", i.atualizado); m.put("adiadoAte", i.adiadoAte); m.put("etapa", i.etapa);
+        m.put("idOrigem", i.idOrigem); m.put("sessao", i.sessao); m.put("escopo", i.escopo); m.put("validade", i.validade); m.put("criado", i.criado); m.put("atualizado", i.atualizado); m.put("adiadoAte", i.adiadoAte); m.put("etapa", i.etapa);
         m.put("decisao", i.decisao); m.put("resposta", i.resposta); m.put("entregue", i.entregue); m.put("usada", i.usada); m.put("vezes", i.vezes); m.put("urgente", i.urgente); if (i.fixada != null) m.put("fixada", i.fixada); m.put("delegado", i.delegado); m.put("lembrete", i.lembrete); m.put("area", i.area); m.put("piso", i.piso);
-        m.put("notas", new ArrayList<Object>(i.notas)); m.put("historico", new ArrayList<Object>(i.historico)); return m;
+        m.put("notas", new ArrayList<Object>(i.notas)); m.put("historico", new ArrayList<Object>(i.historico));
+        if (oculto) { // só remetente, assunto classificado, prazo, estado, datas e o que a pessoa decidiu; o resto se refaz do assunto
+            m.keySet().removeAll(Arrays.asList("assunto", "resumo", "acao", "sugestao", "autorizacao", "tipos", "ferramentas", "escopo", "historico", "sessao", "validade"));
+            m.values().removeIf(v -> "".equals(v) || Boolean.FALSE.equals(v) || v instanceof List && ((List<?>) v).isEmpty());
+        }
+        return m;
     }
-    private String texto() {
-        List<Object> l = new ArrayList<>(); for (Item i : itens.values()) l.add(gravar(i, true));
-        Map<String,Object> o = new LinkedHashMap<>(); o.put("proximo", proximo); o.put("itens", l); o.put("vistos", new LinkedHashMap<String,Object>(vistos)); o.put("dominios", new ArrayList<Object>(dominios)); return Json.write(o);
+    /** A limpeza dos avisos do aparelho por prazo e quantidade. Roda ao gravar e ao abrir: não há serviço em segundo plano. */
+    private boolean limparAvisos(LocalDateTime now) {
+        String velho = now.minusDays(AVISOS_DIAS).toString(), parado = now.minusDays(AVISOS_DIAS_ABERTOS).toString(), agora = now.toString(); int antes = itens.size();
+        itens.values().removeIf(i -> doAparelho(i) && i.atualizado.compareTo(i.aberto() ? parado : velho) < 0 && i.adiadoAte.compareTo(agora) <= 0);
+        List<Item> l = avisos(); for (int k = 0; k < l.size() - AVISOS; k++) itens.remove(l.get(k).e.id);
+        List<String> v = new ArrayList<>(); for (String k : vistos.keySet()) if (k.startsWith("d|")) v.add(k);
+        for (int k = 0; k < v.size() - AVISOS_VISTOS; k++) vistos.remove(v.get(k));
+        return itens.size() != antes;
     }
-    private void salvar() { String s = texto(); while (s.length() > BYTES && itens.size() > 1 && tirar()) s = texto(); store.write("acao.central", s); }
+    /** Na ordem de saída: primeiro os encerrados, depois os mais antigos. */
+    private List<Item> avisos() {
+        List<Item> l = new ArrayList<>(); for (Item i : itens.values()) if (doAparelho(i)) l.add(i);
+        l.sort((a, b) -> a.aberto() != b.aberto() ? (a.aberto() ? 1 : -1) : a.atualizado.compareTo(b.atualizado)); return l;
+    }
+    private static int bytes(String s) { return s.getBytes(java.nio.charset.StandardCharsets.UTF_8).length; }
+    private String texto(Map<Item,String> prontos) {
+        StringBuilder b = new StringBuilder("{\"proximo\":").append(proximo).append(",\"itens\":[");
+        int n = 0; for (Item i : itens.values()) b.append(n++ == 0 ? "" : ",").append(prontos.get(i));
+        return b.append("],\"vistos\":").append(Json.write(new LinkedHashMap<String,Object>(vistos))).append(",\"dominios\":").append(Json.write(new ArrayList<Object>(dominios))).append('}').toString();
+    }
+    private void salvar() {
+        limparAvisos(agora());
+        Map<Item,String> prontos = new java.util.HashMap<>(); for (Item i : itens.values()) prontos.put(i, Json.write(gravar(i, true)));
+        int total = 0; for (Map.Entry<String,String> v : vistos.entrySet()) if (v.getKey().startsWith("d|")) total += bytes(v.getKey()) + bytes(v.getValue()) + 6;
+        List<Item> l = avisos(); for (Item i : l) total += bytes(prontos.get(i)) + 1;
+        for (int k = 0; total > AVISOS_BYTES && k < l.size(); k++) { total -= bytes(prontos.get(l.get(k))) + 1; itens.remove(l.get(k).e.id); }
+        String s = texto(prontos); while (s.length() > BYTES && itens.size() > 1 && tirar()) s = texto(prontos); store.write("acao.central", s);
+    }
     private void carregar() {
         Map<String,Object> o = Json.object(store.read("acao.central")); if (o == null) return; proximo = Json.num(o.get("proximo"));
         for (Object x : Json.list(o.get("dominios"))) dominios.add(Json.str(x));
@@ -483,6 +526,7 @@ public final class Central {
             i.decisao = Json.str(m.get("decisao")); i.resposta = Json.str(m.get("resposta")); i.entregue = Boolean.TRUE.equals(m.get("entregue")); i.usada = Boolean.TRUE.equals(m.get("usada")); i.vezes = (int) Json.num(m.get("vezes")); i.urgente = Boolean.TRUE.equals(m.get("urgente")); if (m.get("fixada") != null) i.fixada = (int) Json.num(m.get("fixada"));
             i.delegado = Json.str(m.get("delegado")); i.lembrete = Json.str(m.get("lembrete")); i.area = Json.str(m.get("area")); i.piso = (int) Json.num(m.get("piso"));
             for (Object a : Json.list(m.get("notas"))) i.notas.add(Json.str(a)); for (Object a : Json.list(m.get("historico"))) i.historico.add(Json.str(a));
+            if (doAparelho(i)) { e.resumo = SEM_TEXTO; i.vezes = Math.max(1, i.vezes); classificar(i, false); }
             LocalDateTime.parse(i.criado); LocalDateTime.parse(i.atualizado); itens.put(e.id, i);
         } catch (RuntimeException estragado) { /* um item danificado não derruba os outros */ }
     }

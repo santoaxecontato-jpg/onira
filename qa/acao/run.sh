@@ -8,6 +8,7 @@ cp -r app/src/main/resources/. "$O"/
 R="java -ea -Dstdout.encoding=UTF-8 -cp $O"
 # Uma linha por frente.
 $R InterpretaTest
+$R AvisosTest
 $R eventosTest
 $R TelaTest
 $R com.aiuniverse.nexus.core.acao.PonteTest

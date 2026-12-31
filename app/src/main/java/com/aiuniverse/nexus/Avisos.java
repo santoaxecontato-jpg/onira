@@ -13,23 +13,30 @@ import android.media.session.PlaybackState;
 import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
+import com.aiuniverse.nexus.core.acao.Aparelho;
+import com.aiuniverse.nexus.core.acao.Central;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 /** Shows the tablet's notifications (WhatsApp, Spotify, YouTube…) inside ONIRA. Works only after the person turns on "Acesso às notificações" in Android.
- *  Everything stays in memory: nothing is written, sent to an AI or read aloud by itself. Banks and password apps are never read. */
+ *  The text stays in memory: it is never written, sent to an AI or read aloud by itself. Banks and password apps are never read.
+ *  Business messages also enter the Action Center, which keeps only sender, subject, deadline and state (docs/SEGURANCA.md). */
 public final class Avisos extends NotificationListenerService {
     private static volatile Avisos live; static volatile Consumer<JSONObject> sink;
     /** What came while another app was in front, newest last. */
     private static final Map<String,JSONObject> WAITING = new LinkedHashMap<>();
     private static final Map<String,String> SHOWN = new LinkedHashMap<String,String>() { @Override protected boolean removeEldestEntry(Map.Entry<String,String> e) { return size() > 80; } };
 
+    private static final ExecutorService ACOES = Executors.newSingleThreadExecutor();
+
     static boolean allowed(Context c) { return c.getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(new ComponentName(c, Avisos.class)); }
     @Override public void onListenerConnected() { live = this; front(MainActivity.resumed);
-        try { for (StatusBarNotification n : getActiveNotifications()) { JSONObject o = read(n); if (o != null && Vitrine.hints(n.getPackageName())) Vitrine.hint(o); if (o != null) synchronized (SHOWN) { SHOWN.put(n.getKey(), o.optString("title") + "\n" + o.optString("text")); } } } catch (Exception ignored) {} }
+        try { for (StatusBarNotification n : getActiveNotifications()) { JSONObject o = read(n); if (o != null && Vitrine.hints(n.getPackageName())) Vitrine.hint(o); if (o != null) { action(n, o); synchronized (SHOWN) { SHOWN.put(n.getKey(), o.optString("title") + "\n" + o.optString("text")); } } } } catch (Exception ignored) {} }
     @Override public void onListenerDisconnected() { if (live == this) live = null; }
     @Override public void onDestroy() { if (live == this) live = null; super.onDestroy(); }
 
@@ -44,9 +51,21 @@ public final class Avisos extends NotificationListenerService {
             if (!media && rank != null && rank.getRanking(n.getKey(), r) && r.getImportance() < NotificationManager.IMPORTANCE_DEFAULT) return; // the person silenced it in Android
             String face = o.optString("title") + "\n" + o.optString("text"), key = media ? "media:" + n.getPackageName() : n.getKey();
             synchronized (SHOWN) { if (face.equals(SHOWN.get(key))) return; SHOWN.put(key, face); }
+            if (!media) action(n, o);
             Consumer<JSONObject> s = sink;
             if (MainActivity.resumed && s != null) s.accept(o); else if (!media) synchronized (WAITING) { WAITING.remove(n.getKey()); WAITING.put(n.getKey(), o); while (WAITING.size() > 15) WAITING.remove(WAITING.keySet().iterator().next()); }
         } catch (Exception e) { ErrLog.add("notificações", e); }
+    }
+    /** Hands a business message to the Action Center, off the main thread. The engine is only started when the message passes the filter. */
+    private void action(StatusBarNotification s, JSONObject o) {
+        String pkg = s.getPackageName(); if (o.optBoolean("media") || Aparelho.origem(pkg) == null) return;
+        String key = s.getKey(), title = o.optString("title"), text = o.optString("text"); boolean secret = o.optBoolean("secret");
+        long when = s.getNotification().when > 0 ? s.getNotification().when : s.getPostTime(); Context app = getApplicationContext();
+        ACOES.execute(() -> { try {
+            Central.Recebido r = Aparelho.ler(pkg, key, when, title, text, secret, java.time.LocalDateTime.now()); if (r == null) return;
+            AgentEngine e = AgentEngine.get(app);
+            if (CoreDevice.get(app, e.tools, e).central.receberAviso(r) != null && AcaoLink.screen != null) AcaoLink.get(app).ui(null, "acao_listar", null);
+        } catch (Throwable x) { ErrLog.add("ações aviso", x); } });
     }
     /** Already dealt with somewhere else: it is not news any more. */
     @Override public void onNotificationRemoved(StatusBarNotification n) { ZapLink.gone(n); synchronized (WAITING) { WAITING.remove(n.getKey()); } synchronized (SHOWN) { SHOWN.remove(n.getKey()); } Vitrine.forget(n.getKey()); }
