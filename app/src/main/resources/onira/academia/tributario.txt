@@ -1,0 +1,336 @@
+# Conhecimento tributário da ONIRA (Academy). Um assunto por bloco "@ id"; campos da metodologia do pedido (seção 20).
+# O que o aplicativo lê: fala, situacao, desde, resposta, fontes, data, profissional. Os demais documentam o assunto.
+# Lei só entra com fonte oficial e data. Explicação sem artigo conferido fica como CONCEITO.
+
+@ enquadramento
+fala: microempresa;empresa de pequeno porte;porte da empresa;enquadramento;empresario individual;sociedade limitada;limitada unipessoal;slu;limite do simples
+situacao: VIGENTE
+resposta: Microempresa é quem tem receita bruta anual até R$ 360 mil; empresa de pequeno porte, acima disso até R$ 4,8 milhões, que também é o teto do Simples (ICMS e ISS têm sublimite de R$ 3,6 milhões). Porte não é o mesmo que tipo jurídico (empresário individual, limitada, limitada unipessoal) nem que regime de imposto.
+definicao: classificação por porte, tipo jurídico e regime
+finalidade: escolher obrigações e regime possível
+aplicacoes: abertura, mudança de porte
+contexto: LC 123 arts. 3º e 13-A
+prerequisitos: receita bruta anual, CNPJ, CNAE
+regras: ME até 360 mil; EPP até 4,8 milhões; sublimite 3,6 milhões
+formulas: limite proporcional aos meses no ano de início
+procedimentos: somar receita do ano; comparar com o limite; ver vedações
+exemplos: receita de 500 mil é EPP
+excecoes: há vedações por atividade, sócio e tipo de empresa não listadas aqui
+erros: confundir porte com regime; confundir limitada com Simples
+criterios: passar do limite exige contador
+limitacoes: não lista vedações do art. 17 nem CNAE
+testes: exame trib-porte
+fontes: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm
+data: 2026-12-31
+profissional: sim
+
+@ mei
+fala: mei;simei;microempreendedor;teto do mei;limite do mei
+situacao: VIGENTE
+resposta: MEI paga um valor fixo por mês (SIMEI). O teto de receita é R$ 81 mil por ano em 2026; a LC 238/2026 passa para R$ 110 mil em 2027 e R$ 140 mil de 2028 em diante, condicionado à previsão orçamentária (art. 3º), que não conferi se foi cumprida. No ano de abertura o teto é proporcional aos meses. O valor do boleto de cada mês é o do PGMEI.
+definicao: regime de valor fixo para empresário individual pequeno
+finalidade: formalizar e recolher de forma simples
+aplicacoes: quem cabe no teto e na lista de atividades
+contexto: LC 123 art. 18-A; LC 238/2026
+prerequisitos: ser empresário individual, atividade permitida
+regras: teto anual; proporcional no início (frações contam como mês)
+formulas: proporcional 2027: 9.166,67 por mês
+procedimentos: somar receita do ano; comparar; emitir nota quando exigido
+exemplos: aberto em outubro de 2027: 3 meses x 9.166,67
+excecoes: excesso muda o regime; regras de excesso não detalhadas aqui
+erros: achar que MEI não tem teto; usar o teto novo para 2026
+criterios: passou de 80% do teto: falar com contador
+limitacoes: valor do DAS do MEI não é calculado aqui
+testes: exame trib-mei
+fontes: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm ; https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp238.htm
+data: 2026-12-31
+profissional: sim
+
+@ simples
+fala: simples nacional;anexos do simples;anexo do simples;o das;do das;pgdas
+situacao: VIGENTE
+resposta: No Simples você paga uma guia (DAS) por mês. A receita dos 12 meses define a faixa; a alíquota efetiva é (RBT12 x alíquota nominal - parcela a deduzir) dividido por RBT12. Anexo I é comércio, II indústria, III, IV e V são serviços. Janeiro e fevereiro de 2027 seguem as tabelas de 2026; de março de 2027 a 2028 valem os Anexos XVIII a XXII da LC 214. Posso estimar: diga anexo, receita de 12 meses e do mês.
+definicao: regime unificado de ME e EPP
+finalidade: recolher vários tributos em uma guia
+aplicacoes: DAS mensal
+contexto: LC 123 art. 18; Res. CGSN 200/2026
+prerequisitos: receita por mês dos últimos 12 meses, atividade
+regras: RBT12 até fev/2027: 12 meses anteriores; depois: 12 meses antes do mês anterior
+formulas: (RBT12 x nominal - deduzir) / RBT12; DAS = receita do mês x efetiva
+procedimentos: separar receitas por anexo; calcular; pagar até o vencimento
+exemplos: Anexo I, RBT12 360 mil: 5,65%
+excecoes: Anexo IV paga CPP fora; acima de 3,6 milhões ICMS e ISS fora
+erros: usar alíquota nominal como efetiva; misturar receitas
+criterios: divergência com o PGDAS-D: vale o PGDAS-D
+limitacoes: não considera ST, monofásico, retenção e exportação
+testes: TributarioTest das*
+fontes: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm ; https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm ; https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/simples-nacional-mudancas-na-tributacao-decorrentes-da-reforma-tributaria-ficam-para-marco-de-2027
+data: 2026-12-31
+profissional: sim
+
+@ fator-r
+fala: fator r;fator erre
+situacao: VIGENTE
+resposta: O fator R é a folha dos 12 meses (salários, pró-labore, INSS patronal e FGTS) dividida pela receita dos 12 meses. Para as atividades sujeitas a ele, 28% ou mais leva ao Anexo III; abaixo disso, ao Anexo V. Não vale para toda atividade de serviço.
+definicao: razão folha/receita
+finalidade: escolher entre Anexo III e V
+aplicacoes: serviços do art. 18 §§ 5º-I, 5º-M
+contexto: LC 123 art. 18 §§ 5º-J, 5º-K e 24
+prerequisitos: folha e receita de 12 meses
+regras: r >= 0,28 Anexo III; duas casas sem arredondar
+formulas: r = FS12 / RBT12; FS12 zero: 0,01; receita zero com folha: 0,28
+procedimentos: apurar folha; dividir; escolher anexo
+exemplos: folha 100 mil e receita 300 mil: 33%, Anexo III
+excecoes: atividades do Anexo III e IV fixos não usam fator R
+erros: contar distribuição de lucros como folha
+criterios: aumentar pró-labore tem custo de INSS e IR: comparar com contador
+limitacoes: não classifica CNAE
+testes: TributarioTest fatorR*
+fontes: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm ; https://www8.receita.fazenda.gov.br/simplesnacional/arquivos/manual/manual_pgdas-d_2018_v4.pdf
+data: 2026-12-31
+profissional: sim
+
+@ presumido-real
+fala: lucro presumido;lucro real;irpj;csll;regimes tributarios;regime tributario
+situacao: VIGENTE
+resposta: No Lucro Presumido o IRPJ (15%, mais 10% sobre o lucro acima de R$ 20 mil por mês) e a CSLL (9%) incidem sobre um percentual da receita: em regra 8% e 12% no comércio e 32% nos serviços. No Lucro Real incidem sobre o lucro apurado de verdade. Sobre a parte da receita anual acima de R$ 5 milhões, as LC 224/2025 e 239/2026 aumentam a presunção (20% em 2027).
+definicao: dois regimes fora do Simples
+finalidade: apurar IRPJ e CSLL
+aplicacoes: empresas fora ou acima do Simples
+contexto: Lei 9.249 arts. 3º, 15, 20; Lei 7.689 art. 3º
+prerequisitos: receita, atividade, lucro
+regras: percentuais por atividade; combustíveis e transporte têm outros
+formulas: base = receita x presunção; IRPJ 15% + adicional; CSLL 9%
+procedimentos: apurar por trimestre; guardar documentos
+exemplos: comércio 1 milhão/ano: base IRPJ 80 mil
+excecoes: algumas empresas são obrigadas ao Lucro Real
+erros: achar que presunção é o imposto
+criterios: margem real menor que a presunção favorece estudar o Real
+limitacoes: não calcula Lucro Real nem regimes especiais
+testes: TributarioTest compara*
+fontes: https://www.planalto.gov.br/ccivil_03/leis/l9249.htm ; https://www.planalto.gov.br/ccivil_03/leis/l7689.htm ; https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp224.htm ; https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp239.htm
+data: 2026-12-31
+profissional: sim
+
+@ cbs-ibs
+fala: cbs;ibs;iva dual;reforma tributaria;reforma;nao cumulatividade;credito de cbs;creditos tributarios;destino
+situacao: FUTURA
+desde: 2027-03-01
+resposta: A reforma cria um IVA dual: CBS (federal) no lugar de PIS e Cofins e IBS (estados e municípios) no lugar de ICMS e ISS, cobrados no destino, por fora do preço e com crédito do que foi pago nas etapas anteriores, conforme as regras. A cobrança começa em 01/03/2027 com CBS de 10,4% e IBS de 0,1%; a transição vai até 2033. Há reduções e regimes específicos por setor, e o Imposto Seletivo sobre produtos nocivos.
+definicao: tributos sobre consumo da EC 132
+finalidade: unificar e dar crédito amplo
+aplicacoes: venda de bens e serviços
+contexto: EC 132; LC 214 e 227; Ato Conjunto 29/2026
+prerequisitos: documento fiscal correto, cadastro
+regras: CBS 10,4% e IBS 0,1% em 2027; 2026 teste 0,9% e 0,1%
+formulas: devido = débitos - créditos
+procedimentos: destacar na nota; apurar; conciliar
+exemplos: venda de 1.000 sem tributo: CBS 104 e IBS 1
+excecoes: alíquota zero, reduzida, imunidades e regimes específicos
+erros: achar que 10,4% já é a alíquota total final da reforma
+criterios: conferir a classificação do produto
+limitacoes: alíquotas de 2029 em diante não fixadas
+testes: exame trib-reforma
+fontes: https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm ; https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm ; https://cgibs.gov.br/upload/arquivos/202612/29230730-ato-conjunto-rfb-cgibs-29-29-12-dou.pdf
+data: 2026-12-31
+profissional: sim
+
+@ imposto-seletivo
+fala: imposto seletivo
+situacao: FUTURA
+desde: 2027-03-01
+resposta: O Imposto Seletivo incide sobre bens e serviços prejudiciais à saúde ou ao meio ambiente, listados em lei. Pelo acordo homologado no STF, a cobrança começa em 01/03/2027. Não conferi aqui as alíquotas por produto.
+definicao: imposto sobre produtos nocivos
+finalidade: desestimular consumo
+aplicacoes: produtos listados
+contexto: EC 132; LC 214
+prerequisitos: classificação do produto
+regras: começa em 01/03/2027
+formulas: -
+procedimentos: verificar se o produto está na lista
+exemplos: -
+excecoes: lista e alíquotas não transcritas
+erros: achar que incide em tudo
+criterios: conferir NCM
+limitacoes: sem alíquotas
+testes: exame trib-seletivo
+fontes: https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm ; https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm
+data: 2026-12-31
+profissional: sim
+
+@ split
+fala: split;split payment;recolhimento na liquidacao;retencao no pagamento;antecipacao de recebiveis;marketplace;devolucao;cancelamento;conciliacao
+situacao: FUTURA
+desde: 2027-01-01
+resposta: Split payment é separar e recolher a CBS e o IBS no momento em que o pagamento é liquidado: o vendedor recebe o líquido. Não é a divisão comercial de valores entre parceiros. Começa de forma gradual em 2027 (conclusão prevista para 2028), opcional e só entre empresas; os principais bancos devem oferecer no 2º semestre de 2027. Em parcelas, a retenção é proporcional; antecipar recebíveis não muda a obrigação; o retido não é o imposto final. Em devolução ou cancelamento, o regulamento pode devolver o valor ao fornecedor em até 3 dias úteis. Posso simular o efeito no caixa.
+definicao: recolhimento na liquidação financeira
+finalidade: extinguir o débito na hora do pagamento
+aplicacoes: pagamentos eletrônicos
+contexto: LC 214 arts. 31 a 35 e 47; comunicado de 30/12/2026
+prerequisitos: nota vinculada ao pagamento, meio de pagamento integrado
+regras: padrão: débito destacado menos o já extinto; simplificado: percentual preestabelecido, opcional, sem crédito para o comprador contribuinte
+formulas: retido = débito da operação (padrão)
+procedimentos: vincular nota e pagamento; conciliar; tratar devolução
+exemplos: venda de 1.105 com 10,5% por fora: 105 retidos
+excecoes: venda a pessoa física fora da 1ª etapa
+erros: tratar retenção como imposto final; confundir tarifa com tributo
+criterios: calcular capital de giro antes de aderir
+limitacoes: percentual do procedimento simplificado não encontrado
+testes: TributarioTest split*
+fontes: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm ; https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-conjunto-rfb-cgibs
+data: 2026-12-31
+profissional: sim
+
+@ icms-iss-ipi
+fala: icms;iss;ipi;pis;cofins
+situacao: VIGENTE
+resposta: ICMS é estadual (mercadorias e alguns serviços), ISS é municipal (serviços), IPI é federal sobre industrializados, e PIS e Cofins são federais sobre a receita. PIS e Cofins acabam em 01/03/2027; o IPI é zerado, salvo ligados à Zona Franca de Manaus; ICMS e ISS caem de 2029 a 2032 e acabam em 2033. As alíquotas mudam por estado, município e produto.
+definicao: tributos atuais sobre consumo
+finalidade: arrecadar sobre venda e serviço
+aplicacoes: até a transição terminar
+contexto: EC 132 ADCT 126-129
+prerequisitos: produto, serviço, local
+regras: PIS 0,65% e Cofins 3% no cumulativo
+formulas: -
+procedimentos: ver regra do estado e município
+exemplos: -
+excecoes: monofásico, ST, isenções
+erros: usar a alíquota de um estado em outro
+criterios: conferir com contador
+limitacoes: sem tabela por estado ou município
+testes: exame trib-icms
+fontes: https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm ; https://www.planalto.gov.br/ccivil_03/decreto/2002/d4524.htm
+data: 2026-12-31
+profissional: sim
+
+@ inss
+fala: inss patronal;cpp;contribuicao patronal;retencoes;retencao na fonte
+situacao: CONCEITO
+resposta: A empresa fora do Simples recolhe em regra 20% de contribuição patronal sobre a folha, além de RAT e terceiros; no Simples ela vai dentro do DAS, menos no Anexo IV. Retenção é quando quem paga separa parte do tributo e recolhe em nome de quem recebe.
+definicao: contribuição sobre folha e retenções
+finalidade: custear a previdência
+aplicacoes: folha e serviços tomados
+contexto: Lei 8.212 art. 22
+prerequisitos: folha, regime
+regras: 20% em regra; desonerações setoriais existem
+formulas: CPP = folha x 20%
+procedimentos: apurar no eSocial e documentos
+exemplos: -
+excecoes: desoneração da folha e setores
+erros: somar CPP duas vezes no Simples
+criterios: conferir com contador
+limitacoes: percentuais não reconferidos artigo por artigo
+testes: exame trib-inss
+fontes: https://www.planalto.gov.br/ccivil_03/leis/l8212cons.htm ; https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm
+data: 2026-12-31
+profissional: sim
+
+@ difal-st
+fala: difal;substituicao tributaria;icms st;monofasico;monofasica;segregacao de receitas
+situacao: CONCEITO
+resposta: DIFAL é a diferença de ICMS entre o estado de origem e o de destino. Na substituição tributária um contribuinte recolhe o ICMS pelos outros da cadeia; na tributação monofásica o tributo é concentrado no fabricante ou importador. No Simples, separar essas receitas (segregar) evita pagar duas vezes.
+definicao: formas de concentrar ou dividir o recolhimento
+finalidade: evitar pagar em duplicidade
+aplicacoes: revenda e venda interestadual
+contexto: LC 123 art. 18 § 4º-A
+prerequisitos: NCM, origem, destino
+regras: depende de produto e estado
+formulas: -
+procedimentos: classificar item a item; segregar no PGDAS-D
+exemplos: -
+excecoes: convênios e leis estaduais
+erros: aplicar ST por parecido
+criterios: conferir NCM e legislação do estado
+limitacoes: sem listas de produtos
+testes: exame trib-st
+fontes: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm
+data: 2026-12-31
+profissional: sim
+
+@ documentos
+fala: nf-e;nfe;nfc-e;nfce;nfs-e;nfse;nota fiscal;xml;carta de correcao;cancelar nota;devolucao de mercadoria
+situacao: CONCEITO
+resposta: NF-e registra venda de mercadoria, NFC-e a venda ao consumidor no balcão e NFS-e o serviço; o XML é o documento com valor, o PDF é só a representação. Cancelamento e carta de correção são eventos com prazo e limites: a carta não corrige valor, imposto nem destinatário. Devolução se documenta com nota própria. Os prazos variam por estado e município.
+definicao: documentos fiscais eletrônicos
+finalidade: comprovar a operação
+aplicacoes: toda venda ou serviço
+contexto: regras nacionais e locais
+prerequisitos: certificado ou acesso, cadastro
+regras: guardar o XML; prazos locais
+formulas: -
+procedimentos: emitir; conferir; guardar XML; registrar eventos
+exemplos: -
+excecoes: MEI e pessoa física têm regras próprias
+erros: guardar só o PDF; corrigir valor por carta
+criterios: nota errada: falar com contador antes do prazo
+limitacoes: não traz prazos por local
+testes: exame trib-nota
+fontes: https://www.gov.br/nfse/pt-br
+data: 2026-12-31
+profissional: sim
+
+@ codigos
+fala: cfop;ncm;cest;cst;csosn;cnae;classificacao fiscal;inscricao estadual;inscricao municipal
+situacao: CONCEITO
+resposta: NCM classifica a mercadoria; CEST identifica itens sujeitos a substituição tributária; CFOP diz o tipo de operação; CST (regime normal) e CSOSN (Simples) dizem como o item é tributado; CNAE é a atividade da empresa. Inscrição estadual é para quem tem ICMS e municipal para quem presta serviço. Nenhum código vale para todo caso: depende de produto, operação, regime, local, destinatário e data.
+definicao: códigos de classificação
+finalidade: preencher a nota certa
+aplicacoes: cadastro e emissão
+contexto: tabelas oficiais
+prerequisitos: descrição do produto e da operação
+regras: código errado muda imposto
+formulas: -
+procedimentos: classificar com o contador; registrar o motivo
+exemplos: -
+excecoes: -
+erros: copiar código do fornecedor sem conferir
+criterios: dúvida: consulta formal
+limitacoes: não consulta as tabelas
+testes: exame trib-codigo
+fontes: -
+data: 2026-12-31
+profissional: sim
+
+@ obrigacoes
+fala: sped;obrigacoes acessorias;obrigacao acessoria;obrigacoes fiscais;escrituracao;defis;obrigacoes principais
+situacao: CONCEITO
+resposta: Obrigação principal é pagar; acessória é informar e registrar: emitir nota, escriturar, entregar declarações (no Simples, PGDAS-D por mês e DEFIS por ano) e arquivos do SPED quando o regime pede. A DEFIS de 2026 vence em 31/03/2027. Não entregar gera multa mesmo sem imposto a pagar.
+definicao: deveres fiscais
+finalidade: permitir a fiscalização
+aplicacoes: todo CNPJ
+contexto: varia por regime e local
+prerequisitos: regime, UF, município
+regras: DEFIS 2026 até 31/03/2027
+formulas: -
+procedimentos: montar calendário com o contador
+exemplos: -
+excecoes: dispensas do MEI
+erros: achar que sem movimento não há declaração
+criterios: prazo perto: avisar o contador
+limitacoes: calendário completo não incluído
+testes: exame trib-obrig
+fontes: https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/novembro/comite-gestor-do-simples-nacional-publica-novas-regras-para-o-simples-nacional-e-para-a-transicao-da-reforma-tributaria
+data: 2026-12-31
+profissional: sim
+
+@ hibrido
+fala: regime regular;simples hibrido;regime hibrido;por fora do das
+situacao: VIGENTE
+resposta: Quem está no Simples pode escolher recolher CBS e IBS pelo regime regular, fora do DAS, gerando crédito cheio para clientes empresas. A janela para janeiro a junho de 2027 já fechou; a do 2º semestre vai de 1 a 31 de março de 2027, com efeito de julho a dezembro e cancelamento até 31 de maio. A escolha continua nos períodos seguintes se não houver renúncia no prazo.
+definicao: opção de apuração de IBS e CBS
+finalidade: repassar crédito a clientes
+aplicacoes: ME e EPP do Simples
+contexto: LC 214 art. 41; CGSN
+prerequisitos: ser do Simples
+regras: janelas semestrais
+formulas: -
+procedimentos: simular; decidir com contador; optar no portal
+exemplos: -
+excecoes: MEI: não verificado
+erros: optar sem simular
+criterios: clientes consumidores raramente ganham com o crédito
+limitacoes: não calcula o DAS reduzido do híbrido
+testes: exame trib-hibrido
+fontes: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm ; https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/agosto/cgsn-atualiza-regras-do-simples-nacional-para-adequacao-a-reforma-tributaria-do-consumo
+data: 2026-12-31
+profissional: sim
