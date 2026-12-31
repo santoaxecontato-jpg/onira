@@ -4,7 +4,7 @@ import json,pathlib,subprocess,sys,tempfile
 from playwright.sync_api import sync_playwright
 r=pathlib.Path(__file__).resolve().parents[2]; t=pathlib.Path(tempfile.mkdtemp()); shots=pathlib.Path(sys.argv[1]) if len(sys.argv)>1 else t
 J='app/src/main/java/com/aiuniverse/nexus'; o=t/'c'; o.mkdir()
-src=[str(p) for d in ('core','core/business','core/business/link','core/fin','core/fontes') for p in (r/J/d).glob('*.java')]+[str(r/J/'AgentLogic.java')]+[str(p) for p in (r/'qa/core/com/aiuniverse/nexus').glob('*.java')]+[str(p) for p in (r/'qa/business/com/aiuniverse/nexus').glob('*.java')]
+src=[str(p) for d in ('core','core/academia','core/acao','core/business','core/business/link','core/fin','core/fontes') for p in (r/J/d).glob('*.java')]+[str(r/J/'AgentLogic.java')]+[str(p) for p in (r/'qa/core/com/aiuniverse/nexus').glob('*.java')]+[str(p) for p in (r/'qa/business/com/aiuniverse/nexus').glob('*.java')]
 subprocess.run(['javac','-encoding','UTF-8','-nowarn','-d',str(o)]+src,check=True,cwd=r,stderr=subprocess.DEVNULL)
 subprocess.run(['java','-cp',f'{o}:app/src/main/resources','com.aiuniverse.nexus.RivalsTest',str(t/'painel.json')],check=True,cwd=r,stdout=subprocess.DEVNULL)
 d=json.loads((t/'painel.json').read_text('utf-8')); assert d['concorrencia']['regionais'],d

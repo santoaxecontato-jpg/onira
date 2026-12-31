@@ -67,6 +67,13 @@ public final class ExameTest {
         check(!core.handle("envie um pix de 50 reais e abra o youtube", true).handled, "pedido composto foi tomado pela metade");
         r = core.handle("qual a diferença entre MEI e ME", true);
         check(r.handled && r.forAi.isEmpty() && r.text.contains("MEI é uma modalidade") && r.text.contains("ME (microempresa)"), "MEI x ME pela metade: " + r.text);
+        for (String[] q : new String[][]{{"o que é split payment", "split"}, {"preparar minha empresa para a reforma tributária", "reforma"}}) {
+            NativaTest.start(); r = NativaTest.core.handle(q[0], true); String t = r.text == null ? "" : r.text;
+            check(!t.contains("Eu explico Simples, MEI") && !!t.toLowerCase().contains(q[1]), "rota errada no núcleo: " + q[0] + " -> " + t);
+        }
+        NativaTest.start(); r = NativaTest.core.handle("faça um diagnóstico completo da empresa", true);
+        check(r.handled && String.valueOf(r.text).startsWith("Diagnóstico da empresa"), "diagnóstico da empresa virou diagnóstico do tablet: " + r.text);
+        NativaTest.start(); core = NativaTest.core;
         NativaTest.b.offline = true; r = core.handle("quero vender sem nota", true); NativaTest.b.offline = false;
         check(r.handled && r.text.contains("sonegação"), "sem internet: " + r.text);
         int nativo = 0, academia = 0; List<String> l = new ArrayList<>(), fora = new ArrayList<>();
