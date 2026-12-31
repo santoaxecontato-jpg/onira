@@ -135,6 +135,17 @@ try{
  await run('NXScene.setOpen(true)');await wait(400);await run('NXScene.zoomIn()');await wait(250);{const c=await cam();ok(Math.abs(c.zNow-c.z)<.01&&c.z>1.2,'movimento reduzido: o zoom vai direto, sem animação')}
  await run("document.querySelector('#oniBack').click();document.querySelector('#oniBack').click()");await until('!NXScene.open&&NXScene.openness<.02','movimento reduzido: voltar duas vezes chega à tela inicial');
  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+ // ---- new functions as command stars: in the net, in the list, and a touch opens them ----
+ await run("NXScene.setOpen(false);NX.showView('universe');NXenergy.sync()");await wait(800);
+ ok(await run("['Buscar concorrentes','Ações recomendadas','Academia','Catálogo de ferramentas'].every(n=>NXenergy.points.some(p=>p.cat==='cmd'&&p.label===n&&NXScene.describe(p).kind==='comando'))"),'funções novas são estrelas de comando na rede');
+ await run('NXScene.setOpen(true)');await until("NXScene.openness>.98&&NXring.surface().some(p=>p.key==='cmd:fn-rivais')",'"Buscar concorrentes" está na rede aberta');
+ const item=n=>run(`(()=>{document.querySelector('#oniListBtn').getAttribute('aria-expanded')==='true'||document.querySelector('#oniListBtn').click();const b=[...document.querySelectorAll('#oniItems button')].find(b=>b.querySelector('span')?.textContent===${JSON.stringify(n)});if(!b)return false;b.click();return true})()`);
+ {const before=await run('sent.length');ok(await item('Buscar concorrentes'),'"Buscar concorrentes" está na lista alternativa');await wait(600);
+  ok(await run("NX.view==='business'"),'tocar abre a tela da empresa');ok(await run(`(()=>{const l=sent.slice(${before}).map(m=>m.action);return l.includes('biz_open')&&!l.includes('biz_rivals')&&!l.includes('agent_run')})()`),'só abre: nenhuma busca começa sozinha');
+  await run(`native('biz_panel',{empresas:[{id:'e',nome:'Padaria Aurora'}],empresa:'e',nome:'Padaria Aurora',cadastro:50,cartoes:[],perguntas:[],perfil:[]})`);await wait(600);
+  ok(await run("(()=>{const h=document.querySelector('#businessView .rv h3'),b=h&&h.parentElement.querySelector('.row button.p'),r=h&&h.getBoundingClientRect();return!!b&&b.textContent==='Buscar concorrentes'&&r.top>=0&&r.top<innerHeight})()"),'a parte de concorrentes aparece na tela, com o botão de buscar')}
+ await run("NX.showView('universe')");await wait(600);await item('Ações recomendadas');await wait(500);ok(await run("NX.view==='dashboard'"),'"Ações recomendadas" abre o Painel');
+ await run("NX.showView('universe')");await wait(600);await item('Academia');await wait(600);ok(await run("document.querySelector('#nxCards').textContent.includes('analise o caixa')"),'"Academia" abre o cartão com exemplos');
  ok(errors.length===0,'nenhum erro na página'+(errors.length?': '+errors.join(' | '):''));
 }catch(e){console.log(e.message);code=1}finally{proc.kill('SIGKILL');await wait(300);try{rmSync(profile,{recursive:true,force:true})}catch{}}
 process.exit(code);
