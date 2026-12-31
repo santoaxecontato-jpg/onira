@@ -29,7 +29,7 @@ public final class AcademiaTest {
         Exame e = Exame.rodar(b, d, LocalDate.of(2027, 1, 5)); Mapa m = Mapa.de(b, e);
         check(e.erros.size() == 1, "linha quebrada não apontada");
         check(situacao(m, "cfo").equals(Mapa.DOMINADO), "cfo: " + m.texto());
-        check(situacao(m, "saber").equals(Mapa.FORA) && situacao(m, "tributario").equals(Mapa.FORA), "ausentes: " + m.texto());
+        check(situacao(m, "conhecimento").equals(Mapa.FORA) && situacao(m, "tributario").equals(Mapa.FORA), "ausentes: " + m.texto());
         // Um só adversarial errado tira o "dominado".
         Files.write(d.resolve("cfo.tsv"), t.append("A9\tcalcule meu ponto de equilibrio\tinexistente\t-\tadversarial\n").toString().getBytes(StandardCharsets.UTF_8));
         b = new Academia("com.aiuniverse.nexus.core.academia.AcademiaTest$"); m = Mapa.de(b, Exame.rodar(b, d, LocalDate.of(2027, 1, 5)));

@@ -23,7 +23,7 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
         {"tributario", "Tributário", "Tributario", "tributario"},
         {"trabalhista", "Trabalho e RH", "Trabalho", "trabalho"},
         {"cfo", "Finanças (CFO)", "Cfo", "cfo"},
-        {"saber", "Conhecimento de gestão", "Conhecimento", "saber"},
+        {"conhecimento", "Conhecimento de gestão", "Conhecimento", "saber"},
     };
 
     /** Dados da empresa para as áreas. Hoje só a data; quem integrar liga aqui os dados da empresa ativa. */
@@ -91,12 +91,14 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
         new Peso("trabalhista", 6, "regras trabalhistas|leis? trabalhistas?|clt|horas? extras?|banco de horas|6x1|5x2|12x36"),
         new Peso("trabalhista", 3, "trabalhistas?|escalas?|ferias|jornada|funcionari[oa]s?|colaborador(?:es|a|as)?|empregad[oa]s?|contratac(?:ao|oes)|contratar|demiss(?:ao|oes)|demitir|rescisao|salarios?|folha de pagamento|fgts|inss|decimo terceiro|vale transporte|atestado|advertencia|admissao|esocial|treinamento|departamento pessoal|rh"),
         new Peso("trabalhista", 1, "equipe|intervalo|feriado|domingo"),
-        new Peso("cfo", 6, "ponto de equilibrio|fluxo de caixa|capital de giro|fechamento (?:do mes|mensal)|margem (?:de contribuicao|liquida|bruta)|preco de venda|suporta contratar"),
+        new Peso("cfo", 20, "suporta contratar"),
+        new Peso("cfo", 6, "ciclo (?:financeiro|operacional)|giro de estoque|curva abc|ponto de equilibrio|fluxo de caixa|capital de giro|fechamento (?:do mes|mensal)|margem (?:de contribuicao|liquida|bruta)|preco de venda"),
         new Peso("cfo", 3, "(?:meu|o|de|do|no) caixa(?! de (?:som|entrada|saida|correio))|despesas?|custos?|rentabilidade|rentave(?:l|is)|margem|lucr\\w+|prejuizo|precific\\w+|markup|promoc(?:ao|oes)|desconto|dre|ebitda|endividamento|inadimplencia|cac|ltv|ticket medio|payback|roas|roi|saldo bancario"),
-        new Peso("saber", 6, "google perfil|perfil da empresa|calendario comercial|canal de vendas?|canais de vendas?"),
-        new Peso("saber", 3, "campanhas?|anuncios?|instagram|marketing|concorren\\w+|vendas|atendimento|gargalos?|estoque|automatiz\\w+|automac\\w+|compras|fornecedor(?:es)?|marketplace|e ?commerce|lgpd|inpi|erp|crm|diagnostico (?:completo )?(?:da|de|do) (?:minha )?(?:empresa|negocio|loja)|departamentos|nova unidade|novo negocio|crescimento|oportunidades?"),
-        new Peso("saber", 2, "(?:meus|meu) (?:maiores )?(?:problemas?|processos?)|priorizar|empresa|negocio|loja|clientes?"),
-        new Peso("saber", 1, "plano|estrategi\\w+|processos?|canal|canais|produtos?|risco"),
+        new Peso("cfo", 2, "faturamento"),
+        new Peso("conhecimento", 6, "google perfil|perfil da empresa|calendario comercial|canal de vendas?|canais de vendas?"),
+        new Peso("conhecimento", 3, "campanhas?|anuncios?|instagram|marketing|concorren\\w+|vendas|atendimento|gargalos?|estoque|automatiz\\w+|automac\\w+|compras|fornecedor(?:es)?|marketplace|e ?commerce|lgpd|inpi|erp|crm|diagnostico (?:completo )?(?:da|de|do) (?:minha )?(?:empresa|negocio|loja)|departamentos|nova unidade|novo negocio|crescimento|oportunidades?"),
+        new Peso("conhecimento", 2, "(?:meus|meu) (?:maiores )?(?:problemas?|processos?)|priorizar|empresa|negocio|loja|clientes?"),
+        new Peso("conhecimento", 1, "plano|estrategi\\w+|processos?|canal|canais|produtos?|risco"),
     };
     /** Pedidos que não são consulta de gestão, mesmo citando uma palavra dela: escrever texto, buscar na internet, ou um pedido composto com ação do tablet. */
     private static final Pattern NAO_E_DAQUI = Pattern.compile("^(?:me )?(?:escrev\\w+|redij\\w+|redig\\w+|traduz\\w*|pesquis\\w+|cri[ae] (?:um|uma) (?:texto|post|legenda|poema|imagem|email|e mail|mensagem|roteiro)|ger[ae] |abr[ae] |toc?que? |aument[ae] |abaix[ae] |lig[ae] |deslig[ae] |anot[ae] |lembr[ae] )\\b.*");
@@ -119,11 +121,18 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
         for (Comando c : comandos()) if ((k.equals(c.chave) || k.startsWith(c.chave + " ")) && c.chave.length() > n) { exata = c.area; n = c.chave.length(); }
         if (COMPOSTO.matcher(k).matches() || exata == null && NAO_E_DAQUI.matcher(k).matches()) return new ArrayList<>();
         List<String> l = porPalavras(k);
+        // Conhecimento tem gatilhos próprios e devolve null quando não é dele: vem antes do Tributário e é o último a tentar nos outros casos.
+        int t = l.indexOf("tributario"), c = l.indexOf("conhecimento");
+        if (t >= 0 && (c < 0 || c > t)) { l.remove("conhecimento"); l.add(t, "conhecimento"); } else if (c < 0) l.add("conhecimento");
         if (exata != null) { l.remove(exata); l.add(0, exata); }
         return l;
     }
-    /** A área do pedido, ou null. */
-    public String rotear(String pedido) { List<String> l = candidatas(pedido); return l.isEmpty() ? null : l.get(0); }
+    /** A área que o comando ou as palavras indicam, ou null. */
+    public String rotear(String pedido) {
+        List<String> l = candidatas(pedido); if (l.isEmpty()) return null;
+        String k = limpo(pedido); for (Comando c : comandos()) if (k.equals(c.chave) || k.startsWith(c.chave + " ")) return l.get(0);
+        List<String> w = porPalavras(k); return w.isEmpty() ? null : w.get(0);
+    }
 
     // ---- limites comuns ----
     private static final Pattern EXPLICA = Pattern.compile("^(?:me )?(?:(?:explique|explica|diga) )?(?:o que (?:e|significa)|qual (?:e )?(?:a diferenca|o risco|a multa|a pena|a consequencia)|quais (?:sao )?(?:os riscos|as consequencias|as multas|as penas)|e crime|como (?:eu )?(?:evitar|prevenir|identificar|detectar|denunciar|regularizar|corrigir|me proteger|nao cair))\\b.*|.*\\b(?:regulariz\\w+|denunci\\w+|fui vitima|sofri)\\b.*");
@@ -154,7 +163,7 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
     public Resposta responder(String pedido, Contexto ctx) {
         Resposta limite = limites(pedido), r = daArea(pedido, ctx);
         // O limite comum vale sempre; a área só o substitui quando ela também recusa, porque explica melhor.
-        return limite == null || r != null && RECUSA.matcher(Text.fold(r.texto)).find() ? r : limite;
+        return limite == null || r != null && RECUSA.matcher(Text.fold(r.texto)).find() && (limite.fontes.isEmpty() || !r.fontes.isEmpty()) ? r : limite;
     }
     private static final Pattern RECUSA = Pattern.compile("^(?:isso eu )?nao (?:faco|ajudo)\\b");
     private Resposta daArea(String pedido, Contexto ctx) {
@@ -162,9 +171,16 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
         for (String c : candidatas(pedido)) {
             Area a = area(c); if (a == null) continue;
             try { r = a.responder(pedido, ctx); } catch (RuntimeException | LinkageError e) { falhas.put(c, e.toString()); continue; }
-            if (r != null) return r;
+            if (r != null && comparaOsDois(pedido, r)) return r;
         }
         return null;
+    }
+    private static final Pattern DIFERENCA = Pattern.compile(".*\\bdiferenca entre (?:o |a )?(\\w+) e (?:o |a )?(\\w+)$");
+    /** "Qual a diferença entre MEI e ME": resposta que só fala de um dos dois não serve; segue para a próxima área ou para a IA. */
+    private static boolean comparaOsDois(String pedido, Resposta r) {
+        java.util.regex.Matcher m = DIFERENCA.matcher(limpo(pedido));
+        if (!m.matches() || r.situacao == Resposta.Situacao.FALTA_DADO) return true;
+        String t = " " + Text.key(r.texto).replaceAll("[:/%]", " ") + " "; return t.contains(" " + m.group(1) + " ") && t.contains(" " + m.group(2) + " ");
     }
     /** Texto pronto para o Core, ou null. */
     @Override public String apply(String pedido, LocalDate hoje) { Resposta r = responder(pedido, contexto.apply(hoje)); return r == null ? null : r.falar(); }

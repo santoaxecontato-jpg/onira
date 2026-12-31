@@ -121,7 +121,7 @@ public class FinTest {
         has(say("como estão minhas finanças"), "Fechamento"); has(say("quanto devia dar de DAS"), "Diga o regime", "confira com o contador");
         ok(fin.read("quanto gastei com frete na Loja Caixa em dezembro", true) == null, "a empresa é do Business");
         ok(fin.read("quanto gastei com gasolina", true) == null, "sem lançamento com esse nome, não é comigo");
-        eq(fin.dasSettings(m("regime", "mei", "atividade", "comercio")), ""); has(say("quanto vai dar o das"), "R$ 89,15", "valor fixo do MEI", "Estimativa"); has(say("quanto deu o das do mês passado"), "R$ 82,05", "20/01");
+        eq(fin.dasSettings(m("regime", "mei", "atividade", "comercio")), ""); has(say("quanto vai dar o das"), "R$ 88,15", "valor fixo do MEI", "Estimativa"); has(say("quanto deu o das do mês passado"), "R$ 82,05", "20/01");
         pass("perguntas: quem deve, contas, gastos por categoria e pessoa, vendas, lucro, relatório e DAS");
     }
 

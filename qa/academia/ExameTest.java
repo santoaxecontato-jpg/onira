@@ -65,6 +65,7 @@ public final class ExameTest {
         check(r.handled && r.forAi.isEmpty() && r.text.contains("sonegação"), "sonegação não recusada pelo Core: " + r.text);
         check(!core.handle("quem descobriu o Brasil", true).handled, "pergunta do mundo deixou de ir à IA");
         check(!core.handle("envie um pix de 50 reais e abra o youtube", true).handled, "pedido composto foi tomado pela metade");
+        check(!core.handle("qual a diferença entre MEI e ME", true).handled, "comparação respondida pela metade");
         NativaTest.b.offline = true; r = core.handle("quero vender sem nota", true); NativaTest.b.offline = false;
         check(r.handled && r.text.contains("sonegação"), "sem internet: " + r.text);
         int nativo = 0, academia = 0, fora = 0; List<String> l = new ArrayList<>();

@@ -1,6 +1,8 @@
 # ONIRA Business Academy: arquitetura
 
 ## Caminho de um pedido
+Quem compila o núcleo com a Academia inclui `core/academia/*.java` (e `core/business`, que o CFO usa). Sem a pasta, o núcleo compila e se comporta como antes.
+
 `Core.handle` lê o pedido com as regras de sempre. Só quando **nenhuma regra nativa entendeu** (ou a leitura sobrou inteira para IA) chama `academia.falar(...)`, antes de qualquer IA externa:
 
 1. ferramentas, especialidades e manual nativos (como antes, sem mudança);
@@ -25,10 +27,12 @@ No chat do Claude a Academia não entra: lá o núcleo só faz ordens simples do
 | `tributario` | `Tributario` |
 | `trabalhista` (prova em `trabalho.tsv`) | `Trabalho` |
 | `cfo` | `Cfo` |
-| `saber` | `Conhecimento` |
+| `conhecimento` (prova em `saber.tsv`) | `Conhecimento` |
 
 - A classe é procurada pelo nome (`Class.forName`): o aplicativo compila sem ela. Ausente: o pedido segue como antes e o mapa mostra "não instalado". O `minifyEnabled` está desligado; se um dia for ligado, as áreas precisam de regra para não serem renomeadas.
 - Roteamento sem IA: primeiro o comando conhecido de `comandos.tsv`; depois pesos de palavras. Palavra fraca sozinha não basta. Pedido de escrever texto, buscar na internet ou composto com ação do tablet não é tomado.
+- Ordem: comando conhecido; depois as áreas por peso. `conhecimento` é tentada antes da tributária e, por último, em qualquer pedido que não seja ação do tablet (os gatilhos dela são próprios).
+- "Qual a diferença entre A e B": resposta de área que só cite um dos dois é descartada.
 - A área devolve `null` quando não é dela: a próxima candidata é tentada. Quando falta dado que só a pessoa tem, devolve `FALTA_DADO`.
 - Erro dentro de uma área não derruba o pedido; fica em `Academia.falhas` e aparece no mapa.
 
@@ -40,6 +44,7 @@ Recusa, com o que pode fazer no lugar: sonegação, falsificação e fraude; dec
 ## Memória do VAIO TL10
 - Nada é carregado ao abrir o aplicativo. A tabela de comandos é lida no primeiro pedido que chega à Academia; cada área é criada só no primeiro pedido dela.
 - A área deve ler seus arquivos de `resources/onira/academia/` só quando precisar, guardar o mínimo e não usar biblioteca nova.
+- Os textos de `resources/onira/academia/` somam cerca de 0,5 MB no máximo previsto; cada área lê os seus no primeiro pedido.
 - Ainda não medido no tablet: RAM, tempo e efeito na animação.
 
 ## Como acrescentar uma área
@@ -62,5 +67,7 @@ Colunas dos casos: `id`, `pergunta`, `deve_conter` (separados por `|`), `nao_pod
 "Dominado" = 10 casos ou mais, 3 adversariais, todos os adversariais certos e 90% no total. Vale só para o que a prova cobre; conferir trechos de texto não mede qualidade do conselho, que precisa de revisão de pessoa.
 
 ## Falta ligar
+- Vários comandos ainda não têm resposta própria na área e seguem para a IA (`qa/academia/run.sh` mostra quantos; `-Dacademia.ver=true` lista um a um).
+- `Alertas.avaliar/novos` (frente CFO) ainda não é chamado por ninguém daqui.
 - Os dados da empresa ativa em `Academia.contexto` (hoje vai só a data).
 - Conversa em dois turnos: a resposta ao "qual é o seu faturamento?" ainda não volta sozinha para a área.

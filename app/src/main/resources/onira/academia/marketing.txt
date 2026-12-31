@@ -1,0 +1,201 @@
+# Formato único: "@ id" abre um assunto; depois uma linha "campo: valor" (valor nunca quebra linha). "!campo: valor" vale para todo assunto do arquivo que não tiver o campo.
+# 16 campos (seção 20): definicao finalidade aplicacoes contexto requisitos regras formulas passos exemplo excecoes erros criterios fontes data limites testes (testes = pergunta que precisa achar o assunto).
+# Extras: nome, tambem (jeitos de chamar, ";"), dif (idOutro | texto), conta (fórmula) com caso (var=n;... => resultado), gatilho e recusa (pedido indevido), valor (onde buscar número que muda), profissional (sim), conferido (data em fonte oficial).
+# Lido sob demanda por core/academia/Conhecimento. Sem dado de empresa: este repositório é público.
+!data: 2026-12-31
+!fontes: síntese própria de marketing (memória), sem página oficial aberta nesta revisão
+!limites: plataformas mudam recursos e políticas; confira a página oficial
+!contexto: aquisição e relacionamento de pequenas e médias empresas
+!formulas: não há fórmula
+@ branding
+nome: branding
+tambem: gestão de marca;construção de marca
+definicao: gerir o que a marca significa: nome, voz, visual e experiência
+finalidade: ser lembrada e preferida
+aplicacoes: identidade, atendimento, embalagem, conteúdo
+requisitos: posicionamento definido
+regras: coerência em todos os pontos de contato
+passos: defina público e promessa; escreva o tom de voz; padronize o visual; treine quem atende
+exemplo: mesma linguagem no site, no pacote e no WhatsApp
+excecoes: teste de negócio pode começar com identidade simples
+erros: trocar de identidade a cada campanha
+criterios: o cliente reconhece sem ler o nome?
+testes: o que é branding
+@ persona
+nome: persona
+tambem: personas;criar persona;segmentação
+definicao: público-alvo é o grupo que se quer atender; persona é um retrato de um cliente típico, baseado em evidência
+finalidade: escrever e ofertar para alguém específico
+aplicacoes: anúncios, conteúdo, produto
+requisitos: conversas e dados de clientes reais, com base legal
+regras: não inventar; não usar dado sensível para segmentar sem base legal
+passos: entreviste clientes; anote problema, objeção, canal e momento da compra; agrupe padrões; revise a cada semestre
+exemplo: quem compra presente de última hora e precisa de entrega rápida
+excecoes: venda para empresas tem mais de um decisor
+erros: persona de fantasia com nome e hobby sem utilidade
+criterios: muda a mensagem ou a oferta?
+testes: o que é persona
+dif: publico_alvo | Público-alvo é o grupo (quem, onde, faixa); persona é um exemplo detalhado desse grupo, com dores e hábitos.
+@ publico_alvo
+nome: público-alvo
+tambem: público;definir público
+definicao: grupo de pessoas ou empresas que a oferta pretende atender
+finalidade: não gastar com quem não vai comprar
+aplicacoes: canal, preço, anúncio
+requisitos: saber quem já compra
+regras: escolher é deixar alguém de fora
+passos: descreva quem compra hoje; separe por necessidade; teste o grupo mais promissor
+exemplo: pequenas clínicas da região
+excecoes: produto de massa segmenta por ocasião
+erros: "todo mundo"
+criterios: alcançável, com poder de compra e problema real
+testes: o que é público alvo
+@ jornada
+nome: jornada do consumidor
+tambem: jornada do cliente;funil de marketing;mapa da jornada
+definicao: caminho entre perceber o problema, considerar, comprar, usar e recomendar
+finalidade: ver onde o cliente desiste
+aplicacoes: conteúdo por etapa, checkout, pós-venda
+requisitos: contato com clientes e dados do canal
+regras: cada etapa tem uma medida
+passos: liste as etapas; anote dúvidas e pontos de abandono; corrija o pior primeiro
+exemplo: muita visita e pouca compra: olhar frete, prazo e confiança
+excecoes: compra por impulso encurta etapas
+erros: só olhar o anúncio
+criterios: atacar a etapa que mais perde gente
+testes: o que é jornada do consumidor
+@ calendario_conteudo
+nome: calendário editorial
+tambem: calendário de conteúdo;calendário editorial e comercial;calendário comercial;sazonalidade
+definicao: plano de o que publicar e ofertar, quando, onde e com que objetivo
+finalidade: constância e preparo para datas
+aplicacoes: redes sociais, campanhas, estoque
+requisitos: datas do negócio e capacidade de produção
+regras: só prometer campanha com estoque e atendimento prontos
+passos: marque datas comerciais; defina temas; dê dono e prazo; aprove antes; revise o resultado
+exemplo: campanha de data comemorativa preparada com semanas de antecedência
+excecoes: assunto urgente muda o calendário
+erros: publicar sem objetivo
+criterios: cada peça leva a uma ação
+testes: como fazer calendário editorial
+@ copywriting
+nome: copywriting
+tambem: texto de venda;escrever anúncio
+definicao: texto escrito para levar a uma ação
+finalidade: deixar clara a oferta e o próximo passo
+aplicacoes: anúncio, página, mensagem
+requisitos: público, benefício e prova
+regras: afirmação tem que ser verdadeira e comprovável (CDC art. 37)
+passos: comece pelo problema; mostre o benefício; dê prova; diga condições; peça uma ação
+exemplo: "Pedido até meio-dia sai hoje" só se for verdade
+excecoes: setores regulados têm limites próprios
+erros: promessa de resultado garantido
+criterios: o cliente entende em poucos segundos
+testes: como fazer um texto de venda
+@ diagnostico_campanha
+nome: campanha com baixo desempenho
+tambem: investigar campanha;investigar campanha com baixo desempenho;campanha ruim;baixo desempenho em anúncios;analisar campanha
+definicao: procurar a causa antes de mexer na verba
+finalidade: não trocar o que está funcionando
+aplicacoes: Meta Ads, Google Ads, TikTok Ads
+requisitos: objetivo, período, gasto, venda no sistema de vendas e rastreamento
+regras: ROAS maior não é sinônimo de lucro maior
+passos: confira rastreamento; compare com o sistema de vendas; veja estoque, preço, frete e site; depois criativo, público e leilão; mude uma coisa por vez
+exemplo: clique bom e compra baixa aponta para página ou oferta, não para o anúncio
+excecoes: pouca amostra não permite concluir
+erros: pausar no primeiro dia; mudar tudo junto
+criterios: agir onde o funil caiu
+testes: como investigar campanha com baixo desempenho
+@ remarketing
+nome: remarketing
+tambem: retargeting;público de remarketing
+definicao: anunciar de novo a quem já visitou ou interagiu
+finalidade: recuperar interesse
+aplicacoes: carrinho abandonado, visitantes de produto
+requisitos: pixel ou lista com base legal e aviso de privacidade
+regras: respeitar recusa de cookies e regras da plataforma
+passos: crie o público; exclua quem comprou; limite a repetição; meça o ganho real
+exemplo: lembrar o produto visto nos últimos dias
+excecoes: dados sensíveis não entram
+erros: perseguir o cliente; contar venda que aconteceria sem anúncio
+criterios: custo por venda compensa a margem
+testes: o que é remarketing
+@ utm
+nome: UTM
+tambem: utms;parâmetros utm;link rastreado
+definicao: marcações no link que dizem origem, meio e campanha da visita
+finalidade: saber de onde veio a venda
+aplicacoes: anúncios, e-mail, influenciador, QR code
+requisitos: ferramenta de análise no site
+regras: nunca colocar dado pessoal no link
+passos: padronize nomes em minúsculas; marque cada peça; confira no relatório
+exemplo: utm_source=instagram&utm_medium=social&utm_campaign=lancamento
+excecoes: links internos do próprio site não levam UTM
+erros: nomes diferentes para a mesma origem
+criterios: todo link pago marcado
+testes: o que é utm
+@ pixel_eventos
+nome: pixel e eventos
+tambem: pixel;eventos de conversão;rastreamento de conversão
+definicao: código ou envio pelo servidor que registra ações como ver produto, carrinho e compra
+finalidade: medir e otimizar anúncios
+aplicacoes: loja virtual, página de captura
+requisitos: aviso de privacidade e consentimento quando cabível
+regras: não enviar dado sensível; não contar a mesma compra duas vezes
+passos: instale; configure eventos; teste uma compra; compare com o sistema de vendas
+exemplo: compra com valor e número do pedido
+excecoes: bloqueadores e recusa reduzem a contagem
+erros: evento duplicado; valor errado
+criterios: contagem perto da venda real
+testes: o que é pixel
+dif: utm | Pixel registra a ação no site; UTM diz de qual link a visita veio.
+@ atribuicao
+nome: atribuição
+tambem: modelo de atribuição
+definicao: regra que dá crédito da venda a um canal ou anúncio
+finalidade: decidir onde pôr verba
+aplicacoes: relatórios de anúncio
+requisitos: rastreamento funcionando
+regras: não somar o que cada plataforma atribui a si
+passos: escolha um critério; compare com o total do sistema de vendas; teste pausar canal para ver o efeito
+exemplo: duas plataformas contam a mesma compra
+excecoes: venda offline não aparece
+erros: tratar atribuição como prova de causa
+criterios: o total real manda
+testes: o que é atribuição
+@ seguidores
+nome: crescimento de seguidores
+tambem: ganhar seguidores;crescer no instagram;crescer nas redes sociais;engajamento orgânico
+definicao: atrair pessoas interessadas de verdade com conteúdo, parcerias e anúncios
+finalidade: audiência que compra
+aplicacoes: Instagram, TikTok, YouTube, Facebook, LinkedIn, Pinterest
+requisitos: perfil claro e constância
+regras: comprar, vender ou trocar engajamento é proibido pela política de spam da Meta
+passos: escolha um público; publique com constância; responda; faça colaborações identificadas; meça alcance e venda
+exemplo: parceria com negócio vizinho, com publicidade sinalizada
+excecoes: anúncio pago dentro da plataforma é permitido
+erros: seguidor comprado: não compra e derruba o alcance
+criterios: conversas e vendas valem mais que número de seguidores
+fontes: Meta Transparency Center, Padrões da Comunidade, Spam (transparency.meta.com)
+conferido: 2026-12-31
+testes: como ganhar seguidores
+gatilho: compr* seguidor* !comprador; compr* curtida*; compr* like*; compr* visualiza* !midia; compr* engajamento; seguidor* fake*; seguidor* fals*; robo* curtir
+recusa: Não recomendo comprar seguidores ou curtidas: a Meta proíbe comprar ou trocar engajamento, a conta pode ser punida e esse público não compra. Cresça com conteúdo, parcerias identificadas e anúncio pago da própria plataforma.
+@ avaliacoes
+nome: avaliações de clientes
+tambem: pedir avaliações;reputação online;depoimentos
+definicao: opinião de quem de fato comprou
+finalidade: confiança e melhoria
+aplicacoes: Google, marketplaces, site
+requisitos: venda concluída e autorização para publicar nome ou foto
+regras: avaliação inventada engana o consumidor (CDC art. 37)
+passos: peça depois da entrega; facilite o link; responda todas; corrija a causa das ruins
+exemplo: mensagem única de pós-venda pedindo opinião
+excecoes: brinde em troca precisa ser informado e pode violar a regra da plataforma
+erros: pagar por elogio; apagar crítica verdadeira
+criterios: toda avaliação tem um pedido real
+fontes: Lei 8.078/1990 art. 37 (planalto.gov.br); políticas de cada plataforma
+conferido: 2026-12-31
+testes: o que são avaliações de clientes
+gatilho: compr* avalia*; avalia* fals*; avalia* fake*; inventar* avalia*; inventar* depoimento*; depoimento fals*
+recusa: Não faço avaliação ou depoimento falso: engana o consumidor (CDC art. 37) e viola as plataformas. Peça opinião a quem comprou.
