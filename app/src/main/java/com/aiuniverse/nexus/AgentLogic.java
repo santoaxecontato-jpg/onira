@@ -139,7 +139,7 @@ final class AgentLogic {
         if (is(q, "(a |o |meus |os |as |minhas )?(arquivos|pastas|documentos do tablet|gerenciador de arquivos)")) return "arquivos";
         if (is(q, "(as |a |o |minhas |meu )?(?:(?:painel|aba|tela|planilha|area) (?:de |das |do )?)?(financas|financeiro)")) return "financas";
         if (is(q, "(a |o )?(chat|conversa|historico)")) return "conversa";
-        if (is(q, "(a |minha )?(memoria|memorias)")) return "memoria";
+        if (is(q, "(a |as |minha |minhas )?(memoria|memorias|anotacao|anotacoes)")) return "memoria";
         if (is(q, "(as |minhas )?(missoes|missao)( do claude)?")) return "missoes";
         if (is(q, "(os |as )?(ajustes|conexoes|configuracoes d[oa] (?:nexus|oni|onira))")) return "ajustes";
         if (is(q, "(o |a )?(marte|planeta|planeta nexus|onira|rede neural|universo|tela principal|inicio do nexus)")) return "marte";

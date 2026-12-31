@@ -26,6 +26,7 @@ try {
 
   // ---- the pretend tablet ----
   const pix = { op: 'pix', ligado: false, acesso: false, apps: [{ id: 'br.exemplo.banco', nome: 'Banco Exemplo', marcado: false }, { id: 'br.exemplo.conta', nome: 'Conta Exemplo', marcado: false }] };
+  const sources = { banco: false, google: false };
   let file = null, bytes = 0, slow = 0;
   async function android(m) {
     sent.push(m); if (m.action !== 'fin') return;
@@ -34,6 +35,10 @@ try {
     if (ask.op === 'pix_set') pix.ligado = ask.on;
     if (ask.op === 'pix_app') pix.apps.find(a => a.id === ask.app).marcado = ask.on;
     if (ask.op.startsWith('pix')) return native('fin', pix);
+    if (ask.op === 'fonte_conectar') sources[ask.qual] = true;
+    if (ask.op === 'fonte_desligar') sources[ask.qual] = false;
+    if (ask.op === 'fonte_site') return;
+    if (ask.op.startsWith('fonte')) return native('fin', { op: 'fontes', dias: sources.banco ? 172 : 0, ...sources });
     if (ask.op === 'pick') { await native('fin', { op: 'lendo' }); const data = await book({ op: 'preview', nome: file.nome, texto: file.texto }); return native('fin', { op: 'previa', nome: file.nome, ...(data.erro ? { erro: data.erro } : { data }) }); }
     if (ask.op === 'export') return native('fin', { op: 'exportado', erro: '' });
     if (slow) await wait(slow);
@@ -119,6 +124,9 @@ try {
 
   // ---- statement ----
   await tabTo('Importar extrato'); ok((await text()).includes('Traga o extrato'), 'importar vazio explica o que fazer');
+  await settle(); ok(/Banco, pelo Open Finance/.test(await text()) && /Gmail e Drive/.test(await text()), 'fontes sem baixar arquivo aparecem'); await shot('fontes');
+  await click('Conectar banco'); await settle(); ok(/Banco, pelo Open Finance: conectado/.test(await text()) && /172 dias/.test(await text()) && sent.some(m => m.op === 'fonte_conectar' && m.qual === 'banco') && !sent.some(m => m.segredo || m.codigo), 'conectar passa só o nome da fonte, nunca um código');
+  await click('Desligar'); await settle(); ok(!/conectado/.test(await text()), 'desligar a fonte');
   file = { nome: 'extrato.csv', texto: '' }; await click('Escolher arquivo'); await settle(); ok(/Não deu|Não achei/.test(await text()), 'arquivo ruim diz o que fazer');
   const br = s => s.slice(8) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4);
   file.texto = 'Data;Descrição;Valor\n' + [['Pix recebido Fulano Teste', '1.250,90', 0], ['Pix recebido Sicrano Modelo', '45,00', -1], ['Compra de tecido Fornecedor Fictício', '-300,50', 0], ['Conta de luz Companhia Exemplo', '-180,00', -2], ['Tarifa', '-12,90', -2]].map(x => br(day(x[2])) + ';' + x[0] + ';' + x[1]).join('\n') + '\n';

@@ -1,0 +1,8 @@
+# Outros jeitos de pedir algo que a ONIRA já sabe fazer. TAB. Só aponta para ferramentas que leem ou explicam (risco 0) ou abrem uma tela.
+# frases (;)	ferramenta	argumentos nome=valor (;)
+como deixo a letra maior;aumentar o tamanho da letra;letra muito pequena;não consigo ler a letra pequena;texto maior na tela	android_explica	nome=Tamanho da fonte
+como faço para a tela não apagar;a tela apaga muito rápido;demorar mais para a tela desligar;tela apagando sozinha	android_explica	nome=Tempo limite da tela
+deixar a tela escura de noite;fundo preto nos aplicativos;tela preta no android	android_explica	nome=Tema escuro
+quais comandos você conhece;quais são os meus comandos;meus comandos;quais comandos existem;comandos que eu criei;lista de comandos	comando_listar	
+abra minhas anotações;ver minhas anotações;mostrar o que eu anotei	painel	nome=memoria
+quantas coisas você sabe fazer;o que você sabe fazer de tudo;lista do que você faz	capacidades	pergunta=o que você consegue fazer

@@ -16,6 +16,7 @@ $R.VelocidadeTest
 $R.ZapTest
 $R.ComandosTest
 $R.ConversaTest
+$R.ManualTest
 $R.SegurancaTest
 $R.Legacy
 $R.AgendaTest

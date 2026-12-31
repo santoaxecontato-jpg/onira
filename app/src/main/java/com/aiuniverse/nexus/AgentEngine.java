@@ -106,7 +106,7 @@ final class AgentEngine implements AgentTools.Host {
                 public boolean confirm(String t) throws Exception { return AgentEngine.this.confirm(t); } public void step(String t) { progress(t); }
                 public void partial(String t) { if (number != begun || stopping) return; try { ui("agent_partial", new JSONObject().put("request_id", out.optString("request_id")).put("text", t)); } catch (Exception ignored) {} }
                 public String free(String t) throws Exception { if (t.trim().isEmpty()) return "Sem texto."; AiRouter.Reply r = llm.chat(new JSONArray().put(msg("user", t)), "rapida"); return r.text; } });
-            try { out.put("text", com.aiuniverse.nexus.core.Juizo.clean(text, mode.talk(out.optString("chat"), target.equals("claude+"), earlier(history), text + more + doubts(heard), guide() + context(notes)))).put("provider", "Claude").put("model", ""); return; }
+            try { out.put("text", com.aiuniverse.nexus.core.Juizo.clean(text, mode.talk(out.optString("chat"), target.equals("claude+"), earlier(history), text + more + doubts(heard), guide() + context(notes) + known(text)))).put("provider", "Claude").put("model", ""); return; }
             catch (ClaudeMode.Off e) { if (!asksAction(text) && MainActivity.resumed) out.put("claude_note", true); else { out.put("text", "Para o Claude mexer no tablet, o computador precisa estar ligado com o ABRIR_NEXUS_PC.cmd aberto. " + e.getMessage() + " Se quiser que eu faça agora, troque o chat para ONIRA e peça de novo.").put("provider", "NEXUS").put("model", ""); return; } }
         }
         if (target.startsWith("claude")) { direct = new AgentLogic.Command("claude_app", "pergunta", text + com.aiuniverse.nexus.core.Anexo.fit(more, 2500), "direto", "true", "continuar", String.valueOf(target.equals("claude+"))); }
@@ -116,7 +116,7 @@ final class AgentEngine implements AgentTools.Host {
             if (direct.tool.equals("claude_app") || direct.tool.equals("conselho")) { out.put("text", r.replaceFirst("^PERMISSAO: ", "")).put("provider", direct.tool.equals("conselho") ? "Conselho" : "Claude").put("model", ""); return; }
             if (!r.startsWith("NAO_ENCONTRADO") || !router.any()) { out.put("text", r.replace("NAO_ENCONTRADO: n", "N")).put("provider", "NEXUS").put("model", ""); return; }
         }
-        JSONArray m = new JSONArray(); m.put(msg("system", system(notes)));
+        JSONArray m = new JSONArray(); m.put(msg("system", system(notes) + known(text)));
         for (int i = Math.max(0, history == null ? 0 : history.length() - 8); history != null && i < history.length(); i++) {
             JSONObject h = history.optJSONObject(i); if (h == null) continue; String t = h.optString("text"); if (t.isEmpty()) continue;
             m.put(msg("user".equals(h.optString("role")) ? "user" : "assistant", t.length() > 900 ? t.substring(0, 900) + "…" : t));
@@ -183,6 +183,8 @@ final class AgentEngine implements AgentTools.Host {
     private static JSONObject msg(String role, String text) throws Exception { return new JSONObject().put("role", role).put("content", text); }
     private String guide() { return AgentTools.GUIDE + CoreDevice.GUIDE + com.aiuniverse.nexus.core.Sistema.GUIDE + Media.guide(router); }
     private static String context(String notes) { return "\n\nAgora: " + new SimpleDateFormat("EEEE, yyyy-MM-dd HH:mm", new Locale("pt","BR")).format(new Date()) + "." + (notes == null || notes.trim().isEmpty() ? "" : "\nMemória de quem usa o tablet (contexto):\n" + (notes.length() > 1500 ? notes.substring(0, 1500) : notes)); }
+    /** What ONIRA already knows about herself on this subject goes with the request, so another intelligence does not guess. Only the manual, never the person's data. */
+    private String known(String text) { try { String t = CoreDevice.get(app, tools, this).core.manual.excerpt(text, 1500); return t.isEmpty() ? "" : "\nO que a ONIRA já sabe sobre isto (manual próprio dela; use no lugar de supor):\n" + t; } catch (RuntimeException e) { ErrLog.add("manual", e); return ""; } }
     private String system(String notes) {
         return "Você é a ONI, a inteligência da interface ONIRA, que vive no tablet Android de quem o usa e age por essa pessoa. Fale português do Brasil, caloroso e direto; respostas podem ser lidas em voz alta, então prefira frases curtas sem markdown.\n"
             + "Responda SEMPRE com um único objeto JSON, sem mais nada:\n{\"ferramenta\":\"nome\",\"args\":{...}} para agir, ou {\"resposta\":\"texto\"} para falar e encerrar.\n"

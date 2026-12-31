@@ -315,6 +315,7 @@ final class FinLink {
         try {
             if (fin == null) { String why = "Não consegui abrir os dados de Finanças. Nada foi apagado."; JSONObject o = what.equals("pick") ? op("previa").put("erro", why) : done(what, why); if (m.has("n")) o.put("n", m.optInt("n")); tell(o); return; }
             synchronized (fin) {
+                if (FontesLink.ui(a, what, m.optString("qual"), FinLink::tell)) return;
                 switch (what) {
                     case "pick": a.runOnUiThread(() -> pick(a)); break;
                     case "export": { export = fin.csv(map(m.optJSONObject("filtro"))); String name = m.optString("nome").matches("[A-Za-z0-9-]{1,40}") ? m.optString("nome") : "financas"; a.runOnUiThread(() -> save(a, name + ".csv")); break; }

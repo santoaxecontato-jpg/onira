@@ -85,7 +85,7 @@
   var TABS = [['resumo', 'Resumo'], ['lancamentos', 'Lançamentos'], ['contas', 'A receber e a pagar'], ['clientes', 'Clientes e fornecedores'], ['importar', 'Importar extrato'], ['relatorio', 'Relatório do mês'], ['conferir', 'Conferir']];
   var CHUNK = 2000, tab = 'resumo', month = thisMonth(), allMonths = false, data = null, state = null, n = 0, asked = 0, waitingFor = new Map();
   var filter = { categoria: '', tipo: '', busca: '' }, sort = { k: 'data', dir: -1 }, lines = [], total = 0, loading = null, ids = [];
-  var busy = false, pending = 0, bills = null, pix = null, preview = null, chosen = null, importing = '', done = null, person = '', history = null, peopleSearch = '', trash = '';
+  var busy = false, pending = 0, bills = null, pix = null, sources = null, preview = null, chosen = null, importing = '', done = null, person = '', history = null, peopleSearch = '', trash = '';
 
   var root = el('div', 'fn'); root.style.cssText = 'display:contents';
   var top = el('div', 'fn-top'), tabs = el('div', 'fn-tabs'), bar = el('div'), body = el('div', 'fn-body'), dialogs = el('div'), names = el('datalist');
@@ -355,7 +355,7 @@
   function statement() {
     if (importing) { body.appendChild(empty('Lendo o arquivo…', 'O texto é lido aqui no tablet, sem internet.')); return; }
     if (done) { body.appendChild(empty(done.gravadas + (done.gravadas === 1 ? ' linha lançada' : ' linhas lançadas'), [done.ja_existiam ? done.ja_existiam + ' já estavam lançadas e não entraram de novo.' : '', done.repetidas ? done.repetidas + ' possíveis repetidas: confira antes de contar.' : '', done.baixas_sugeridas ? done.baixas_sugeridas + ' parecem pagamento de parcela em aberto.' : ''].join(' ').trim() || 'Tudo certo.', done.repetidas || done.baixas_sugeridas ? btn('Conferir', function () { done = null; goto('conferir'); }, 'p') : btn('Ver lançamentos', function () { done = null; goto('lancamentos'); }, 'p'), btn('Desfazer importação', function () { send('undo'); done = null; render(); }), btn('Outro arquivo', pickFile))); return; }
-    if (!preview || preview.erro) { body.appendChild(empty(preview ? 'Não deu para usar este arquivo' : 'Traga o extrato do banco', preview ? preview.erro : 'Aceito PDF, OFX, CSV e XLSX. Baixe o extrato no site ou aplicativo do banco. Antes de lançar, você confere linha por linha.', btn(preview ? 'Escolher outro arquivo' : 'Escolher arquivo', pickFile, 'p'))); return; }
+    if (!preview || preview.erro) { body.appendChild(empty(preview ? 'Não deu para usar este arquivo' : 'Traga o extrato do banco', preview ? preview.erro : 'Aceito PDF, OFX, CSV e XLSX. Baixe o extrato no site ou aplicativo do banco. Antes de lançar, você confere linha por linha.', btn(preview ? 'Escolher outro arquivo' : 'Escolher arquivo', pickFile, 'p'))); body.appendChild(sourcesBox()); return; }
     var p = preview.data, rows = p.linhas || [];
     if (!rows.length) { body.appendChild(empty('Não achei lançamentos neste arquivo', (p.problemas || []).join(' ') || 'Tente o extrato em OFX ou CSV.', btn('Escolher outro arquivo', pickFile, 'p'))); return; }
     var go = btn('', function () { var out = []; rows.forEach(function (r) { if (chosen.has(r.i)) out.push({ i: r.i, categoria: r.categoria }); }); go.disabled = true; var id = ++n; waitingFor.set(id, 'commit'); send('commit', { id: p.id, escolhidas: out, n: id }); }, 'p');
@@ -432,6 +432,20 @@
     ask1('Pix lidos', read, 'Está certo'); ask1('Sem categoria', loose, 'Guardar');
     s.appendChild(pixBox());
   }
+  /** The bank and the Google account, connected once. The codes are typed in Android's own window and never pass through this page. */
+  function sourcesBox() {
+    var box = el('div', 'fn-card', null, el('h3', '', 'Sem baixar arquivo')); box.style.marginTop = '12px'; box.id = 'fnFontes';
+    if (!sources) { box.appendChild(el('p', 'm', 'Carregando…')); send('fontes'); return box; }
+    function line(which, name, text, on, say, extra) {
+      var row = el('div', 'row', null, el('div', 'grow', null, el('strong', '', name + (on ? ': conectado' : '')), el('p', 'm', on && extra ? extra : text))); row.style.padding = '8px 0';
+      if (on) { row.appendChild(btn(which === 'banco' ? 'Ler extrato agora' : 'Procurar agora', function () { NX.submitDirect(say); }, 'p')); row.appendChild(btn('Desligar', function () { send('fonte_desligar', { qual: which }); })); }
+      else { row.appendChild(btn(which === 'banco' ? 'Conectar banco' : 'Conectar Google', function () { send('fonte_conectar', { qual: which }); }, 'p')); row.appendChild(btn('Abrir o site', function () { send('fonte_site', { qual: which }); })); }
+      return row;
+    }
+    box.appendChild(line('banco', 'Banco, pelo Open Finance', 'Traz o extrato direto do banco. Só leitura: não faz Pix nem pagamento. Você autoriza no site da Pluggy.', sources.banco, 'atualize meu extrato do banco', sources.dias > 0 ? 'O segredo de acesso vence em cerca de ' + sources.dias + (sources.dias === 1 ? ' dia.' : ' dias.') : 'O segredo de acesso já deve ter vencido. Gere outro no site e conecte de novo.'));
+    box.appendChild(line('google', 'Gmail e Drive', 'Procura boletos, faturas e notas em PDF. Só leitura, e cada conta só entra com o seu sim.', sources.google, 'procure boletos no meu e-mail', ''));
+    return box;
+  }
   function pixBox() {
     var box = el('div', 'fn-card', null, el('h3', '', 'Ler Pix das notificações')); box.style.marginTop = '12px'; box.id = 'fnPix';
     if (!pix) { box.appendChild(el('p', 'm', 'Carregando…')); return box; }
@@ -471,6 +485,7 @@
         frame(); note(); return;
       case 'estado': state = v; note(); return;
       case 'due': bills = v.contas || []; if (tab === 'contas') render(); return;
+      case 'fontes': sources = v; var was = document.getElementById('fnFontes'); if (was) was.replaceWith(sourcesBox()); return;
       case 'pix': pix = v; var old = document.getElementById('fnPix'); if (old) old.replaceWith(pixBox()); return;
       case 'save':
         if (kind === 'new') { sheet && sheet.fresh.saved(!v.erro); if (!v.erro) { sheet && (sheet.scroller.scrollTop = 0); } }
