@@ -1,0 +1,113 @@
+# Léxico do Action Center. Texto já sem acento e em minúsculas.
+# ab|forma|valor      abreviação, gíria ou erro comum (palavra inteira)
+# as|assunto|regex    sobre o que a frase fala
+ab|vc|voce
+ab|vcs|voces
+ab|ce|voce
+ab|pfv|por favor
+ab|pfvr|por favor
+ab|pf|por favor
+ab|porfavor|por favor
+ab|blz|beleza
+ab|tb|tambem
+ab|tbm|tambem
+ab|q|que
+ab|pq|porque
+ab|qdo|quando
+ab|qto|quanto
+ab|qnto|quanto
+ab|qnt|quanto
+ab|hj|hoje
+ab|amanha|amanha
+ab|amanh|amanha
+ab|amnh|amanha
+ab|amanhã|amanha
+ab|msg|mensagem
+ab|obg|obrigado
+ab|obgd|obrigado
+ab|vlw|valeu
+ab|flw|falou
+ab|n|nao
+ab|ñ|nao
+ab|naum|nao
+ab|num|nao
+ab|nops|nao
+ab|ss|sim
+ab|aki|aqui
+ab|td|tudo
+ab|tds|todos
+ab|dps|depois
+ab|agr|agora
+ab|mt|muito
+ab|mto|muito
+ab|mta|muita
+ab|cmg|comigo
+ab|ctz|certeza
+ab|sdds|saudades
+ab|bjs|beijos
+ab|bj|beijo
+ab|to|estou
+ab|tou|estou
+ab|tô|estou
+ab|ta|esta
+ab|tá|esta
+ab|tao|estao
+ab|tamo|estamos
+ab|cade|cade
+ab|kd|cade
+ab|cad|cade
+ab|pra|para
+ab|pro|para o
+ab|pras|para as
+ab|pros|para os
+ab|orcamento|orcamento
+ab|orcamnto|orcamento
+ab|orsamento|orcamento
+ab|orcameto|orcamento
+ab|orçamento|orcamento
+ab|pedidu|pedido
+ab|peddido|pedido
+ab|recebii|recebi
+ab|resebi|recebi
+ab|aprovo|aprovo
+ab|aprovadu|aprovado
+ab|autorisado|autorizado
+ab|autoriso|autorizo
+ab|autorisacao|autorizacao
+ab|confirmacao|confirmacao
+ab|comfirmacao|confirmacao
+ab|comfirmado|confirmado
+ab|voleto|boleto
+ab|bolet|boleto
+ab|pagameto|pagamento
+ab|reunia|reuniao
+ab|intrega|entrega
+ab|entreg|entrega
+ab|cancela|cancela
+ab|previzao|previsao
+ab|concerto|conserto
+ab|serviso|servico
+ab|agradeso|agradeco
+ab|otimu|otimo
+ab|pesimo|pessimo
+ab|pessimu|pessimo
+
+as|orcamento|orcament\w+|cotac\w+|quanto (?:fica|custa|sai|cobra\w*|esta)|qual (?:o )?(?:valor|preco)|preco
+as|boleto|boletos?|fatura
+as|pagamento|pagament\w+|pix|pag(?:ar|ue|uei|amos|o|a|ou)\b|parcela|transferencia|cobranca|estorno|reembolso
+as|pedido|pedidos?|encomenda|compra
+as|entrega|entreg\w+|rastrei\w+|frete|correios|transportadora|envio
+as|contrato|contratos?
+as|reuniao|reuniao|reunioes|call|videochamada
+as|alteracao|alterac\w+|mudanca|modificac\w+|ajuste
+as|proposta|proposta
+as|relatorio|relatorio
+as|dominio|dominio|hospedagem
+as|campanha|campanha|anuncios?
+as|implementacao|implementac\w+|integrac\w+|implantac\w+|deploy|atualizacao
+as|autorizacao|autorizac\w+|confirmac\w+|aprovac\w+|ok seu|seu ok|sua resposta
+as|servico|servico|conserto|instalacao|manutencao|reforma
+as|atendimento|atendimento|atendente
+as|produto|produtos?|mercadoria|peca|pecas
+as|nota|nota(?! 10)|nf|nfe
+as|arquivo|arquivo|foto|documento|comprovante|planilha|catalogo
