@@ -26,7 +26,8 @@ try{
  await msg({id:'2',chat:'b',nome:'Caio',mensagem:'tem a azul?',resposta:'Temos sim.',fonte:'Claude, com a base da empresa'});ok(await run(F+".querySelector('textarea').value==='Temos sim.'"),'resposta melhor toma o lugar da pergunta');
  await msg({id:'3',chat:'b',nome:'Caio',mensagem:'e a verde?',resposta:'Vou ver.'});ok(await run("document.querySelectorAll('.nx-float').length===1&&"+F+".textContent.includes('e a verde?')"),'mensagem nova da mesma conversa troca o cartão');
  await run(F+".querySelector('textarea').value='  '");await press('Enviar');await wait(300);ok((await acts()).length===1&&await run("!!"+F),'resposta vazia não é enviada');
- await run("native('zap_fora','b')");await wait(700);ok(await run("!"+F),'some quando a conversa foi respondida em outro lugar');
+ // while the field still has the focus the card stays; it leaves once the person is out of it
+ await run("native('zap_fora','b')");await wait(500);ok(await run("!!"+F),'não fecha com o campo em uso');await run("document.activeElement.blur()");await wait(1500);ok(await run("!"+F),'some quando a conversa foi respondida em outro lugar');
  await msg({id:'4',chat:'c',nome:'<img src=x onerror="window.pwned=1">',mensagem:'<script>window.pwned=1</script>',resposta:'ok'});ok(!(await run('window.pwned')),'texto de cliente nunca vira código');await press('Descartar');await wait(600);ok((await acts()).pop().op==='descartar'&&await run("!"+F),'descartar');
  ok(!(await run("JSON.stringify(Object.entries(localStorage))")).includes('tem cupom'),'mensagem do cliente não fica guardada');ok(!errors.length,'sem erro na página '+errors.join(' '));
 }catch(e){console.error(e.message);code=1}finally{proc.kill();await wait(300);try{rmSync(work,{recursive:true,force:true})}catch{}process.exit(code)}

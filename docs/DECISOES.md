@@ -154,3 +154,4 @@ Pedido do Lucca: "conferir se ele ainda consegue persistir (OFOM faz um vídeo) 
 - A resposta diz qual caminho foi usado, e que o montado é animação de imagens paradas.
 - Aprende o caminho com uma falha real seguida de uma entrega, por 7 dias. É uma exceção, só para vídeo, à regra de subir na ordem com 3 sucessos: repetir 3 vezes um pedido que demora minutos e já respondeu que não existe não ajuda.
 - O vídeo segue em segundo plano, com card próprio; "Cancelar" no card para só o vídeo.
+- 01/01/2027 Janela com campo de texto em uso não é fechada, escondida nem redesenhada por teclado ou atualização de fundo; o que chega espera o campo perder o foco (`NXui.later`). Vale para toda tela nova (teste: qa/onira/teclado.mjs).

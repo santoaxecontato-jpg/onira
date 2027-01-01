@@ -84,7 +84,8 @@ body:not([data-screen="universe"]) #oniTools,body:not([data-screen="universe"]) 
 #oniItems button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 4px;text-align:left;background:none;border:0;border-bottom:1px solid #35425655;color:var(--mineral);font-size:14.5px;line-height:1.3}#oniItems svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--c);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#oniItems span{flex:1;min-width:0;overflow-wrap:anywhere}#oniItems small{color:var(--mist);font-size:12px;flex:none;text-align:right}
 #oniItems p{color:var(--mist);font-size:14px;line-height:1.5}
 @media(max-height:640px){.onira body[data-screen="universe"] .planet-wrap{width:min(66vw,clamp(150px,calc(var(--h0,100vh) - 118px - var(--bar0,150px)),560px));margin:0 0 26px}#oniState{bottom:-27px}#oniTools{flex-direction:row}#oniTools button{width:46px;height:46px}#oniList{left:18px;top:60px}}
-@media(max-height:429px){#oniTools,#oniState,#oniList,#nxCards,.onira body[data-screen="universe"] #nxOrb{display:none!important}}
+/* the window being written in never hides: the keyboard is what shrinks the screen */
+@media(max-height:429px){#oniTools,#oniState,#oniList,#nxCards:not(.nx-typing):not(:focus-within),.onira body[data-screen="universe"] #nxOrb{display:none!important}}
 @media(max-width:650px){#oniList{left:12px;width:calc(100vw - 24px)}}
 @media(prefers-reduced-motion:reduce){#oniState,.onira .topbar .brand{transition:none}}
 `;
