@@ -282,24 +282,25 @@
   }).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
 
   /* ---- messages ---- */
+  /* news from the app never redraws the field being written in: it is shown after the field loses the focus */
+  function paint() { if (UI.later(box, 'acoes', paint) || (full && UI.later(full.host, 'acoes', paint))) return; if (visible()) render(); fill(); }
   function take(v) {
     var list = Array.isArray(v) ? v : v && v.itens; if (!Array.isArray(list)) return;
     var seen = {};
     items = list.filter(function (e) { if (!e || !e.id || seen[e.id]) return false; return (seen[e.id] = true); });
     Object.keys(local).forEach(function (id) { if (!seen[id]) delete local[id]; });
     Object.keys(cache).forEach(function (id) { if (!seen[id]) delete cache[id]; });
-    if (visible()) render();
-    fill();
+    paint();
   }
   UI.hooks.push(function (type, v) {
     if (type === 'acoes') { take(v); return true; }
-    if (type === 'acao_retorno') { var e = v && find(v.id); if (e) { var s = state(e); s.sent = false; s.note = String(v.texto || (v.ok ? 'Feito.' : 'Não deu certo.')); if (visible()) render(); fill(); say(title(e) + '. ' + s.note); } return true; }
+    if (type === 'acao_retorno') { var e = v && find(v.id); if (e) { var s = state(e); s.sent = false; s.note = String(v.texto || (v.ok ? 'Feito.' : 'Não deu certo.')); paint(); say(title(e) + '. ' + s.note); } return true; }
     return false;
   });
   function enter() { if (NX.view !== 'dashboard') return; place(); NX.nativeSend('acao_listar'); render(); }
   var before = window.NXonView;
   window.NXonView = function (v) { if (before) before(v); enter(); };
-  document.addEventListener('visibilitychange', function () { if (visible()) render(); });
+  document.addEventListener('visibilitychange', function () { if (visible()) paint(); });
   window.OniraAcoes = { take: take };
   enter();
 })();

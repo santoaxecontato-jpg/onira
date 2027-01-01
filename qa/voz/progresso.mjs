@@ -141,6 +141,17 @@ try{
  await run("window.flash=0;new MutationObserver(()=>{if(!document.querySelector('#nxProg').hidden)flash++}).observe(document.querySelector('#nxProg'),{attributes:true})");await typed('que horas são');await until("R.runs.length===1&&!NX.pending",'pedido rápido respondido');await wait(800);
  await ok("flash===0&&document.querySelector('#nxProg').hidden",'pedido rápido: o card nem aparece');
 
+ // 9b. Work that goes on after the answer (core/Pendencias): the card says what is being done, cannot be "cancelled" from here, and the end reaches the chat, is said and is acknowledged once.
+ await boot('single','visual');await run("NX.submitDirect('faça o vídeo do farol')");await until("R.runs.length===1&&!NX.pending",'pedido do vídeo respondido');
+ const chat=await run("R.runs[0].chat||NX.data.directChats[0].id");
+ await run(`R.emit('task_step',{tarefa:'fundo-v1',tipo:'inicio',texto:'um farol',quando:Date.now()});R.emit('task_step',{tarefa:'fundo-v1',tipo:'ferramenta',texto:'Criando o vídeo…',ferramenta:'criar_video',tentativa:1,quando:Date.now()})`);
+ await until(visible+"&&"+txt('.np-e')+"==='Criando o vídeo…'&&document.querySelector('#nxProg .np-x').hidden",'segundo plano: o card diz o que está sendo feito');
+ const end=`R.emit('tarefa_fim',{id:'v1',chat:${JSON.stringify(chat)},voz:true,ok:false,text:'Não consegui fazer o vídeo porque o limite grátis acabou.'})`;
+ await run(`R.emit('task_step',{tarefa:'fundo-v1',tipo:'desistencia',texto:'Não consegui fazer o vídeo.',quando:Date.now()});`+end);
+ await until("NX.data.directChats.find(c=>c.id==="+JSON.stringify(chat)+").messages.some(m=>m.text.includes('limite grátis'))&&R.says.some(t=>t.includes('limite grátis'))&&R.sent.some(m=>m.action==='late_ack'&&m.id==='v1')",'o fim entra na conversa que pediu, é falado e confirmado');
+ await run(end);await wait(300);await ok("NX.data.directChats.find(c=>c.id==="+JSON.stringify(chat)+").messages.filter(m=>m.text.includes('limite grátis')).length===1",'repetido pelo Android, não duplica');
+ await ok("R.sent.some(m=>m.action==='late_sync')",'ao abrir, a tela pede o que terminou enquanto estava fechada');
+
  // 10. Never over the 3D symbol, in landscape tablet sizes; contrast of every line.
  for(const [w,h] of [[1280,800],[1920,1200],[1024,768],[800,1280]]){
   await size(w,h);await boot('single','visual');await run("R.caso='q3'");await typed('mande o resumo para o grupo');await until(visible+"&&"+txt('.np-st')+"==='Aguardando você'",w+'×'+h+': card visível');await wait(300);

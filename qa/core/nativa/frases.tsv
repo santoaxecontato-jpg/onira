@@ -406,3 +406,15 @@ aparelho	tela_agir	abaixa a tela
 fora	IA	manda um email para o fornecedor cobrando o pedido
 aplicativos	abrir_app	abra o aplicativo Spotify e tire um print
 aplicativos	volume	abre o YouTube e aumenta o volume
+# Reforma: a escuta escreve os nomes em português; e split de ar-condicionado não é imposto.
+reforma	*	o que é split pay mente
+reforma	*	o que é split pei mente
+reforma	*	o que é esplit peiment
+reforma	*	OFOM, o que é espliti pêimente
+reforma	*	o que é split pagamento
+reforma	*	o que é a forma tributária
+reforma	*	o que é a reforma tributária
+reforma	IA	qual o melhor ar split para o quarto
+reforma	IA	quanto custa um split pequeno
+reforma	IA	qual a melhor forma tributária para mim
+reforma	IA	o que é a reforma

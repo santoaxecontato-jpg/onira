@@ -32,3 +32,14 @@ cmd02	organize minha lista de obrigações	DASN-SIMEI|PGDAS-D|não entrego	decla
 cmd03	prepare perguntas para meu contador	CNAEs|2027	-	normal
 cmd04	analise o impacto do split payment	vendas do mês|hipótese|pessoa física	R$	normal
 cmd05	qual a diferença entre MEI e ME?	81 mil|360 mil|modalidade de microempresa	-	normal
+V01	o que é split pay mente	opcional|entre empresas	-	normal
+V02	o que é split pei mente	opcional|entre empresas	-	normal
+V03	o que é esplit peiment	opcional|entre empresas	-	normal
+V04	o que é espliti pêimente	opcional|entre empresas	-	normal
+V05	o que é split pagamento	opcional|entre empresas	-	normal
+V06	o que é splitpayment	opcional|entre empresas	-	normal
+V07	onira o que é slip payment	opcional|entre empresas	-	normal
+V08	me explica o isplit peiment	opcional|entre empresas	-	normal
+V09	o que é a reforma tri butária	IVA dual|CBS	-	normal
+V10	o que é a forma tributária	IVA dual|CBS	-	normal
+V11	o que é a refoma tributária	IVA dual|CBS	-	normal

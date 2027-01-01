@@ -87,4 +87,27 @@ Lido daqui, sem chave e sem chamada real. Nada abaixo prova o que acontece com a
 
 Relato de um usuário, não confirmado pela NVIDIA (fórum, 28 e 29/12/2026): Cosmos3 Nano respondendo 404, FLUX.1 retirado (410, em 06/12/2026). https://forums.developer.nvidia.com/t/cosmos3-nano-returns-http-404-not-provisioned-public-api-endpoints-and-flux-2-klein-4b-returns-content-filtered-for-every-prompt/394076
 
-Consequência: o caminho grátis de imagem em que dá para contar é a Cloudflare. A NVIDIA continua na lista; se responder 404 ou 410, a ONIRA diz o motivo e passa adiante. Vídeo só tem a NVIDIA: não há segunda ferramenta grátis.
+Consequência: o caminho grátis de imagem em que dá para contar é a Cloudflare. A NVIDIA continua na lista; se responder 404 ou 410, a ONIRA diz o motivo e passa adiante. Vídeo por serviço grátis só tem a NVIDIA; a segunda saída é montar o vídeo no tablet (abaixo).
+
+## Vídeo: cadeia e provedores conferidos em 01/01/2027
+Páginas lidas daqui, sem chave e sem chamada real. Parte delas é cópia guardada pelo leitor, com data anterior.
+
+| Serviço | Vídeo grátis com as chaves que a ONIRA usa? | O que foi lido | Fonte |
+|---|---|---|---|
+| NVIDIA Cosmos3 Nano | sim, de teste | "Free Endpoint: Available" (há relato de 404, ver acima) | https://build.nvidia.com/nvidia/cosmos3-nano |
+| NVIDIA, outros modelos | nenhum confirmado | a primeira das 3 páginas da busca "video" não mostra outro gerador com endpoint grátis; a página do cosmos-predict1-5b diz "Available", mas o exemplo dela chama o cosmos3-nano | https://build.nvidia.com/search?q=video e /nvidia/cosmos-predict1-5b/modelcard |
+| Gemini (Veo, Omni) | não | Omni 1.2 Flash: "Free Tier: Not available". A parte do Veo não veio na leitura de hoje; vale o registro de 29/12 (vídeo gerado é pago) | https://ai.google.dev/gemini-api/docs/pricing |
+| Cloudflare Workers AI | não | a tabela de neurons não tem modelo de vídeo; os de vídeo do catálogo são de terceiros, pagos por crédito do AI Gateway | https://developers.cloudflare.com/workers-ai/platform/pricing/ , https://developers.cloudflare.com/ai/models/ e /ai-gateway/features/unified-billing/ |
+| OpenRouter | não | nenhum modelo de vídeo `:free`; preços por segundo ou por token | https://openrouter.ai/collections/video-models |
+| Hugging Face | não (e não há chave ligada) | a página não lista crédito mensal para conta grátis | https://huggingface.co/docs/inference-providers/pricing |
+
+**Cadeia (`core/Filme` sobre `core/Fallback`, capacidade `video-gerar`):**
+1. NVIDIA Cosmos3 Nano.
+2. Montado no tablet: 3 a 6 imagens da cadeia grátis de imagem (NVIDIA, depois Cloudflare; a que fez a primeira faz as outras) viram um MP4 H.264 720p com zoom, deslocamento e transição (`MontaVideo`, MediaCodec e MediaMuxer). Com foto da própria pessoa, só a foto é usada e nada é pedido a IA de imagem. Duas imagens já bastam se as outras falharem, e isso é dito. Na Cloudflare, cada imagem reserva cerca de 173 neurons (3 imagens: ~520; 6: ~1.040, dos 9.000 do dia).
+3. Serviço pago: nunca sem autorização; nenhum está na cadeia.
+
+Pelo PC (FFmpeg): não entrou. As missões do Claude devolvem texto; não há caminho pronto para compor e trazer o arquivo de volta.
+
+**Aprendizado:** se um caminho falha de verdade (ex.: 404) e outro entrega, o que entregou passa a ser o primeiro por 7 dias; depois a ordem normal é tentada de novo. Limite, falha passageira, sem internet, permissão e configuração não ensinam nada. Fica em `nexus_ai/aprendizado` (`caminhos` e `ultimos`), e "como você fez o vídeo da última vez?" é respondido de lá, sem IA.
+
+**Não provado:** o codificador do VAIO, o tempo para montar e a coerência entre as imagens só aparecem no tablet.

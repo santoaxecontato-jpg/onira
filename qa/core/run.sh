@@ -25,6 +25,7 @@ $R.NuvemTest
 $R.ProcedimentoTest
 $R.FallbackTest
 $R.CriacaoTest
+$R.FilmeTest
 $R.AssistirTest
 $R.AplicativosTest
 $R.TabletTest

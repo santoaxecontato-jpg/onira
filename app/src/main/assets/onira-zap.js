@@ -15,16 +15,18 @@ function learned(list){
 }
 const open=new Map();/* conversation → what is on the card */
 const p=(c,t)=>{const e=document.createElement('p');e.className=c;e.textContent=t;return e};
-function card(v){
+function card(v,wrote){
+ // while the person writes in this window, the news waits for the field to lose the focus
+ const key='zap:'+v.chat,now=open.get(v.chat);if(now&&UI.later(now.box,'push:'+key,()=>card(v,true),v.id))return;
  const before=open.get(v.chat);
  if(before&&before.id===v.id&&before.box.value===v.resposta&&before.ask===v.pergunta)return; // coming back to the front repeats what is already here
  const node=document.createElement('div');node.className='zap-c';node.append(p('zap-m',v.mensagem||''));if(v.pergunta)node.append(p('zap-q',v.pergunta));
  const box=document.createElement('textarea');box.maxLength=1200;box.setAttribute('aria-label','Resposta para '+v.nome);box.placeholder='Escreva a resposta';box.value=v.resposta||'';
  // the same message with a better answer never erases what the person was already writing
- if(before&&before.id===v.id&&before.box.value!==before.first)box.value=before.box.value;
+ if(before&&(before.id===v.id||wrote)&&before.box.value!==before.first)box.value=before.box.value;
  node.append(box,p('zap-f',v.pergunta?'Deixei uma frase pronta enquanto você confere. Mude à vontade.':'Fonte: '+(v.fonte||'FOM')+'. Confira antes de enviar.'));
  /* how long the answer is worth for the next one who asks the same */
- let teach=before&&before.id===v.id&&before.chosen?before.teach():v.ensinar||'nao',chosen=!!(before&&before.id===v.id&&before.chosen);
+ let teach=before&&(before.id===v.id||wrote)&&before.chosen?before.teach():v.ensinar||'nao',chosen=!!(before&&(before.id===v.id||wrote)&&before.chosen);
  if(v.nao_ensina)node.append(p('zap-f','Essa não dá para ensinar: '+v.nao_ensina+'.'));
  else{const g=document.createElement('div');g.className='zap-e';g.setAttribute('role','radiogroup');g.setAttribute('aria-label','Ensinar a FOM');g.append(p('zap-f','Ensinar a FOM:'));
   for(const [k,t] of LIFE){const b=document.createElement('button');b.type='button';b.textContent=t;b.dataset.k=k;b.setAttribute('role','radio');b.onclick=()=>{teach=k;chosen=true;const o=open.get(v.chat);if(o)o.chosen=true;mark()};g.append(b)}
@@ -32,12 +34,12 @@ function card(v){
  const all=document.createElement('button');all.type='button';all.className='zap-l';all.textContent='Ver o que já aprendi';all.onclick=()=>NX.nativeSend('zap_lista',{});node.append(all);
  open.set(v.chat,{id:v.id,box,first:v.resposta||'',ask:v.pergunta,chosen,teach:()=>teach});
  const go=(op)=>()=>{const t=box.value.trim();if(op==='enviar'&&!t){box.focus();return false}NX.nativeSend('zap_acao',{op,id:v.id,texto:t,ensinar:v.nao_ensina?'':teach});open.delete(v.chat)};
- UI.push({key:'zap:'+v.chat,kind:'edit',source:'WhatsApp',title:(v.pergunta?'Me ajuda com ':'Resposta pronta: ')+v.nome,node,actions:[{label:'Enviar',primary:true,form:true,fn:go('enviar')},{label:'Abrir no WhatsApp',form:true,fn:go('abrir')},{label:'Descartar',form:true,fn:go('descartar')}]});
+ UI.push({key,mid:v.id,kind:'edit',source:'WhatsApp',title:(v.pergunta?'Me ajuda com ':'Resposta pronta: ')+v.nome,node,actions:[{label:'Enviar',primary:true,form:true,fn:go('enviar')},{label:'Abrir no WhatsApp',form:true,fn:go('abrir')},{label:'Descartar',form:true,fn:go('descartar')}]});
  if(window.NXplop&&NXplop.on&&!before)NXplop.play();
 }
 UI.hooks.push((t,v)=>{
  if(t==='zap_resposta'){if(v&&v.id)card(v);return true}
- if(t==='zap_fora'){open.delete(v);UI.drop('zap:'+v);return true}
+ if(t==='zap_fora'){const gone=()=>{open.delete(v);UI.drop('zap:'+v)},now=open.get(v);if(!now||!UI.later(now.box,'drop:zap:'+v,gone))gone();return true}
  if(t==='zap_aprendidas'){learned(Array.isArray(v)?v:[]);return true}
  if(t==='zap_dito'){UI.push({kind:'notify',source:'WhatsApp',title:String(v),text:'',status:/^Enviado/.test(v)?'done':'info'});return true}
  return false});

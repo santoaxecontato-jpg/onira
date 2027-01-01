@@ -37,6 +37,7 @@ public final class Fallback {
         public final String tarefa, capacidade, verbo; public String texto = "";
         /** Sending, publishing, ordering: never repeated without checking the previous one. */ public boolean naoIdempotente;
         public boolean internet = true; public int maxTentativas = 6, maxPagas = 1; public long prazo = 120_000, espera = 1_500;
+        /** A passing failure is tried again only when it came back this fast: a video that took minutes is not asked twice. */ public long repetirSeAte = Long.MAX_VALUE;
         /** @param verbo what is being done, for the sentences: "gerar a imagem", "responder". */
         public Pedido(String tarefa, String capacidade, String verbo) { this.tarefa = tarefa == null ? "" : tarefa; this.capacidade = capacidade; this.verbo = verbo; }
     }
@@ -78,9 +79,11 @@ public final class Fallback {
     /** Only options with the capacity. Inside each step the caller's order stays (speed, preference); learning only moves with enough evidence. */
     public List<Opcao> ordenar(Pedido p, List<Opcao> todas) {
         List<Opcao> l = new ArrayList<>(); for (Opcao o : todas) if (o.caps.contains(p.capacidade)) l.add(o);
-        List<Opcao> base = new ArrayList<>(l); long now = relogio.getAsLong();
+        List<Opcao> base = new ArrayList<>(l); long now = relogio.getAsLong(); String caminho = historico.caminho(p.capacidade, now);
         l.sort((a, b) -> {
             boolean pa = a.preferida && (!a.paga() || a.autorizada), pb = b.preferida && (!b.paga() || b.autorizada); if (pa != pb) return pa ? -1 : 1;
+            // The way learned to work for this task goes before the others (never a paid one).
+            boolean ca = !a.paga() && a.id.equals(caminho), cb = !b.paga() && b.id.equals(caminho); if (ca != cb) return ca ? -1 : 1;
             int x = Integer.compare(degrau(a, p.capacidade), degrau(b, p.capacidade)); if (x != 0) return x;
             x = Integer.compare(historico.grupo(a.id, p.capacidade, now), historico.grupo(b.id, p.capacidade, now)); if (x != 0) return x;
             return Integer.compare(base.indexOf(a), base.indexOf(b));
@@ -124,7 +127,7 @@ public final class Fallback {
         for (Opcao o : todas) if (o.caps.contains(p.capacidade) && o.classe == Catalogo.Classe.PAGA_NOVA) { b.append(" ").append(frase(artigo(o.nome))).append(" faz isso, mas é pago e você não tem; não contrato nada sem você pedir."); break; }
         r.fim = Fim.DESISTIU; r.texto = b.toString(); historico.salvar(); diz(p, Etapa.Tipo.DESISTENCIA, r.texto, null, 0, 0, c.porque); return r;
     }
-    private static final class Corrida { boolean semNet, parar; int pagas; Opcao antes; Etapa.Falha porque; }
+    private static final class Corrida { boolean semNet, parar, provou; int pagas; Opcao antes; Etapa.Falha porque; }
     /** One option, with its own retry and adjustment. True when the task ended here (done or must be checked). */
     private <T> boolean uma(Pedido p, Opcao o, int restantes, Tentativa<T> t, Resultado<T> r, Corrida c, Historico.Tarefa h, long t0) throws InterruptedException {
         if (c.semNet && o.internet) return false;
@@ -139,6 +142,7 @@ public final class Fallback {
             r.tentativas++; diz(p, Etapa.Tipo.FERRAMENTA, "Tentando " + artigo(o.nome), o, vez, restantes, null); long a = relogio.getAsLong();
             try {
                 T v = t.tentar(o, ajuste); historico.registrar(o.id, p.capacidade, null, relogio.getAsLong()); h.tentou(o.id, null, relogio.getAsLong() - a);
+                if (Filme.CAPACIDADE.equals(p.capacidade)) historico.aprender(p.capacidade, o.id, c.provou, relogio.getAsLong());
                 r.fim = Fim.FEITO; r.valor = v; r.usada = o; r.texto = r.trocas.isEmpty() ? "" : String.join(". ", r.trocas) + ".";
                 h.fechar(o.id, relogio.getAsLong() - t0, o.paga()); historico.salvar(); diz(p, Etapa.Tipo.CONCLUIDO, frase(p.verbo) + ": pronto", o, vez, 0, null); return true;
             } catch (InterruptedException e) { throw e; }
@@ -151,11 +155,12 @@ public final class Fallback {
                     r.fim = Fim.CONFERIR; r.usada = o; r.texto = "Não sei se deu para " + p.verbo + " " + por(o.nome) + " (" + msg + "). Confira antes: não tentei de novo para não fazer duas vezes.";
                     h.fechar("", relogio.getAsLong() - t0, false); historico.salvar(); diz(p, Etapa.Tipo.DESISTENCIA, r.texto, o, vez, 0, f); return true;
                 }
-                if (f == Etapa.Falha.TEMPORARIA && vez == 1) { sono.dormir(p.espera); continue; }
+                if (f == Etapa.Falha.TEMPORARIA && vez == 1 && relogio.getAsLong() - a <= p.repetirSeAte) { sono.dormir(p.espera); continue; }
                 if ((f == Etapa.Falha.INCOMPATIVEL || f == Etapa.Falha.FORMATO) && !ajuste) { ajuste = true; continue; }
                 if (f == Etapa.Falha.LIMITE) { o.descansaAte = fe != null && fe.ate > 0 ? fe.ate : relogio.getAsLong() + 3_600_000L; historico.descansar(o.id, o.descansaAte); }
                 if (f == Etapa.Falha.SEM_INTERNET) c.semNet = true;
                 if (f == Etapa.Falha.SEM_PERMISSAO || f == Etapa.Falha.CONFIGURACAO) r.falta.add(o.nome + ": " + msg);
+                if (!leve(f)) { c.provou = true; historico.desaprender(p.capacidade, o.id); }
                 r.motivos.add(o.nome + ": " + msg); c.antes = o; c.porque = f; return false;
             }
         }
@@ -166,7 +171,7 @@ public final class Fallback {
      *  old evidence weighs less (half after {@link #MEIA_VIDA}), and nothing moves before {@link #MINIMO} cases. Small JSON, kept by whoever calls. */
     public static final class Historico {
         public static final int TAREFAS = 40, MINIMO = 3, MAX = 16_000; public static final long MEIA_VIDA = 7L * 86_400_000L;
-        private final List<Map<String,Object>> tarefas = new ArrayList<>(); private final Map<String,Map<String,Object>> notas = new LinkedHashMap<>(); private final Map<String,Object> descanso = new LinkedHashMap<>();
+        private final List<Map<String,Object>> tarefas = new ArrayList<>(); private final Map<String,Map<String,Object>> notas = new LinkedHashMap<>(); private final Map<String,Object> descanso = new LinkedHashMap<>(), caminhos = new LinkedHashMap<>(), ultimos = new LinkedHashMap<>();
         /** Saves the JSON; set by whoever keeps it. */ public volatile Consumer<String> guardar;
         /** Told once when a tool is judged unable to do a capacity: {tool, capacity, cause}. Core Evolution listens. */ public volatile Consumer<String[]> aviso;
         public Historico() {}
@@ -174,10 +179,11 @@ public final class Fallback {
             Historico h = new Historico(); Map<String,Object> m = json == null || json.isEmpty() ? null : Json.object(json); if (m == null) return h;
             for (Object o : Json.list(m.get("tarefas"))) { Map<String,Object> t = Json.map(o); if (t != null) h.tarefas.add(t); }
             Map<String,Object> n = Json.map(m.get("notas")); if (n != null) for (Map.Entry<String,Object> e : n.entrySet()) { Map<String,Object> x = Json.map(e.getValue()); if (x != null) h.notas.put(e.getKey(), x); }
-            Map<String,Object> d = Json.map(m.get("descanso")); if (d != null) h.descanso.putAll(d); return h;
+            Map<String,Object> d = Json.map(m.get("descanso")); if (d != null) h.descanso.putAll(d);
+            Map<String,Object> c = Json.map(m.get("caminhos")); if (c != null) h.caminhos.putAll(c); Map<String,Object> u = Json.map(m.get("ultimos")); if (u != null) h.ultimos.putAll(u); return h;
         }
         public synchronized String json() {
-            Map<String,Object> o = new LinkedHashMap<>(); o.put("tarefas", tarefas); o.put("notas", notas); o.put("descanso", descanso); String s = Json.write(o);
+            Map<String,Object> o = new LinkedHashMap<>(); o.put("tarefas", tarefas); o.put("notas", notas); o.put("descanso", descanso); o.put("caminhos", caminhos); o.put("ultimos", ultimos); String s = Json.write(o);
             while (s.length() > MAX && !tarefas.isEmpty()) { tarefas.remove(0); s = Json.write(o); }
             return s;
         }
@@ -202,6 +208,18 @@ public final class Fallback {
         public synchronized boolean incapaz(String id, String cap, long now) { double[] p = pesos(id, cap, now); return p[1] >= MINIMO && p[0] < 0.5; }
         /** 0 proven good, 1 not enough evidence, 2 proven unable. Only these move a tool inside its own step. */
         public synchronized int grupo(String id, String cap, long now) { double[] p = pesos(id, cap, now); if (incapaz(id, cap, now)) return 2; return p[0] >= MINIMO && p[0] >= 3 * p[1] ? 0 : 1; }
+        /** A way is learned only with evidence: in the same task another failed for real (not a passing failure, limit, no internet or setup)
+         *  and this one delivered. It holds for {@link #MEIA_VIDA}; then the usual order is tried again. */
+        synchronized void aprender(String cap, String id, boolean provado, long now) {
+            if (provado) { Map<String,Object> x = new LinkedHashMap<>(); x.put("id", id); x.put("em", now); caminhos.put(cap, x); }
+            else { Map<String,Object> x = Json.map(caminhos.get(cap)); if (x != null && !id.equals(Json.str(x.get("id")))) caminhos.remove(cap); }
+        }
+        synchronized void desaprender(String cap, String id) { Map<String,Object> x = Json.map(caminhos.get(cap)); if (x != null && id.equals(Json.str(x.get("id")))) caminhos.remove(cap); }
+        /** The learned way for this capacity, or "". */
+        public synchronized String caminho(String cap, long now) { Map<String,Object> x = Json.map(caminhos.get(cap)); return x == null || now - (long) d(x.get("em")) >= MEIA_VIDA ? "" : Json.str(x.get("id")); }
+        /** How the last task of this capacity ended, in the words said to the person (never the request). Kept apart from the short log. */
+        public void anotar(String cap, String frase, long now) { synchronized (this) { Map<String,Object> x = new LinkedHashMap<>(); x.put("texto", frase.length() > 600 ? frase.substring(0, 600) : frase); x.put("em", now); ultimos.put(cap, x); } salvar(); }
+        public synchronized String ultimo(String cap) { Map<String,Object> x = Json.map(ultimos.get(cap)); return x == null ? "" : Json.str(x.get("texto")); }
         synchronized void descansar(String id, long ate) { descanso.put(id, ate); }
         /** Until when a tool said its limit was reached; 0 when it did not or the time is over. */
         public synchronized long descansaAte(String id, long now) { long t = (long) d(descanso.get(id)); return t > now ? t : 0; }

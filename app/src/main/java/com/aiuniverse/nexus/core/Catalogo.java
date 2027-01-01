@@ -91,6 +91,8 @@ public final class Catalogo implements Specialty {
     private static final Pattern QUAIS = Pattern.compile("(?:quais|que|qual) (?:sao (?:as )?)?(?:ferramentas|ias|inteligencias|servicos|opcoes|modelos) (?:voce )?(?:tem|usa|conhece|existem|ha|estao ligadas|consegue usar)?\\s*(?:para|pra|de) (.{3,40})");
     private static final Pattern TROCA = Pattern.compile("por ?que (?:voce )?(?:trocou|mudou|usou outra|nao usou)(?: (?:de|a|o))? ?(?:ferramenta|ia|inteligencia|provedor|servico|modelo)?.*|o que (?:aconteceu|deu errado) (?:com|na) (?:a )?(?:ultima )?(?:imagem|tarefa|troca)");
     private static final Pattern INCOMPLETA = Pattern.compile("(?:quais|que) ferramentas (?:estao )?(?:com )?integracao incompleta|o que (?:esta )?ligado (?:mas|e) (?:voce )?nao (?:consegue|sabe) (?:chamar|usar)");
+    private static final Pattern COMO_VIDEO = Pattern.compile("(?:como|com que|de que (?:jeito|forma)) (?:foi que )?(?:voce )?(?:fez|criou|gerou|conseguiu fazer) (?:o |esse |aquele )?(?:meu )?(?:ultimo )?video(?: (?:da ultima vez|passado|de antes))?"
+            + "|(?:qual|que) (?:caminho|ferramenta) (?:voce )?usou (?:no|para (?:fazer |criar )?o) (?:ultimo )?video(?: da ultima vez)?");
     static String cap(String s) {
         if (s.matches(".*\\b(?:cri\\w+|ger\\w+|faz\\w*|desenh\\w+)\\b.*\\b(?:imagem|imagens|foto|desenho|arte)s?\\b.*|(?:imagem|imagens|desenho|arte)s?")) return "imagem-gerar";
         if (s.matches(".*\\b(?:le\\w*|ver|entend\\w+|analis\\w+)\\b.*\\b(?:foto|fotos|imagem|imagens)\\b.*")) return "imagem-ler";
@@ -108,6 +110,7 @@ public final class Catalogo implements Specialty {
     @Override public String[] tools() { return TOOLS; }
     @Override public Act read(String said, boolean whole) {
         if (!whole) return null; String k = Text.key(said).replaceFirst("^(?:ei |oi |ok )?(?:fom|fon|ofom|oni|onira|nexus) ", ""); if (k.length() > 140) return null;
+        if (COMO_VIDEO.matcher(k).matches()) return new Act("catalogo", "assunto", "video-como");
         if (INCOMPLETA.matcher(k).matches()) return new Act("catalogo", "assunto", "incompletas");
         if (TROCA.matcher(k).matches()) return new Act("catalogo", "assunto", "troca");
         Matcher m = QUAIS.matcher(k); if (m.matches()) { String c = cap(m.group(1)); if (!c.isEmpty()) return new Act("catalogo", "assunto", c); }
@@ -115,6 +118,7 @@ public final class Catalogo implements Specialty {
     }
     @Override public String run(Act a) {
         String s = a.arg("assunto");
+        if (s.equals("video-como")) { String u = Fallback.Historico.de(historico == null ? "" : historico.get()).ultimo(Filme.CAPACIDADE); return u.isEmpty() ? "SEM_DADOS: Ainda não tenho registro de um vídeo feito por mim." : "No último vídeo: " + u; }
         if (s.equals("troca")) { String t = Fallback.Historico.de(historico == null ? "" : historico.get()).ultimaTroca(); return t.isEmpty() ? "SEM_DADOS: Não troquei de ferramenta nas últimas tarefas." : t; }
         if (s.equals("incompletas")) return incompletas();
         return CAPACIDADES.contains(s) ? quais(s, estado) : "SEM_DADOS: Não conheço esse tipo de tarefa.";

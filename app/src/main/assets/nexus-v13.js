@@ -49,6 +49,8 @@ body.nx-home-in :is(#vit,#vitTab,#oniTools,#oniState){animation:homeIn .3s ease-
 #nxMorph{position:fixed;inset:0;width:100vw;height:var(--h,100vh);pointer-events:none;z-index:40}
 .nx-ghost{position:fixed;border-radius:50%;background-image:var(--mars);background-size:200% 100%;pointer-events:none;z-index:39;box-shadow:inset -30px -24px 50px #000d}
 #nxCards{position:fixed;left:50%;top:76px;transform:translateX(-50%);width:min(470px,92vw);z-index:58;pointer-events:none}
+@media(max-height:640px){#nxCards.nx-typing{top:6px}#nxCards.nx-typing .nx-float{max-height:calc(100vh - 12px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;scroll-padding-bottom:70px}#nxCards.nx-typing .nx-float footer{position:sticky;bottom:-16px;margin:8px -18px -16px;padding:8px 18px 16px;background:var(--graphite,#071224)}#nxCards.nx-typing textarea{min-height:64px}}
+@media(max-height:429px){#nxCards.nx-typing .nx-float footer{flex-wrap:nowrap;overflow-x:auto}#nxCards.nx-typing .nx-float footer .btn{flex:none;padding:0 11px;min-height:44px}#nxCards.nx-typing .nx-float h3{margin:4px 0}}
 .nx-float{position:relative;pointer-events:auto;background:linear-gradient(160deg,#0d2440f2,#071224f5);border:1px solid #3a8fc077;border-radius:20px;padding:16px 18px 14px;color:#e9f7ff;box-shadow:0 24px 60px #000b,0 0 0 1px #ffffff08 inset,0 0 40px #1aa7ff22;backdrop-filter:blur(18px);animation:cardIn .55s cubic-bezier(.2,.9,.25,1.15);touch-action:pan-y;user-select:text}
 .nx-float.stack::before,.nx-float.stack::after{content:"";position:absolute;left:14px;right:14px;bottom:-8px;height:14px;border-radius:0 0 18px 18px;background:#0b1d35d0;border:1px solid #3a8fc044;border-top:0;z-index:-1}
 .nx-float.stack::after{left:28px;right:28px;bottom:-15px;opacity:.6}
@@ -236,9 +238,24 @@ function remember(c){if(c.efemero||['edit','star','history','approve','media'].i
  /* notifications of other apps, and money, are kept only while OFOM is open: Finanças has its own encrypted book */
  try{localStorage.setItem(HKEY,JSON.stringify(history.filter(h=>h.kind!=='app'&&h.kind!=='pix')))}catch(_){}unread++;syncBell()}
 let clock=null,finger=false;
+/* ---------- someone is writing: nothing behind their back redraws, hides or closes the window with the field ----------
+   What arrives meanwhile waits (the latest of each kind) and is applied after the field loses the focus. */
+const FIELD='textarea,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=color]):not([type=file])';
+const typingIn=box=>{const a=document.activeElement;return!!box&&!!a&&a.matches(FIELD)&&box.contains(a)&&a.getClientRects().length>0};
+const waiting=new Map();let flushT=0;
+function later(box,key,fn,mid){if(!typingIn(box))return false;const other=key.replace(/^(push|drop):/,(_,k)=>k==='push'?'drop:':'push:');if(other!==key)waiting.delete(other);waiting.delete(key);waiting.set(key,{box,fn,mid});return true}
+// the wait after the blur lets the touch that caused it (Enviar) reach its button first
+function flush(ms=300){clearTimeout(flushT);flushT=setTimeout(()=>{if(finger)return flush();if(!typingIn(deck))deck.classList.remove('nx-typing');for(const[k,w]of[...waiting]){if(waiting.get(k)!==w||typingIn(w.box))continue;waiting.delete(k);w.fn()}},ms)}
+document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches(FIELD)&&deck.contains(e.target))deck.classList.add('nx-typing')});
+document.addEventListener('focusout',()=>flush());
+// a field that goes away without the event never leaves news stuck
+setInterval(()=>{if(waiting.size&&[...waiting.values()].some(w=>!typingIn(w.box)))flush()},500);
+// the keyboard only makes the screen shorter: bring the field back into what is left of it
+addEventListener('resize',()=>{const a=document.activeElement;if(a&&a.matches(FIELD)&&a.id!=='cmdInput')requestAnimationFrame(()=>a.scrollIntoView({block:'nearest'}))});
 const held=()=>finger||document.hidden||!ov.hidden||(queue[0]?.kind==='answer'&&(NX.speaking||NX.pending));
 setInterval(()=>{if(!clock)return;const h=held();if(h&&clock.playState==='running')clock.pause();else if(!h&&clock.playState==='paused')clock.play()},200);
 function renderDeck(){
+ if(later(deck,'deck',renderDeck)){const el=deck.firstElementChild,s=el.querySelector('header span');el.classList.toggle('stack',queue.length>1);if(s)s.innerHTML=s.innerHTML.replace(/ · 1 de \d+$/,'')+(queue.length>1?' · 1 de '+queue.length:'');return}
  clock?.cancel();clock=null;finger=false;deck.replaceChildren();const c=queue[0];if(!c)return;const slim=PUSH.has(c.kind);
  const el=document.createElement('article');el.className='nx-float'+(slim?' push':'')+(queue.length>1?' stack':'');el.setAttribute('role',TIMED.has(c.kind)?'status':'dialog');el.setAttribute('aria-label',c.title||'Aviso');el.dataset.x='float';
  const head=document.createElement('header'),src=document.createElement('b'),cnt=document.createElement('span');src.textContent=(c.icon?'':'✧ ')+who(c.source);if(c.icon){const im=document.createElement('img');im.alt='';im.src=c.icon;head.append(im)}
@@ -261,10 +278,14 @@ function renderDeck(){
  deck.append(el);
  if(TIMED.has(c.kind)&&el.animate){const bar=document.createElement('i');bar.className='nx-time';el.append(bar);clock=bar.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:life(c),fill:'forwards'});const mine=clock;mine.onfinish=()=>{if(clock===mine)close()};if(held())mine.pause()}
 }
-function close(){const el=deck.firstElementChild;if(el&&el._out)return;clock?.cancel();clock=null;finger=false;queue.shift();if(el&&el.animate&&!reduced.matches){el._out=true;const push=el.classList.contains('push');el.animate([{opacity:1},{opacity:0,transform:push?'translateY(-130%)':'translateY(-14px) scale(.97)'}],{duration:push?340:280,easing:'ease-in',fill:'forwards'}).onfinish=()=>{if(deck.firstElementChild===el)renderDeck()}}else renderDeck()}
+function close(){const el=deck.firstElementChild;if(el&&el._out)return;
+ // closed by the person: the field lets go, and what was only a new version of this same card goes with it
+ if(typingIn(deck))document.activeElement.blur();const c=queue[0];if(c&&c.key){waiting.delete('drop:'+c.key);const w=waiting.get('push:'+c.key);if(w&&w.mid===c.mid)waiting.delete('push:'+c.key)}clock?.cancel();clock=null;finger=false;queue.shift();if(el&&el.animate&&!reduced.matches){el._out=true;const push=el.classList.contains('push');el.animate([{opacity:1},{opacity:0,transform:push?'translateY(-130%)':'translateY(-14px) scale(.97)'}],{duration:push?340:280,easing:'ease-in',fill:'forwards'}).onfinish=()=>{if(deck.firstElementChild===el)renderDeck()}}else renderDeck()}
 function push(card,first){card.time=card.time||Date.now();
- const old=card.key?queue.findIndex(q=>q.key===card.key):-1;if(old>=0){queue[old]=card;remember(card);if(PLOP.has(card.kind))plop();if(old===0)renderDeck();return}
- remember(card);if(first&&!(queue[0]&&!TIMED.has(queue[0].kind)&&TIMED.has(card.kind)))queue.unshift(card);else queue.push(card);
+ const old=card.key?queue.findIndex(q=>q.key===card.key):-1;if(old===0&&later(deck,'push:'+card.key,()=>push(card,first),card.mid))return;
+ if(old>=0){queue[old]=card;remember(card);if(PLOP.has(card.kind))plop();if(old===0)renderDeck();return}
+ // the card being written in stays in front
+ remember(card);if(first&&!(queue[0]&&!TIMED.has(queue[0].kind)&&TIMED.has(card.kind)))queue.splice(typingIn(deck)?1:0,0,card);else queue.push(card);
  while(queue.length>12){const i=queue.findIndex((q,k)=>k>0&&TIMED.has(q.kind));queue.splice(i>0?i:queue.length-1,1)}if(PLOP.has(card.kind))plop();renderDeck()}
 
 /* ---------- the soft "plop" of a drop, made here: no file, no network ---------- */
@@ -296,7 +317,7 @@ window.NXcards={
    else push({kind:'notify',source:src,title:items.length+' novidades',text:items.map(n=>'• '+n.title+(n.text?' — '+n.text:'')).join('\n'),status:'info',actions:go})}},
  answer(question,text,provider,ok,efemero){text=String(text||'').trim();if(!text)return;if(provider==='NEXUS'&&text.length<90&&ok!==false)return;
   push({kind:'answer',source:provider||'NEXUS',title:String(question||'').slice(0,140),text,status:ok===false?'fail':'done',efemero},true)},
- push,clear(){queue=[];renderDeck()},close,get size(){return queue.length},get history(){return history}
+ push,clear(){if(typingIn(deck))document.activeElement.blur();waiting.delete('deck');for(const q of queue)if(q.key){waiting.delete('push:'+q.key);waiting.delete('drop:'+q.key)}queue=[];renderDeck()},close,get size(){return queue.length},get history(){return history}
 };
 /* bell with the history */
 const bell=document.createElement('button');bell.id='nxBell';bell.type='button';bell.setAttribute('aria-label','Histórico de notificações');bell.innerHTML='<span>🔔</span><b hidden></b>';document.body.append(bell);
@@ -317,7 +338,7 @@ function expand(fromEl,source,title,html,actions){
   box.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`,opacity:.6,filter:'brightness(1.6)'},{transform:'none',opacity:1,filter:'none'}],{duration:460,easing:'cubic-bezier(.2,.85,.2,1)'});
   ov.querySelector('.nx-x-back').animate([{opacity:0},{opacity:1}],{duration:400})}
  return box}
-function collapse(){if(ov.hidden)return;const box=ov.querySelector('.nx-x'),done=()=>{ov.hidden=true;if(scrollKeep)scrollKeep[0].scrollTop=scrollKeep[1]};
+function collapse(){if(ov.hidden)return;if(typingIn(ov))document.activeElement.blur();const box=ov.querySelector('.nx-x'),done=()=>{ov.hidden=true;if(scrollKeep)scrollKeep[0].scrollTop=scrollKeep[1]};
  if(origin&&origin.isConnected&&box.animate&&!reduced.matches){const a=origin.getBoundingClientRect(),b=box.getBoundingClientRect();
   box.animate([{transform:'none',opacity:1},{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`,opacity:.3}],{duration:380,easing:'cubic-bezier(.4,0,.6,1)'}).onfinish=done}else done()}
 ov.querySelector('.nx-x-close').onclick=collapse;ov.querySelector('.nx-x-back').onclick=collapse;
@@ -523,8 +544,8 @@ window.NXboard=snap=>{
  b.innerHTML=cols.join('');
 };
 /* takes a card away by its key, wherever it is in the line */
-function drop(key){const i=queue.findIndex(q=>q.key===key);if(i===0)close();else if(i>0){queue.splice(i,1);renderDeck()}}
-window.NXui={drop,get opened(){return!ov.hidden},esc,push,expand,collapse,hooks,DETAIL,editSched,starCard,ago,scene,flash,get sched(){return sched},get running(){return running},get pages(){return PAGES},get history(){return history}};
+function drop(key){const i=queue.findIndex(q=>q.key===key);if(i===0){if(!later(deck,'drop:'+key,()=>drop(key)))close()}else if(i>0){queue.splice(i,1);renderDeck()}}
+window.NXui={drop,later,typingIn,get opened(){return!ov.hidden},esc,push,expand,collapse,hooks,DETAIL,editSched,starCard,ago,scene,flash,get sched(){return sched},get running(){return running},get pages(){return PAGES},get history(){return history}};
 if(NX.view==='dashboard')window.NXboard(NX.snapshot);
 (()=>{const sv=document.getElementById('settingsView');if(!sv)return;const box=document.createElement('div');box.className='set';box.innerHTML='<h3>Desempenho</h3><div class="set-row"><div><b>Modo de efeitos</b><small>Automático: busca 60 quadros por segundo e ajusta a nitidez do desenho conforme o tablet aguenta. Leve: metade das estrelas e 30 quadros, para poupar bateria. Completo: nitidez máxima sempre.</small></div><select id="nxFx" class="field" style="max-width:180px"><option value="auto">Automático</option><option value="low">Leve</option><option value="high">Completo</option></select></div>';
  const nb=document.createElement('div');nb.className='set';nb.innerHTML='<h3>Notificações</h3><div class="set-row"><div><b>Som das notificações</b><small>Um “plop” suave quando chega um aviso. Fica mudo enquanto você faz um pedido por voz.</small></div><button class="btn" id="plopTry">Ouvir</button><button class="btn" id="plopSet"></button></div>';

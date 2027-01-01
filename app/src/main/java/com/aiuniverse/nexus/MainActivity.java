@@ -292,6 +292,8 @@ public final class MainActivity extends Activity {
                 if (agent.run(m.optString("request_id"), m.optString("text"), m.optJSONArray("history"), m.optString("notes"), m.optBoolean("voice"), m.optString("target"), m.optJSONObject("heard"), m.optString("chat"), m.optJSONArray("anexos"))) { lastAsk = m.optString("request_id"); send("agent_ack", lastAsk); if (m.optBoolean("voice")) Sons.play(Cue.SENT); } else { ErrLog.add("pedido recusado", "ainda ocupado com o anterior"); try { send("agent_reply", new JSONObject().put("request_id", m.optString("request_id")).put("ok", false).put("refused", true).put("text", "Ainda estou terminando o pedido anterior. Toque em Parar ou espere um pouco.").put("provider", "NEXUS")); } catch (Exception ignored) {} }
                 break;
             case "progress_mode": agent.modo(m.optString("value")); break;
+            case "late_sync": agent.entregarPendentes(); break;
+            case "late_ack": agent.entregue(m.optString("id")); break;
             case "agent_stop": if (agent.isBusy() && !mouth.speaking()) Sons.play(Cue.CUT); agent.stop(); mouth.mine(screen); mouth.stop(true); break;
             case "agent_confirm_reply": agent.answer(m.optString("id"), m.optBoolean("yes")); break;
             case "speak_stop": mouth.mine(screen); mouth.stop(!m.optBoolean("end")); break;
@@ -301,7 +303,8 @@ public final class MainActivity extends Activity {
             case "ai_paid": agent.router().allowPaid(m.optBoolean("on")); sendAi(); break;
             case "lat_clear": Lat.clear(); sendAi(); break;
             case "lat_marca": Lat.marca(m.optString("etapa"), m.optLong("v")); break;
-            case "media_list": send("media_jobs", Media.jobs()); break;
+            case "media_list": Media.interrupted(this); send("media_jobs", Media.jobs()); break;
+            case "media_cancel": Media.cancelVideo(); break;
             case "ai_bench": aux.execute(() -> { for (String id : new String[]{"groq","cerebras","gemini","nvidia","openrouter","mistral","cloudflare","outro"}) if (agent.router().on(id) && !agent.router().keyOf(id).isEmpty()) { runOnUiThread(() -> send("ai_bench", "Medindo " + AiRouter.title(id) + "…")); try { agent.router().benchmark(id); } catch (Exception ignored) {} runOnUiThread(this::sendAi); } runOnUiThread(() -> send("ai_bench", "")); }); break;
             case "ai_key": askKey(m.optString("id")); break;
             case "ai_remove": if (AiRouter.known(m.optString("id"))) agent.router().save(m.optString("id"),"","",""); else if ("tavily".equals(m.optString("id"))) agent.vault().put("ai:tavily",""); sendAi(); break;

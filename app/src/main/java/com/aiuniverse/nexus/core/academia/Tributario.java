@@ -32,6 +32,7 @@ public final class Tributario implements Area {
 
     @Override public Resposta responder(String pedido, Contexto ctx) {
         if (pedido == null || pedido.isBlank() || pedido.length() > 600) return null;
+        pedido = Academia.ouvido(pedido);
         String q = dobra(pedido);
         Resposta x = sonegacao(q); if (x != null) return x;
         x = porte(q); if (x != null) return x;

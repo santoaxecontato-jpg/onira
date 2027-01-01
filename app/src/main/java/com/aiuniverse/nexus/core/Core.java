@@ -193,7 +193,10 @@ public final class Core {
         return bad.isEmpty() ? "" : " No fim: " + bad.size() + (bad.size() == 1 ? " passo não deu certo: " : " passos não deram certo: ") + String.join("; ", bad) + ".";
     }
     /** An area of knowledge that can also say which part answered and what it knows nearby. */
-    public interface Conhecido { String area(); String perto(String said); /** The last answer had a company's registration in hand. */ default boolean reservado() { return false; } }
+    public interface Conhecido { String area(); String perto(String said); /** The last answer had a company's registration in hand. */ default boolean reservado() { return false; }
+        /** What is known about the subject named in the request, or "". */ default String trecho(String said) { return ""; } }
+    /** What her own Academy knows about the subject of this request, to go along with it to a model that may not know it. */
+    public String sabe(String said) { return academia instanceof Conhecido ? ((Conhecido) academia).trecho(said) : ""; }
     private boolean usouCadastro() { return academia instanceof Conhecido && ((Conhecido) academia).reservado(); }
     /** Tools whose answer brings e-mail subjects, appointments, notes or what the person asked to do later. */
     public static boolean pessoal(String tool) { return tool.matches("relatorio_dia|ler_painel|agenda_listar|anotacoes|agendadas|claude_status|projetos|comando_listar|compromisso|agendada_mudar"); }

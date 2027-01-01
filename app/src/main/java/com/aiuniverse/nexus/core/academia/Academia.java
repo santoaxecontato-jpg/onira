@@ -92,7 +92,30 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
     }
     /** Sem acento, pontuação, chamado ("OFOM, ") nem cortesia. */
     static String limpo(String s) {
-        return Text.key(s).replaceFirst("^(?:(?:ok|ei|oi|ola) )?(?:(?:fom|fon|ofom|oni|onira|nexus) )?(?:por favor )?(?:(?:voce )?(?:pode|poderia|consegue) (?:me )?)?", "").replaceFirst(" (?:por favor|pra mim|para mim)$", "").trim();
+        return Text.key(ouvido(s)).replaceFirst("^(?:(?:ok|ei|oi|ola) )?(?:(?:fom|fon|ofom|oni|onira|nexus) )?(?:por favor )?(?:(?:voce )?(?:pode|poderia|consegue) (?:me )?)?", "").replaceFirst(" (?:por favor|pra mim|para mim)$", "").trim();
+    }
+
+    // ---- o que a escuta escreve no lugar dos nomes ----
+    private static final int OUVIR = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
+    /** "split pay mente", "esplit peiment", "spliti pêimente", "split pagamento": a transcrição de voz em português. "Ar split" sozinho não é mexido. */
+    private static final Pattern SPLIT = Pattern.compile("\\b(?:(?:[ei]?s)?pl[iy]t{1,2}[iey]?|slip|spit)[\\s-]*(?:p(?:ay|ai(?=[\\s-]?m)|[eéê][iy])(?:[\\s-]?m[aáeéê]n?(?:t[ei]?)?)?|pagamento)(?![\\p{L}])", OUVIR),
+        REFORMA = Pattern.compile("\\b(?:re[\\s-]?f[oó]r?ma|refoma)\\s+tri[\\s-]?but[aá]ri[ao](?![\\p{L}])", OUVIR),
+        A_FORMA = Pattern.compile("\\b((?:o que (?:é|e|significa)|muda com) a )forma tribut[aá]ria(?![\\p{L}])", OUVIR);
+    /** O pedido com os nomes escritos como a área os conhece. */
+    public static String ouvido(String s) {
+        if (s == null || s.isEmpty()) return "";
+        return A_FORMA.matcher(REFORMA.matcher(SPLIT.matcher(s).replaceAll("split payment")).replaceAll("reforma tributária")).replaceAll("$1reforma tributária");
+    }
+    private static final Pattern TEM_SPLIT = Pattern.compile("(?<![\\p{L}])(?:[ei]?s)?plit[ei]?(?![\\p{L}])", OUVIR), AR = Pattern.compile("(?<![\\p{L}])(?:ar|condicionado|btus?)(?![\\p{L}])", OUVIR);
+    /** O que a Academia sabe do assunto citado, para quem for responder no lugar dela (uma IA que não conhece a regra nova). Sem dados de empresa; "" quando não cita. */
+    @Override public String trecho(String pedido) {
+        String s = ouvido(pedido), k = Text.key(s); String assunto = null;
+        if (k.contains("split payment") || TEM_SPLIT.matcher(k).find() && !AR.matcher(k).find()) assunto = "split payment";
+        else if (k.contains("reforma tributaria")) assunto = "reforma tributária";
+        else if (k.matches(".*\\b(?:cbs|ibs)\\b.*")) assunto = "CBS e IBS";
+        if (assunto == null) return "";
+        Resposta r = responder("o que é " + assunto, contexto.apply(LocalDate.now()));
+        return r == null ? "" : r.falar();
     }
 
     // ---- roteamento ----
@@ -178,6 +201,7 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
     // ---- resposta ----
     /** Limites primeiro; depois a área. Null = não é da Academia (ou a área não está instalada): o pedido segue como antes. */
     public Resposta responder(String pedido, Contexto ctx) {
+        pedido = ouvido(pedido);
         Resposta limite = limites(pedido), r = daArea(pedido, ctx);
         // O limite comum vale sempre; a área só o substitui quando ela também recusa, porque explica melhor.
         return limite == null || r != null && RECUSA.matcher(Text.fold(r.texto)).find() && (limite.fontes.isEmpty() || !r.fontes.isEmpty()) ? r : limite;

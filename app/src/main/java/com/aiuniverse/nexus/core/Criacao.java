@@ -51,7 +51,7 @@ public final class Criacao {
         return "a NVIDIA respondeu com erro " + code;
     }
     public static final String SEM_IMAGEM = "Falta conectar quem cria imagens. Em Ajustes, adicione a Cloudflare Workers AI (grátis todo dia, com Account ID e API Token). A NVIDIA também serve, se a sua chave ainda tiver o modelo de imagem.";
-    public static final String SEM_VIDEO = "Falta conectar a NVIDIA em Ajustes. É o único serviço grátis de vídeo que eu tenho, e é só para teste.";
+    public static final String SEM_VIDEO = "Para fazer vídeo, conecte em Ajustes a Cloudflare Workers AI (grátis todo dia, crio as imagens e monto o vídeo no tablet) ou a NVIDIA (vídeo de teste).";
     /** After a picture did not come out: says what would give a second way, when there is none yet. */
     public static String comSaida(String motivo, boolean cloudflarePronta) {
         return cloudflarePronta ? motivo : motivo + " Para ter outra saída grátis, adicione a Cloudflare Workers AI em Ajustes.";

@@ -60,7 +60,7 @@ function render(v){
  q('.np-t').textContent=v.titulo;q('.np-e').textContent=FIM.includes(v.estado)?'':v.etapa;
  q('.np-m').textContent=FIM.includes(v.estado)?'':[v.ferramenta?'Ferramenta: '+v.ferramenta.replace(/_/g,' '):'',v.tentativa>1?'Tentativa '+v.tentativa:'',v.restantes>0?plural(v.restantes,'alternativa restante','alternativas restantes'):v.restantes===0?'Sem outras alternativas':''].filter(Boolean).join(' · ');
  q('.np-r').textContent=v.estado==='cancelado'?'Parei. Nada mais foi feito depois disso.':FIM.includes(v.estado)?v.etapa:'';
- q('.np-x').hidden=!!v.fim;place()}
+ q('.np-x').hidden=!!v.fim||String(v.tarefa).startsWith('fundo-'); /* a job already sent to the service or to the PC is not stopped from here */place()}
 /* never over the symbol: on the home screen, if the card would touch it, only the essential lines stay */
 const touches=(a,b)=>a&&a.width&&b.left<a.right&&b.right>a.left&&b.top<a.bottom&&b.bottom>a.top;
 function place(){box.classList.remove('compact','low');box.style.width='';if(box.hidden||document.body.dataset.screen!=='universe')return;const w=$('planetWrap')?.getBoundingClientRect();if(!touches(w,box.getBoundingClientRect()))return;
@@ -78,7 +78,7 @@ function step(e){
  else if(['ferramenta','troca','falha','autorizacao'].includes(e.tipo)||Date.now()-startAt>=600)show();
  return true}
 /* the stop that already exists: the square of the command bar while the request is the page's own, otherwise the same message */
-function cancel(){if(S.fim||!S.tarefa)return;const p=NX.pending;if(p&&p.id===S.tarefa)$('cmdSend').click();else send('agent_stop');stopHere()}
+function cancel(){if(S.fim||!S.tarefa)return;const p=NX.pending;if(p&&p.id===S.tarefa)$('cmdSend').click();else send(S.tarefa.startsWith('video-')?'media_cancel':'agent_stop');stopHere()} /* a video goes on by itself: its own stop */
 /* stopped here (button, square, the name FOM): the card says so at once and takes nothing more of this task */
 function stopHere(){if(S.fim||!S.tarefa)return;S.cancelando=true;step({tarefa:S.tarefa,tipo:'cancelado',texto:'Parei.',quando:Date.now()})}
 q('.np-x').onclick=cancel;
@@ -99,7 +99,7 @@ try{soBase(Number(localStorage.getItem('onira-sobase'))||0)}catch(_){}
 hooks.push((t,v)=>{if(t!=='so_base')return false;soBase(Date.now()+1000*(Number(v&&v.segundos)||0));return true});
 
 /* ---- The preference: Ajustes › Voz e áudio › Avisos de progresso, and by voice through onira-sistema.js ---- */
-const tell=()=>send('progress_mode',{value:modo});
+const tell=()=>{const ok=send('progress_mode',{value:modo});if(ok)send('late_sync');return ok}; // what ended while the screen was closed
 function setModo(v){if(!(v in MODES))return;modo=v;try{localStorage.setItem(KEY,v)}catch(_){}const s=$('progMode');if(s&&s.value!==v)s.value=v;$('progHint')&&($('progHint').textContent=HINT[v]);tell();if(v==='silencioso')hide(true);else if(S.tarefa&&!S.fim)show()}
 const set=document.createElement('div');set.className='set';set.innerHTML='<h3>Avisos de progresso</h3><p>Como eu conto o andamento de uma tarefa. O card mostra só o que já aconteceu de verdade. A voz usa frases curtas, nunca enquanto você fala, e para quando você diz FOM ou toca em parar.</p><div class="set-row"><div><b>Avisos</b><small id="progHint"></small></div><select class="field" id="progMode" aria-label="Avisos de progresso"></select></div>';
 set.querySelector('select').innerHTML=Object.entries(MODES).map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('');

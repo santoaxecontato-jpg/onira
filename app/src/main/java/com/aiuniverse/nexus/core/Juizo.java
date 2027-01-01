@@ -23,6 +23,8 @@ public final class Juizo {
 
     private static final Pattern CLAIM = Pattern.compile("^(?:(?:pronto|feito|certo|ok|prontinho) )*(?:ja |eu )*(?:acabei de (?:abrir|fechar|ligar|desligar|ativar|desativar|enviar|mandar|criar|apagar|excluir|mover|copiar|salvar|mudar|alterar)|abri|fechei|liguei|desliguei|ativei|desativei|enviei|mandei|criei|apaguei|exclui|movi|copiei|renomeei|agendei|marquei|salvei|instalei|desinstalei|aumentei|abaixei|diminui|coloquei|configurei|alterei|mudei|toquei|pausei|gravei)\\b.*");
     private static final Pattern GAVE_UP = Pattern.compile("^(?:(?:desculpe|infelizmente|sinto muito|lamento|mas) )*(?:eu )?(?:(?:ainda )?nao (?:consigo|posso|tenho (?:acesso|permissao|como|a capacidade)|e possivel|sou capaz)|como (?:uma )?(?:ia|inteligencia artificial|assistente)).*");
+    private static final Pattern NAO_SEI = Pattern.compile("^(?:(?:desculpe|infelizmente|sinto muito|lamento|hum) )*(?:eu )?(?:ainda )?nao (?:sei|conheco|tenho (?:essa |nenhuma )?informac\\w+|tenho conhecimento|encontrei informac\\w+|estou familiarizad\\w)\\b.*");
+    /** "Não sei o que é isso": nothing is given. */ public static boolean naoSabe(String answer) { return NAO_SEI.matcher(flat(answer)).matches(); }
     /** Says it was done, but nothing was run in this request. */ public static boolean claims(String answer) { return CLAIM.matcher(flat(answer)).matches(); }
     /** Gives up without having tried anything. */ public static boolean gaveUp(String answer) { return GAVE_UP.matcher(flat(answer)).matches(); }
     /** What to tell the model when its answer to an order cannot be accepted, or empty when it can. @param ran tools that really ran in this request */

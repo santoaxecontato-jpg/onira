@@ -146,3 +146,18 @@ Decisão do Lucca: a empresa e a interface passam a se chamar OFOM; a assistente
   - Abrir origem: primeiro o toque da própria notificação, guardado na memória mesmo depois de ela sair da barra; depois o endereço do campo `link` do arquivo do painel (lista fechada de sites em `core/acao/Origem`); depois a página oficial; por último o aplicativo. Nunca um endereço lido do texto.
   - Empresas vindas prontas: `empresas/cadastro.json` no ramo `painel` do repositório particular (`core/business/Ficha`). Cria a empresa e preenche só o que está vazio; empresa apagada não volta. Dado real de empresa nunca entra no repositório público.
   - Finanças: cada lançamento tem empresa e canal de venda. Os canais são os do DNA. Um canal de uma empresa só define a empresa. Resumo, lista, relatório e planilha filtram por empresa e canal; o DAS continua do livro inteiro, porque o imposto é do CNPJ.
+
+## 01/01/2027: promessa sem ação não encerra tarefa
+
+- Pedido do Lucca: o que a OFOM disser que vai fazer, faz; se não conseguir, avisa.
+- `core/Promessa`: resposta que só anuncia ("vou pesquisar", "aguarde") volta ao modelo para executar, no máximo 2 vezes; depois sai a frase "Não consegui fazer X porque Y". Vale também na conversa com o Claude do computador.
+- `core/Pendencias`: vídeo e missão no computador ficam registrados; o fim (com sucesso ou motivo) entra na conversa que pediu, mesmo com o app reaberto, e só sai do registro quando a tela confirma.
+- Split payment e reforma: a Academia entende a escrita torta da escuta e vai junto do pedido quando quem responde é uma IA.
+- Prova: `bash qa/agente/run.sh` (AgentEngine de verdade, modelo simulado).
+## 01/01/2027: vídeo não termina na primeira falha
+Pedido do Lucca: "conferir se ele ainda consegue persistir (OFOM faz um vídeo) > não consegui na NVIDIA > aí tenta com outras IA que sabe que faz vídeo e entrega o vídeo. Ele tem essas ferramentas. Precisa conseguir e aí aprender o caminho que fez para isso."
+- Conferido: com as chaves ligadas, só a NVIDIA tem vídeo grátis. A segunda saída é montar o vídeo no tablet com imagens grátis (docs/PROVEDORES.md). Nada pago entrou.
+- A resposta diz qual caminho foi usado, e que o montado é animação de imagens paradas.
+- Aprende o caminho com uma falha real seguida de uma entrega, por 7 dias. É uma exceção, só para vídeo, à regra de subir na ordem com 3 sucessos: repetir 3 vezes um pedido que demora minutos e já respondeu que não existe não ajuda.
+- O vídeo segue em segundo plano, com card próprio; "Cancelar" no card para só o vídeo.
+- 01/01/2027 Janela com campo de texto em uso não é fechada, escondida nem redesenhada por teclado ou atualização de fundo; o que chega espera o campo perder o foco (`NXui.later`). Vale para toda tela nova (teste: qa/onira/teclado.mjs).
