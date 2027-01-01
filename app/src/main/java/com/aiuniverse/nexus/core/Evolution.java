@@ -20,7 +20,7 @@ public final class Evolution {
     private static Map<String,Object> of(Object... kv) { Map<String,Object> m = new LinkedHashMap<>(); for (int i = 0; i < kv.length; i += 2) m.put((String) kv[i], kv[i + 1]); return m; }
 
     /** Fields of knowledge with their own way to learn. Limits, queue and states are the same for all. */
-    final List<Specialty> fields = new ArrayList<>();
+    final List<Specialty> fields = new java.util.concurrent.CopyOnWriteArrayList<>();
     private Specialty field(Map<String,Object> e) { for (Specialty f : fields) if (f.owns(e)) return f; return null; }
 
     // ---- detect and diagnose ----

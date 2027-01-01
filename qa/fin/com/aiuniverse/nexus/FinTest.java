@@ -44,7 +44,7 @@ public class FinTest {
     static Map<String,Object> empresa(String id, String nome, String apelido, String... canais) { return m("id", id, "nome", nome, "apelidos", new ArrayList<Object>(Arrays.asList(apelido)), "canais", new ArrayList<Object>(Arrays.asList(canais))); }
     static Map<String,Object> last() { Map<String,Object> b = null; for (Object o : lines()) if (b == null || str(map(o).get("id")).compareTo(str(b.get("id"))) > 0) b = map(o); return b; }
     /** Two invented companies: where each sale came from, by voice and on the screen. */
-    static void channels() {
+    static void channels() throws Exception {
         fresh(); tab.emp.add(empresa("velassolar", "Velas Solar Distribuidora", "Velas Solar", "Nuvemshop", "Loja física")); tab.emp.add(empresa("solarcursos", "SolarDrop", "Solar Drop", "Kiwify"));
         Object[][] c = { // sentence, cents, company, channel, person
             {"FOM, vendi 100 reais pro Fulano pela Nuvemshop", 10000, "velassolar", "Nuvemshop", "Fulano"},
@@ -72,6 +72,8 @@ public class FinTest {
         long sum = 0; for (Object o : list(map(all.get("relatorio")).get("por_canal"))) sum += num(map(o).get("valor")); eq(sum, 102090);
         eq(fin.save(m("tipo", "entrada", "valor", 700L, "canal", "Kiwify")), ""); eq(last().get("canal"), "Kiwify"); eq(fin.save(m("tipo", "entrada", "valor", 700L, "empresa", "inventada")), "Empresa desconhecida."); eq(fin.save(m("id", last().get("id"), "tipo", "saida")), ""); eq(last().get("canal"), "");
         has(fin.csv(m()), ";Empresa;Canal de venda", "Velas Solar Distribuidora;Nuvemshop");
+        // a field of knowledge that arrives while a sentence is being read does not stop the answer
+        { Bench b = new Bench(new TestEnv()); Core core = new Core(b, new Store.Ram()); Fin f = new Fin(new Store.Ram(), new Fin.Port() { boolean once; public LocalDateTime now() { return tab.at; } public String remind(String a, String d, LocalDate x, LocalTime t) { return ""; } public void forget(String id) {} public List<Object> orders(LocalDate a, LocalDate z) { return new ArrayList<>(); } public List<Object> empresas() { if (!once) { once = true; core.learnField(new Business(b, core.memory, new Store.Ram())); } return new ArrayList<>(); } }); core.learnField(f); Core.Answer r = core.handle("que horas são", true); ok(r.handled && !r.text.isEmpty(), "leitura interrompida: " + r.text); }
         // without registered companies nothing changes
         fresh(); say("vendi 100 reais pro Fulano pela Nuvemshop"); eq(last().get("canal"), "null"); ok(fin.read("quais canais de venda eu tenho", true) == null, "sem empresa não há canal");
         pass("canal de venda e empresa: por voz, na tela, relatório geral e de cada um");

@@ -20,7 +20,7 @@ public final class Runner {
     static final java.util.Map<String,String> PERMISSION = new java.util.HashMap<>();
     static { PERMISSION.put("brilho", "\"Alterar ajustes do sistema\", em Ajustes › Permissões do NEXUS"); PERMISSION.put("agenda", "\"Agenda\", em Ajustes › Permissões"); PERMISSION.put("arquivos", "\"Arquivos\", em Ajustes › Permissões"); PERMISSION.put("controle_tela", "\"Controlar a tela\", em Ajustes › Permissões"); PERMISSION.put("computador", "o pareamento com o computador, em Ajustes"); }
 
-    private final Env env; private final Guardian guard; private final Health health; private volatile boolean stop; /** Answers about NEXUS itself never leave the core. */ Abilities self; java.util.List<Specialty> fields = new ArrayList<>();
+    private final Env env; private final Guardian guard; private final Health health; private volatile boolean stop; /** Answers about NEXUS itself never leave the core. */ Abilities self; java.util.List<Specialty> fields = new java.util.concurrent.CopyOnWriteArrayList<>();
     private Specialty owner(String tool) { for (Specialty f : fields) for (String l : f.tools()) if (l.startsWith(tool + "|")) return f; return null; }
     final java.util.Set<String> doubts = new java.util.HashSet<>();
     Runner(Env e, Guardian g, Health h) { env = e; guard = g; health = h; }

@@ -175,7 +175,8 @@ final class FinLink {
         public List<Object> orders(LocalDate from, LocalDate to) { return FinLink.orders(app, from, to); }
         public List<Object> empresas() {
             List<Object> out = new ArrayList<>();
-            try { com.aiuniverse.nexus.core.business.Business z = BusinessLink.get(app).z; synchronized (z) { for (Company c : z.books.all()) { Map<String,Object> m = new LinkedHashMap<>(); m.put("id", c.id); m.put("nome", c.name()); m.put("apelidos", c.nicknames()); m.put("canais", c.canais()); out.add(m); } } } catch (RuntimeException e) { ErrLog.add("finanças", "não li as empresas"); }
+            BusinessLink open = BusinessLink.aberto(); if (open == null) return out;
+            try { com.aiuniverse.nexus.core.business.Business z = open.z; synchronized (z) { for (Company c : z.books.all()) { Map<String,Object> m = new LinkedHashMap<>(); m.put("id", c.id); m.put("nome", c.name()); m.put("apelidos", c.nicknames()); m.put("canais", c.canais()); out.add(m); } } } catch (RuntimeException e) { ErrLog.add("finanças", "não li as empresas"); }
             return out;
         }
         public String canal(String empresa, String canal) { com.aiuniverse.nexus.core.business.Business z = BusinessLink.get(app).z; synchronized (z) { Company c = z.books.get(empresa); if (c == null) return "Não achei essa empresa."; String no = c.canal(canal, LocalDate.now()); if (no.isEmpty()) z.books.save(c); return no; } }
@@ -343,6 +344,7 @@ final class FinLink {
         String what = m.optString("op");
         try {
             if (fin == null) { String why = "Não consegui abrir os dados de Finanças. Nada foi apagado."; JSONObject o = what.equals("pick") ? op("previa").put("erro", why) : done(what, why); if (m.has("n")) o.put("n", m.optInt("n")); tell(o); return; }
+            if (BusinessLink.aberto() == null) BusinessLink.get(app);
             synchronized (fin) {
                 if (FontesLink.ui(a, what, m.optString("qual"), FinLink::tell)) return;
                 switch (what) {

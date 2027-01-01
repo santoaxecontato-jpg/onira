@@ -52,9 +52,11 @@ import java.util.function.BiConsumer;
 
 /** OFOM Business on the tablet: the screen "Empresas", the file the person chooses, the keys typed in Android's own fields and the daily look. */
 final class BusinessLink {
-    static final int FILE = 7431, JOB = 1741; private static BusinessLink shared; private final Context app; final Business z; private final Vault vault; private final ExecutorService net = Executors.newSingleThreadExecutor(); private volatile Sheet waiting; private volatile Login login; private volatile String running = "";
+    static final int FILE = 7431, JOB = 1741; private static volatile BusinessLink shared; private final Context app; final Business z; private final Vault vault; private final ExecutorService net = Executors.newSingleThreadExecutor(); private volatile Sheet waiting; private volatile Login login; private volatile String running = "";
     static volatile BiConsumer<String,Object> screen;
     static synchronized BusinessLink get(Context c) { if (shared == null) shared = new BusinessLink(c.getApplicationContext()); return shared; }
+    /** Only if it is already open: whoever is in the middle of reading a sentence must not start it, because starting adds a field of knowledge to that same reading. */
+    static BusinessLink aberto() { return shared; }
     private BusinessLink(Context c) { app = c; AgentEngine e = AgentEngine.get(c); CoreDevice d = CoreDevice.get(c, e.tools, e); vault = e.vault(); z = new Business(d, d.core.memory, new CoreDevice.Files(new java.io.File(c.getFilesDir(), "nexus_core"))); d.core.learnField(z); com.aiuniverse.nexus.core.academia.Academia.empresas = (pedido, hoje) -> com.aiuniverse.nexus.core.business.Cadastro.contexto(z, pedido, hoje); wire(e); schedule(); }
     /** Way out of "buscar concorrentes": the same as the web search, keys read at the moment, and the real steps to the screen. */
     private void wire(AgentEngine e) {

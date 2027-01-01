@@ -22,7 +22,7 @@ public final class Interpreter {
     public Function<String,String> routine = k -> null;
 
     /** Fields of knowledge that also read requests. */
-    public final List<Specialty> fields = new ArrayList<>();
+    public final List<Specialty> fields = new java.util.concurrent.CopyOnWriteArrayList<>();
     /** Asked only when no rule understood, before a model is called: what she knows about herself. */ public Specialty last;
     private Act field(String s, boolean whole) { for (Specialty f : fields) { Act a = f.read(s, whole); if (a != null) return a; } return null; }
 

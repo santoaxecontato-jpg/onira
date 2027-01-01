@@ -153,6 +153,7 @@ final class CoreDevice implements Env {
     Core.Answer handle(String text, boolean canAsk, JSONObject heard) throws InterruptedException { return handle(text, canAsk, heard, false); }
     /** @param agendado a request scheduled before: the test mode of the person does not apply to it. */
     Core.Answer handle(String text, boolean canAsk, JSONObject heard, boolean agendado) throws InterruptedException {
+        try { BusinessLink.get(app); } catch (RuntimeException e) { ErrLog.add("empresas", e); } // the companies are a field of knowledge: ready before the sentence is read
         List<String> doubts = new ArrayList<>(); org.json.JSONArray d = heard == null ? null : heard.optJSONArray("doubts"); for (int i = 0; d != null && i < d.length(); i++) doubts.add(d.optString(i));
         Core.Answer a = core.handle(text, canAsk, doubts, agendado); if (!a.handled) return null;
         if (a.soBase) return a; // "só a minha base": nothing goes to a model, whatever happened
