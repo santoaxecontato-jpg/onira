@@ -267,9 +267,9 @@ final class AgentEngine implements AgentTools.Host {
     /** The device test puts a simulated PC here. */ volatile ClaudeMode.Line line;
     /** Money matters stay on the tablet: an answer made with them never goes back to a model as conversation. */
     private static boolean kept(com.aiuniverse.nexus.core.Core.Answer a) { if (a == null || a.result == null) return false; for (com.aiuniverse.nexus.core.Receipt r : a.result.receipts) if (r.act.tool.startsWith("fin_") || r.act.tool.matches("tarefas_recomendadas|dna_analise|cadastro_gravar|cadastro_empresa")) return true; return false; }
-    private static boolean soAqui(com.aiuniverse.nexus.core.Core.Answer a) { return kept(a) || com.aiuniverse.nexus.core.Core.soNoTablet(a); }
     static boolean asksAction(String t) { String n = AgentLogic.norm(t); return !n.matches(".*\\b(?:textos?|poema|historia|legenda|ideias?|roteiro|post|resumo|plano|receita|explica\\w*|o que e|como)\\b.*") && n.matches("(?:claude )?(?:por favor )?(?:abr|fech|lig|deslig|ativ|desativ|mud|aument|abaix|diminu|instal|exclu|desinstal|copi|mov|renome|toc|paus|grav|cri|agend|coloc|coloqu|mand|envi|tir|remov|procur|mostr)\\w*\\b.*"); }
     private static boolean heardWell(JSONObject h) { return h == null || h.optInt("conf", 100) >= 60; }
+    private static boolean soAqui(com.aiuniverse.nexus.core.Core.Answer a) { return kept(a) || com.aiuniverse.nexus.core.Core.soNoTablet(a); }
     /** The conversation so far, for a Claude that was not in it yet. */
     private static String earlier(JSONArray history) { StringBuilder b = new StringBuilder(); for (int i = 0; history != null && i < history.length(); i++) { JSONObject h = history.optJSONObject(i); if (h == null || h.optString("text").isEmpty()) continue; String t = h.optString("text"); b.append("user".equals(h.optString("role")) ? "Pessoa: " : "Resposta: ").append(t.length() > 500 ? t.substring(0, 500) + "…" : t).append('\n'); } return b.toString().trim(); }
     /** Spoken requests carry how sure the hearing was, so the same model that acts can sort out a misheard word without another call. */
