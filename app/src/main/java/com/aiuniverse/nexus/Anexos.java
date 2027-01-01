@@ -142,6 +142,7 @@ final class Anexos {
             if (r.ok()) i.text = r.text; else if (r.password) { if (a == null || a.isFinishing()) { i.bad = "Este PDF pede senha."; return false; } a.runOnUiThread(() -> password(a, i, r.problem)); return true; }
             else if (r.problem.equals(PdfText.SCANNED)) { int[] n = {0}; i.text = Ocr.pdf(i.file, n); i.pages = n[0]; } else { i.bad = r.problem; return false; }
         } else if (!i.mime.startsWith("audio/") && !i.mime.startsWith("video/")) words(i);
+        if (com.aiuniverse.nexus.core.Sigilo.secretFile(i.name) || com.aiuniverse.nexus.core.Sigilo.secretContent(i.text)) { i.text = ""; i.table = null; i.sheet = ""; i.bad = "Parece um arquivo de chave ou senha. Não leio nem mando para IA."; return false; }
         classify(i); return false;
     }
     private void classify(Item i) {

@@ -16,11 +16,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: |
+      - env:
+          MODELO: ${{ inputs.modelo }}
+          DICA: ${{ inputs.dica }}
+        run: |
           sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg > /dev/null; pip install -q faster-whisper vosk piper-tts numpy
           sed -i "s/^for n in ('base','small','large-v3-turbo'):/for n in ('small',):/; /large-v3 com dica/d" qa/voz/lab.py
           python qa/voz/lab.py
-          python qa/voz/grande.py ${{ inputs.modelo }} ${{ inputs.dica }} 30 50
+          python qa/voz/grande.py "$MODELO" "$DICA" 30 50
       - uses: actions/upload-artifact@v4
         if: always()
         with:

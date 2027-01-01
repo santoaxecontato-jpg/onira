@@ -217,7 +217,7 @@ public final class Central {
             boolean sim = s.tem(Intencao.AUTORIZA), nao = s.tem(Intencao.NEGA), fala = SOBRE_ORCAMENTO.matcher(k).find() || s.tem(Intencao.ORCAMENTO);
             boolean novo = s.tem(Intencao.ORCAMENTO) && (s.tem(Intencao.PEDIDO) || s.tem(Intencao.PERGUNTA));
             if ((sim || nao) && fala && !novo) for (Item o : mesmos(n, ORCAMENTO)) {
-                if (!n.e.remetenteConferido) { historico(o, "resposta sem remetente conferido; não mudei nada"); o.e.alertas.add("há uma resposta que não dá para conferir"); return o; }
+                if (!n.e.remetenteConferido) { historico(o, "resposta sem remetente conferido; não mudei nada"); if (!o.e.alertas.contains("há uma resposta que não dá para conferir")) o.e.alertas.add("há uma resposta que não dá para conferir"); return o; }
                 o.etapa = sim && !nao ? "aprovado" : "recusado"; o.e.estado = o.etapa.equals("aprovado") ? Estado.PENDENTE : Estado.NEGADO;
                 o.e.evidencia = "o cliente respondeu: " + n.e.resumo; o.atualizado = now.toString(); historico(o, "orçamento " + o.etapa);
                 if (o.etapa.equals("aprovado")) { o.e.acao = "Registrar o pedido aprovado"; o.e.sugestao = "O cliente aprovou: registre o pedido e confirme o prazo."; }

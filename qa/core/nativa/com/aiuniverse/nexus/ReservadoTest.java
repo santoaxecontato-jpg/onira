@@ -17,10 +17,20 @@ public final class ReservadoTest {
             ok(a.handled && Core.soNoTablet(a), p[1] + " tem de ficar no tablet: " + p[0] + " → " + a.text);
         }
         NativaTest.b.clock += 400_000; ok(!Core.soNoTablet(NativaTest.core.handle("que horas são", true)), "a hora não é reservada");
+        // E-mails, appointments and notes do not go back to a model as conversation.
+        for (String p : new String[]{"relatório do dia", "leia minhas anotações", "o que tenho na agenda hoje"}) {
+            NativaTest.b.clock += 400_000; Core.Answer a = NativaTest.core.handle(p, true);
+            ok(a.handled && Core.soNoTablet(a), "tem de ficar no tablet: " + p + " → " + a.text);
+        }
         // AgentEngine and AgentTools need Android: the two lines that hold the rule are checked where they are written.
         String engine = read("AgentEngine"), tools = read("AgentTools");
         ok(engine.contains("return kept(a) || com.aiuniverse.nexus.core.Core.soNoTablet(a)") && !engine.contains("\"private\", kept("), "o agente usa a regra do que fica no tablet");
         ok(tools.matches("(?s).*void reset\\(\\) \\{[^}]*released\\.clear\\(\\);.*"), "o sim para mandar um arquivo vale só para o pedido");
+        ok(engine.contains(".put(\"private\", com.aiuniverse.nexus.core.Core.pessoal(direct.tool))"), "o caminho direto também marca o que é pessoal");
+        ok(tools.contains("guardNetwork(\"Perguntar ao Gemini sobre o vídeo: \" + q)") && tools.contains("guardNetwork(\"Consultar o tempo de: \" + city)"), "texto que sai para vídeo e tempo pede o sim depois de ler algo privado");
+        ok(read("Anexos").contains("Sigilo.secretContent(i.text)"), "anexo com chave ou senha não vai para IA");
+        String page = new String(Files.readAllBytes(Paths.get("app/src/main/assets/index.html")), StandardCharsets.UTF_8);
+        ok(page.contains("!!(v.efemero||v.private));lastSaid") && page.contains("priv:m.priv?1:undefined,source:'Backup importado"), "resposta privada não vai ao histórico de avisos nem perde a marca no backup");
         System.out.println("PASS reservado no tablet: " + n + " conferências");
     }
     static String read(String c) throws Exception { return new String(Files.readAllBytes(Paths.get("app/src/main/java/com/aiuniverse/nexus/" + c + ".java")), StandardCharsets.UTF_8); }

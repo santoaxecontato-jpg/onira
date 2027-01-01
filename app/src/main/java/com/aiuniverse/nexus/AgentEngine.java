@@ -185,7 +185,7 @@ final class AgentEngine implements AgentTools.Host {
         if (direct != null) {
             etapa(Etapa.Tipo.FERRAMENTA, AgentTools.describe(direct.tool, new JSONObject(direct.args)), direct.tool, 1, -1, null); String r = tools.run(direct.tool, new JSONObject(direct.args));
             if (direct.tool.equals("claude_app") || direct.tool.equals("conselho")) { out.put("text", r.replaceFirst("^PERMISSAO: ", "")).put("provider", direct.tool.equals("conselho") ? "Conselho" : "Claude").put("model", ""); return; }
-            if (!r.startsWith("NAO_ENCONTRADO") || !router.any()) { out.put("text", r.replace("NAO_ENCONTRADO: n", "N")).put("provider", "NEXUS").put("model", ""); return; }
+            if (!r.startsWith("NAO_ENCONTRADO") || !router.any()) { out.put("text", r.replace("NAO_ENCONTRADO: n", "N")).put("provider", "NEXUS").put("model", "").put("private", com.aiuniverse.nexus.core.Core.pessoal(direct.tool)); return; }
         }
         JSONArray m = new JSONArray(); m.put(msg("system", system(notes) + known(text)));
         for (int i = Math.max(0, history == null ? 0 : history.length() - 8); history != null && i < history.length(); i++) {

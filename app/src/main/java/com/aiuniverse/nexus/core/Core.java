@@ -195,10 +195,12 @@ public final class Core {
     /** An area of knowledge that can also say which part answered and what it knows nearby. */
     public interface Conhecido { String area(); String perto(String said); /** The last answer had a company's registration in hand. */ default boolean reservado() { return false; } }
     private boolean usouCadastro() { return academia instanceof Conhecido && ((Conhecido) academia).reservado(); }
-    /** True when the answer carries the company's figures or the recommended actions: it never goes to a model, not even later as conversation. */
+    /** Tools whose answer brings e-mail subjects, appointments, notes or what the person asked to do later. */
+    public static boolean pessoal(String tool) { return tool.matches("relatorio_dia|ler_painel|agenda_listar|anotacoes|agendadas|claude_status|projetos|comando_listar|compromisso|agendada_mudar"); }
+    /** True when the answer carries something personal, the company's figures or the recommended actions: it never goes to a model, not even later as conversation. */
     public static boolean soNoTablet(Answer a) {
         if (a == null) return false; if (a.reservado) return true; if (a.result == null) return false;
-        for (Receipt r : a.result.receipts) { String t = r.act.tool; ToolBook.Tool b = ToolBook.get(t); if (t.startsWith("acoes_") || b != null && b.area.equals("Negócios") && !t.matches("saber_negocio|buscar_concorrentes|concorrentes_ver")) return true; }
+        for (Receipt r : a.result.receipts) { String t = r.act.tool; ToolBook.Tool b = ToolBook.get(t); if (t.startsWith("acoes_") || pessoal(t) || b != null && b.area.equals("Negócios") && !t.matches("saber_negocio|buscar_concorrentes|concorrentes_ver")) return true; }
         return false;
     }
     private static boolean reserved(String name) { return Routines.name(name).matches("(?:do )?whats ?app|(?:do )?whats|relatorio do dia"); }
