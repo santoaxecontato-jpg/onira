@@ -1,0 +1,18 @@
+package teste;
+import android.app.*;import android.content.*;import android.os.Bundle;import android.widget.TextView;
+/** Stand-in for WhatsApp Business on the test machine: posts a conversation and shows what was answered by its Reply button. */
+public class Zap extends Activity{
+ static final StringBuilder GOT=new StringBuilder();TextView t;
+ @Override public void onCreate(Bundle b){super.onCreate(b);t=new TextView(this);setContentView(t);go(getIntent());}
+ @Override public void onNewIntent(Intent i){super.onNewIntent(i);go(i);}
+ void go(Intent i){
+  Bundle r=RemoteInput.getResultsFromIntent(i);if(r!=null){GOT.append("RECEBIDO ").append(i.getStringExtra("de")).append(": ").append(r.getCharSequence("resposta")).append("\n");getSystemService(NotificationManager.class).cancel(i.getStringExtra("de"),1);}
+  String de=i.getStringExtra("de"),m=i.getStringExtra("msg");if(m!=null)m=m.replace('\u00a0',' ');
+  if(de!=null&&m!=null&&r==null){NotificationManager n=getSystemService(NotificationManager.class);n.createNotificationChannel(new NotificationChannel("c","c",NotificationManager.IMPORTANCE_DEFAULT));
+   PendingIntent p=PendingIntent.getActivity(this,de.hashCode(),new Intent(this,Zap.class).putExtra("de",de),PendingIntent.FLAG_MUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+   Notification.Action a=new Notification.Action.Builder(null,"Responder",p).addRemoteInput(new RemoteInput.Builder("resposta").setLabel("Responder").build()).setSemanticAction(Notification.Action.SEMANTIC_ACTION_REPLY).build();
+   Person eu=new Person.Builder().setName("Loja").build(),ela=new Person.Builder().setName(de).build();
+   n.notify(de,1,new Notification.Builder(this,"c").setSmallIcon(android.R.drawable.stat_notify_chat).setStyle(new Notification.MessagingStyle(eu).addMessage(m,System.currentTimeMillis(),ela)).addAction(a).build());}
+  if(i.getData()!=null)GOT.append("ABERTO ").append(i.getData());
+  t.setText(GOT.toString());}
+}

@@ -161,6 +161,26 @@ public final class AgentDeviceTest extends Instrumentation {
             log.append("\nINFO ações do tablet: ").append(proved).append(" provadas, ").append(broken.size()).append(" com falha"); is(broken.isEmpty(), String.join(" ## ", broken)); pass("ações do Android por pedido, sem IA: " + proved);
         } finally { e.llm = model; android.provider.Settings.System.putInt(c.getContentResolver(), "screen_off_timeout", time); shell("input keyevent 224"); shell("wm dismiss-keyguard"); home(); }
     }
+    private void cliente(String de, String msg) throws Exception { shell("am start -n com.whatsapp.w4b/teste.Zap --es de " + de + " --es msg " + msg.replace(" ", "\\u00A0")); Thread.sleep(1500); home(); }
+    private ZapLink.Draft rascunho(String de, int s) throws Exception { ZapLink.Draft[] d = {null}; await("rascunho para " + de, s, () -> { for (ZapLink.Draft x : ZapLink.drafts()) if (x.t.title.contains(de)) d[0] = x; return d[0] != null; }); return d[0]; }
+    private String recebidos() throws Exception { getTargetContext().startActivity(getTargetContext().getPackageManager().getLaunchIntentForPackage("com.whatsapp.w4b")); await("WhatsApp de teste na frente", 15, () -> "com.whatsapp.w4b".equals(ScreenService.get().currentPackage())); Thread.sleep(900); String r = ScreenService.get().read(); home(); return r; }
+    /** A customer writes; the answer is ready with a button; nothing goes out before the touch. */
+    private void respostasDoWhatsapp() throws Exception {
+        AgentEngine.Llm model = e.llm; int[] asked = {0}; String[] seen = {""}; e.llm = (m, k) -> { asked[0]++; seen[0] = m.toString(); return new AiRouter.Reply("A capital da Bahia é Salvador.", "teste", ""); };
+        try {
+            await("acesso aos avisos", 20, Avisos::listening); home(); String on = ask("ligue o comando WhatsApp").optString("text"); is(on.startsWith("Comando WhatsApp ligado") && on.contains("Enviar"), on);
+            cliente("Ana", "tem cupom de desconto?"); ZapLink.Draft a = rascunho("Ana", 20); is(a.source.equals("base da empresa") && a.text.contains("VEM2027") && a.ask.isEmpty(), a.source + " · " + a.text); is(asked[0] == 0, "não usa IA para o que sabe"); Thread.sleep(1500); String got = recebidos(); is(!got.contains("RECEBIDO"), "nada sai sem o toque: " + got);
+            String[] st = {""}; await("cartão com Enviar", 15, () -> { runOnMainSync(() -> MainActivity.live.js("(()=>{const f=document.querySelector('.nx-float');return f?f.textContent+' | '+(f.querySelector('textarea')||{}).value:''})()", x -> st[0] = x)); return st[0].contains("Enviar") && st[0].contains("VEM2027") && st[0].contains("Ana"); });
+            runOnMainSync(() -> MainActivity.live.js("[...document.querySelectorAll('.nx-float button')].find(b=>b.textContent==='Enviar').click()", x -> { })); await("rascunho enviado", 15, () -> ZapLink.drafts().isEmpty()); Thread.sleep(1500); got = recebidos(); is(got.contains("RECEBIDO Ana") && got.contains("VEM2027"), "o toque envia: " + got);
+            cliente("Bia", "qual a capital da Bahia?"); ZapLink.Draft b = rascunho("Bia", 60); is(b.text.contains("Salvador") && asked[0] == 1, b.text + " " + asked[0]); is(!seen[0].contains("Bia"), "o nome do cliente não vai para a IA");
+            cliente("Caio", "voces tem a imagem azul de 30 cm?"); ZapLink.Draft q = rascunho("Caio", 20); is(q.ask.contains("sobre a empresa") && q.text.contains("confirmar") && asked[0] == 1, "pergunta ao dono: " + q.ask + " · " + q.text + " · IA " + asked[0]);
+            String r = ask("responda o Caio que chega na segunda").optString("text"); is(r.startsWith("Escrevi a resposta"), r); r = ask("envie a resposta do Caio").optString("text"); is(r.startsWith("Enviado para Caio"), r); Thread.sleep(1500); got = recebidos(); is(got.contains("RECEBIDO Caio: Chega na segunda"), got);
+            // With another application in front: a notification with the buttons.
+            settings(); shell("am start -n com.whatsapp.w4b/teste.Zap --es de Duda --es msg tem\u00A0frete?"); ZapLink.Draft d = rascunho("Duda", 20); android.app.Notification[] n = {null}; await("notificação com Enviar", 15, () -> { for (android.service.notification.StatusBarNotification s : getTargetContext().getSystemService(android.app.NotificationManager.class).getActiveNotifications()) if (s.getTag() != null && s.getTag().startsWith("zap:") && String.valueOf(s.getNotification().extras.get("android.title")).contains("Duda")) n[0] = s.getNotification(); return n[0] != null && n[0].actions.length == 3; });
+            is("Enviar".contentEquals(n[0].actions[0].title), "botão"); n[0].actions[0].actionIntent.send(); await("enviado pela notificação", 15, () -> { for (ZapLink.Draft z : ZapLink.drafts()) if (z.id.equals(d.id)) return false; return true; }); Thread.sleep(1500); got = recebidos(); is(got.contains("RECEBIDO Duda") && got.contains("todo o Brasil"), got);
+            String off = ask("desligue o comando WhatsApp").optString("text"); is(off.contains("desligado") && ZapLink.drafts().isEmpty(), off); pass("Comando WhatsApp: base, IA sem nome, pergunta ao dono, botão Enviar no cartão e na notificação; nada sai sem o toque");
+        } finally { e.llm = model; ask("desligue o comando WhatsApp"); home(); }
+    }
     private void aplicativosPorPedido() throws Exception {
         AgentEngine.Llm model = e.llm; e.llm = (m, k) -> { throw new IllegalStateException("não deveria usar IA"); };
         try {
@@ -336,6 +356,7 @@ public final class AgentDeviceTest extends Instrumentation {
             java.io.File dir = new java.io.File(android.os.Environment.getExternalStorageDirectory(), "Download/oni-teste"); dir.mkdirs(); byte[] body = new byte[6_000_000]; new java.util.Random(7).nextBytes(body); java.nio.file.Files.write(new java.io.File(dir, "a.bin").toPath(), body); e.tools.reset(); String cp = e.tools.run("copiar_arquivo", new JSONObject().put("de", "Download/oni-teste/a.bin").put("para", "Download/oni-teste/b.bin")); is(cp.contains("conferido") && new java.io.File(dir, "b.bin").length() == body.length, cp); is(e.tools.run("copiar_arquivo", new JSONObject().put("de", "Download/oni-teste/a.bin").put("para", "Download/oni-teste/b.bin")).contains("Já existe"), "sobrescreveu"); is(e.tools.run("arquivos_repetidos", new JSONObject()).contains("oni-teste"), "repetidos"); is(e.tools.run("arquivos_grandes", new JSONObject()).contains("oni-teste"), "grandes"); for (String f : new String[]{"a.bin","b.bin"}) new java.io.File(dir, f).delete(); dir.delete(); pass("copia sem substituir, encontra maiores e repetidos");
         });
         block("ações do tablet", late, this::acoesDoTablet);
+        block("respostas do WhatsApp", late, this::respostasDoWhatsapp);
         block("aplicativos por pedido", late, this::aplicativosPorPedido);
         block("vídeo por pedido", late, this::videoPorPedido);
         block("atalhos", late, () -> {

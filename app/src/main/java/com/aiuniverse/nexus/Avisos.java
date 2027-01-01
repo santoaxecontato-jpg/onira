@@ -35,7 +35,7 @@ public final class Avisos extends NotificationListenerService {
     private static final ExecutorService ACOES = Executors.newSingleThreadExecutor();
 
     static boolean allowed(Context c) { return c.getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(new ComponentName(c, Avisos.class)); }
-    @Override public void onListenerConnected() { live = this; front(MainActivity.resumed);
+    @Override public void onListenerConnected() { live = this; front(MainActivity.resumed); again(this);
         try { for (StatusBarNotification n : getActiveNotifications()) { JSONObject o = read(n); if (o != null && Vitrine.hints(n.getPackageName())) Vitrine.hint(o); if (o != null) { action(n, o); synchronized (SHOWN) { SHOWN.put(n.getKey(), o.optString("title") + "\n" + o.optString("text")); } } } } catch (Exception ignored) {} }
     @Override public void onListenerDisconnected() { if (live == this) live = null; }
     @Override public void onDestroy() { if (live == this) live = null; super.onDestroy(); }
@@ -68,7 +68,7 @@ public final class Avisos extends NotificationListenerService {
         } catch (Throwable x) { ErrLog.add("ações aviso", x); } });
     }
     /** Already dealt with somewhere else: it is not news any more. */
-    @Override public void onNotificationRemoved(StatusBarNotification n) { ZapLink.gone(n); synchronized (WAITING) { WAITING.remove(n.getKey()); } synchronized (SHOWN) { SHOWN.remove(n.getKey()); } Vitrine.forget(n.getKey()); }
+    @Override public void onNotificationRemoved(StatusBarNotification n, RankingMap rank, int why) { ZapLink.gone(getApplicationContext(), n, why); synchronized (WAITING) { WAITING.remove(n.getKey()); } synchronized (SHOWN) { SHOWN.remove(n.getKey()); } Vitrine.forget(n.getKey()); }
     /** What is in the notification shade now, with the same limits of what the screen shows: no bank, no password app, no code. Kept nowhere. */
     static java.util.List<java.util.Map<String,Object>> active() {
         java.util.List<java.util.Map<String,Object>> l = new java.util.ArrayList<>(); Avisos a = live; if (a == null) return l;
@@ -106,6 +106,8 @@ public final class Avisos extends NotificationListenerService {
 
     /** Clears what the person could clear with a finger. Returns how many were there. */
     static int clear() { Avisos a = live; if (a == null) return 0; int n = 0; StatusBarNotification[] l = a.getActiveNotifications(); for (int i = 0; l != null && i < l.length; i++) if (l[i].isClearable()) n++; if (n > 0) a.cancelAllNotifications(); return n; }
+    /** Hands what is already in the bar to the Comando WhatsApp, when it is turned on or after a restart. */
+    static void again(Context c) { Avisos a = live; if (a != null) try { StatusBarNotification[] l = a.getActiveNotifications(); for (int i = 0; l != null && i < l.length; i++) ZapLink.seen(c.getApplicationContext(), l[i]); } catch (Exception e) { ErrLog.add("comando whatsapp", e); } }
     static boolean listening() { return live != null; }
     static StatusBarNotification find(String key) { Avisos a = live; if (a == null) return null; try { StatusBarNotification[] l = a.getActiveNotifications(new String[]{key}); return l == null || l.length == 0 ? null : l[0]; } catch (Exception e) { return null; } }
     /** Same as touching it in Android's own list. */

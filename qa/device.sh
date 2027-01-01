@@ -9,7 +9,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 # The slow emulator shows "Process system isn't responding" over the app under test. Hide those windows; a freeze of NEXUS itself is still caught at the end.
 sh_ settings put global hide_error_dialogs 1; adb logcat -G 8M || true
-adb install -r /tmp/fakes/claude.apk; adb install -r /tmp/fakes/lanterna.apk
+adb install -r /tmp/fakes/claude.apk; adb install -r /tmp/fakes/lanterna.apk; adb install -r /tmp/fakes/zap.apk; adb shell pm grant com.whatsapp.w4b android.permission.POST_NOTIFICATIONS
 sh_ appops set --uid $PKG MANAGE_EXTERNAL_STORAGE allow; sh_ appops set $PKG WRITE_SETTINGS allow
 for p in READ_CALENDAR WRITE_CALENDAR RECORD_AUDIO; do sh_ pm grant $PKG android.permission.$p; done
 sh_ cmd notification allow_listener $PKG/$PKG.Avisos

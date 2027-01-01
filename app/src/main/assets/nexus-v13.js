@@ -520,7 +520,9 @@ window.NXboard=snap=>{
  ];
  b.innerHTML=cols.join('');
 };
-window.NXui={get opened(){return!ov.hidden},esc,push,expand,collapse,hooks,DETAIL,editSched,starCard,ago,scene,flash,get sched(){return sched},get running(){return running},get pages(){return PAGES},get history(){return history}};
+/* takes a card away by its key, wherever it is in the line */
+function drop(key){const i=queue.findIndex(q=>q.key===key);if(i===0)close();else if(i>0){queue.splice(i,1);renderDeck()}}
+window.NXui={drop,get opened(){return!ov.hidden},esc,push,expand,collapse,hooks,DETAIL,editSched,starCard,ago,scene,flash,get sched(){return sched},get running(){return running},get pages(){return PAGES},get history(){return history}};
 if(NX.view==='dashboard')window.NXboard(NX.snapshot);
 (()=>{const sv=document.getElementById('settingsView');if(!sv)return;const box=document.createElement('div');box.className='set';box.innerHTML='<h3>Desempenho</h3><div class="set-row"><div><b>Modo de efeitos</b><small>Automático: busca 60 quadros por segundo e ajusta a nitidez do desenho conforme o tablet aguenta. Leve: metade das estrelas e 30 quadros, para poupar bateria. Completo: nitidez máxima sempre.</small></div><select id="nxFx" class="field" style="max-width:180px"><option value="auto">Automático</option><option value="low">Leve</option><option value="high">Completo</option></select></div>';
  const nb=document.createElement('div');nb.className='set';nb.innerHTML='<h3>Notificações</h3><div class="set-row"><div><b>Som das notificações</b><small>Um “plop” suave quando chega um aviso. Fica mudo enquanto você faz um pedido por voz.</small></div><button class="btn" id="plopTry">Ouvir</button><button class="btn" id="plopSet"></button></div>';

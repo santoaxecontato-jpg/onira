@@ -13,7 +13,7 @@ public final class ManualTest {
     static List<String> lines(String f) throws Exception { List<String> l = new ArrayList<>(); for (String x : Files.readAllLines(Paths.get("qa/core/manual/" + f))) if (!x.trim().isEmpty()) l.add(x); return l; }
     public static void main(String[] a) throws Exception {
         fresh();
-        own("como ativo a conversa contínua", "Voz e áudio"); own("como crio um comando", "crie o comando"); own("o que é o comando whatsapp", "parar comando WhatsApp"); own("o que é a rede neural", "mapa das minhas partes"); own("como deixo a letra maior", "fonte");
+        own("como ativo a conversa contínua", "Voz e áudio"); own("como crio um comando", "crie o comando"); own("o que é o comando whatsapp", "botão Enviar"); own("o que é a rede neural", "mapa das minhas partes"); own("como deixo a letra maior", "fonte");
         own("o que é o Ollama?", "8 GB"); own("vale a pena usar o n8n?", "licença"); own("que licença tem o ComfyUI", "GPL 3"); own("quanto conhecimento você tem", "assuntos sobre mim"); own("você funciona sem internet", "volume, brilho");
         own("crie uma nova anotação", "O que devo anotar"); ok(b.ran.isEmpty(), "explicar não executa nada: " + b.ran);
         // "Can you…" is answered by the rules of the tools, and nothing runs

@@ -183,6 +183,25 @@ public final class Zap {
         String wait = pace(chat, now); return wait.isEmpty() ? d : new Decision(Kind.SKIP, "", d.label, wait);
     }
 
+    // ---- a proposal for the owner to send (Lucca, 01/01/2027) ----
+    /** About the company: what the base does not have is asked to the owner, never to a free AI. In doubt, it is about the company. */
+    private static final Pattern EMPRESA = Pattern.compile("\\b(?:voces?|vcs?|ces|aceita\\w*|prec\\w+|valor\\w*|cust[ao]\\w*|quanto|orcament\\w*|tem|teria|tinha|vend\\w+|compr\\w+|produt\\w*|estoque|pedid\\w*|encomend\\w*|entreg\\w*|envi\\w+|frete|praz\\w*|chega\\w*|pag\\w+|pix|boleto|cartao|parcel\\w*|nota|rastre\\w*|loja\\w*|catalogo|atacado|varejo|revend\\w*|cupom|descont\\w*|promoc\\w*|troc\\w+|horario\\w*|abert\\w*|abre\\w*|fech\\w+|atend\\w*|funciona\\w*|endereco|retir\\w*|drop\\w*|site|link|cor|cores|tamanho\\w*|cm|ml|kg|disponi\\w*|separ\\w+|reserv\\w*|mensalidade|contrato|conta|cadastro|login|senha|imagem|imagens|vela|velas|guia|guias|kit|kits|unidade\\w*|caixa\\w*|pacote\\w*)\\b");
+    public static boolean empresa(String msg) { return EMPRESA.matcher(Text.key(msg)).find(); }
+    /** What may be sent while the owner finds out. Says nothing that could be false. Empty for a message with a code: there nothing is proposed. */
+    public static String espera(String msg, Decision d) {
+        if (Sigilo.code(msg)) return ""; String k = Text.key(msg);
+        if (k.matches(".*\\b(?:robo|bot|humano|atendente|pessoa real|falar com alguem)\\b.*")) return "Oi! Vou chamar o responsável para falar com você por aqui.";
+        if (d != null && d.why.equals("assunto do Lucca") && k.matches(".*\\b(?:quebr|insatisf|demor|descaso|errad|falt|atras|nao cheg|nao receb|reclam|reembols|estorn|devol|troca|cancel|pessim|absurd|golpe|procon)\\w*.*")) return "Oi! Recebi a sua mensagem e sinto muito pelo transtorno. Vou verificar o que aconteceu e te respondo por aqui.";
+        if (media(msg)) return "Oi! Recebi, obrigado. Vou ver e já te respondo por aqui.";
+        if (list(msg)) return "Oi! Recebi a sua lista. Vou montar o orçamento e te envio por aqui.";
+        return "Oi! Recebi a sua mensagem. Vou confirmar essa informação e já te respondo por aqui.";
+    }
+    /** What a model reads for a message that is not about the company. */
+    public static String geral() {
+        return "Você escreve a resposta de uma empresa a uma mensagem recebida no WhatsApp. O dono vai ler, corrigir se quiser e só então enviar. Responda SOMENTE com o texto da resposta, em português do Brasil, curto, cordial e direto, sem assinar com nome e com no máximo um emoji. "
+            + "Não prometa nada, não invente informação e não diga que é uma pessoa. Se a resposta depender de algo da empresa (preço, produto, estoque, prazo, pedido, pagamento, horário, endereço, condição), se for reclamação, ou se você não tiver certeza, responda exatamente LUCCA e nada mais.";
+    }
+
     /** What Claude reads when the base has no answer. He answers with the text to send, or LUCCA. */
     public String guide() {
         return "Você escreve, pelo WhatsApp Business da Santo Axé (distribuidora de artigos de Umbanda e Candomblé em Atibaia/SP) e do SantoDrop, a resposta a uma mensagem de cliente. "

@@ -313,8 +313,8 @@ public final class Comandos implements Specialty {
     public synchronized String painelJson() {
         Map<String,Object> m = estado(), ultima = Json.map(m.get("ultima")), out = new LinkedHashMap<>(); List<Object> l = new ArrayList<>();
         Map<String,Object> z = device.whatsapp(); boolean on = z != null && Boolean.TRUE.equals(z.get("ligado"));
-        Map<String,Object> w = item("whatsapp", "Comando WhatsApp", "whatsapp", on, "", "Responde clientes pela notificação do WhatsApp, só com o que está na base da empresa. Reclamação, pagamento e pergunta se é robô ficam com você. Só liga quando você manda.",
-            Arrays.asList("Espera um pouco para você poder assumir", "Responde o que está na base da empresa", "O que não souber vai ao Claude no computador", "Reclamação e pagamento esperam você"));
+        Map<String,Object> w = item("whatsapp", "Comando WhatsApp", "whatsapp", on, "", "A cada mensagem de cliente que chega, prepara a resposta e deixa o botão Enviar para você. Usa a base da empresa; assunto geral, pergunta à IA; assunto da empresa que não sabe, pergunta a você. Só liga quando você manda.",
+            Arrays.asList("Lê a mensagem quando o aviso chega", "Prepara a resposta com a base da empresa", "Assunto geral: pergunta à IA, sem nome nem telefone", "Assunto da empresa que não sabe: pergunta a você", "Você confere e toca em Enviar"));
         w.put("estado", z == null ? "Não consegui ler o estado." : Json.str(z.get("resumo"))); l.add(w);
         l.add(item("relatorio", "Relatório do dia", "relatorio", true, Json.str(ultima.get("relatorio_dia")), "Lê em voz alta os e-mails e os avisos dos agentes. Sem inteligência artificial.", Arrays.asList("Ler os e-mails importantes", "Ler os avisos dos agentes", "Dizer as vendas vindas dos anúncios")));
         if (core != null) for (Map<String,Object> r : core.routines.details(env.now().toLocalDate())) {

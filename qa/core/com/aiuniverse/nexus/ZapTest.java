@@ -40,6 +40,11 @@ public final class ZapTest {
             if (!((String) c[3]).isEmpty()) ok(d.text.contains((String) c[3]), c[0] + " → " + d.text);
         }
         ok(!z.fromBase("oi, quanto custa a vela de 7 dias?").text.equals("Olá, tudo bem? Como posso ajudar?"), "saudação com pergunta não vira só saudação");
+        // About the company or not: what is not in the base is asked to the owner; only the rest may go to an AI.
+        for (String m : new String[]{"Vcs tem dessa pulseira, mas toda preta?", "qual o valor da imagem de 30 cm", "meu pedido saiu?", "aceita cartão em 3x", "abre sábado?", "a mensalidade tem contrato?", "cadê minha encomenda"}) ok(Zap.empresa(m), "é da empresa: " + m);
+        for (String m : new String[]{"qual a capital da Bahia?", "feliz ano novo!", "me explica o que é Umbanda", "quem foi Zé Pilintra?", "qual a diferença entre Umbanda e Candomblé"}) ok(!Zap.empresa(m), "é geral: " + m);
+        ok(Zap.espera("veio quebrado", z.fromBase("veio quebrado")).contains("transtorno") && Zap.espera("você é robô?", z.fromBase("você é robô?")).contains("responsável") && Zap.espera("seu código é 123456", null).isEmpty() && Zap.espera("tem a azul?", z.fromBase("tem a azul?")).contains("confirmar"), "frase segura");
+        for (String m : new String[]{"veio quebrado", "tem a azul?", "Áudio 0:32"}) ok(z.problem(m, Zap.espera(m, z.fromBase(m))).isEmpty(), "a frase segura não promete nada: " + m);
         // Groups and chats where the owner already answered are left alone.
         ok(z.decide("A", "tem cupom?", true, true, 0).kind == Zap.Kind.SKIP, "grupo");
         ok(z.decide("A", "tem cupom?", false, false, 0).kind == Zap.Kind.SKIP, "última mensagem é do dono");

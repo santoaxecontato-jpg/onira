@@ -66,6 +66,7 @@
         <service android:name=".Updater$Job" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
         <service android:name=".BusinessLink$Job" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
         <service android:name=".Feed$Job" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <receiver android:name=".ZapLink$Toque" android:exported="false"/>
         <receiver android:name=".Sched$Fire" android:exported="false">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
         </receiver>

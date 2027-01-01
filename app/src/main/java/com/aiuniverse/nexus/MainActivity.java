@@ -87,6 +87,7 @@ public final class MainActivity extends Activity {
         bridge = new BridgeClient(this, this::send);
         agent = AgentEngine.get(this);
         agent.sink = (type, value) -> runOnUiThread(() -> { if (type.equals("agent_reply") && value instanceof JSONObject) lastReply = (JSONObject) value; send(type, value); });
+        ZapLink.screen = (type, value) -> runOnUiThread(() -> send(type, value));
         Avisos.sink = o -> notesWork.execute(() -> { try { o.put("icon", icon(o.optString("package"))); } catch (Exception ignored) {} runOnUiThread(() -> send("tablet_note", o)); }); onFeed = o -> runOnUiThread(() -> send("bridge_dashboard", o));
         agent.onReply = (text, voice) -> runOnUiThread(() -> { if (voice) mouth.finish(screen, text); });
         agent.onPartial = (text, voice) -> runOnUiThread(() -> { if (voice) mouth.progress(screen, text); });
@@ -251,7 +252,8 @@ public final class MainActivity extends Activity {
             case "sched_list": sendSched(); break;
             case "shelf_get": Vitrine.get(this, false, this::shelf); break;
             case "shelf_channel": Vitrine.channel(this, m.optString("add"), m.optString("remove"), s -> runOnUiThread(() -> send("notice", s)), this::shelf); break;
-            case "notes_waiting": { JSONArray w = Avisos.waiting(); if (w.length() > 0) { for (int i = 0; i < w.length(); i++) w.getJSONObject(i).put("icon", icon(w.getJSONObject(i).optString("package"))); send("tablet_notes", w); } break; }
+            case "notes_waiting": { ZapLink.showAll(); JSONArray w = Avisos.waiting(); if (w.length() > 0) { for (int i = 0; i < w.length(); i++) w.getJSONObject(i).put("icon", icon(w.getJSONObject(i).optString("package"))); send("tablet_notes", w); } break; }
+            case "zap_acao": { String op = m.optString("op"), id = m.optString("id"), text = m.optString("texto"); aux.execute(() -> { String r = ZapLink.act(this, op, id, text); if (!r.isEmpty()) runOnUiThread(() -> send("zap_dito", r)); }); break; }
             case "note_open": if (!Avisos.open(m.optString("key"))) openApp(m.optString("package")); break;
             case "note_media": Avisos.media(m.optString("key"), m.optString("op")); break;
             case "sched_save": { String err = Sched.save(this, m.optJSONObject("item") == null ? new JSONObject() : m.optJSONObject("item")); if (!err.isEmpty()) send("notice", err); sendSched(); break; }
@@ -694,7 +696,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         if (heat != null) getSystemService(android.os.PowerManager.class).removeThermalStatusListener(heat); ear.stop(false); mouth.stop(false); closePort(); if(bridge!=null)bridge.close(); aux.shutdown(); pcWork.shutdown();
-        Avisos.sink = null; onFeed = null; notesWork.shutdown(); if (agent != null) { agent.sink = null; BusinessLink.screen = null; AcaoLink.screen = null; FinLink.screen = null; Anexos.screen = null; agent.onReply = null; agent.router().pc = null; }
+        ZapLink.screen = null; Avisos.sink = null; onFeed = null; notesWork.shutdown(); if (agent != null) { agent.sink = null; BusinessLink.screen = null; AcaoLink.screen = null; FinLink.screen = null; Anexos.screen = null; agent.onReply = null; agent.router().pc = null; }
         if (fileCallback!=null) { fileCallback.onReceiveValue(null); fileCallback=null; }
         if (web!=null) { web.destroy(); web=null; }
         if (live == this) live = null; super.onDestroy();
