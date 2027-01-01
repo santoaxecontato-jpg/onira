@@ -11,7 +11,7 @@ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 sh_ settings put global hide_error_dialogs 1; adb logcat -G 8M || true
 adb install -r /tmp/fakes/claude.apk; adb install -r /tmp/fakes/lanterna.apk; adb install -r /tmp/fakes/zap.apk; adb shell pm grant com.whatsapp.w4b android.permission.POST_NOTIFICATIONS
 sh_ appops set --uid $PKG MANAGE_EXTERNAL_STORAGE allow; sh_ appops set $PKG WRITE_SETTINGS allow
-for p in READ_CALENDAR WRITE_CALENDAR RECORD_AUDIO; do sh_ pm grant $PKG android.permission.$p; done
+for p in READ_CALENDAR WRITE_CALENDAR RECORD_AUDIO POST_NOTIFICATIONS; do sh_ pm grant $PKG android.permission.$p; done
 sh_ cmd notification allow_listener $PKG/$PKG.Avisos
 ( sleep 8; for i in 1 2 3 4 5 6 7 8 9; do sh_ settings put secure enabled_accessibility_services $PKG/$PKG.ScreenService; sh_ settings put secure accessibility_enabled 1; sh_ cmd notification post -t Fornecedor aviso$i Caixa$i || true; sleep 6; done ) &
 adb shell am instrument -w $PKG.test/$PKG.AgentDeviceTest | tee qa-results/device.txt
