@@ -23,7 +23,7 @@
     '.fn ul{list-style:none;margin:6px 0 0;padding:0}.fn li{padding:8px 0;border-top:1px solid var(--onira-outline,#354256);overflow-wrap:anywhere}.fn li:first-child{border-top:0}' +
     '.fn-bars li{display:grid;gap:5px}.fn-bars .row{justify-content:space-between}.fn-track{height:10px;border-radius:5px;background:var(--onira-surface-raised,#202B3B);overflow:hidden}.fn-track i{display:block;height:100%;border-radius:5px;background:var(--onira-info,#8CC4FF)}' +
     '.fn-empty{margin:auto;text-align:center;display:grid;gap:12px;justify-items:center;max-width:560px;padding:20px}' +
-    '.fn-grid{display:grid;grid-template-columns:146px 108px minmax(120px,1.2fr) minmax(110px,1fr) 160px 122px 52px;gap:4px;align-items:center}' +
+    '.fn-grid{display:grid;grid-template-columns:146px 108px minmax(120px,1.2fr) minmax(110px,1fr) 160px 122px 52px;gap:4px;align-items:center}.fn.emp .fn-grid{grid-template-columns:140px 100px minmax(110px,1.2fr) minmax(96px,1fr) 138px 134px 142px 108px 50px}.fn-onde{flex:none}.fn-share td{white-space:nowrap}.fn-share td button{white-space:normal;text-align:left;line-height:1.2}.fn-onde select{min-width:180px}.fn-onde select.on{border-color:var(--onira-primary,#FF6B57)}' +
     '.fn-grid input,.fn-grid select{width:100%;min-width:0;padding:0 8px;background:transparent;border-color:transparent}.fn-grid input:focus,.fn-grid select:focus{background:var(--onira-surface-raised,#202B3B);border-color:var(--onira-focus,#8CC4FF)}.fn select option{background:#202B3B}' +
     '.fn-head{flex:none;border-bottom:1px solid var(--onira-outline,#354256)}.fn-head button{min-height:40px;background:transparent;border-color:transparent;text-align:left;padding:0 8px;color:var(--onira-text-muted,#AAB7C8);overflow:hidden;text-overflow:ellipsis}' +
     '.fn-new{flex:none;padding:3px 0;border-bottom:2px solid var(--onira-primary,#FF6B57)}.fn-new input,.fn-new select{background:var(--onira-surface-raised,#202B3B);border-color:var(--onira-outline,#354256)}.fn-new button{padding:0;font-size:24px}' +
@@ -37,7 +37,7 @@
     '.fn table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.fn th,.fn td{text-align:right;padding:7px 8px;border-top:1px solid var(--onira-outline,#354256)}.fn th:first-child,.fn td:first-child{text-align:left}.fn th{color:var(--onira-text-muted,#AAB7C8);font-weight:500}' +
     '.fn dialog{color:inherit;background:var(--onira-surface,#151D2A);border:1px solid var(--onira-outline,#354256);border-radius:14px;padding:18px;width:min(760px,94vw);max-height:88vh;overflow:auto;font:inherit}.fn dialog::backdrop{background:rgba(5,8,13,.72)}.fn dialog>.row:last-child{position:sticky;bottom:-18px;margin-bottom:-18px;padding:10px 0;background:var(--onira-surface,#151D2A)}.fn dialog>.row{margin-top:14px}.fn dialog h3{margin-bottom:12px;font-size:20px}' +
     '.fn-part{display:grid;grid-template-columns:1fr 1fr 1fr 52px;gap:6px;margin-top:6px}.fn-part input{width:100%;min-width:0}' +
-    '@media(max-width:900px){.fn-grid{min-width:860px}.fn-sheet{overflow-x:auto}.fn-split{grid-template-columns:1fr}.fn-imp{grid-template-columns:44px 80px minmax(100px,1fr) 130px 100px}}';
+    '@media(max-width:900px){.fn-grid{min-width:860px}.fn.emp .fn-grid{min-width:1090px}.fn-sheet{overflow-x:auto}.fn-split{grid-template-columns:1fr}.fn-imp{grid-template-columns:44px 80px minmax(100px,1fr) 130px 100px}}';
 
   /* ---------- small things ---------- */
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = text; for (var i = 3; i < arguments.length; i++) if (arguments[i]) e.appendChild(arguments[i]); return e; }
@@ -84,20 +84,41 @@
   /* ---------- state ---------- */
   var TABS = [['resumo', 'Resumo'], ['lancamentos', 'Lançamentos'], ['contas', 'A receber e a pagar'], ['clientes', 'Clientes e fornecedores'], ['importar', 'Importar extrato'], ['relatorio', 'Relatório do mês'], ['conferir', 'Conferir']];
   var CHUNK = 2000, tab = 'resumo', month = thisMonth(), allMonths = false, data = null, state = null, n = 0, asked = 0, waitingFor = new Map();
-  var filter = { categoria: '', tipo: '', busca: '' }, sort = { k: 'data', dir: -1 }, lines = [], total = 0, loading = null, ids = [];
-  var busy = false, pending = 0, bills = null, pix = null, sources = null, preview = null, chosen = null, importing = '', done = null, person = '', history = null, peopleSearch = '', trash = '';
+  var filter = { categoria: '', tipo: '', busca: '', empresa: '', canal: '' }, SEM = '(sem)', sort = { k: 'data', dir: -1 }, lines = [], total = 0, loading = null, ids = [];
+  var busy = false, pending = 0, bills = null, pix = null, sources = null, preview = null, chosen = null, importing = '', done = null, person = '', history = null, peopleSearch = '', trash = '', importFor = '';
 
   var root = el('div', 'fn'); root.style.cssText = 'display:contents';
   var top = el('div', 'fn-top'), tabs = el('div', 'fn-tabs'), bar = el('div'), body = el('div', 'fn-body'), dialogs = el('div'), names = el('datalist');
-  bar.style.display = 'contents'; names.id = 'fnNames'; add(root, top, tabs, bar, body, names, dialogs); view.appendChild(root);
+  bar.style.display = 'contents'; names.id = 'fnNames'; add(root, top, tabs, bar, body, names, dialogs); view.appendChild(root); var known = null;
   var style = el('style', '', CSS); document.head.appendChild(style); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Finanças');
 
   function showing() { return document.body.dataset.screen === 'financas'; }
+  /* ---------- company and sales channel: registered in the company's DNA ---------- */
+  function where() { return tab === 'resumo' || tab === 'lancamentos' || tab === 'relatorio'; }
+  function companies() { return (known && known.empresas) || []; }
+  function company(id) { return companies().filter(function (e) { return e.id === id; })[0]; }
+  function channels(id) { var c = id && company(id); return (c ? c.canais : (known && known.canais)) || []; }
+  function options(s, list, value) { var sig = JSON.stringify(list); if (s._sig !== sig) { s._sig = sig; s.textContent = ''; list.forEach(function (o) { var x = el('option', '', o[1]); x.value = o[0]; s.appendChild(x); }); } if (s.value !== value) s.value = value; }
+  function companyList(first) { return [['', first]].concat(companies().map(function (e) { return [e.id, e.nome]; })); }
+  function channelList(first, id, now) { var l = channels(id).slice(); if (now && l.indexOf(now) < 0) l.push(now); return [['', first]].concat(l.map(function (c) { return [c, c]; })); }
+  var onde = el('div', 'row fn-onde'), whichCompany = select([], '', 'Empresa'), whichChannel = select([], '', 'Canal de venda'), ondeSoma = el('span', 'm'), toDna = btn('Canais no DNA', function () { if (window.OniraBusiness) OniraBusiness.open(filter.empresa && filter.empresa !== SEM ? filter.empresa : (companies()[0] || {}).id || '', 'dna'); });
+  function again() { lines = []; ids = []; frame(); ask(); }
+  whichCompany.onchange = function () { filter.empresa = whichCompany.value; if (filter.empresa && filter.canal && filter.canal !== SEM && channels(filter.empresa).indexOf(filter.canal) < 0) filter.canal = ''; again(); };
+  whichChannel.onchange = function () { filter.canal = whichChannel.value; again(); };
+  add(onde, whichCompany, whichChannel, ondeSoma, el('span', 'grow'), toDna);
+  root.insertBefore(onde, bar);
+  function drawWhere() {
+    var has = companies().length > 0; root.classList.toggle('emp', has); onde.style.display = has && where() ? '' : 'none'; if (!has) return;
+    options(whichCompany, companyList('Todas as empresas').concat([[SEM, 'Sem empresa']]), filter.empresa); options(whichChannel, channelList('Todos os canais', filter.empresa === SEM ? '' : filter.empresa, filter.canal === SEM ? '' : filter.canal).concat([[SEM, 'Sem canal']]), filter.canal);
+    whichCompany.className = filter.empresa ? 'on' : ''; whichChannel.className = filter.canal ? 'on' : ''; ondeSoma.textContent = filter.empresa || filter.canal ? 'Só o que está marcado assim entra nos totais.' : '';
+  }
+
   /** What the current page needs from the book. */
   function query() {
     var f = {};
     if (tab === 'lancamentos') { if (!allMonths) f = range(month); f.categoria = filter.categoria; f.tipo = filter.tipo; f.busca = filter.busca; }
     else { if (month !== thisMonth()) f = range(month); f.limite = 0; }
+    if (where()) { f.empresa = filter.empresa; f.canal = filter.canal; }
     f.aba = tab; return f;
   }
   function ask() {
@@ -123,7 +144,7 @@
       add(top, prev, el('span', 'mes', allMonths && tab === 'lancamentos' ? 'Todos os meses' : monthName(month)), next);
       if (tab === 'lancamentos') { var all = btn('Tudo', function () { allMonths = !allMonths; reset(); }); all.setAttribute('aria-pressed', allMonths); if (allMonths) all.className = 'p'; top.appendChild(all); }
     }
-    tabs.textContent = ''; if (data && data.pendencias) pending = data.pendencias.length; var pend = pending;
+    drawWhere(); tabs.textContent = ''; if (data && data.pendencias) pending = data.pendencias.length; var pend = pending;
     TABS.forEach(function (t) { var b = btn(t[1], function () { if (tab !== t[0]) { tab = t[0]; reset(); } }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', t[0] === tab); if (t[0] === 'conferir' && pend) b.appendChild(el('i', '', pend)); tabs.appendChild(b); });
     var on = tabs.querySelector('[aria-selected=true]'); if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = on.offsetLeft - tabs.clientWidth / 2;
   }
@@ -177,7 +198,9 @@
   }
 
   /* ---------- Lançamentos: the sheet ---------- */
-  var COLS = [['data', 'Data'], ['tipo', 'Tipo'], ['descricao', 'Descrição'], ['pessoa', 'Cliente ou fornecedor'], ['categoria', 'Categoria'], ['valor', 'Valor (R$)']];
+  var COLS = [['data', 'Data'], ['tipo', 'Tipo'], ['descricao', 'Descrição'], ['pessoa', 'Cliente ou fornecedor'], ['empresa', 'Empresa'], ['canal', 'Canal de venda'], ['categoria', 'Categoria'], ['valor', 'Valor (R$)']];
+  function shownCols() { return companies().length > 0; }
+  function onlyWith(node, name) { if (name === 'empresa' || name === 'canal') node.style.display = shownCols() ? '' : 'none'; }
   function categories() { return ((data && data.opcoes && data.opcoes.categorias) || []).map(function (c) { return [c, c]; }); }
   function byId(id) { for (var i = 0; i < lines.length; i++) if (lines[i].id === id) return lines[i]; return null; }
   var index = new Map();
@@ -188,7 +211,7 @@
     cat.onchange = function () { filter.categoria = cat.value; lines = []; ids = []; ask(); }; type.onchange = function () { filter.tipo = type.value; lines = []; ids = []; ask(); };
     var count = el('span', 'm'); add(tools, q, cat, type, count, btn('Desfazer', function () { send('undo'); }), btn('Exportar', exportSheet)); body.appendChild(tools);
     var warn = el('div'), wrap = el('div', 'fn-body fn-sheet'), head = el('div', 'fn-grid fn-head'); warn.style.display = 'contents'; add(body, warn, wrap);
-    COLS.forEach(function (c) { var b = btn(c[1], function () { sort = { k: c[0], dir: sort.k === c[0] ? -sort.dir : c[0] === 'data' || c[0] === 'valor' ? -1 : 1 }; ids = []; if (lines.length < total) more(); updateSheet(); }); b.dataset.k = c[0]; head.appendChild(b); }); head.appendChild(el('span'));
+    COLS.forEach(function (c) { var b = btn(c[1], function () { sort = { k: c[0], dir: sort.k === c[0] ? -sort.dir : c[0] === 'data' || c[0] === 'valor' ? -1 : 1 }; ids = []; if (lines.length < total) more(); updateSheet(); }); b.dataset.k = c[0]; onlyWith(b, c[0]); head.appendChild(b); }); head.appendChild(el('span'));
     var fresh = newRow(), scroller = el('div', 'fn-scroll'), none = el('div'); add(wrap, head, fresh.node, scroller); scroller.appendChild(none);
     list = vlist(scroller, 50, function () { return ids.length; }, function (i) { return ids[i]; }, function (i) { return row(index.get(ids[i])); }, function (node, i) { fill(node, index.get(ids[i])); }, more, true);
     sheet = { warn: warn, cat: cat, count: count, head: head, none: none, fresh: fresh, scroller: scroller };
@@ -209,7 +232,7 @@
     else ids = sorted().map(function (l) { return l.id; });
     var cats = [['', 'Todas as categorias']].concat(categories()); if (sheet.cat.options.length !== cats.length) { sheet.cat.textContent = ''; cats.forEach(function (o) { var x = el('option', '', o[1]); x.value = o[0]; sheet.cat.appendChild(x); }); } sheet.cat.value = filter.categoria;
     sheet.fresh.categories();
-    sheet.head.querySelectorAll('button').forEach(function (b) { var c = COLS.filter(function (x) { return x[0] === b.dataset.k; })[0]; b.textContent = c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''); });
+    sheet.head.querySelectorAll('button').forEach(function (b) { var c = COLS.filter(function (x) { return x[0] === b.dataset.k; })[0]; onlyWith(b, c[0]); b.textContent = c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''); });
     sheet.count.textContent = data ? total.toLocaleString('pt-BR') + (total === 1 ? ' lançamento' : ' lançamentos') + (lines.length < total && loading ? ' (lendo…)' : '') : 'Carregando…';
     sheet.warn.textContent = ''; add(sheet.warn, data && !allMonths ? held(data.resumo) : null);
     sheet.none.textContent = ''; if (data && !total) sheet.none.appendChild(empty('Nada aqui', filter.busca || filter.categoria || filter.tipo ? 'Nenhum lançamento com esses filtros.' : 'Preencha a linha de cima e toque em + para lançar.'));
@@ -217,11 +240,15 @@
   }
   function cells(l) {
     var date = input('date', l.data, 'Data'), type = select([['entrada', 'Entrada'], ['saida', 'Saída']], l.tipo, 'Tipo'), desc = input('text', l.descricao, 'Descrição'), who = input('text', l.pessoa, 'Cliente ou fornecedor'),
-      cat = select(categories(), l.categoria, 'Categoria'), value = input('text', l.valor ? cents(l.valor) : '', 'Valor em reais');
+      cat = select(categories(), l.categoria, 'Categoria'), value = input('text', l.valor ? cents(l.valor) : '', 'Valor em reais'), emp = select([], '', 'Empresa'), canal = select([], '', 'Canal de venda');
     value.inputMode = 'decimal'; value.className = 'money'; value.maxLength = 16; desc.maxLength = 200; who.maxLength = 80; who.setAttribute('list', 'fnNames');
-    return { data: date, tipo: type, descricao: desc, pessoa: who, categoria: cat, valor: value };
+    var c = { data: date, tipo: type, descricao: desc, pessoa: who, empresa: emp, canal: canal, categoria: cat, valor: value }; place(c, l.empresa || '', l.canal || '', l.tipo || 'entrada'); return c;
   }
-  var NAMES = ['data', 'tipo', 'descricao', 'pessoa', 'categoria', 'valor'];
+  /** The only company that sells through this channel, or ''. */
+  function owner(k) { var o = companies().filter(function (e) { return e.canais.indexOf(k) >= 0; }); return o.length === 1 ? o[0].id : ''; }
+  /** Every channel is offered: choosing one of another company takes the line there. A cost has no sales channel. */
+  function place(c, e, k, type) { options(c.empresa, companyList('Empresa'), e); options(c.canal, channelList(type === 'saida' ? '—' : 'Canal de venda', '', k), k); c.canal.disabled = type === 'saida'; onlyWith(c.empresa, 'empresa'); onlyWith(c.canal, 'canal'); }
+  var NAMES = ['data', 'tipo', 'descricao', 'pessoa', 'empresa', 'canal', 'categoria', 'valor'];
   function row(l) {
     var node = el('div', 'fn-grid fn-r'), c = cells(l), extra = btn('⋯', function () { detail(node._line); }); node._cells = c; node._line = l;
     NAMES.forEach(function (name) {
@@ -238,7 +265,7 @@
     node.appendChild(extra); fill(node, l); return node;
   }
   function fill(node, l) {
-    node._line = l; var c = node._cells;
+    node._line = l; var c = node._cells; if (c.empresa !== document.activeElement && c.canal !== document.activeElement) place(c, l.empresa || '', l.canal || '', l.tipo);
     NAMES.forEach(function (name) { var i = c[name], v = name === 'valor' ? cents(l.valor) : l[name] || ''; if (i !== document.activeElement && i.value !== v) i.value = v; });
     node.classList.toggle('in', l.tipo === 'entrada'); node.classList.toggle('out', l.tipo === 'saida');
     var extra = node.lastChild, open = (l.parcelas || []).filter(function (p) { return !p.paga_em; }).length, flag = l.possivel_repetida || l.conferir;
@@ -250,7 +277,8 @@
     if (name === 'valor') { v = parse(v); if (v === null || v <= 0) { if (i.value !== cents(l.valor)) NX.toast('Escreva o valor assim: 1.250,90'); i.value = cents(l.valor); return; } i.value = cents(v); }
     else if (name === 'data' && !v) { i.value = l.data; return; }
     if ((l[name] == null ? '' : l[name]) === v) return;
-    var patch = { id: l.id }; patch[name] = v; l[name] = v; var id = ++n; waitingFor.set(id, 'save'); send('save', { linha: patch, n: id });
+    var patch = { id: l.id }; patch[name] = v; l[name] = v;
+    if (name === 'empresa' && v && l.canal && channels(v).indexOf(l.canal) < 0) patch.canal = l.canal = ''; if (name === 'canal' && v && owner(v) && channels(l.empresa).indexOf(v) < 0) patch.empresa = l.empresa = owner(v); if (name === 'tipo' && v === 'saida') l.canal = ''; if (name === 'empresa' || name === 'canal' || name === 'tipo') place(node._cells, l.empresa || '', l.canal || '', l.tipo); var id = ++n; waitingFor.set(id, 'save'); send('save', { linha: patch, n: id });
     node.classList.toggle('in', l.tipo === 'entrada'); node.classList.toggle('out', l.tipo === 'saida');
   }
   var draft = null;
@@ -258,19 +286,22 @@
     var node = el('div', 'fn-grid fn-new'), c = cells(draft || { data: iso(new Date()), tipo: 'entrada' });
     c.categoria.textContent = ''; var plus = btn('+', save, 'p'); plus.setAttribute('aria-label', 'Adicionar lançamento'); c.descricao.placeholder = 'Novo: o que foi'; c.pessoa.placeholder = 'Nome'; c.valor.placeholder = '0,00';
     function cats() { var want = [['', 'Categoria']].concat(categories()); if (c.categoria.options.length === want.length) return; var v = c.categoria.value || (draft && draft.categoria) || ''; c.categoria.textContent = ''; want.forEach(function (o) { var x = el('option', '', o[1]); x.value = o[0]; c.categoria.appendChild(x); }); c.categoria.value = v; }
+    function where1() { place(c, c.empresa.value || (filter.empresa !== SEM ? filter.empresa : ''), c.canal.value || (filter.canal !== SEM ? filter.canal : ''), c.tipo.value); if (c.canal.value && owner(c.canal.value) && (!c.empresa.value || channels(c.empresa.value).indexOf(c.canal.value) < 0)) c.empresa.value = owner(c.canal.value); }
+    c.tipo.addEventListener('change', function () { if (c.tipo.value === 'saida') c.canal.value = ''; where1(); }); c.canal.addEventListener('change', where1); c.empresa.addEventListener('change', function () { var k = c.canal.value; place(c, c.empresa.value, channels(c.empresa.value).indexOf(k) >= 0 ? k : '', c.tipo.value); });
     function keep() { draft = {}; NAMES.forEach(function (name) { draft[name] = c[name].value; }); draft.valor = parse(c.valor.value) || 0; }
     function save() {
       var v = parse(c.valor.value); if (v === null || v <= 0) { NX.toast('Coloque o valor. Assim: 1.250,90'); c.valor.focus(); return; }
       keep(); var id = ++n; waitingFor.set(id, 'new'); plus.disabled = true;
-      if (!send('save', { linha: { id: '', tipo: c.tipo.value, data: c.data.value, descricao: c.descricao.value.trim(), pessoa: c.pessoa.value.trim(), categoria: c.categoria.value, valor: v }, n: id })) plus.disabled = false;
+      if (!send('save', { linha: { id: '', tipo: c.tipo.value, data: c.data.value, descricao: c.descricao.value.trim(), pessoa: c.pessoa.value.trim(), categoria: c.categoria.value, empresa: c.empresa.value, canal: c.canal.value, valor: v }, n: id })) plus.disabled = false;
     }
     NAMES.forEach(function (name, at) { var i = c[name]; node.appendChild(i); i.addEventListener('change', keep); i.addEventListener('input', keep);
-      i.onkeydown = function (e) { if (e.key !== 'Enter') return; e.preventDefault(); if (name === 'valor') save(); else c[NAMES[at + 1]].focus(); }; });
-    node.appendChild(plus); cats();
-    return { node: node, categories: cats, saved: function (ok) { plus.disabled = false; if (!ok) return; c.descricao.value = c.pessoa.value = c.valor.value = ''; c.categoria.value = ''; draft = null; if (showing()) c.descricao.focus(); } };
+      i.onkeydown = function (e) { if (e.key !== 'Enter') return; e.preventDefault(); if (name === 'valor') { save(); return; } for (var j = at + 1; j < NAMES.length; j++) if (c[NAMES[j]].offsetParent && !c[NAMES[j]].disabled) { c[NAMES[j]].focus(); return; } }; });
+    node.appendChild(plus); cats(); where1();
+    return { node: node, categories: function () { cats(); where1(); }, saved: function (ok) { plus.disabled = false; if (!ok) return; c.descricao.value = c.pessoa.value = c.valor.value = ''; c.categoria.value = ''; draft = null; if (showing()) c.descricao.focus(); } };
   }
   function exportSheet() {
     var f = {}; if (tab === 'relatorio') f = range(month); else { if (!allMonths) f = range(month); f.categoria = filter.categoria; f.tipo = filter.tipo; f.busca = filter.busca; }
+    f.empresa = filter.empresa; f.canal = filter.canal;
     send('export', { filtro: f, nome: 'financas-' + (f.de ? f.de.slice(0, 7) : 'tudo') });
   }
 
@@ -278,8 +309,8 @@
   function dialog(title) { dialogs.textContent = ''; var g = el('dialog', '', null, el('h3', '', title)); dialogs.appendChild(g); g.showModal(); g.close_ = function () { g.close(); g.remove(); }; return g; }
   function detail(l) {
     var g = dialog('Lançamento ' + l.id), c = cells(l), form = el('div', 'fn-form'), items = input('text', l.itens, 'O que comprou'), obs = input('text', l.obs, 'Observação'); items.maxLength = obs.maxLength = 500;
-    add(form, field('Data', c.data), field('Tipo', c.tipo), field('Descrição', c.descricao, true), field('Cliente ou fornecedor', c.pessoa), field('Categoria', c.categoria), field('Valor total (R$)', c.valor), field('O que comprou ou vendeu', items), field('Observação', obs, true));
-    g.appendChild(form);
+    add(form, field('Data', c.data), field('Tipo', c.tipo), field('Descrição', c.descricao, true), field('Cliente ou fornecedor', c.pessoa), shownCols() ? field('Empresa', c.empresa) : null, shownCols() ? field('Canal de venda', c.canal) : null, field('Categoria', c.categoria), field('Valor total (R$)', c.valor), field('O que comprou ou vendeu', items), field('Observação', obs, true));
+    g.appendChild(form); c.empresa.onchange = function () { var k = c.canal.value; place(c, c.empresa.value, channels(c.empresa.value).indexOf(k) >= 0 ? k : '', c.tipo.value); }; c.canal.onchange = function () { var o = owner(c.canal.value); if (o && channels(c.empresa.value).indexOf(c.canal.value) < 0) c.empresa.value = o; }; c.tipo.onchange = function () { place(c, c.empresa.value, c.tipo.value === 'saida' ? '' : c.canal.value, c.tipo.value); };
     var parts = el('div'), rows = [];
     function part(p) {
       var v = input('text', p.valor ? cents(p.valor) : '', 'Valor da parcela'), due = input('date', p.vence, 'Vence em'), paid = input('date', p.paga_em, 'Paga em'), x = btn('×', function () { rows.splice(rows.indexOf(r), 1); line.remove(); }); v.inputMode = 'decimal'; x.setAttribute('aria-label', 'Tirar parcela');
@@ -294,7 +325,7 @@
     g.appendChild(el('div', 'row', null, btn('Salvar', function () {
       var v = parse(c.valor.value); if (v === null || v <= 0) { NX.toast('Coloque o valor. Assim: 1.250,90'); return; }
       var out = []; for (var i = 0; i < rows.length; i++) { var r = rows[i], pv = parse(r.v.value); if (pv === null || pv <= 0 || !r.due.value) { NX.toast('Cada parcela precisa de valor e vencimento.'); return; } out.push({ valor: pv, vence: r.due.value, paga_em: r.paid.value, lembrete: r.was.lembrete || '' }); }
-      var patch = { id: l.id, data: c.data.value, tipo: c.tipo.value, descricao: c.descricao.value.trim(), categoria: c.categoria.value, valor: v, itens: items.value.trim(), obs: obs.value.trim(), parcelas: out }; if (c.pessoa.value !== (l.pessoa || '')) patch.pessoa = c.pessoa.value.trim(); if (l.conferir) patch.conferir = false;
+      var patch = { id: l.id, data: c.data.value, tipo: c.tipo.value, descricao: c.descricao.value.trim(), categoria: c.categoria.value, valor: v, itens: items.value.trim(), obs: obs.value.trim(), parcelas: out }; if (shownCols()) { patch.empresa = c.empresa.value; patch.canal = c.canal.value; } if (c.pessoa.value !== (l.pessoa || '')) patch.pessoa = c.pessoa.value.trim(); if (l.conferir) patch.conferir = false;
       var id = ++n; waitingFor.set(id, 'detail'); send('save', { linha: patch, n: id });
     }, 'p'), btn('Fechar', function () { g.close_(); }), el('span', 'grow'), btn('Excluir', function () { g.close_(); trash = l.id; send('remove', { id: l.id }); note(); })));
   }
@@ -358,10 +389,11 @@
     if (!preview || preview.erro) { body.appendChild(empty(preview ? 'Não deu para usar este arquivo' : 'Traga o extrato do banco', preview ? preview.erro : 'Aceito PDF, OFX, CSV e XLSX. Baixe o extrato no site ou aplicativo do banco. Antes de lançar, você confere linha por linha.', btn(preview ? 'Escolher outro arquivo' : 'Escolher arquivo', pickFile, 'p'))); body.appendChild(sourcesBox()); return; }
     var p = preview.data, rows = p.linhas || [];
     if (!rows.length) { body.appendChild(empty('Não achei lançamentos neste arquivo', (p.problemas || []).join(' ') || 'Tente o extrato em OFX ou CSV.', btn('Escolher outro arquivo', pickFile, 'p'))); return; }
-    var go = btn('', function () { var out = []; rows.forEach(function (r) { if (chosen.has(r.i)) out.push({ i: r.i, categoria: r.categoria }); }); go.disabled = true; var id = ++n; waitingFor.set(id, 'commit'); send('commit', { id: p.id, escolhidas: out, n: id }); }, 'p');
+    var go = btn('', function () { var out = []; rows.forEach(function (r) { if (chosen.has(r.i)) out.push({ i: r.i, categoria: r.categoria }); }); go.disabled = true; var id = ++n; waitingFor.set(id, 'commit'); send('commit', { id: p.id, escolhidas: out, empresa: whose.value, n: id }); }, 'p');
+    var whose = select(companyList('De qual empresa?'), importFor, 'Empresa do extrato'); whose.onchange = function () { importFor = whose.value; }; whose.style.display = shownCols() ? '' : 'none';
     function count() { go.textContent = 'Lançar selecionadas (' + chosen.size + ')'; go.disabled = !chosen.size; }
     var bal = p.saldo || {}, info = [preview.nome, p.banco, p.periodo && p.periodo.de ? br(p.periodo.de) + ' a ' + br(p.periodo.ate) : '', bal.final != null ? 'saldo final ' + money(bal.final) : ''].filter(Boolean).join(' · ');
-    body.appendChild(el('div', 'row', null, el('p', 'grow', info), btn('Marcar novas', function () { fresh(); v.clear(); v.draw(); count(); }), btn('Desmarcar', function () { chosen.clear(); v.clear(); v.draw(); count(); }), btn('Cancelar', function () { preview = null; render(); }), go));
+    body.appendChild(el('div', 'row', null, el('p', 'grow', info), whose, btn('Marcar novas', function () { fresh(); v.clear(); v.draw(); count(); }), btn('Desmarcar', function () { chosen.clear(); v.clear(); v.draw(); count(); }), btn('Cancelar', function () { preview = null; render(); }), go));
     if (bal.fecha === false) body.appendChild(el('p', 'av', 'Atenção: o saldo não fecha com as linhas lidas. Pode faltar alguma; confira com o banco.'));
     (p.problemas || []).forEach(function (x) { body.appendChild(el('p', 'av', x)); });
     var scroller = scroll();
@@ -388,6 +420,13 @@
     [['Faturamento', 'faturamento'], ['Recebido', 'recebido'], ['Pago', 'pago'], ['Custos da empresa', 'custos'], ['Gasto pessoal', 'pessoal'], ['Resultado', 'lucro']].forEach(function (k) { var now = r[k[1]] || 0, was = a[k[1]] || 0; table.appendChild(el('tr', '', null, el('td', '', k[0]), el('td', '', money(now)), el('td', 'm', money(was)), el('td', '', (now > was ? '+' : '') + money(now - was)))); });
     var cats = el('div', '', null, el('h3', '', 'Saídas por categoria'), (r.por_categoria || []).length ? bars(r.por_categoria) : el('p', 'm', 'Nenhuma saída.'));
     s.appendChild(el('div', 'fn-two', null, el('div', '', null, table), cats));
+    function share(title, rows, key) {
+      var box = el('div', 'fn-share', null, el('h3', '', title)); rows = (rows || []).filter(function (x) { return x.valor || x.custos; }); if (!rows.length) { box.appendChild(el('p', 'm', 'Nenhuma venda marcada.')); return box; }
+      var t = el('table'), h = el('tr'); [key === 'empresa' ? 'Empresa' : 'Canal', 'Vendas', 'Valor'].concat(key === 'empresa' ? ['Custos', 'Resultado'] : ['%']).forEach(function (x) { h.appendChild(el('th', '', x)); }); t.appendChild(h);
+      rows.forEach(function (x) { var b = btn(x.nome, function () { filter[key] = x.id; again(); }), tr = el('tr', '', null, el('td', '', null, b), el('td', '', x.quantos), el('td', '', money(x.valor))); b.setAttribute('aria-label', 'Ver só ' + x.nome); if (key === 'empresa') add(tr, el('td', '', money(x.custos)), el('td', x.resultado < 0 ? 'nao' : 'sim', money(x.resultado))); else tr.appendChild(el('td', 'm', x.pct + '%')); t.appendChild(tr); });
+      box.appendChild(t); return box;
+    }
+    if (shownCols()) s.appendChild(el('div', 'fn-two', null, share('Vendas por empresa', r.por_empresa, 'empresa'), share('Vendas por canal', r.por_canal, 'canal')));
     function lines(title, items, text, none) { var ul = el('ul'); (items || []).forEach(function (x) { ul.appendChild(el('li', '', text(x))); }); return el('div', '', null, el('h3', '', title), ul.children.length ? ul : el('p', 'm', none)); }
     s.appendChild(el('div', 'fn-two', null, das(r.das), lines('Maiores saídas', r.maiores_gastos, function (x) { return br(x.data).slice(0, 5) + ' · ' + x.descricao + (x.pessoa ? ' · ' + x.pessoa : '') + ' · ' + money(x.valor); }, 'Nenhuma.')));
     var next = r.proximos_30_dias || {};
@@ -472,7 +511,7 @@
         if (v.erro) { fail(v.erro); if (v.n === asked) loading = null; return; }
         if (kind === 'history') { history = v.linhas || []; if (tab === 'clientes' && !typing()) render(); return; }
         if (v.n !== asked || (tab === 'lancamentos' && !loading)) return;
-        data = v; total = v.total_linhas || 0; names.textContent = ''; (v.clientes || []).slice(0, 2000).forEach(function (p) { var o = el('option'); o.value = p.nome; names.appendChild(o); });
+        data = v; known = v.opcoes || known; drawWhere(); total = v.total_linhas || 0; names.textContent = ''; (v.clientes || []).slice(0, 2000).forEach(function (p) { var o = el('option'); o.value = p.nome; names.appendChild(o); });
         if (tab === 'lancamentos') {
           var got = loading; got.lines = got.lines.concat(v.linhas || []);
           /* A sort by another column, or a refresh of a long list, needs the other pieces too. */

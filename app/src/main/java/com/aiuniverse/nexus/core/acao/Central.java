@@ -33,7 +33,7 @@ public final class Central {
 
     /** O evento cru, como a origem o entrega. {@code remetenteConferido} é a origem que afirma, nunca o texto. */
     public static final class Recebido {
-        public String origem = "", remetente = "", texto = "", empresa = "", projeto = "", assunto = "", prazo = "", idOrigem = "", sessao = "", escopo = "", validade = "";
+        public String origem = "", remetente = "", texto = "", empresa = "", projeto = "", assunto = "", prazo = "", idOrigem = "", sessao = "", escopo = "", validade = "", link = "";
         public long quando; public boolean remetenteConferido;
         public Recebido() {}
         public Recebido(String origem, String remetente, String texto) { this.origem = origem; this.remetente = remetente; this.texto = texto; }
@@ -94,7 +94,7 @@ public final class Central {
         LocalDateTime now = agora(); String texto = r.texto == null ? "" : r.texto.length() > 4000 ? r.texto.substring(0, 4000) : r.texto;
         String origem = Text.key(r.origem), chave = Text.key(texto), quem = Text.key(r.remetente), emp = Text.key(r.empresa);
         String visto = r.idOrigem.isEmpty() ? "" : aviso ? "d|" + r.idOrigem : emp + "|" + origem + "|" + quem + "|" + r.idOrigem + "|" + (chave + "|" + Text.key(r.escopo)).hashCode();
-        if (!visto.isEmpty() && vistos.containsKey(visto)) return itens.get(vistos.get(visto));
+        if (!visto.isEmpty() && vistos.containsKey(visto)) { Item ja = itens.get(vistos.get(visto)); String l = Origem.link(r.link); if (ja != null && !l.isEmpty() && !l.equals(ja.e.link)) { ja.e.link = l; salvar(); } return ja; }
         Item n = montar(r, texto, origem, now);
         Item alvo = continuacao(n, chave, now);
         if (alvo == null) alvo = repetido(n, now);
@@ -161,7 +161,7 @@ public final class Central {
 
     private Item montar(Recebido r, String texto, String origem, LocalDateTime now) {
         Item n = new Item(); Evento e = n.e; String k = Text.key(texto); boolean agente = canalAgente(origem);
-        e.origem = origem; e.remetente = corte(r.remetente, 60); e.empresa = corte(r.empresa, 60); e.projeto = corte(r.projeto, 60); e.remetenteConferido = r.remetenteConferido;
+        e.origem = origem; e.remetente = corte(r.remetente, 60); e.empresa = corte(r.empresa, 60); e.projeto = corte(r.projeto, 60); e.remetenteConferido = r.remetenteConferido; e.link = Origem.link(r.link);
         LocalDateTime quando = r.quando > 0 ? LocalDateTime.ofInstant(Instant.ofEpochMilli(r.quando), ZoneId.systemDefault()) : now;
         e.quando = r.quando > 0 ? r.quando : now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
         Sentido s; try { s = leitor.apply(texto, quando); } catch (RuntimeException x) { s = null; } if (s == null) s = new Sentido(texto);
@@ -519,7 +519,7 @@ public final class Central {
     }
     private Map<String,Object> gravar(Item i, boolean disco) {
         Evento e = i.e; Map<String,Object> m = new LinkedHashMap<>(); boolean oculto = disco && soMemoria(e.origem);
-        m.put("id", e.id); m.put("origem", e.origem); m.put("empresa", e.empresa); m.put("projeto", e.projeto); m.put("remetente", e.remetente); m.put("conferido", e.remetenteConferido); m.put("quando", e.quando);
+        m.put("id", e.id); m.put("origem", e.origem); m.put("empresa", e.empresa); m.put("projeto", e.projeto); m.put("remetente", e.remetente); m.put("conferido", e.remetenteConferido); m.put("quando", e.quando); if (!e.link.isEmpty()) m.put("link", e.link);
         m.put("assunto", oculto ? "" : e.assunto); m.put("resumo", oculto ? SEM_TEXTO : e.resumo); m.put("tema", i.tema); m.put("categoria", e.categoria.name()); m.put("prioridade", e.prioridade); m.put("prazo", e.prazo);
         m.put("acao", e.acao); m.put("sugestao", e.sugestao); m.put("autorizacao", e.precisaAutorizacao); m.put("confianca", e.confianca); m.put("estado", e.estado.name()); m.put("evidencia", oculto ? e.evidencia.replaceFirst(":.*", "") : e.evidencia);
         List<Object> t = new ArrayList<>(); for (Tipo x : e.tipos) t.add(x.name()); m.put("tipos", t); m.put("alertas", new ArrayList<Object>(e.alertas)); m.put("ferramentas", new ArrayList<Object>(e.ferramentas));
@@ -567,7 +567,7 @@ public final class Central {
         for (Map.Entry<String,Object> x : Json.map(o.get("vistos")).entrySet()) vistos.put(x.getKey(), Json.str(x.getValue()));
         for (Object x : Json.list(o.get("itens"))) try {
             Map<String,Object> m = Json.map(x); Item i = new Item(); Evento e = i.e; e.id = Json.str(m.get("id")); e.origem = Json.str(m.get("origem")); e.empresa = Json.str(m.get("empresa")); e.projeto = Json.str(m.get("projeto")); e.remetente = Json.str(m.get("remetente"));
-            e.remetenteConferido = Boolean.TRUE.equals(m.get("conferido")); e.quando = Json.num(m.get("quando")); e.assunto = Json.str(m.get("assunto")); e.resumo = Json.str(m.get("resumo")); i.tema = Json.str(m.get("tema")); e.categoria = Categoria.valueOf(Json.str(m.get("categoria"))); e.prioridade = (int) Json.num(m.get("prioridade")); e.prazo = Json.str(m.get("prazo"));
+            e.remetenteConferido = Boolean.TRUE.equals(m.get("conferido")); e.quando = Json.num(m.get("quando")); e.link = Origem.link(Json.str(m.get("link"))); e.assunto = Json.str(m.get("assunto")); e.resumo = Json.str(m.get("resumo")); i.tema = Json.str(m.get("tema")); e.categoria = Categoria.valueOf(Json.str(m.get("categoria"))); e.prioridade = (int) Json.num(m.get("prioridade")); e.prazo = Json.str(m.get("prazo"));
             e.acao = Json.str(m.get("acao")); e.sugestao = Json.str(m.get("sugestao")); e.precisaAutorizacao = Boolean.TRUE.equals(m.get("autorizacao")); if (m.get("confianca") instanceof Number) e.confianca = ((Number) m.get("confianca")).doubleValue(); e.estado = Estado.valueOf(Json.str(m.get("estado"))); e.evidencia = Json.str(m.get("evidencia"));
             for (Object t : Json.list(m.get("tipos"))) e.tipos.add(Tipo.valueOf(Json.str(t))); for (Object a : Json.list(m.get("alertas"))) e.alertas.add(Json.str(a)); for (Object a : Json.list(m.get("ferramentas"))) e.ferramentas.add(Json.str(a));
             i.idOrigem = Json.str(m.get("idOrigem")); i.sessao = Json.str(m.get("sessao")); i.escopo = Json.str(m.get("escopo")); i.validade = Json.str(m.get("validade")); i.criado = Json.str(m.get("criado")); i.atualizado = Json.str(m.get("atualizado")); i.adiadoAte = Json.str(m.get("adiadoAte")); i.etapa = Json.str(m.get("etapa"));

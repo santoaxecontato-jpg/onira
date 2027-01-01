@@ -292,7 +292,7 @@ hooks.push((type,v)=>{
 window.NXcards={
  notify(list){const groups=new Map();for(const n of(list||[]).slice(0,20)){const k=n.source||'Agentes';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(n)}
   for(const [src,items] of groups){const go=[{label:'Abrir painel',fn:()=>NX.showView('dashboard')}];
-   if(items.length===1)push({kind:'notify',source:src,title:items[0].title,text:items[0].text,status:items[0].status||'info',actions:go});
+   if(items.length===1)push({kind:'notify',source:src,title:items[0].title,text:items[0].text,status:items[0].status||'info',actions:[{label:'Abrir origem',primary:true,fn:()=>whence(items[0])},...go]});
    else push({kind:'notify',source:src,title:items.length+' novidades',text:items.map(n=>'• '+n.title+(n.text?' — '+n.text:'')).join('\n'),status:'info',actions:go})}},
  answer(question,text,provider,ok,efemero){text=String(text||'').trim();if(!text)return;if(provider==='NEXUS'&&text.length<90&&ok!==false)return;
   push({kind:'answer',source:provider||'NEXUS',title:String(question||'').slice(0,140),text,status:ok===false?'fail':'done',efemero},true)},
@@ -497,7 +497,9 @@ DETAIL.visits=el=>{const s=snapNow.visits||[],l7=s.slice(-7),p7=s.slice(-14,-7),
  expand(el,'Tráfego','Visitas · últimos '+s.length+' dias',`<div class="nx-kpis"><div><small>7 dias</small><b>${esc(sum(l7).toLocaleString('pt-BR'))}</b></div>${p7.length?`<div><small>vs 7 dias antes</small><b class="${p>=0?'up':'down'}">${p==null?'—':(p>=0?'+':'')+p.toFixed(0)+'%'}</b></div>`:''}</div>${line(s,v=>v.toLocaleString('pt-BR')).replace('<svg','<svg class="nx-big"')}${table(s.slice().reverse().map(x=>[dd(x.date),x.value.toLocaleString('pt-BR')]),['Dia','Visitas'])}<p class="nx-src">Fonte: anúncios da Meta (visitas à página), via agente do painel · ${esc(snapNow.updated_at||'')}</p>`)};
 DETAIL.camp=el=>{const c=(snapNow.campaigns||[])[+el.dataset.i];if(!c)return;
  expand(el,'Campanha',c.name,table([['Investimento (7 dias)',money(c.spend)],['ROAS',c.roas??'—'],['Resultados',c.results??'—'],['CPA',c.cpa!=null?money(c.cpa):c.results?money(c.spend/c.results):'—'],['Cliques',c.clicks??'—'],['Conversões',c.conversions??'—']],['Indicador','Valor'])+`<p class="nx-src">Fonte: Meta Ads via agente do painel · ${esc(snapNow.updated_at||'')}</p>`)};
-DETAIL.note=el=>{const n=(snapNow[el.dataset.k]||[])[+el.dataset.i];if(!n)return;expand(el,n.source||'Agentes',n.title,`<p class="nx-long">${esc(n.text||'')}</p><p class="nx-src">Fonte: ${esc(n.source||'agentes')} · ${esc(snapNow.updated_at||'')}</p>`,[{label:'🔊 Ler',fn:()=>NX.speak(spoken(n))}])};
+DETAIL.note=el=>{const n=(snapNow[el.dataset.k]||[])[+el.dataset.i];if(!n)return;expand(el,n.source||'Agentes',n.title,`<p class="nx-long">${esc(n.text||'')}</p><p class="nx-src">Fonte: ${esc(n.source||'agentes')} · ${esc(snapNow.updated_at||'')}</p>`,[{label:'Abrir origem',primary:true,fn:()=>whence(n)},{label:'🔊 Ler',fn:()=>NX.speak(spoken(n))}])};
+/* the conversation, the e-mail or the page this notice came from */
+function whence(n){NX.nativeSend('painel_origem',{titulo:String(n.title||'').slice(0,160),texto:String(n.text||'').slice(0,400),fonte:String(n.source||''),link:String(n.link||'')})}
 DETAIL.agenda=el=>{const cal=(NX.calendar?.items||[]).slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
  expand(el,'Agenda','Próximos compromissos e automações',table(cal.slice(0,40).map(e=>[dd(e.date),e.time||'dia todo',e.title]),['Dia','Hora','Compromisso'])+'<h4>Ações agendadas</h4>'+table((sched.items||[]).map(it=>[it.time,(n=>n[0].toUpperCase()+n.slice(1))(repName(it))+(it.repeat==='once'?' '+dd(it.date):''),it.text,it.enabled===false?'Desligada':'Ligada']),['Hora','Repetição','O que faz','Situação']),[{label:'Abrir agenda',primary:true,fn:()=>{collapse();NX.showView('calendar')}},{label:'Nova ação agendada',fn:()=>{collapse();editSched(null)}}])};
 DETAIL.sched=el=>{const it=(sched.items||[]).find(x=>x.id===el.dataset.sid);if(it)editSched(it)};

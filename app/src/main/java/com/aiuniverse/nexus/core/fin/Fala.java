@@ -38,6 +38,7 @@ final class Fala {
 
     /* ---- questions ---- */
     static final String PERIOD = "(?:hoje|ontem|(?:n?est|n?ess)[ae] (?:semana|mes|ano)|(?:na )?semana passada|(?:(?:no|do) )?mes passado|(?:(?:n[ao]|do|da|deste|desse|neste|nesse) )?(?:mes|semana|ano)|(?:em|de|no mes de) (?:" + String.join("|", Valor.MONTHS) + ")(?: de \\d{4})?|ate agora)";
+    private static final String PERIOD_ONLY = "(?: " + PERIOD + ")+";
     /** {from, to} and how to say it; this month when nothing was said. */
     static LocalDate[] period(String k, LocalDate t) {
         if (k.matches(".*\\bhoje\\b.*")) return new LocalDate[]{t, t}; if (k.matches(".*\\bontem\\b.*")) return new LocalDate[]{t.minusDays(1), t.minusDays(1)};
@@ -57,7 +58,8 @@ final class Fala {
         if ((m = Pattern.compile("^(?:quanto|qual)\\b.{0,30}?\\b(?:o|de|do) das(?: (?:vou|tenho que|devo) pagar)?(?: (?:vai dar|deu|da|sera|ficou))?" + tail + "$").matcher(k)).find()) return q("das", "");
         if (k.matches("(?:me )?(?:(?:mostr\\w+|faz\\w*|faca|gera\\w*|gere|quero(?: ver)?|ver|leia) )?(?:o |um )?(?:relatorio|fechamento|resumo|balanco) (?:financeiro|das (?:minhas )?financas|das contas|dos gastos|de gastos|do mes)(?: " + PERIOD + ")*") || k.matches("como (?:estao|vao|andam|esta) (?:as )?minhas (?:financas|contas)" + tail)) return q("relatorio", "");
         if ((m = Pattern.compile("^quanto (?:que )?(?:eu )?(?:gastei|paguei|saiu|foi gasto)(?: (?:com|de|em|no|na|pro|pra|para o|para a) (?!" + PERIOD + ")(.{2,40}?))?" + tail + "$").matcher(k)).find()) return q("gasto", m.group(1));
-        if (k.matches("quanto (?:que )?(?:eu )?(?:vendi|faturei|faturamos)" + tail + "|qual (?:e |foi )?(?:o )?(?:meu )?faturamento" + tail)) return q("vendi", "");
+        if ((m = Pattern.compile("^(?:(?:me )?(?:mostr\\w+|diga|diz|faz\\w*|faca|ger\\w+|quero(?: ver)?|ver) )?(?:o |as |um )?(?:relatorio|resumo|vendas|venda|faturamento|quanto (?:eu )?(?:vendi|faturei))(?: d[aeo]s? vendas?| financeiro)?" + tail + " (?:por|em cada|de cada|separado por) (canal|canais|empresas?)(?: de vendas?)?" + tail + "$").matcher(k)).find()) return q("por", m.group(1).startsWith("cana") ? "canal" : "empresa");
+        if (k.matches("(?:(?:me )?(?:mostr\\w+|diga|ger\\w+|quero(?: ver)?|ver) )?(?:o |as )?(?:relatorio|resumo|total) (?:de|das) vendas" + tail + "|(?:as )?vendas" + PERIOD_ONLY + "|quanto (?:que )?(?:eu )?(?:vendi|faturei|faturamos)" + tail + "|qual (?:e |foi )?(?:o )?(?:meu )?faturamento" + tail)) return q("vendi", "");
         if (k.matches("quanto (?:que )?(?:eu )?recebi" + tail)) return q("recebi", "");
         if (k.matches("(?:qual (?:e |foi )?(?:o )?(?:meu )?lucro|quanto (?:eu )?(?:lucrei|sobrou))" + tail)) return q("lucro", "");
         return false;

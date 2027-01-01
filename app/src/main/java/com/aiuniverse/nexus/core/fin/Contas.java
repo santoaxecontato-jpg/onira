@@ -69,6 +69,10 @@ final class Contas {
         }
     }
 
+    private Contas() {}
+    /** The same reading, looking only at some lines: one company, one channel. */
+    Contas so(java.util.function.Predicate<Row> keep) { Contas c = new Contas(); for (Row r : rows) if (keep.test(r)) { c.rows.add(r); c.byId.put(r.id, r); Doubt d = doubts.get(r.id); if (d != null) c.doubts.put(r.id, d); } c.orderMonths.addAll(orderMonths); return c; }
+    boolean has(String id) { return byId.containsKey(id); }
     boolean transfer(Row r) { return r.cat.equals(Cats.TRANSFERENCIA); }
     /** A platform payout in a month whose orders are already there: money, not a new sale. */
     boolean repeatsOrders(Row r) { return r.payout && orderMonths.contains(YearMonth.from(r.day).toString()); }

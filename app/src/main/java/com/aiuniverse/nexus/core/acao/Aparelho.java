@@ -43,6 +43,8 @@ public final class Aparelho {
         if (s.contains("http") || s.length() > 60 || palavras > 6 || k.equals(t) || palavras >= 3 && t.contains(k)) return "";
         return s;
     }
+    /** A identidade do aviso, a mesma que fica no card. */
+    public static String identidade(String chave, long quando) { return id(chave + "|" + quando); }
     private static String id(String s) {
         try {
             byte[] h = MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));

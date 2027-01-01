@@ -87,7 +87,7 @@
     var ok = NX.nativeSend('acao_decidir', { id: e.id, decisao: decision, texto: text || '', revisao: e.revisao || '' });
     s.mode = ''; s.draft = ''; s.changed = false;
     if (ok && LOCKS[decision]) s.sent = true;
-    s.note = !ok ? 'Sem ligação com o aplicativo: nada foi enviado.' : decision === 'abrir_origem' ? 'Pedi para abrir a origem.' : 'Enviado ao aplicativo. Aguardando retorno.';
+    s.note = !ok ? 'Sem ligação com o aplicativo: nada foi enviado.' : decision === 'abrir_origem' ? 'Abrindo a origem…' : 'Enviado ao aplicativo. Aguardando retorno.';
     refresh(e.id); say(title(e) + '. ' + s.note);
   }
 

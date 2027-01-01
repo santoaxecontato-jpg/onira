@@ -237,7 +237,7 @@ public final class MainActivity extends Activity {
         if (action.equals("fin")) { aux.execute(() -> { try { FinLink.get(this).ui(this, m); } catch (Throwable e) { ErrLog.add("finanças", e); } }); return; }
         if (action.startsWith("anexo_")) { Anexos.get(this).ui(this, action, m); return; }
         if (action.startsWith("biz_")) { aux.execute(() -> { try { BusinessLink.get(this).ui(this, action, m); } catch (Throwable e) { ErrLog.add("empresas " + action, e); } }); return; }
-        if (action.startsWith("acao_")) { aux.execute(() -> { try { AcaoLink.get(this).ui(this, action, m); } catch (Throwable e) { ErrLog.add("ações " + action, e); } }); return; }
+        if (action.startsWith("acao_") || action.equals("painel_origem")) { aux.execute(() -> { try { AcaoLink.get(this).ui(this, action, m); } catch (Throwable e) { ErrLog.add("ações " + action, e); } }); return; }
         if (action.startsWith("core_")) { boolean busy = agent.isBusy(); aux.execute(() -> { try { CoreDevice.get(this, agent.tools, agent).ui(action, m, busy, (t, v) -> runOnUiThread(() -> send(t, v))); } catch (Throwable e) { ErrLog.add("núcleo " + action, e); } }); return; }
         if (action.equals("sys_catalog")) { SystemLink.catalog(new JSONObject().put("itens", m.optJSONArray("items")).toString()); return; }
         if (action.equals("sys_set_done")) { SystemLink.changed(m.optString("req"), m.optString("value")); return; }
@@ -253,7 +253,9 @@ public final class MainActivity extends Activity {
             case "shelf_get": Vitrine.get(this, false, this::shelf); break;
             case "shelf_channel": Vitrine.channel(this, m.optString("add"), m.optString("remove"), s -> runOnUiThread(() -> send("notice", s)), this::shelf); break;
             case "notes_waiting": { ZapLink.showAll(); JSONArray w = Avisos.waiting(); if (w.length() > 0) { for (int i = 0; i < w.length(); i++) w.getJSONObject(i).put("icon", icon(w.getJSONObject(i).optString("package"))); send("tablet_notes", w); } break; }
-            case "zap_acao": { String op = m.optString("op"), id = m.optString("id"), text = m.optString("texto"); aux.execute(() -> { String r = ZapLink.act(this, op, id, text); if (!r.isEmpty()) runOnUiThread(() -> send("zap_dito", r)); }); break; }
+            case "zap_acao": { String op = m.optString("op"), id = m.optString("id"), text = m.optString("texto"), teach = m.optString("ensinar"); aux.execute(() -> { String r = ZapLink.act(this, op, id, text, teach); if (!r.isEmpty()) runOnUiThread(() -> send("zap_dito", r)); }); break; }
+            case "zap_lista": aux.execute(() -> ZapLink.list(this)); break;
+            case "zap_mudar": { String q = m.optString("q"), text = m.optString("texto"), v = m.optString("ensinar"); aux.execute(() -> { String r = ZapLink.change(this, q, text, v); runOnUiThread(() -> send("zap_dito", r)); }); break; }
             case "note_open": if (!Avisos.open(m.optString("key"))) openApp(m.optString("package")); break;
             case "note_media": Avisos.media(m.optString("key"), m.optString("op")); break;
             case "sched_save": { String err = Sched.save(this, m.optJSONObject("item") == null ? new JSONObject() : m.optJSONObject("item")); if (!err.isEmpty()) send("notice", err); sendSched(); break; }

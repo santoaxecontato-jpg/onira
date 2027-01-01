@@ -20,6 +20,8 @@ public final class AcoesFala implements Specialty {
         boolean entregar(Central.Decisao d);
         /** Vazio quando abriu; senão, o motivo ou o caminho para a pessoa fazer. */
         String abrir(Central.Item item, String acao);
+        /** "Abrir origem": o que foi aberto, numa frase; vazio quando não há caminho até lá. */
+        default String origem(Central.Item item) { return ""; }
         /** Por que a resposta deste card ainda não chegaria, numa frase sem ponto; vazio quando não há impedimento. */
         default String motivo(Central.Item item) { return ""; }
     }

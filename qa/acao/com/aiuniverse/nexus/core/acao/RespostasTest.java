@@ -21,9 +21,21 @@ public final class RespostasTest {
     private static final String CHAVE = "github_pat_INVENTADA0000000000000000", ARQUIVO = "agente-loja.json", ID = "agente-loja-0001";
 
     /** O tablet de mentira: memória, cofre, GitHub, computador e telas que abriram. */
+    /** "Abrir origem" goes to the very conversation, e-mail or page; the address is never taken from the words of the notice. */
+    private static void origem() {
+        for (String u : new String[]{"https://mail.google.com/mail/?authuser=loja@exemplo.com#all/1a2b3c4d5e6f7a8b", "https://claude.ai/chat/1b2c-3d", "https://publish.buffer.com/all-channels", "https://github.com/santoaxecontato-jpg/onira/actions/runs/1"}) eq(Origem.link(u), u);
+        for (String u : new String[]{"http://claude.ai/chat/1", "https://claude.ai.golpe.com/x", "https://github.com/outro/x", "javascript:alert(1)", "https://claude.ai/../x", "https://usuario@claude.ai/", "https://banco.exemplo.com/", "intent://x", "https://mail.google.com/outra", ""}) eq(Origem.link(u), "");
+        eq(Origem.aplicativo("painel", "Gmail"), "gmail"); eq(Origem.aplicativo("agente", "Base do WhatsApp"), "claude"); eq(Origem.aplicativo("whatsapp", "Ana"), "whatsapp"); eq(Origem.aplicativo("painel", "Tarefas agendadas"), "claude"); eq(Origem.aplicativo("painel", "Buffer"), "buffer"); eq(Origem.aplicativo("onira", "OFOM"), "");
+        List<String> avisos = java.util.Arrays.asList("Contabilidade Exemplo Documentos pendentes para o fechamento de dezembro", "Loja Exemplo Pedido novo", "Hospedagem Fatura em aberto");
+        eq(Origem.mesma("Contabilidade pede documentos do fechamento do mês", avisos), 0); eq(Origem.mesma("Reunião sobre tráfego", avisos), -1); eq(Origem.mesma("documentos fechamento contabilidade", java.util.Arrays.asList(avisos.get(0), avisos.get(0))), -1);
+        Mundo m = new Mundo(); String painel = "{\"notifications\":[{\"id\":\"a1\",\"source\":\"Gmail\",\"title\":\"Contabilidade pede documentos\",\"text\":\"Enviar até 05/01. Veja https://golpe.exemplo.com\",\"link\":\"LINK\"}]}";
+        Chegada.painel(m.central, painel.replace("LINK", "https://golpe.exemplo.com/")); Central.Item i = m.central.todos().get(0); eq(i.e.link, ""); m.chega(false); ok(m.tela.decidir(i.e.id, "abrir_origem", "", Tela.revisao(i)).texto.equals("Abri o aplicativo"), "sem endereço, abre o aplicativo");
+        Chegada.painel(m.central, painel.replace("LINK", "https://mail.google.com/mail/#all/1a2b3c4d5e6f7a8b")); eq(i.e.link, "https://mail.google.com/mail/#all/1a2b3c4d5e6f7a8b"); m.chega(true); Tela.Retorno r = m.tela.decidir(i.e.id, "abrir_origem", "", Tela.revisao(i)); ok(r.ok && r.texto.equals("Abri esse e-mail") && i.aberto(), "abre o e-mail e não marca como resolvido: " + r.texto);
+        m.ligar(); eq(m.central.todos().get(0).e.link, "https://mail.google.com/mail/#all/1a2b3c4d5e6f7a8b");
+    }
     private static final class Mundo {
         long agora = Recado.quando("2026-12-31T08:00:00-03:00"); String repo = "", chave = "", caixa = "", resumo = "", respondeuPc = "{\"ok\":true}"; boolean pareado;
-        final Map<String,String> arquivos = new LinkedHashMap<>(), disco = new LinkedHashMap<>(); final List<String> abertos = new ArrayList<>(), feitos = new ArrayList<>(), aoPc = new ArrayList<>(); int acordou;
+        final Map<String,String> arquivos = new LinkedHashMap<>(), disco = new LinkedHashMap<>(); final List<String> abertos = new ArrayList<>(), feitos = new ArrayList<>(), aoPc = new ArrayList<>(); int acordou; Boolean vai; void chega(boolean exato) { vai = exato; }
         Central central; Respostas r; Tela tela;
         Mundo() { ligar(); }
         private LocalDateTime hora() { return LocalDateTime.ofInstant(Instant.ofEpochMilli(agora), ZoneId.systemDefault()); }
@@ -44,7 +56,7 @@ public final class RespostasTest {
                     public boolean pareado() { return pareado; }
                     public String chamar(Map<String,Object> c) { if (c.get("op").equals("summary")) return resumo; aoPc.add(Json.write(c)); return respondeuPc; }
                 },
-                new Respostas.Aparelho() { public boolean pagina(String u) { abertos.add(u); return true; } public boolean calendario(String t, long i) { abertos.add("calendario " + t); return true; } },
+                new Respostas.Aparelho() { public String origem(Central.Item i, boolean exata) { return vai == null ? "" : exata ? vai && !i.e.link.isEmpty() ? "Abri esse e-mail" : "" : "Abri o aplicativo"; } public boolean pagina(String u) { abertos.add(u); return true; } public boolean calendario(String t, long i) { abertos.add("calendario " + t); return true; } },
                 AtalhoRegistro.padrao(), () -> acordou++);
             tela = new Tela(central, this::hora, r);
         }
@@ -61,7 +73,7 @@ public final class RespostasTest {
     }
     private static final String ESCOPO = "a implementação da integração de estoque";
 
-    public static void main(String[] args) {
+    public static void main(String[] args) { origem();
         // Sem repositório e chave: o card existe, diz o motivo, e nada vai à rede.
         Mundo m = new Mundo(); eq(m.r.receber(ARQUIVO, arquivo(ESCOPO, "autorizar"), m.agora), "[agente-loja/" + ID + "]");
         eq(m.central.todos().size(), 1); Map<String,Object> t = m.naTela(m.card()); eq(t.get("aviso"), "Pendente de entrega: falta ligar a caixa de respostas em Ajustes"); eq(Json.map(Json.map(t.get("botoes")).get("confirmar")).get("rotulo"), "Autorizar continuidade");

@@ -23,7 +23,9 @@ public final class Respostas implements AcoesFala.Porta {
     /** O que a pessoa digitou nos Ajustes. A chave vem do cofre e só vai no cabeçalho do pedido ao GitHub. */
     public interface Ajustes { String repo(); String chave(); }
     public interface Ponte { boolean pareado(); String chamar(Map<String,Object> corpo) throws IOException; }
-    public interface Aparelho { boolean pagina(String url); boolean calendario(String titulo, long inicio); }
+    public interface Aparelho { boolean pagina(String url); boolean calendario(String titulo, long inicio);
+        /** Abre onde o aviso nasceu. {@code exata}: só a conversa, o e-mail ou a página daquele aviso; senão, também o aplicativo. Devolve o que abriu, ou vazio. */
+        default String origem(Central.Item item, boolean exata) { return ""; } }
 
     public static final String FALTA = "falta ligar a caixa de respostas em Ajustes", SUGERIDO = "santoaxecontato-jpg/onira-respostas";
     private static final String RECEBEU = "o agente confirmou o recebimento", PC = "pc/";
@@ -127,6 +129,11 @@ public final class Respostas implements AcoesFala.Porta {
         return aviso.replaceAll("[.]$", "");
     }
 
+    /** Primeiro o lugar exato; sem ele, a página oficial do assunto; por último, o aplicativo de onde veio. */
+    @Override public String origem(Central.Item i) {
+        String foi = aparelho.origem(i, true); if (!foi.isEmpty()) return foi; String no = abrir(i, "abrir_origem"); if (no.isEmpty()) return "Abri a página oficial. Nada foi marcado como resolvido.";
+        return aparelho.origem(i, false);
+    }
     /** Vazio quando abriu; senão o caminho. Abrir não paga, não compra e não resolve. O endereço nunca vem do aviso. */
     @Override public String abrir(Central.Item i, String acao) {
         if (acao.equals("registrar_compromisso")) return aparelho.calendario(Central.titulo(i), inicio(i.e.prazo)) ? "" : "O Android não abriu o calendário.";

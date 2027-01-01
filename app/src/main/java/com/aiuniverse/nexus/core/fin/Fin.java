@@ -33,14 +33,19 @@ public final class Fin implements Specialty {
         void forget(String reminderId);
         /** Orders already read from Nuvemshop/Bling: [{fonte,pedido,data,total,cliente?}] with total in centavos. */
         List<Object> orders(LocalDate from, LocalDate to);
+        /** The registered companies and where each one sells: [{id,nome,apelidos,canais}]. */
+        default List<Object> empresas() { return new ArrayList<>(); }
+        /** Registers one more sales channel in the company's DNA; returns what is wrong, or "". */
+        default String canal(String empresa, String canal) { return "Cadastre o canal na aba DNA da empresa."; }
     }
     private static final String[] TOOLS = {
         "fin_lancar|Negócios|Lança nas finanças uma venda, compra ou gasto|Conhecer|fiz uma venda de 100 reais pro Fulano|pedido,pessoa_id?|||nenhuma|grava no livro e cria o aviso das parcelas|2|nunca|lançamento gravado|texto|fala",
         "fin_baixa|Negócios|Dá baixa no que alguém pagou|Conhecer|o Fulano me pagou|pedido,pessoa_id?|||nenhuma|marca a parcela como paga|2|nunca|baixa gravada|texto|fala",
         "fin_consulta|Negócios|Responde sobre as finanças: quem deve, gastos, vendas, relatório e DAS|Medir|quanto gastei com fornecedor este mês|pedido|||nenhuma|nenhum|0|nunca|calculado com o livro de finanças|leitura|repete fala",
         "fin_regra|Negócios|Aprende a categoria de um nome nas finanças|Conhecer|sempre que for Energia é custo fixo|pedido|||nenhuma|muda a categoria desse nome|1|nunca|regra guardada|texto|fala",
+        "fin_canal|Negócios|Diz a empresa e o canal de venda do último lançamento, cadastra e lista canais|Conhecer|a última venda foi pela loja física; cadastre o canal Shopee na minha empresa|pedido|||nenhuma|muda o último lançamento ou o cadastro da empresa|1|nunca|gravado no livro ou no DNA|texto|fala",
         "fin_desfazer|Negócios|Desfaz a última gravação das finanças|Conhecer|desfaz o lançamento||||nenhuma|volta o livro e os avisos|1|nunca|gravação desfeita|texto|fala"};
-    public static final String GUIDE = "\nfin_lancar{pedido} a frase da pessoa sobre venda, compra ou gasto\nfin_baixa{pedido} alguém pagou o que devia\nfin_consulta{pedido} quem deve, contas, gastos, vendas, relatório, DAS\nfin_regra{pedido} sempre que for X é a categoria Y\nfin_desfazer{} desfaz o último lançamento";
+    public static final String GUIDE = "\nfin_lancar{pedido} a frase da pessoa sobre venda, compra ou gasto\nfin_baixa{pedido} alguém pagou o que devia\nfin_consulta{pedido} quem deve, contas, gastos, vendas, relatório, DAS\nfin_regra{pedido} sempre que for X é a categoria Y\nfin_canal{pedido} de que empresa e canal de venda foi o último lançamento; cadastrar ou listar canais\nfin_desfazer{} desfaz o último lançamento";
 
     private final Port port; private final Livro book; private Contas cache; private long cacheAt = -1;
     private final Map<String,Extrato> previews = new LinkedHashMap<>(); private final Map<String,List<Map<String,Object>>> previewRows = new HashMap<>(); private int previewSeq;
@@ -58,12 +63,13 @@ public final class Fin implements Specialty {
     @Override public synchronized Act read(String said, boolean whole) {
         if (!whole || said == null) return null;
         Act answer = answer(said); if (answer != null) return answer;
-        LocalDate t = today(); Fala f = Fala.read(said, t); if (f == null) return null;
+        LocalDate t = today(); if (canalPedido(said) != null) return new Act("fin_canal", "pedido", said);
+        Canal[] onde = {null}; Fala f = fala(said, t, onde); if (f == null) return null;
         if (Text.fold(said).matches(".* e (?:abr\\w+|aument\\w+|diminu\\w+|toqu\\w+|pesquis\\w+) .*")) return null; // two requests in one: not by halves
         switch (f.kind) {
             case "desfazer": return new Act("fin_desfazer");
             case "regra": return Cats.named(f.what, categories()).isEmpty() ? null : new Act("fin_regra", "pedido", said);
-            case "consulta": return claims(f) ? new Act("fin_consulta", "pedido", said) : null;
+            case "consulta": return claims(f, onde[0], said) ? new Act("fin_consulta", "pedido", said) : null;
             case "baixa": {
                 List<String> who = people(f.person, "", false); if (who.isEmpty() && f.value == 0) return null;
                 if (who.isEmpty() && !Text.fold(said).matches(".*\\b(?:me pag\\w+|recebi\\w*|recebemos|me acertou)\\b.*")) return null; // "a loja pagou 300": not sure it is about the person's money
@@ -78,6 +84,19 @@ public final class Fin implements Specialty {
             }
         }
     }
+    /** The sentence without the company and the channel, read as always. Without registered companies nothing changes. */
+    private Fala fala(String said, LocalDate t, Canal[] out) {
+        List<Object> emp = port.empresas(); Fala plain = Fala.read(said, t); if (emp == null || emp.isEmpty()) { out[0] = new Canal(); return plain; }
+        String k = Text.fold(Fala.clean(said)); boolean sale = plain != null && plain.in || VENDE.matcher(k).find();
+        Canal c = Canal.ler(Fala.clean(said), emp, sale, false); out[0] = c; if (c.vazio()) { String q = pergunta(k, emp, c); return q == null ? plain : Fala.read(q, t); }
+        String rest = c.resto; if (rest.matches("(?iu).*\\brelat[oó]rio|.*\\bresumo|.*\\bbalan[cç]o")) rest += " financeiro"; Fala f = Fala.read(rest, t); if (f == null) return plain; if (f.kind.equals("consulta") && c.deduzida) c.empresa = ""; return f;
+    }
+    private static final Pattern VENDE = Pattern.compile("\\b(?:vend\\w+|fatur\\w+|recebi|recebemos|receb\\w+|lucr\\w+|entrou|relatorio|resumo|balanco|pedidos?)\\b");
+    /** "quanto a Santo Exemplo vendeu este mês": the company is who sells. */
+    private static String pergunta(String k, List<Object> emp, Canal c) {
+        Matcher m = Pattern.compile("^quanto (?:que )?(?:a |o )?(.{2,45}?) (vendeu|faturou|gastou|recebeu|lucrou)\\b(.*)$").matcher(k); if (!m.find()) return null; Canal x = Canal.ler(m.group(1), emp, true, true); if (x.vazio() || Text.key(x.resto).length() > 2) return null;
+        c.empresa = x.deduzida ? "" : x.empresa; c.canal = x.canal; String v = m.group(2); return "quanto eu " + (v.equals("vendeu") ? "vendi" : v.equals("faturou") ? "faturei" : v.equals("gastou") ? "gastei" : v.equals("recebeu") ? "recebi" : "lucrei") + m.group(3);
+    }
     private static Act question(String q) { return new Act("?fin", "pergunta", q); }
     private void ask(String said, String kind, List<String> ids) { askedSentence = said; askedKind = kind; askedIds = ids; askedAt = port.now(); }
     private Act which(String said, List<String> who) {
@@ -89,8 +108,9 @@ public final class Fin implements Specialty {
     private Act answer(String said) {
         if (askedAt == null || ChronoUnit.SECONDS.between(askedAt, port.now()) > 180) return null;
         String s = Fala.clean(said), k = Text.key(s); if (k.matches("(?:cancela|deixa|deixa pra la|esquece|nao|para)")) { askedAt = null; return new Act("?fin", "pergunta", "Certo, não lancei nada."); }
+        if (askedKind.equals("canal")) { Canal c = Canal.ler(s, port.empresas(), true, true); if (c.vazio() || Text.key(c.resto).replaceAll("\\b(?:foi|e|eh|na|no|pela|pelo|da|do|de|empresa|canal|venda)\\b", "").trim().length() > 0) return null; return new Act("fin_canal", "pedido", "a última venda foi " + marca(c)); }
         if (askedKind.equals("pessoa")) {
-            String tool = Fala.read(askedSentence, today()) != null && "baixa".equals(Fala.read(askedSentence, today()).kind) ? "fin_baixa" : "fin_lancar";
+            String tool = fala(askedSentence, today(), new Canal[1]) != null && "baixa".equals(fala(askedSentence, today(), new Canal[1]).kind) ? "fin_baixa" : "fin_lancar";
             if (k.matches("(?:e |eh )?(?:outr[ao]|nov[ao])(?: pessoa| cliente| fornecedora?)?|nenhum[a]?(?: del[ae]s)?")) return new Act(tool, "pedido", askedSentence, "pessoa_id", "novo");
             Matcher m = Pattern.compile("^(?:(?:e )?(?:o|a) )?(?:numero |opcao )?(\\d|um|dois|tres|primeir[oa]|segund[oa]|terceir[oa])$").matcher(k);
             if (m.find()) { String w = m.group(1); int i = w.matches("\\d") ? Integer.parseInt(w) - 1 : w.startsWith("p") || w.equals("um") ? 0 : w.startsWith("s") || w.equals("dois") ? 1 : 2; return i >= 0 && i < askedIds.size() ? new Act(tool, "pedido", askedSentence, "pessoa_id", askedIds.get(i)) : null; }
@@ -98,19 +118,25 @@ public final class Fin implements Specialty {
             for (String id : askedIds) { Map<String,Object> p = book.person(id); if (q.length() > 2 && (" " + Text.key(str(p, "nome") + " " + str(p, "obs")) + " " + id.toLowerCase(java.util.Locale.ROOT) + " ").contains(" " + q + " ")) fit.add(id); }
             return fit.size() == 1 ? new Act(tool, "pedido", askedSentence, "pessoa_id", fit.get(0)) : null;
         }
-        if (askedKind.equals("baixa")) { Fala f = Fala.read(askedSentence, today()); if (f == null) return null; if (k.matches(".*\\b(?:tudo|todas|as duas|total)\\b.*")) return new Act("fin_baixa", "pedido", askedSentence + " tudo"); if (k.matches(".*\\b(?:primeira|so a parcela|uma|so uma)\\b.*")) return new Act("fin_baixa", "pedido", askedSentence + " " + Valor.money(open(askedIds.get(0), true).get(0).value)); return null; }
+        if (askedKind.equals("baixa")) { Fala f = fala(askedSentence, today(), new Canal[1]); if (f == null) return null; if (k.matches(".*\\b(?:tudo|todas|as duas|total)\\b.*")) return new Act("fin_baixa", "pedido", askedSentence + " tudo"); if (k.matches(".*\\b(?:primeira|so a parcela|uma|so uma)\\b.*")) return new Act("fin_baixa", "pedido", askedSentence + " " + Valor.money(open(askedIds.get(0), true).get(0).value)); return null; }
         LocalDate t = today(); Fala whole = Fala.read(s, t); if (whole != null && !whole.kind.equals("baixa") && whole.ask.isEmpty()) return null; // a new request, not an answer
         String d = Valor.digits(s); if (!Text.fold(d).matches(".*(?:\\d|metade|resto|a vista|amanha|semana|mes|segunda|terca|quarta|quinta|sexta|sabado|domingo|hoje|pago).*")) return null;
         String base = Valor.digits(Fala.clean(askedSentence)), full;
         if (askedKind.equals("valor")) full = base + " por " + d.replaceFirst("(?i)^(?:foi |foram |de |por )+", "");
         else { Matcher cut = Pattern.compile("[,;]| e ele\\b| ele | ela |\\b\\d+ ?%| metade| o resto| \\d+(?: reais)? (?:a vista|de entrada)").matcher(Text.fold(base)); boolean date = Text.fold(d).matches("(?:(?:pra|para|no|na|em|so) )*(?:o )?(?:dia \\d.*|daqui.*|amanha|semana que vem|mes que vem|\\d+ dias.*|segunda|terca|quarta|quinta|sexta|sabado|domingo)"); full = date ? base + ", pra " + d.replaceFirst("(?i)^(?:pra|para) ", "") : (cut.find() ? base.substring(0, cut.start()) : base) + ", " + d; }
-        Fala f = Fala.read(full, t);
+        Fala f = fala(full, t, new Canal[1]);
         if (f == null || !f.kind.equals("lancar") || !f.ask.isEmpty()) { askedAt = null; return question("Não fechou, então não lancei nada. Diga o pedido inteiro de novo, com o total e como foi pago."); }
         if (!f.person.isEmpty()) { List<String> who = people(f.person, f.place, f.supplier); if (who.size() > 1) return which(full, who); }
         return new Act("fin_lancar", "pedido", full);
     }
+    private String empresa(String id) { for (Object o : port.empresas()) if (str(Json.map(o), "id").equals(id)) return str(Json.map(o), "nome"); return id; }
+    private String marca(Canal c) { return ((c.canal.isEmpty() ? "" : "pelo canal " + c.canal) + (c.empresa.isEmpty() ? "" : " da empresa " + empresa(c.empresa))).trim(); }
+    /** ", Nuvemshop, Santo Exemplo" */
+    private String dito(String empresa, String canal) { return (canal.isEmpty() ? "" : ", canal " + canal) + (empresa.isEmpty() ? "" : ", " + empresa(empresa)); }
     /** A question is only taken when the book can answer it; the rest keeps its owner. */
-    private boolean claims(Fala f) {
+    private boolean claims(Fala f, Canal onde, String said) {
+        if (f.what.equals("por")) return !port.empresas().isEmpty() && !book.table(Livro.LINHAS).isEmpty();
+        if (onde != null && !onde.vazio()) { boolean has = false; for (Contas.Row r : contas().rows) if ((onde.empresa.isEmpty() || onde.empresa.equals(str(r.m, "empresa"))) && (onde.canal.isEmpty() || Text.key(onde.canal).equals(Text.key(str(r.m, "canal"))))) { has = true; break; } if (!has && !Text.fold(said).contains("financ")) return false; }
         if (f.what.equals("deve") || f.what.equals("das")) return true; if (book.table(Livro.LINHAS).isEmpty()) return false;
         return !f.what.equals("gasto") || f.about.isEmpty() || target(f.about) != null;
     }
@@ -152,19 +178,20 @@ public final class Fin implements Specialty {
         if (!book.broken.isEmpty() && !a.tool.equals("fin_consulta")) return "SEM_DADOS: " + book.broken;
         askedAt = null;
         if (a.tool.equals("fin_desfazer")) return undo();
-        LocalDate t = today(); Fala f = Fala.read(a.arg("pedido"), t); if (f == null) return "SEM_DADOS: Não entendi o lançamento. Diga, por exemplo: fiz uma venda de 100 reais pro Fulano.";
+        if (a.tool.equals("fin_canal")) return canais(a.arg("pedido"));
+        LocalDate t = today(); Canal[] onde = {null}; Fala f = fala(a.arg("pedido"), t, onde); if (f == null) return "SEM_DADOS: Não entendi o lançamento. Diga, por exemplo: fiz uma venda de 100 reais pro Fulano.";
         switch (a.tool) {
             case "fin_regra": return f.kind.equals("regra") ? teach(f.about, Cats.named(f.what, categories())) : "SEM_DADOS: Diga: sempre que for tal nome é tal categoria.";
-            case "fin_consulta": return f.kind.equals("consulta") ? consult(f) : "SEM_DADOS: Não entendi a pergunta sobre as finanças.";
+            case "fin_consulta": return f.kind.equals("consulta") ? consult(f, onde[0]) : "SEM_DADOS: Não entendi a pergunta sobre as finanças.";
             case "fin_baixa": return f.kind.equals("baixa") ? receive(f, a.arg("pessoa_id")) : "SEM_DADOS: Diga quem pagou e quanto.";
             default:
                 if (!f.kind.equals("lancar")) return "SEM_DADOS: Não entendi o lançamento.";
                 if (!f.ask.isEmpty()) return "SEM_DADOS: " + f.ask + " Ainda não lancei nada.";
-                return launch(f, a.arg("pessoa_id"));
+                return launch(f, a.arg("pessoa_id"), onde[0]);
         }
     }
 
-    private String launch(Fala f, String personId) {
+    private String launch(Fala f, String personId, Canal onde) {
         if (book.table(Livro.LINHAS).size() >= Livro.MAX_LINES) return "SEM_DADOS: O livro está cheio. Exporte e apague lançamentos antigos.";
         LocalDate t = today(); Livro.Op op = book.op("lançar"); boolean supplier = f.supplier;
         String pid = f.person.isEmpty() && (personId.isEmpty() || personId.equals("novo")) ? "" : person(op, personId, f.person, f.place, supplier);
@@ -181,6 +208,7 @@ public final class Fin implements Specialty {
         if (!(f.parts.isEmpty() || f.parts.size() == 1 && f.parts.get(0).paid && f.parts.get(0).value == f.value)) for (Fala.Part p : f.parts) parts.add(part(p.value, p.paid ? day : p.due, p.paid ? day : null));
         if (f.every > 0) day = f.parts.get(0).due;
         Map<String,Object> l = record(f.in ? "entrada" : "saida", day, desc, f.value, cat, pid, items, parts, "manual", "", false, f.place);
+        List<Object> emp = port.empresas(); if (!emp.isEmpty()) { if (onde.empresa.isEmpty() && emp.size() == 1) onde.empresa = str(Json.map(emp.get(0)), "id"); l.put("empresa", onde.empresa); l.put("canal", f.in ? onde.canal : ""); }
         if (f.every > 0) { l.put("recorrente", (long) f.every); l.put("serie", l.get("id")); }
         op.line(l); boolean reminded = book.commit(op);
         StringBuilder b = new StringBuilder("Lancei ").append(f.sale || f.in ? "venda" : f.purchase ? "compra" : "gasto").append(" de ").append(Valor.money(f.value));
@@ -189,7 +217,9 @@ public final class Fin implements Specialty {
         if (!open.isEmpty()) { b.append(". "); if (paid > 0) b.append(f.in ? "Recebido " : "Pago ").append(Valor.money(paid)).append("; "); long rest = f.value - paid; b.append(f.in ? (paid > 0 ? "falta receber " : "Falta receber ") : (paid > 0 ? "falta pagar " : "Falta pagar ")).append(open.size() == 1 ? open.get(0) : Valor.money(rest) + " em " + open.size() + " vezes: " + String.join(", ", open.subList(0, Math.min(3, open.size()))) + (open.size() > 3 ? "..." : "")); b.append(reminded ? (open.size() == 1 ? ", e aviso nesse dia" : ", e aviso em cada dia") : ", mas não consegui criar o aviso na agenda"); }
         else b.append(f.in ? ", recebido" : ", pago");
         if (f.every > 0) b.append(". Repete todo dia ").append(f.every);
-        b.append('.'); if (cat.equals(Cats.ABERTA)) b.append(" Não sei a categoria; ensine dizendo: sempre que for tal nome é tal categoria.");
+        b.append(dito(str(l, "empresa"), str(l, "canal"))).append('.');
+        if (f.in && !emp.isEmpty() && (str(l, "empresa").isEmpty() || str(l, "canal").isEmpty() && !Canal.canais(emp).isEmpty())) { b.append(str(l, "canal").isEmpty() ? " Por qual canal de venda foi? " + String.join(", ", Canal.canais(emp)) + "." : " De qual empresa foi?"); ask(f.head, "canal", new ArrayList<>()); }
+        if (cat.equals(Cats.ABERTA)) b.append(" Não sei a categoria; ensine dizendo: sempre que for tal nome é tal categoria.");
         Contas.Doubt d = contas().doubts.get(Json.str(l.get("id"))); if (d != null) b.append(" Atenção: pode ser repetido, ").append(d.why.replaceFirst("^parece.*?: ", "")).append(". Confira em pendências.");
         return b.toString();
     }
@@ -236,9 +266,14 @@ public final class Fin implements Specialty {
     }
 
     /* ================================================= answers ================================================= */
-    private String consult(Fala f) {
-        LocalDate t = today(); sync(); Contas c = contas(); String k = f.head; LocalDate[] p = Fala.period(k, t); Contas.Sum s = c.sum(p[0], p[1], t); String when = when(p, t);
+    private String consult(Fala f, Canal onde) {
+        LocalDate t = today(); sync(); Contas c = so(onde.empresa, onde.canal); String k = f.head; LocalDate[] p = Fala.period(k, t); Contas.Sum s = c.sum(p[0], p[1], t); String when = when(p, t) + (onde.vazio() ? "" : " (" + (onde.canal.isEmpty() ? "" : onde.canal) + (onde.canal.isEmpty() || onde.empresa.isEmpty() ? "" : ", ") + (onde.empresa.isEmpty() ? "" : empresa(onde.empresa)) + ")");
         switch (f.what) {
+            case "por": {
+                boolean canal = f.about.equals("canal"); List<Object> g = grupos(c, p[0], p[1], canal ? "canal" : "empresa"); List<String> out = new ArrayList<>(); long all = 0;
+                for (Object o : g) { Map<String,Object> m = Json.map(o); if (Json.num(m.get("quantos")) == 0) continue; all += Json.num(m.get("valor")); out.add(str(m, "nome") + " " + Valor.money(Json.num(m.get("valor"))) + ", " + m.get("quantos") + (Json.num(m.get("quantos")) == 1 ? " venda" : " vendas")); }
+                return out.isEmpty() ? "Nenhuma venda " + when + "." : "Vendas por " + (canal ? "canal" : "empresa") + " " + when + ": " + String.join("; ", out) + ". Total " + Valor.money(all) + "." + held(s);
+            }
             case "deve": {
                 List<String> who = people(f.about, "", false); if (who.isEmpty()) return "Não achei nada em aberto de " + Fala.capital(f.about) + ".";
                 List<String> out = new ArrayList<>(); for (String id : who) { List<Contas.Ev> l = open(id, true); out.add(l.isEmpty() ? name(id) + " não te deve nada" : name(id) + " te deve " + Valor.money(total(l)) + ": " + dues(l, t)); } return String.join(". ", out) + ".";
@@ -264,7 +299,7 @@ public final class Fin implements Specialty {
                 Map<String,Object> d = das(m); List<Object> missing = Json.list(d.get("falta")); if (!missing.isEmpty()) return "SEM_DADOS: Para estimar o DAS: " + Json.str(missing.get(0)) + " " + Das.WARNING;
                 return "DAS de " + month(m) + ": cerca de " + Valor.money(Json.num(d.get("valor"))) + (d.get("aliquota_efetiva") == null ? " (valor fixo do MEI)" : " (alíquota efetiva de " + d.get("aliquota_efetiva") + "% sobre " + Valor.money(Json.num(d.get("faturamento_mes"))) + " vendidos)") + ", vence em " + Valor.br(Json.str(d.get("vence"))) + ". " + Das.WARNING;
             }
-            default: return Json.str(report(YearMonth.from(p[0])).get("texto"));
+            default: return Json.str(report(YearMonth.from(p[0]), onde.empresa, onde.canal).get("texto"));
         }
     }
     private static String dues(List<Contas.Ev> l, LocalDate t) { List<String> d = new ArrayList<>(); for (Contas.Ev e : l.subList(0, Math.min(4, l.size()))) d.add(Valor.money(e.value) + (e.day.isBefore(t) ? " venceu em " : " em ") + Valor.br(e.day.toString())); return String.join(", ", d) + (l.size() > 4 ? " e mais " + (l.size() - 4) : ""); }
@@ -283,15 +318,15 @@ public final class Fin implements Specialty {
         if (orders != null) for (Object x : orders) {
             Map<String,Object> o = Json.map(x); String source = Text.key(str(o, "fonte")).startsWith("bling") ? "bling" : "nuvemshop", number = str(o, "pedido"); LocalDate d = Valor.iso(str(o, "data")); long v = Json.num(o.get("total")); if (number.isEmpty() || d == null || v <= 0) continue;
             String ref = source + ":" + number, id = byRef.get(ref); if (have.contains(ref)) continue;
-            if (id != null) { Map<String,Object> l = book.line(id); if (Json.num(l.get("valor")) != v || !str(l, "data").equals(d.toString())) { l = op.edit(Livro.LINHAS, id); l.put("valor", v); l.put("data", d.toString()); op.line(l); } continue; }
+            if (id != null) { Map<String,Object> l = book.line(id); if (Json.num(l.get("valor")) != v || !str(l, "data").equals(d.toString()) || str(l, "empresa").isEmpty() && !str(o, "empresa").isEmpty()) { l = op.edit(Livro.LINHAS, id); l.put("valor", v); l.put("data", d.toString()); if (str(l, "empresa").isEmpty()) { l.put("empresa", str(o, "empresa")); if (str(l, "canal").isEmpty() && source.equals("nuvemshop")) l.put("canal", "Nuvemshop"); } op.line(l); } continue; }
             if (book.table(Livro.LINHAS).size() >= Livro.MAX_LINES) break;
-            Map<String,Object> l = record("entrada", d, "Pedido " + number + " (" + (source.equals("bling") ? "Bling" : "Nuvemshop") + ")", v, Cats.VENDA, "", "", new ArrayList<>(), source, ref, false, ""); l.put("pessoa", str(o, "cliente")); op.line(l); byRef.put(ref, Json.str(l.get("id")));
+            Map<String,Object> l = record("entrada", d, "Pedido " + number + " (" + (source.equals("bling") ? "Bling" : "Nuvemshop") + ")", v, Cats.VENDA, "", "", new ArrayList<>(), source, ref, false, ""); l.put("pessoa", str(o, "cliente")); if (!str(o, "empresa").isEmpty()) { l.put("empresa", str(o, "empresa")); l.put("canal", source.equals("nuvemshop") ? "Nuvemshop" : ""); } op.line(l); byRef.put(ref, Json.str(l.get("id")));
         }
         Map<String,Map<String,Object>> latest = new HashMap<>(); for (Object o : book.table(Livro.LINHAS).values()) { Map<String,Object> l = Json.map(o); String serie = str(l, "serie"); if (serie.isEmpty()) continue; Map<String,Object> was = latest.get(serie); if (was == null || str(l, "data").compareTo(str(was, "data")) > 0) latest.put(serie, l); }
         for (Map.Entry<String,Map<String,Object>> e : latest.entrySet()) {
             if (book.table(Livro.CONFIG).containsKey("parou:" + e.getKey())) continue; Map<String,Object> l = e.getValue(); int every = (int) Json.num(l.get("recorrente")); LocalDate last = Valor.iso(str(l, "data")); if (every < 1 || last == null) continue;
             LocalDate next = Valor.onDay(last.plusMonths(1), every); for (int i = 0; i < 24 && !next.isAfter(t.plusDays(31)); i++, next = Valor.onDay(next.plusMonths(1), every)) {
-                List<Object> parts = new ArrayList<>(); parts.add(part(Json.num(l.get("valor")), next, null)); Map<String,Object> n = record(str(l, "tipo"), next, str(l, "descricao"), Json.num(l.get("valor")), str(l, "categoria"), str(l, "pessoa_id"), str(l, "itens"), parts, "manual", "", false, str(l, "obs")); n.put("recorrente", (long) every); n.put("serie", e.getKey()); op.line(n);
+                List<Object> parts = new ArrayList<>(); parts.add(part(Json.num(l.get("valor")), next, null)); Map<String,Object> n = record(str(l, "tipo"), next, str(l, "descricao"), Json.num(l.get("valor")), str(l, "categoria"), str(l, "pessoa_id"), str(l, "itens"), parts, "manual", "", false, str(l, "obs")); n.put("recorrente", (long) every); n.put("serie", e.getKey()); for (String k : new String[]{"empresa", "canal"}) if (!str(l, k).isEmpty()) n.put(k, str(l, k)); op.line(n);
             }
         }
         book.commit(op, false);
@@ -308,43 +343,81 @@ public final class Fin implements Specialty {
         Map<String,Object> m = new LinkedHashMap<>(); m.put("recebido", s.recebido); m.put("a_receber", s.aReceber); m.put("pago", s.pago); m.put("a_pagar", s.aPagar); m.put("resultado", s.lucro()); m.put("faturamento", s.faturamento); m.put("outras_receitas", s.outras); m.put("custos", s.custos); m.put("pessoal", s.pessoal); m.put("lucro", s.lucro()); m.put("sobra_caixa", s.recebido - s.pago); m.put("a_receber_total", s.aReceberTotal); m.put("a_pagar_total", s.aPagarTotal); m.put("atrasado_receber", s.atrasadoReceber); m.put("atrasado_pagar", s.atrasadoPagar); m.put("repetidas_fora_da_soma", s.retido); m.put("repetidas_quantas", (long) s.nRetido); return m;
     }
 
-    /** The month compared with the one before. */
-    public synchronized Map<String,Object> report(YearMonth month) {
-        LocalDate t = today(); Contas c = contas(); Contas.Sum s = c.sum(month.atDay(1), month.atEndOfMonth(), t), b = c.sum(month.minusMonths(1).atDay(1), month.minusMonths(1).atEndOfMonth(), t);
+    /* ---- company and sales channel ---- */
+    static final String SEM = "(sem)";
+    private static boolean bate(Map<String,Object> l, String k, String want) { String v = str(l, k); return want.isEmpty() || (want.equals(SEM) ? v.isEmpty() : Text.key(v).equals(Text.key(want))); }
+    /** Only the lines of one company, of one channel, or of both. What looks repeated was decided looking at the whole book. */
+    private Contas so(String empresa, String canal) { return empresa.isEmpty() && canal.isEmpty() ? contas() : contas().so(r -> bate(r.m, "empresa", empresa) && bate(r.m, "canal", canal)); }
+    /** Sales, costs and result of each company or channel in a period, biggest first; what was not marked comes last. */
+    private List<Object> grupos(Contas c, LocalDate de, LocalDate ate, String key) {
+        Map<String,long[]> g = new LinkedHashMap<>(); Map<String,String> nomes = new HashMap<>();
+        if (key.equals("empresa")) for (Object o : port.empresas()) { String id = str(Json.map(o), "id"); g.put(Text.key(id), new long[3]); nomes.put(Text.key(id), id); } else for (String n : Canal.canais(port.empresas())) { g.put(Text.key(n), new long[3]); nomes.put(Text.key(n), n); }
+        for (Contas.Row r : c.rows) { if (!r.linked.isEmpty() || c.transfer(r) || r.day.isBefore(de) || r.day.isAfter(ate) || c.doubts.containsKey(r.id) && c.doubts.get(r.id).out) continue; boolean sale = r.in() && r.cat.equals(Cats.VENDA) && !c.repeatsOrders(r), cost = !r.in() && !r.cat.equals(Cats.PESSOAL); if (!sale && !(cost && key.equals("empresa"))) continue; String v = str(r.m, key), k = Text.key(v); nomes.putIfAbsent(k, v); long[] x = g.computeIfAbsent(k, z -> new long[3]); if (sale) { x[0] += r.value; x[1]++; } else x[2] += r.value; }
+        long all = 0; for (long[] x : g.values()) all += x[0]; List<Map.Entry<String,long[]>> l = new ArrayList<>(g.entrySet()); l.sort((a, b) -> a.getKey().isEmpty() != b.getKey().isEmpty() ? (a.getKey().isEmpty() ? 1 : -1) : Long.compare(b.getValue()[0], a.getValue()[0]));
+        List<Object> out = new ArrayList<>(); for (Map.Entry<String,long[]> e : l) { long[] x = e.getValue(); if (e.getKey().isEmpty() && x[0] == 0 && x[2] == 0) continue; String v = nomes.get(e.getKey()); Map<String,Object> m = new LinkedHashMap<>(); m.put("id", e.getKey().isEmpty() ? SEM : v); m.put("nome", e.getKey().isEmpty() ? (key.equals("canal") ? "Sem canal" : "Sem empresa") : key.equals("empresa") ? empresa(v) : v); m.put("valor", x[0]); m.put("quantos", x[1]); m.put("custos", x[2]); m.put("resultado", x[0] - x[2]); m.put("pct", all == 0 ? 0L : Math.round(x[0] * 100.0 / all)); out.add(m); }
+        return out;
+    }
+    /** {what, company, channel} of a sentence about channels; null when it is not one. */
+    private String[] canalPedido(String said) {
+        List<Object> emp = port.empresas(); if (emp == null || emp.isEmpty()) return null; String s = Fala.clean(said), k = Text.fold(s); Matcher m;
+        if (k.matches("(?:quais (?:sao )?(?:os )?|mostr\\w+ (?:os )?|lista\\w* (?:os )?|que )(?:meus )?canais(?: de vendas?)?(?: (?:eu )?(?:tenho|cadastr\\w+))?(?: .{2,45})?")) { Canal c = Canal.ler(s, emp, true, false); return new String[]{"listar", c.empresa, ""}; }
+        if ((m = Pattern.compile("^(?:cadastr\\w+|adicion\\w+|cri(?:e|a|ar)|inclu\\w+|registr\\w+|colo(?:ca|que)) (?:o |um |mais um )?(?:novo )?canal(?: de vendas?)?(?: chamado)? (.{2,40}?)(?: (?:n[ao]|para a?|pra|d[ao]|em) (?:empresa )?(.{2,45}))?$").matcher(k)).find()) {
+            String id = ""; if (m.group(2) != null) { Canal c = Canal.ler(s.substring(m.start(2)), emp, true, true); id = c.empresa; if (id.isEmpty()) return null; } else if (emp.size() == 1) id = str(Json.map(emp.get(0)), "id"); return new String[]{"cadastrar", id, Fala.capital(s.substring(m.start(1), m.end(1)))}; }
+        if (k.matches("(?:(?:a |essa |esta )?(?:ultima )?venda|(?:o |esse |este )?(?:ultimo )?(?:lancamento|gasto|recebimento)|(?:a |essa )?(?:ultima )?(?:compra|despesa)) (?:foi|e|veio|chegou|entrou) .*") || k.matches("(?:mud\\w+|troc\\w+|corrij\\w+|marqu\\w+|marca|coloqu\\w+|coloca|pass\\w+|poe) (?:a |o |essa |esse |esta |este )?(?:(?:ultim[ao] )?(?:venda|lancamento|gasto|compra|recebimento)|(?:canal|empresa)(?: de vendas?)?(?: d[ao] (?:ultim[ao] )?(?:venda|lancamento|gasto|compra))?) (?:para|pra|como|em|n[ao]|d[ao]|pel[ao]) .*")) {
+            Canal c = Canal.ler(s.replaceFirst("(?iu)\\b(?:para|pra|como) (?=\\S)", " "), emp, true, true); return c.vazio() ? null : new String[]{"marcar", c.empresa, c.canal}; }
+        return null;
+    }
+    private String canais(String said) {
+        String[] p = canalPedido(said); List<Object> emp = port.empresas(); if (p == null) return "SEM_DADOS: Diga, por exemplo: a última venda foi pela " + (emp.isEmpty() || Canal.canais(emp).isEmpty() ? "loja física" : Canal.canais(emp).iterator().next()) + ".";
+        if (p[0].equals("listar")) { List<String> l = new ArrayList<>(); for (Object o : emp) { Map<String,Object> e = Json.map(o); if (!p[1].isEmpty() && !p[1].equals(str(e, "id"))) continue; List<String> c = new ArrayList<>(); for (Object x : Json.list(e.get("canais"))) c.add(Json.str(x)); l.add(str(e, "nome") + ": " + (c.isEmpty() ? "nenhum canal cadastrado" : String.join(", ", c))); } return String.join(". ", l) + "."; }
+        if (p[0].equals("cadastrar")) { if (p[1].isEmpty()) return "SEM_DADOS: Em qual empresa? Diga: cadastre o canal " + p[2] + " na " + str(Json.map(emp.get(0)), "nome") + "."; String no = port.canal(p[1], p[2]); return no.isEmpty() ? "Cadastrei o canal " + p[2] + " em " + empresa(p[1]) + "." : "SEM_DADOS: " + no; }
+        Map<String,Object> last = null; for (Object o : book.table(Livro.LINHAS).values()) { Map<String,Object> l = Json.map(o); if (str(l, "origem").matches("nuvemshop|bling|extrato") || !p[2].isEmpty() && !str(l, "tipo").equals("entrada") || Text.fold(said).contains("venda") && !str(l, "tipo").equals("entrada")) continue; if (last == null || str(l, "criado").compareTo(str(last, "criado")) > 0 || str(l, "criado").equals(str(last, "criado")) && str(l, "id").compareTo(str(last, "id")) > 0) last = l; }
+        if (last == null) return "SEM_DADOS: Não achei lançamento para marcar."; Livro.Op op = book.op("marcar empresa e canal"); Map<String,Object> l = op.edit(Livro.LINHAS, str(last, "id"));
+        if (!p[2].isEmpty()) l.put("canal", p[2]); if (!p[1].isEmpty()) l.put("empresa", p[1]); op.line(l); book.commit(op);
+        return "Marquei " + str(l, "descricao") + " de " + Valor.money(Json.num(l.get("valor"))) + dito(str(l, "empresa"), str(l, "canal")) + "." + (str(l, "empresa").isEmpty() ? " Falta dizer a empresa." : "");
+    }
+
+    public synchronized Map<String,Object> report(YearMonth month) { return report(month, "", ""); }
+    /** The month compared with the one before: everything, one company, one channel, or both. */
+    public synchronized Map<String,Object> report(YearMonth month, String empresa, String canal) {
+        LocalDate t = today(); Contas c = so(empresa, canal); Contas.Sum s = c.sum(month.atDay(1), month.atEndOfMonth(), t), b = c.sum(month.minusMonths(1).atDay(1), month.minusMonths(1).atEndOfMonth(), t);
         Map<String,Object> m = numbers(s); m.put("mes", month.toString()); m.put("por_categoria", byCategory(s, b)); m.put("fornecedor", s.cat.getOrDefault(Cats.FORNECEDOR, 0L)); m.put("vendas", (long) s.vendas); m.put("ticket_medio", s.vendas == 0 ? 0L : s.faturamento / s.vendas); m.put("margem_pct", s.receitas() <= 0 ? null : (Object) Math.round(s.lucro() * 100.0 / s.receitas())); m.put("sobra_apos_pessoal", s.lucro() - s.pessoal);
         m.put("antes", numbers(b));
         List<Contas.Row> big = new ArrayList<>(); List<Object> late = new ArrayList<>(); int repeated = 0;
         for (Contas.Row r : c.rows) { if (!r.in() && r.linked.isEmpty() && !c.transfer(r) && !r.day.isBefore(month.atDay(1)) && !r.day.isAfter(month.atEndOfMonth()) && !(c.doubts.containsKey(r.id) && c.doubts.get(r.id).out)) big.add(r); }
         big.sort((x, y) -> Long.compare(y.value, x.value)); List<Object> top = new ArrayList<>(); for (Contas.Row r : big.subList(0, Math.min(5, big.size()))) { Map<String,Object> x = new LinkedHashMap<>(); x.put("id", r.id); x.put("descricao", r.desc); x.put("pessoa", str(r.m, "pessoa")); x.put("categoria", r.cat); x.put("valor", r.value); x.put("data", r.day.toString()); top.add(x); }
         m.put("maiores_gastos", top);
-        for (Object o : due(0)) if (Boolean.TRUE.equals(Json.map(o).get("atrasada")) && late.size() < 100) late.add(o); m.put("atrasados", late); m.put("repetidas", (long) c.doubts.size());
+        m.put("por_empresa", grupos(so("", canal), month.atDay(1), month.atEndOfMonth(), "empresa")); m.put("por_canal", grupos(so(empresa, ""), month.atDay(1), month.atEndOfMonth(), "canal")); m.put("empresa", empresa); m.put("canal", canal);
+        for (Object o : due(0)) if (c.has(str(Json.map(o), "id")) && Boolean.TRUE.equals(Json.map(o).get("atrasada")) && late.size() < 100) late.add(o); m.put("atrasados", late); m.put("repetidas", (long) c.doubts.size());
         Map<String,Object> open = new LinkedHashMap<>(); open.put("quantos", (long) s.nSemClasse); open.put("saidas", s.semClasseSaida); open.put("entradas", s.semClasseEntrada); m.put("a_classificar", open);
         m.put("recorrentes", c.recurring(t)); Map<String,Object> d = das(month); m.put("das", d);
-        List<Object> ahead = due(30); long in = 0, out = 0; for (Object o : ahead) { Map<String,Object> x = Json.map(o); if ("entrada".equals(x.get("tipo"))) in += Json.num(x.get("valor")); else out += Json.num(x.get("valor")); } Map<String,Object> next = new LinkedHashMap<>(); next.put("entra", in); next.put("sai", out); m.put("proximos_30_dias", next);
-        StringBuilder x = new StringBuilder("Fechamento de ").append(month(month)).append(". Faturamento ").append(Valor.money(s.faturamento)).append(", recebido ").append(Valor.money(s.recebido)).append(", custos da empresa ").append(Valor.money(s.custos)).append(", resultado ").append(Valor.money(s.lucro())).append('.');
+        List<Object> ahead = due(30); ahead.removeIf(o -> !c.has(str(Json.map(o), "id"))); long in = 0, out = 0; for (Object o : ahead) { Map<String,Object> x = Json.map(o); if ("entrada".equals(x.get("tipo"))) in += Json.num(x.get("valor")); else out += Json.num(x.get("valor")); } Map<String,Object> next = new LinkedHashMap<>(); next.put("entra", in); next.put("sai", out); m.put("proximos_30_dias", next);
+        StringBuilder x = new StringBuilder("Fechamento de ").append(month(month)).append(empresa.isEmpty() ? "" : ", " + (empresa.equals(SEM) ? "sem empresa" : empresa(empresa))).append(canal.isEmpty() ? "" : ", canal " + (canal.equals(SEM) ? "não informado" : canal)).append(". Faturamento ").append(Valor.money(s.faturamento)).append(", recebido ").append(Valor.money(s.recebido)).append(", custos da empresa ").append(Valor.money(s.custos)).append(", resultado ").append(Valor.money(s.lucro())).append('.');
         if (b.receitas() + b.custos > 0) x.append(" No mês anterior o resultado foi ").append(Valor.money(b.lucro())).append('.'); if (!top.isEmpty()) x.append(" Maior saída: ").append(big.get(0).desc).append(", ").append(Valor.money(big.get(0).value)).append('.');
         x.append(" Fornecedor ").append(Valor.money(s.cat.getOrDefault(Cats.FORNECEDOR, 0L))).append(", pessoal ").append(Valor.money(s.pessoal)).append(". A receber ").append(Valor.money(s.aReceber)).append('.'); if (s.atrasadoReceber > 0) x.append(" Atrasado para receber: ").append(Valor.money(s.atrasadoReceber)).append('.');
-        x.append(open(s)).append(held(s)); if (Json.list(d.get("falta")).isEmpty()) x.append(" DAS estimado: ").append(Valor.money(Json.num(d.get("valor")))).append(", vence em ").append(Valor.br(Json.str(d.get("vence")))).append(". ").append(Das.WARNING);
+        x.append(open(s)).append(held(s)); if (empresa.isEmpty() && canal.isEmpty()) for (String g : new String[]{"por_empresa", "por_canal"}) { List<String> y = new ArrayList<>(); for (Object o : Json.list(m.get(g))) if (Json.num(Json.map(o).get("valor")) > 0) y.add(str(Json.map(o), "nome") + " " + Valor.money(Json.num(Json.map(o).get("valor")))); if (y.size() > 1) x.append(g.equals("por_empresa") ? " Vendas por empresa: " : " Vendas por canal: ").append(String.join(", ", y)).append('.'); }
+        if (empresa.isEmpty() && canal.isEmpty() && Json.list(d.get("falta")).isEmpty()) x.append(" DAS estimado: ").append(Valor.money(Json.num(d.get("valor")))).append(", vence em ").append(Valor.br(Json.str(d.get("vence")))).append(". ").append(Das.WARNING);
         m.put("texto", x.toString()); return m;
     }
 
     public synchronized Map<String,Object> view(Map<String,Object> filter) {
         Map<String,Object> f = filter == null ? new LinkedHashMap<>() : filter; sync(); LocalDate t = today(), de = Valor.iso(str(f, "de")), ate = Valor.iso(str(f, "ate")); boolean dated = de != null || ate != null;
-        LocalDate a = de != null ? de : (ate != null ? ate : t).withDayOfMonth(1), z = ate != null ? ate : a.withDayOfMonth(a.lengthOfMonth()); Contas c = contas(); Contas.Sum s = c.sum(a, z, t);
+        LocalDate a = de != null ? de : (ate != null ? ate : t).withDayOfMonth(1), z = ate != null ? ate : a.withDayOfMonth(a.lengthOfMonth()); String emp = str(f, "empresa"), canal = str(f, "canal"); Contas all = contas(), c = so(emp, canal); Contas.Sum s = c.sum(a, z, t);
         boolean month = a.getDayOfMonth() == 1 && z.equals(a.plusMonths(1).minusDays(1)); long days = ChronoUnit.DAYS.between(a, z) + 1; Contas.Sum before = month ? c.sum(a.minusMonths(1), a.minusDays(1), t) : c.sum(a.minusDays(days), a.minusDays(1), t);
         Map<String,Object> out = new LinkedHashMap<>(); Map<String,Object> sum = numbers(s); sum.put("por_categoria", byCategory(s, before)); sum.put("de", a.toString()); sum.put("ate", z.toString()); out.put("resumo", sum);
         List<Contas.Row> rows = new ArrayList<>(); for (Contas.Row r : c.rows) if (fits(r, f, c, dated, a, z, t)) rows.add(r); rows.sort((x, y) -> y.day.equals(x.day) ? y.id.compareTo(x.id) : y.day.compareTo(x.day));
         int skip = (int) Math.max(0, Json.num(f.get("pular"))), limit = f.get("limite") == null ? 300 : (int) Math.max(0, Math.min(2000, Json.num(f.get("limite")))); List<Object> lines = new ArrayList<>(); for (int i = skip; i < rows.size() && lines.size() < limit; i++) lines.add(shown(rows.get(i), c)); out.put("linhas", lines); out.put("total_linhas", (long) rows.size());
-        out.put("clientes", clients(c, t)); out.put("pendencias", pending(c)); out.put("relatorio", report(YearMonth.from(z))); out.put("das", das(YearMonth.from(z)));
-        Map<String,Object> options = new LinkedHashMap<>(); options.put("categorias", new ArrayList<Object>(categories())); options.put("regimes", new ArrayList<Object>(Arrays.asList("mei", "simples"))); options.put("atividades", new ArrayList<Object>(Arrays.asList("comercio", "servico", "comercio_servico"))); options.put("das", Livro.copy(Json.map(book.table(Livro.CONFIG).get("das")))); options.put("regras", Livro.copy(book.table(Livro.REGRAS))); out.put("opcoes", options);
-        List<Object> notes = new ArrayList<>(); if (!book.broken.isEmpty()) notes.add(book.broken); String personal = c.personalAlert(t); if (personal != null) notes.add(personal); if (s.atrasadoReceber > 0) notes.add("Atrasado para receber: " + Valor.money(s.atrasadoReceber) + "."); if (s.atrasadoPagar > 0) notes.add("Contas atrasadas: " + Valor.money(s.atrasadoPagar) + "."); if (!c.doubts.isEmpty()) notes.add(c.doubts.size() + " possíveis repetições para conferir."); if (s.nSemClasse > 0) notes.add(s.nSemClasse + " lançamentos sem categoria no período."); out.put("avisos", notes);
+        out.put("clientes", clients(all, t)); out.put("pendencias", pending(all)); out.put("relatorio", report(YearMonth.from(z), emp, canal)); out.put("das", das(YearMonth.from(z)));
+        Map<String,Object> options = new LinkedHashMap<>(); options.put("categorias", new ArrayList<Object>(categories())); options.put("regimes", new ArrayList<Object>(Arrays.asList("mei", "simples"))); options.put("atividades", new ArrayList<Object>(Arrays.asList("comercio", "servico", "comercio_servico"))); options.put("das", Livro.copy(Json.map(book.table(Livro.CONFIG).get("das")))); options.put("regras", Livro.copy(book.table(Livro.REGRAS))); options.put("empresas", new ArrayList<Object>(port.empresas())); Set<String> known = new java.util.LinkedHashSet<>(Canal.canais(port.empresas())); Set<String> keys = new HashSet<>(); for (String k : known) keys.add(Text.key(k)); for (Contas.Row r : all.rows) { String v = str(r.m, "canal"); if (!v.isEmpty() && keys.add(Text.key(v))) known.add(v); } options.put("canais", new ArrayList<Object>(known)); out.put("opcoes", options);
+        List<Object> notes = new ArrayList<>(); if (!book.broken.isEmpty()) notes.add(book.broken); String personal = emp.isEmpty() && canal.isEmpty() ? c.personalAlert(t) : null; if (personal != null) notes.add(personal); if (s.atrasadoReceber > 0) notes.add("Atrasado para receber: " + Valor.money(s.atrasadoReceber) + "."); if (s.atrasadoPagar > 0) notes.add("Contas atrasadas: " + Valor.money(s.atrasadoPagar) + "."); if (!c.doubts.isEmpty()) notes.add(c.doubts.size() + " possíveis repetições para conferir."); if (s.nSemClasse > 0) notes.add(s.nSemClasse + " lançamentos sem categoria no período."); out.put("avisos", notes);
         return out;
     }
     private boolean fits(Contas.Row r, Map<String,Object> f, Contas c, boolean dated, LocalDate a, LocalDate z, LocalDate t) {
         if (dated) { boolean in = !r.day.isBefore(a) && !r.day.isAfter(z); for (Contas.Ev e : r.events) in |= !e.day.isBefore(a) && !e.day.isAfter(z); if (!in) return false; }
         String cat = str(f, "categoria"), type = str(f, "tipo"), status = str(f, "status"), q = Text.key(str(f, "busca")), tab = str(f, "aba");
         if (!cat.isEmpty() && !r.cat.equals(cat) || !type.isEmpty() && !r.type.equals(type) || tab.equals("vendas") && !r.in() || tab.equals("despesas") && r.in()) return false;
-        if (!q.isEmpty() && !Text.key(r.desc + " " + str(r.m, "pessoa") + " " + str(r.m, "itens") + " " + r.cat + " " + r.id + " " + r.person).contains(q)) return false;
+        if (!bate(r.m, "empresa", str(f, "empresa")) || !bate(r.m, "canal", str(f, "canal"))) return false;
+        if (!q.isEmpty() && !Text.key(str(r.m, "canal") + " " + r.desc + " " + str(r.m, "pessoa") + " " + str(r.m, "itens") + " " + r.cat + " " + r.id + " " + r.person).contains(q)) return false;
         boolean open = false, late = false; for (Contas.Ev e : r.events) if (!e.paid && !r.order()) { open = true; late |= e.day.isBefore(t); }
         switch (status) { case "aberto": return open; case "atrasado": return late; case "pago": return !open; case "conferir": return r.review; case "repetida": return c.doubts.containsKey(r.id); default: return true; }
     }
@@ -368,11 +441,14 @@ public final class Fin implements Specialty {
     public synchronized String save(Map<String,Object> in) {
         if (!book.broken.isEmpty()) return book.broken;
         String id = str(in, "id"); Map<String,Object> old = id.isEmpty() ? null : book.line(id); if (!id.isEmpty() && old == null) return "Esse lançamento não existe mais.";
-        Map<String,Object> m = old == null ? new LinkedHashMap<>() : Json.map(Livro.copy(old)); for (Map.Entry<String,Object> e : in.entrySet()) if (Arrays.asList("tipo", "data", "descricao", "valor", "categoria", "pessoa_id", "pessoa", "itens", "parcelas", "conferir", "obs").contains(e.getKey())) m.put(e.getKey(), Livro.copy(e.getValue()));
+        Map<String,Object> m = old == null ? new LinkedHashMap<>() : Json.map(Livro.copy(old)); for (Map.Entry<String,Object> e : in.entrySet()) if (Arrays.asList("tipo", "data", "descricao", "valor", "categoria", "pessoa_id", "pessoa", "itens", "parcelas", "conferir", "obs", "empresa", "canal").contains(e.getKey())) m.put(e.getKey(), Livro.copy(e.getValue()));
         String type = str(m, "tipo"); LocalDate day = Valor.iso(str(m, "data")); if (day == null && str(m, "data").isEmpty()) day = today(); long value = Json.num(m.get("valor"));
         if (!type.equals("entrada") && !type.equals("saida")) return "Diga se é entrada ou saída."; if (day == null) return "Data inválida."; if (value <= 0 || value > Valor.MAX) return "Coloque um valor maior que zero.";
         String cat = str(m, "categoria"); if (cat.isEmpty()) cat = type.equals("entrada") ? Cats.VENDA : Cats.ABERTA; if (!categories().contains(cat)) return "Categoria desconhecida: " + cat + ".";
         if (str(m, "descricao").length() > 200 || str(m, "obs").length() > 500 || str(m, "itens").length() > 500) return "Texto longo demais.";
+        if (type.equals("saida")) { if (!str(m, "canal").isEmpty()) m.put("canal", ""); } else if (str(m, "canal").length() > 40) return "Nome de canal longo demais.";
+        if (in.containsKey("empresa") && !str(m, "empresa").isEmpty()) { boolean known = false; for (Object o : port.empresas()) known |= str(Json.map(o), "id").equals(str(m, "empresa")); if (!known) return "Empresa desconhecida."; }
+        if (!str(m, "canal").isEmpty() && str(m, "empresa").isEmpty()) { String owner = Canal.dona(port.empresas(), str(m, "canal")); if (!owner.isEmpty()) m.put("empresa", owner); }
         List<Object> parts = new ArrayList<>(); long sum = 0; for (Object o : Json.list(m.get("parcelas"))) { Map<String,Object> p = Json.map(o); long v = Json.num(p.get("valor")); LocalDate due = Valor.iso(str(p, "vence")), paid = Valor.iso(str(p, "paga_em")); if (v <= 0 || due == null || paid == null && !str(p, "paga_em").isEmpty()) return "Parcela com valor ou data inválida."; Map<String,Object> n = part(v, due, paid); n.put("lembrete", str(p, "lembrete")); parts.add(n); sum += v; }
         if (!parts.isEmpty() && sum != value) return "As parcelas somam " + Valor.money(sum) + " e o total é " + Valor.money(value) + ".";
         Livro.Op op = book.op(old == null ? "lançar" : "editar"); String pid = str(m, "pessoa_id"), name = str(m, "pessoa");
@@ -517,7 +593,9 @@ public final class Fin implements Specialty {
         for (Object o : book.table(Livro.LINHAS).values()) { Map<String,Object> l = Json.map(o); if (!type.equals(str(l, "tipo")) || Json.num(l.get("valor")) != value) continue; List<LocalDate> d = new ArrayList<>(); d.add(Valor.iso(str(l, "data"))); for (Object p : Json.list(l.get("parcelas"))) d.add(Valor.iso(str(Json.map(p), "vence"))); for (LocalDate x : d) if (x != null && Math.abs(x.toEpochDay() - day.toEpochDay()) <= 3) return str(l, "descricao") + ", " + Valor.money(value) + ", de " + Valor.br(x.toString()); } return "";
     }
     /** @param escolhidas line numbers ("i") or {i, categoria?, tipo?, descricao?}; null takes every new line. */
-    public synchronized Map<String,Object> commit(String previewId, List<Object> escolhidas) {
+    public synchronized Map<String,Object> commit(String previewId, List<Object> escolhidas) { return commit(previewId, escolhidas, ""); }
+    /** @param empresa whose statement it is, or "" */
+    public synchronized Map<String,Object> commit(String previewId, List<Object> escolhidas, String empresa) {
         Map<String,Object> out = new LinkedHashMap<>(); List<Map<String,Object>> rows = previewRows.get(previewId);
         if (!book.broken.isEmpty() || rows == null) { out.put("erro", !book.broken.isEmpty() ? book.broken : "A prévia venceu. Abra o extrato de novo."); return out; }
         Set<String> refs = new HashSet<>(); for (Object o : book.table(Livro.LINHAS).values()) refs.add(str(Json.map(o), "ref"));
@@ -527,7 +605,7 @@ public final class Fin implements Specialty {
             Map<String,Object> edit = o instanceof Map ? Json.map(o) : new LinkedHashMap<>(); long i = o instanceof Number ? ((Number) o).longValue() : edit.get("i") instanceof Number ? Json.num(edit.get("i")) : -1; if (i < 0 || i >= rows.size()) continue;
             Map<String,Object> m = rows.get((int) i); String ref = str(m, "ref"); if (refs.contains(ref)) { had++; continue; } if (book.table(Livro.LINHAS).size() >= Livro.MAX_LINES) break; refs.add(ref);
             String type = str(edit, "tipo").matches("entrada|saida") ? str(edit, "tipo") : str(m, "tipo"), cat = cats.contains(str(edit, "categoria")) ? str(edit, "categoria") : str(m, "categoria"), desc = str(edit, "descricao").isEmpty() ? str(m, "descricao") : str(edit, "descricao");
-            Map<String,Object> l = record(type, LocalDate.parse(str(m, "data")), desc, Json.num(m.get("valor")), cat, str(m, "pessoa_id"), "", new ArrayList<>(), "extrato", ref, false, previews.get(previewId).bank); l.put("lote", previewId + "@" + today());
+            Map<String,Object> l = record(type, LocalDate.parse(str(m, "data")), desc, Json.num(m.get("valor")), cat, str(m, "pessoa_id"), "", new ArrayList<>(), "extrato", ref, false, previews.get(previewId).bank); l.put("lote", previewId + "@" + today()); if (!empresa.isEmpty()) l.put("empresa", empresa);
             if (type.equals("entrada") && cat.equals(Cats.VENDA) && Cats.PAYOUT.matcher(Text.key(desc)).find()) l.put("repasse", true);
             op.line(l); saved++;
         }
@@ -539,11 +617,11 @@ public final class Fin implements Specialty {
     /** A sheet for Excel: ";" between columns, decimal comma. */
     public synchronized String csv(Map<String,Object> filter) {
         Map<String,Object> f = filter == null ? new LinkedHashMap<>() : filter; LocalDate de = Valor.iso(str(f, "de")), ate = Valor.iso(str(f, "ate")); LocalDate t = today(); Contas c = contas();
-        StringBuilder b = new StringBuilder("\uFEFFID;Data;Tipo;Descrição;Valor;Categoria;ID da pessoa;Nome;Telefone;E-mail;CNPJ/CPF;O que comprou;Parcelas;Pago ou recebido;Falta;Origem;Observação\r\n");
+        StringBuilder b = new StringBuilder("\uFEFFID;Data;Tipo;Descrição;Valor;Categoria;ID da pessoa;Nome;Telefone;E-mail;CNPJ/CPF;O que comprou;Parcelas;Pago ou recebido;Falta;Origem;Observação;Empresa;Canal de venda\r\n");
         List<Contas.Row> rows = new ArrayList<>(); for (Contas.Row r : c.rows) if (fits(r, f, c, de != null || ate != null, de != null ? de : LocalDate.of(1900, 1, 1), ate != null ? ate : LocalDate.of(2999, 1, 1), t)) rows.add(r); rows.sort((x, y) -> x.day.equals(y.day) ? x.id.compareTo(y.id) : x.day.compareTo(y.day));
         for (Contas.Row r : rows) {
             Map<String,Object> p = r.person.isEmpty() ? new LinkedHashMap<>() : Json.map(book.person(r.person)); long paid = 0, open = 0; List<String> parts = new ArrayList<>(); for (Contas.Ev e : r.events) { if (e.paid) paid += e.value; else open += e.value; if (r.parts) parts.add(money(e.value) + (e.paid ? " pago " : " vence ") + Valor.br(e.day.toString())); }
-            String d = r.day.toString(); String[] col = {r.id, d.substring(8) + "/" + d.substring(5, 7) + "/" + d.substring(0, 4), r.type.equals("entrada") ? "Entrada" : "Saída", r.desc, money(r.value), r.cat, r.person, str(r.m, "pessoa"), str(p, "telefone"), str(p, "email"), str(p, "documento"), str(r.m, "itens"), String.join(" | ", parts), money(paid), money(open), r.origin + (r.linked.isEmpty() ? "" : " (ligado a " + r.linked + ", não soma)"), str(r.m, "obs")};
+            String d = r.day.toString(); String[] col = {r.id, d.substring(8) + "/" + d.substring(5, 7) + "/" + d.substring(0, 4), r.type.equals("entrada") ? "Entrada" : "Saída", r.desc, money(r.value), r.cat, r.person, str(r.m, "pessoa"), str(p, "telefone"), str(p, "email"), str(p, "documento"), str(r.m, "itens"), String.join(" | ", parts), money(paid), money(open), r.origin + (r.linked.isEmpty() ? "" : " (ligado a " + r.linked + ", não soma)"), str(r.m, "obs"), str(r.m, "empresa").isEmpty() ? "" : empresa(str(r.m, "empresa")), str(r.m, "canal")};
             for (int i = 0; i < col.length; i++) b.append(i == 0 ? "" : ";").append(cell(col[i], i == 4 || i == 13 || i == 14)); b.append("\r\n");
         }
         return b.toString();
@@ -562,7 +640,7 @@ public final class Fin implements Specialty {
                 case "saveClient": no = saveClient(Json.map(m.get("pessoa"))); break;
                 case "settle": no = settle(str(m, "id"), (int) Json.num(m.get("parcela")), str(m, "dia")); break;
                 case "preview": out.putAll(preview(str(m, "nome"), Json.str(m.get("texto")))); break;
-                case "commit": out.putAll(commit(str(m, "id"), m.get("escolhidas") == null ? null : Json.list(m.get("escolhidas")))); break;
+                case "commit": out.putAll(commit(str(m, "id"), m.get("escolhidas") == null ? null : Json.list(m.get("escolhidas")), str(m, "empresa"))); break;
                 case "undo": { String r = undo(); no = r.startsWith("SEM_DADOS: ") ? r.substring(11) : ""; break; }
                 case "same": no = same(str(m, "id"), str(m, "outro")); break; case "distinct": no = distinct(str(m, "id"), str(m, "outro")); break;
                 case "confirm": no = confirm(str(m, "id"), str(m, "categoria"), Boolean.TRUE.equals(m.get("aprender"))); break;

@@ -165,6 +165,17 @@ public final class AgentDeviceTest extends Instrumentation {
     private ZapLink.Draft rascunho(String de, int s) throws Exception { ZapLink.Draft[] d = {null}; await("rascunho para " + de, s, () -> { for (ZapLink.Draft x : ZapLink.drafts()) if (x.t.title.contains(de)) d[0] = x; return d[0] != null; }); return d[0]; }
     private String recebidos() throws Exception { getTargetContext().startActivity(getTargetContext().getPackageManager().getLaunchIntentForPackage("com.whatsapp.w4b")); await("WhatsApp de teste na frente", 15, () -> "com.whatsapp.w4b".equals(ScreenService.get().currentPackage())); Thread.sleep(900); String r = ScreenService.get().read(); home(); return r; }
     /** A customer writes; the answer is ready with a button; nothing goes out before the touch. */
+    /** Two invented companies, written as they come from the private repository: a sale by voice knows its channel and company. */
+    private void canaisDeVenda() throws Exception {
+        com.aiuniverse.nexus.core.business.Business z = BusinessLink.get(getTargetContext()).z; String f = "{\"formato\":\"ofom-empresas-1\",\"empresas\":[{\"nome\":\"Velas Solar Distribuidora\",\"apelidos\":[\"Velas Solar\"],\"dna\":{\"canais_venda\":{\"valor\":\"Nuvemshop, Loja física\",\"estado\":\"confirmado\"}}},{\"nome\":\"SolarDrop\",\"dna\":{\"canais_venda\":{\"valor\":\"Kiwify\",\"estado\":\"confirmado\"}}}]}";
+        synchronized (z) { is(com.aiuniverse.nexus.core.business.Ficha.trazer(z.books, f, new java.util.HashSet<>(), java.time.LocalDate.now()).size() >= 1, "empresas criadas"); }
+        AgentEngine.Llm model = e.llm; e.llm = (m, k) -> { throw new IllegalStateException("não deveria usar IA"); };
+        try {
+            String r = ask("vendi 52 reais pela loja física").optString("text"); is(r.contains("canal Loja física") && r.contains("Velas Solar"), r); r = ask("vendi 129,90 no Kiwify").optString("text"); is(r.contains("SolarDrop"), r);
+            r = ask("quanto vendi na loja física este mês").optString("text"); is(r.contains("R$ 52,00"), r); r = ask("vendas por canal de venda").optString("text"); is(r.contains("Kiwify R$ 129,90"), r); r = ask("relatório financeiro da SolarDrop").optString("text"); is(r.contains("SolarDrop") && r.contains("R$ 129,90"), r);
+            pass("canal de venda e empresa por voz, sem IA: lançar, perguntar e relatório");
+        } finally { e.llm = model; ask("desfaz o lançamento"); ask("desfaz o lançamento"); synchronized (z) { z.books.remove("velassolardistribuidora"); z.books.remove("solardrop"); } }
+    }
     private void respostasDoWhatsapp() throws Exception {
         AgentEngine.Llm model = e.llm; int[] asked = {0}; String[] seen = {""}; e.llm = (m, k) -> { asked[0]++; seen[0] = m.toString(); return new AiRouter.Reply("A capital da Bahia é Salvador.", "teste", ""); };
         try {
@@ -175,6 +186,11 @@ public final class AgentDeviceTest extends Instrumentation {
             cliente("Bia", "qual a capital da Bahia?"); ZapLink.Draft b = rascunho("Bia", 60); is(b.text.contains("Salvador") && asked[0] == 1, b.text + " " + asked[0]); is(!seen[0].contains("Bia"), "o nome do cliente não vai para a IA");
             cliente("Caio", "voces tem a imagem azul de 30 cm?"); ZapLink.Draft q = rascunho("Caio", 20); is(q.ask.contains("sobre a empresa") && q.text.contains("confirmar") && asked[0] == 1, "pergunta ao dono: " + q.ask + " · " + q.text + " · IA " + asked[0]);
             String r = ask("responda o Caio que chega na segunda").optString("text"); is(r.startsWith("Escrevi a resposta"), r); r = ask("envie a resposta do Caio").optString("text"); is(r.startsWith("Enviado para Caio"), r); Thread.sleep(1500); got = recebidos(); is(got.contains("RECEBIDO Caio: Chega na segunda"), got);
+            // The same question in other words: what the owner answered is there, and nobody is asked.
+            cliente("Davi", "tem a imagem azul de 30 cm?"); ZapLink.Draft again = rascunho("Davi", 20); is(again.source.contains("ensinou") || again.source.contains("parecida"), again.source); is(again.text.startsWith("Chega na segunda") && asked[0] == 1, again.text);
+            // "Abrir origem": the very conversation, with the notification in the bar and after it left.
+            android.service.notification.StatusBarNotification bar = Avisos.find(again.t.chat); String card = com.aiuniverse.nexus.core.acao.Aparelho.identidade(bar.getKey(), bar.getNotification().when > 0 ? bar.getNotification().when : bar.getPostTime());
+            for (int k = 0; k < 2; k++) { String went = OrigemLink.abrir(getTargetContext(), card, "whatsapp", "Davi", "", "", "", "", true); is(went.startsWith("Abri a conversa com Davi"), went); await("WhatsApp na frente", 15, () -> "com.whatsapp.w4b".equals(ScreenService.get().currentPackage())); Thread.sleep(900); is(ScreenService.get().read().contains("CONVERSA Davi"), ScreenService.get().read()); home(); Avisos.clear(); Thread.sleep(900); }
             // With another application in front: a notification with the buttons.
             settings(); shell("am start -n com.whatsapp.w4b/teste.Zap --es de Duda --es msg tem_frete?"); ZapLink.Draft d = rascunho("Duda", 20); android.app.Notification[] n = {null}; await("notificação com Enviar", 15, () -> { for (android.service.notification.StatusBarNotification s : getTargetContext().getSystemService(android.app.NotificationManager.class).getActiveNotifications()) if (s.getTag() != null && s.getTag().startsWith("zap:") && String.valueOf(s.getNotification().extras.get("android.title")).contains("Duda")) n[0] = s.getNotification(); return n[0] != null && n[0].actions.length == 3; });
             is("Enviar".contentEquals(n[0].actions[0].title), "botão"); n[0].actions[0].actionIntent.send(); await("enviado pela notificação", 15, () -> { for (ZapLink.Draft z : ZapLink.drafts()) if (z.id.equals(d.id)) return false; return true; }); Thread.sleep(1500); got = recebidos(); is(got.contains("RECEBIDO Duda") && got.contains("todo o Brasil"), got);
@@ -356,7 +372,7 @@ public final class AgentDeviceTest extends Instrumentation {
             java.io.File dir = new java.io.File(android.os.Environment.getExternalStorageDirectory(), "Download/oni-teste"); dir.mkdirs(); byte[] body = new byte[6_000_000]; new java.util.Random(7).nextBytes(body); java.nio.file.Files.write(new java.io.File(dir, "a.bin").toPath(), body); e.tools.reset(); String cp = e.tools.run("copiar_arquivo", new JSONObject().put("de", "Download/oni-teste/a.bin").put("para", "Download/oni-teste/b.bin")); is(cp.contains("conferido") && new java.io.File(dir, "b.bin").length() == body.length, cp); is(e.tools.run("copiar_arquivo", new JSONObject().put("de", "Download/oni-teste/a.bin").put("para", "Download/oni-teste/b.bin")).contains("Já existe"), "sobrescreveu"); is(e.tools.run("arquivos_repetidos", new JSONObject()).contains("oni-teste"), "repetidos"); is(e.tools.run("arquivos_grandes", new JSONObject()).contains("oni-teste"), "grandes"); for (String f : new String[]{"a.bin","b.bin"}) new java.io.File(dir, f).delete(); dir.delete(); pass("copia sem substituir, encontra maiores e repetidos");
         });
         block("ações do tablet", late, this::acoesDoTablet);
-        block("respostas do WhatsApp", late, this::respostasDoWhatsapp);
+        block("respostas do WhatsApp", late, this::respostasDoWhatsapp); block("canais de venda", late, this::canaisDeVenda);
         block("aplicativos por pedido", late, this::aplicativosPorPedido);
         block("vídeo por pedido", late, this::videoPorPedido);
         block("atalhos", late, () -> {

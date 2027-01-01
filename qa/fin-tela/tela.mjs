@@ -83,7 +83,7 @@ try {
   await fillNew('Fulano Teste', 'Venda de camisetas', '1.250,90');
   await fillNew('Beltrana Exemplo', 'Venda de canecas', '80');
   await fillNew('Fornecedor Fictício', 'Compra de tecido', '300,5', 'saida');
-  const rows = () => run(`[...document.querySelectorAll('${V} .fn-r')].sort((a,b)=>a.dataset.i-b.dataset.i).map(r=>[...r.querySelectorAll('input,select')].map(i=>i.value))`);
+  const rows = () => run(`[...document.querySelectorAll('${V} .fn-r')].sort((a,b)=>a.dataset.i-b.dataset.i).map(r=>[...r.querySelectorAll('input,select')].filter(i=>i.style.display!=='none').map(i=>i.value))`);
   let r = await rows(); ok(r.length === 3 && r.some(x => x[5] === '1.250,90') && r.some(x => x[5] === '300,50'), 'três lançamentos pela linha nova, só com o teclado');
   ok(await run(`document.querySelector('${fresh} [aria-label=Descrição]').value===''&&document.activeElement.getAttribute('aria-label')==='Descrição'`), 'linha nova limpa e pronta');
   ok(await run(`[...document.querySelectorAll('${V} input.money')].every(i=>i.inputMode==='decimal')`), 'teclado numérico no valor');
@@ -187,6 +187,22 @@ try {
     const top3 = () => run(`[...document.querySelectorAll('${V} .fn-r')].sort((a,b)=>a.dataset.i-b.dataset.i).slice(0,3).map(r=>r.querySelector('input.money').value)`), was = await top3();
     await run(`document.querySelector('${V} .fn-r[data-i="1"] input.money').focus()`); await type('7,77'); await key('Enter'); await run('document.activeElement.blur()'); for (let i = 0; i < 20; i++) await settle();
     const now = await top3(); ok(now[0] === was[0] && now[1] === '7,77' && now[2] === was[2] && await run(`document.querySelector('${V} .fn-v').offsetHeight`) === made * 50, 'editar na lista grande não embaralha as linhas');
+  }
+  // ---- company and sales channel: two invented companies, registered in the DNA page ----
+  {
+    await book({ op: 'empresas', lista: [{ id: 'velassolar', nome: 'Velas Solar Distribuidora', apelidos: ['Velas Solar'], canais: ['Nuvemshop', 'Loja física'] }, { id: 'solardrop', nome: 'SolarDrop', apelidos: [], canais: ['Kiwify'] }] });
+    await tabTo('Resumo'); await settle(); await tabTo('Lançamentos'); await settle(); if (await run(`[...document.querySelectorAll('${V} .fn-top button')].some(b=>b.textContent==='Tudo'&&b.className==='p')`)) { await click('Tudo'); await settle(); }
+    const pick = (label, value, scope = '.fn-new') => run(`(()=>{const s=document.querySelector('${V} ${scope} [aria-label="${label}"]');s.value=${JSON.stringify(value)};s.dispatchEvent(new Event('change',{bubbles:true}));return s.value})()`);
+    const sale = async (what, value, channel) => { await run(`document.querySelector('${V} .fn-new [aria-label=Descrição]').focus()`); await type(what); await pick('Tipo', 'entrada'); await pick('Canal de venda', channel); await run(`document.querySelector('${V} .fn-new input.money').focus()`); await type(value); await key('Enter'); await settle(); await settle(); };
+    ok(await run(`[...document.querySelectorAll('${V} .fn-head button')].filter(b=>b.offsetParent).map(b=>b.textContent.replace(/ [▲▼]/,'')).join('|')`) === 'Data|Tipo|Descrição|Cliente ou fornecedor|Empresa|Canal de venda|Categoria|Valor (R$)', 'colunas Empresa e Canal de venda');
+    await sale('Venda de altar', '500', 'Loja física'); await sale('Assinatura', '129,90', 'Kiwify'); await sale('Kit de velas', '200', 'Nuvemshop');
+    const mine = await run(`[...document.querySelectorAll('${V} .fn-r')].filter(r=>/altar|Assinatura|Kit de velas/.test(r.querySelector('[aria-label=Descrição]').value)).map(r=>r.querySelector('[aria-label=Descrição]').value+'|'+r.querySelector('[aria-label=Empresa]').value+'|'+r.querySelector('[aria-label="Canal de venda"]').value).sort().join(';')`);
+    ok(mine === 'Assinatura|solardrop|Kiwify;Kit de velas|velassolar|Nuvemshop;Venda de altar|velassolar|Loja física', 'o canal escolhe a empresa sozinho: ' + mine); await shot('canais');
+    ok(await run(`[...document.querySelectorAll('${V} .fn-grid')].every(g=>g.scrollWidth<=g.clientWidth+1)&&document.querySelector('${V} .fn-new').getBoundingClientRect().right<=innerWidth`), 'as oito colunas cabem na tela do tablet');
+    await pick('Empresa', 'velassolar', '.fn-onde'); await settle(); await settle(); ok(await run(`document.querySelectorAll('${V} .fn-r').length`) === 2, 'filtro por empresa'); ok(await run(`[...document.querySelectorAll('${V} .fn-onde [aria-label="Canal de venda"] option')].map(o=>o.textContent).join('|')`) === 'Todos os canais|Nuvemshop|Loja física|Sem canal', 'só os canais daquela empresa');
+    await tabTo('Relatório do mês'); await settle(); ok(/Faturamento\s*R\$ 700,00/.test(await text()), 'relatório só da empresa'); await pick('Empresa', '', '.fn-onde'); await settle(); await settle();
+    ok(/Vendas por empresa[\s\S]*Velas Solar Distribuidora[\s\S]*SolarDrop[\s\S]*Vendas por canal/.test(await text()), 'relatório geral, por empresa e por canal'); await run(`document.querySelector('${V} .fn-scroll').scrollTop=330`); await shot('relatorio-canais');
+    await click('Kiwify'); await settle(); await settle(); ok(/Faturamento\s*R\$ 129,90/.test(await text()), 'tocar num canal mostra só ele'); await pick('Canal de venda', '', '.fn-onde'); await settle();
   }
   ok(errors.length === 0, 'sem erros de página ' + errors.join(' | '));
   console.log('FIN_TELA_OK');

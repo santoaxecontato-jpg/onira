@@ -73,11 +73,14 @@ final class ZapLink {
     private static final java.util.regex.Pattern TELL = java.util.regex.Pattern.compile("(?iu)^(?:(?:fom|ofom|oni|onira|nexus)[,.!: ]+)?(?:responda|responde|responder|diga|diz|escreva|escreve)(?: no whatsapp)? (?:para |pra |pro |ao |à |a |o )?(?:a |o )?(.{2,40}?)(?: no whatsapp)?(?::| dizendo que | dizendo | falando que | que )\\s*(.{2,1000})$");
     /** "Mostre as respostas do WhatsApp", "envie a resposta da Maria", "responda a Maria que já vou", "descarte a resposta da Maria". Only while there is a draft. */
     private static String orders(Context c, String said, String k) {
-        java.util.List<Draft> l = drafts();
+        java.util.List<Draft> l = drafts(); String teach = "";
+        java.util.regex.Matcher w = java.util.regex.Pattern.compile("(?iu)(?:,| e)? ?(?:(?:e )?(?:aprend[ae]|guard[ae]|ensin[ae]|memoriz[ae]|lembr[ae])(?: (?:isso|essa|essa resposta|a resposta|disso))?(?: (?:para|pra))?(?: (sempre|30 dias|por 30 dias|trinta dias|por trinta dias))?|(?:s[oó]) (desta|dessa) vez|n[aã]o (?:precisa )?(?:aprend[ae]r?|guard[ae]r?|ensin[ae]r?))[.!]?$").matcher(said.trim());
+        if (Text.key(said).matches("(?:envi|mand)\\w+ .*") && w.find()) { String e = Text.key(w.group()); teach = e.contains("sempre") ? Zap.SEMPRE : e.contains("vez") || e.contains("nao") ? "nao" : Zap.MES; k = Text.key(said.trim().substring(0, w.start())).replaceFirst("^(?:fom|fon|ofom|oni|onira|nexus) ", ""); }
+        if (k.matches("(?:mostr\\w+ |abr\\w+ |ver |lista\\w* |quero ver )?(?:o que|as respostas que|tudo que) (?:voce|vc|a fom|eu) (?:ja )?(?:te )?(?:aprendeu|ensinei|sabe responder)(?: (?:no|do|para o) (?:whats\\w*|zap))|(?:mostr\\w+|abr\\w+|ver|lista\\w*) (?:as )?respostas (?:aprendidas|ensinadas)(?: (?:no|do) (?:whats\\w*|zap))?")) { int n = zap(c).aprendidas().size(); if (n == 0) return "Ainda não aprendi nenhuma resposta do WhatsApp."; list(c); return n == 1 ? "1 resposta aprendida. Está na tela." : n + " respostas aprendidas. Estão na tela."; }
         if (k.matches("(?:mostr\\w+|abr\\w+|ver|veja|quais(?: sao)?|tem) (?:as |os )?(?:respostas|rascunhos|mensagens)(?: prontas?| pendentes?)?(?: (?:do|no) (?:whats\\w*|zap))|quem (?:esta|ta) esperando (?:resposta|no whats\\w*)(?: no whats\\w*)?")) { if (l.isEmpty()) return on(c) ? "Nenhuma resposta esperando você." : "O Comando WhatsApp está desligado. Diga: ligue o comando WhatsApp."; showAll(); return l.size() == 1 ? "1 resposta pronta, para " + l.get(0).t.title + "." : l.size() + " respostas prontas: " + String.join(", ", names(l)) + "."; }
         if (l.isEmpty()) return null;
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(?:pode )?(envi\\w+|mand\\w+|descart\\w+|apag\\w+|cancel\\w+) (?:a |essa |esta )?resposta(?: pronta)?(?: (?:d[aeo]|para|pra|pro|ao?)(?: [ao])? (.{2,40}?))?(?: no whats\\w*)?$").matcher(k);
-        if (m.find()) { String who = m.group(2) == null ? "" : m.group(2); if (who.matches("whats\\w*|zap|cliente")) who = ""; Draft d = pick(l, who); if (d == null) return who.isEmpty() ? "Há mais de uma: " + String.join(", ", names(l)) + ". Diga de quem." : "Não tenho resposta pronta para " + who + "."; if (!m.group(1).matches("envi.*|mand.*")) { forget(c, d); return "Descartei a resposta para " + d.t.title + "."; } return deliver(c, d.id, d.text); }
+        if (m.find()) { String who = m.group(2) == null ? "" : m.group(2); if (who.matches("whats\\w*|zap|cliente")) who = ""; Draft d = pick(l, who); if (d == null) return who.isEmpty() ? "Há mais de uma: " + String.join(", ", names(l)) + ". Diga de quem." : "Não tenho resposta pronta para " + who + "."; if (!m.group(1).matches("envi.*|mand.*")) { forget(c, d); return "Descartei a resposta para " + d.t.title + "."; } return deliver(c, d.id, d.text, teach); }
         m = TELL.matcher(said.trim()); if (m.find()) { Draft d = pick(l, Text.key(m.group(1))); if (d == null) return null; String x = m.group(2).trim(); d.text = Character.toUpperCase(x.charAt(0)) + x.substring(1); d.own = true; show(c, d); return "Escrevi a resposta para " + d.t.title + ". Confira e toque em Enviar, ou diga: envie a resposta."; }
         return null;
     }
@@ -149,7 +152,7 @@ final class ZapLink {
             if (d.kind == Zap.Kind.SEND) {
                 // By itself only what the company's base says, word for word, and at the pace of the base.
                 if (alone && d.why.startsWith("base: ") && z.pace(t.chat, System.currentTimeMillis()).isEmpty()) { later(c, z, t, d.text, "", false); return; }
-                propose(c, new Draft(t, d.text, d.why.equals("aprendida") ? "resposta que já usamos" : "base da empresa", "", d.label)); return;
+                propose(c, new Draft(t, d.text, d.why.equals("aprendida") ? "resposta que você ensinou" : d.why.equals("parecida") ? "uma pergunta parecida que você já respondeu" : "base da empresa", "", d.label)); return;
             }
             if (d.kind == Zap.Kind.LUCCA) { question(c, t, d, d.why.equals("assunto do Lucca") ? "Esse assunto é com você." : "É " + d.why + "."); return; }
             if (Zap.empresa(t.text)) { question(c, t, d, "É sobre a empresa e a base não tem essa informação."); CLAUDE.execute(() -> better(c, z, t, d.label)); }
@@ -179,13 +182,15 @@ final class ZapLink {
 
     /* ---- Answers ready for the owner's touch. Only in memory: the customer's words are never written to disk. ---- */
     private static final long SETTLE = 4_000L; static volatile java.util.function.BiConsumer<String,Object> screen;
-    static final class Draft { final Talk t; final String id, source, ask, label; volatile String text; volatile boolean own; Draft(Talk t, String text, String source, String ask, String label) { this.t = t; this.text = text; this.source = source; this.ask = ask; this.label = label; id = Integer.toHexString((t.chat + t.mark).hashCode()); } }
+    static final class Draft { final Talk t; final String id, source, ask, label, first; volatile String text; volatile boolean own; Draft(Talk t, String text, String source, String ask, String label) { this.t = t; this.text = text; this.source = source; this.ask = ask; this.label = label; first = text; id = Integer.toHexString((t.chat + t.mark).hashCode()); } }
     private static final Map<String,Draft> DRAFTS = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>());
     static java.util.List<Draft> drafts() { synchronized (DRAFTS) { return new ArrayList<>(DRAFTS.values()); } }
     private static boolean installed(Context c, String p) { try { c.getPackageManager().getPackageInfo(p, 0); return true; } catch (PackageManager.NameNotFoundException e) { return false; } }
-    private static void question(Context c, Talk t, Zap.Decision d, String why) { count(c, "lucca"); propose(c, new Draft(t, Zap.espera(t.text, d), "", why + " O que eu respondo?", d.label)); }
+    private static void question(Context c, Talk t, Zap.Decision d, String why) { count(c, "lucca"); String find = d.kind == Zap.Kind.LUCCA ? "" : zap(c).procura(t.text); propose(c, new Draft(t, find.isEmpty() ? Zap.espera(t.text, d) : find, "", why + " O que eu respondo?", d.label)); }
     private static void propose(Context c, Draft d) { synchronized (DRAFTS) { DRAFTS.remove(d.t.chat); DRAFTS.put(d.t.chat, d); while (DRAFTS.size() > 20) DRAFTS.remove(DRAFTS.keySet().iterator().next()); } show(c, d); }
-    private static JSONObject json(Draft d) throws org.json.JSONException { return new JSONObject().put("id", d.id).put("chat", Integer.toHexString(d.t.chat.hashCode())).put("nome", d.t.title).put("mensagem", Sigilo.code(d.t.text) ? "Conteúdo escondido por segurança." : d.t.text).put("resposta", d.text).put("fonte", d.source).put("pergunta", d.ask); }
+    private static JSONObject json(Draft d) throws org.json.JSONException { return new JSONObject().put("id", d.id).put("chat", Integer.toHexString(d.t.chat.hashCode())).put("nome", d.t.title).put("mensagem", Sigilo.code(d.t.text) ? "Conteúdo escondido por segurança." : d.t.text).put("resposta", d.text).put("fonte", d.source).put("pergunta", d.ask).put("ensinar", ensino(d)).put("nao_ensina", Zap.naoEnsina(d.t.text, "")); }
+    /** What is marked in "Ensinar a FOM" when the person does not choose: the base already knows its own answers; the rest is worth 30 days. */
+    private static String ensino(Draft d) { return d.source.equals("base da empresa") || d.source.equals("resposta que você ensinou") ? "nao" : Zap.MES; }
     /** In OFOM, a card; anywhere else, a notification with the button. */
     private static void show(Context c, Draft d) {
         java.util.function.BiConsumer<String,Object> s = screen; if (s != null && MainActivity.resumed) try { s.accept("zap_resposta", json(d)); return; } catch (org.json.JSONException e) { ErrLog.add("comando whatsapp", e); }
@@ -194,25 +199,31 @@ final class ZapLink {
     /** The page asks for what is waiting when it comes back to the front. */
     static void showAll() { java.util.function.BiConsumer<String,Object> s = screen; if (s != null) for (Draft d : drafts()) try { s.accept("zap_resposta", json(d)); } catch (org.json.JSONException e) { ErrLog.add("comando whatsapp", e); } }
     static void forget(Context c, Draft d) { DRAFTS.remove(d.t.chat, d); c.getSystemService(NotificationManager.class).cancel("zap:" + d.t.chat, 1); java.util.function.BiConsumer<String,Object> s = screen; if (s != null) s.accept("zap_fora", Integer.toHexString(d.t.chat.hashCode())); }
+    /** Everything learned, on the screen, to be corrected or forgotten. */
+    static void list(Context c) { java.util.function.BiConsumer<String,Object> s = screen; if (s != null) s.accept("zap_aprendidas", new org.json.JSONArray(zap(c).aprendidas())); }
+    static String change(Context c, String q, String answer, String v) { boolean ok = zap(c).mudar(q, answer, v); list(c); return ok ? answer.trim().isEmpty() ? "Esqueci essa resposta." : "Resposta atualizada." : "Não achei essa resposta."; }
     private static Draft byId(String id) { for (Draft d : drafts()) if (d.id.equals(id)) return d; return null; }
     /** From the card: enviar, abrir or descartar. Returns what to tell, or "". */
-    static String act(Context c, String op, String id, String text) {
+    static String act(Context c, String op, String id, String text, String teach) {
         Draft d = byId(id); if (d == null) return "Essa conversa já mudou. Espere a resposta nova.";
         if (op.equals("descartar")) { forget(c, d); return ""; }
         if (op.equals("abrir")) { d.text = text; d.own = true; try { c.startActivity(chat(c, d).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return phone(c, d.t.title).isEmpty() ? "Abri o WhatsApp. Não tenho o número dessa pessoa para já deixar o texto escrito lá." : ""; } catch (RuntimeException e) { return "O WhatsApp não abriu."; } }
-        return deliver(c, id, text);
+        return deliver(c, id, text, teach);
     }
+    static String deliver(Context c, String id, String text) { return deliver(c, id, text, ""); }
     /** The owner touched Enviar (or said so). The last look is at Android: if the customer wrote again, the old answer does not go. */
-    static synchronized String deliver(Context c, String id, String text) {
+    /** @param teach sempre, 30, nao, or "" for what fits */
+    static synchronized String deliver(Context c, String id, String text, String teach) {
         Draft d = byId(id); String x = text == null ? "" : text.trim(); if (d == null) return "Essa conversa já mudou. Espere a resposta nova."; if (x.isEmpty()) return "Escreva a resposta antes de enviar.";
         StatusBarNotification s = Avisos.find(d.t.chat); Talk live = s == null ? null : read(s); if (live != null && !live.mark.equals(d.t.mark)) return live.customerLast ? d.t.title + " escreveu de novo. Estou preparando outra resposta." : "Essa conversa já foi respondida.";
         if (!send(c, live != null && live.reply != null ? live.reply : d.t.reply, x)) return "O WhatsApp não aceitou a resposta por aqui. Toque em Abrir no WhatsApp.";
         Zap z = zap(c); z.sent(d.t.chat, System.currentTimeMillis()); count(c, "enviadas");
         // What the owner wrote or approved is worth for the next one who asks the same thing. The safe sentence teaches nothing, nor does a text with someone's data.
-        if (!d.source.equals("base da empresa") && !x.equals(Zap.espera(d.t.text, null)) && !x.startsWith("Oi! Recebi") && !x.startsWith("Oi! Vou chamar") && Sigilo.personal(x).equals(x)) z.learn(d.t.text, x, d.label);
-        forget(c, d); return "Enviado para " + d.t.title + ".";
+        boolean chosen = teach.equals(Zap.SEMPRE) || teach.equals(Zap.MES); String how = chosen ? teach : teach.equals("nao") || ensino(d).equals("nao") || !d.ask.isEmpty() && x.equals(d.first) ? "" : Zap.MES, learned = "";
+        if (!how.isEmpty()) { String no = Zap.naoEnsina(d.t.text, x); if (no.isEmpty() && z.learn(d.t.text, x, d.label, how)) learned = how.equals(Zap.SEMPRE) ? " Aprendi, e vale sempre." : " Aprendi, e vale por 30 dias."; else if (chosen) learned = " Essa eu não guardei: " + (no.isEmpty() ? "não consegui gravar" : no) + "."; }
+        forget(c, d); return "Enviado para " + d.t.title + "." + learned;
     }
-    private static String phone(Context c, String title) {
+    static String phone(Context c, String title) {
         String n = Zap.unsaved(title) ? title.replaceAll("\\D", "") : "";
         if (n.isEmpty() && c.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) try (android.database.Cursor q = c.getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, new String[]{"data1"}, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + "=?", new String[]{title}, null)) { Set<String> all = new HashSet<>(); while (q != null && q.moveToNext()) { String v = String.valueOf(q.getString(0)).replaceAll("\\D", ""); if (v.length() >= 10) all.add(v.length() <= 11 ? "55" + v : v); } if (all.size() == 1) n = all.iterator().next(); } catch (RuntimeException e) { ErrLog.add("comando whatsapp", e); }
         return n.length() == 10 || n.length() == 11 ? "55" + n : n.length() >= 12 ? n : "";

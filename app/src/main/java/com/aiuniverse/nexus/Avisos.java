@@ -58,6 +58,7 @@ public final class Avisos extends NotificationListenerService {
     }
     /** Hands a business message to the Action Center, off the main thread. The engine is only started when the message passes the filter. */
     private void action(StatusBarNotification s, JSONObject o) {
+        if (!o.optBoolean("media") && !o.optBoolean("secret")) OrigemLink.guardar(s, o.optString("title"), o.optString("text"));
         String pkg = s.getPackageName(); if (o.optBoolean("media") || Aparelho.origem(pkg) == null) return;
         String key = s.getKey(), title = o.optString("title"), text = o.optString("text"); boolean secret = o.optBoolean("secret");
         long when = s.getNotification().when > 0 ? s.getNotification().when : s.getPostTime(); Context app = getApplicationContext();

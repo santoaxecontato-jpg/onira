@@ -12,7 +12,8 @@ public class Zap extends Activity{
    PendingIntent p=PendingIntent.getActivity(this,de.hashCode(),new Intent(this,Zap.class).putExtra("de",de),PendingIntent.FLAG_MUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
    Notification.Action a=new Notification.Action.Builder(null,"Responder",p).addRemoteInput(new RemoteInput.Builder("resposta").setLabel("Responder").build()).setSemanticAction(Notification.Action.SEMANTIC_ACTION_REPLY).build();
    Person eu=new Person.Builder().setName("Loja").build(),ela=new Person.Builder().setName(de).build();
-   n.notify(de,1,new Notification.Builder(this,"c").setSmallIcon(android.R.drawable.stat_notify_chat).setStyle(new Notification.MessagingStyle(eu).addMessage(m,System.currentTimeMillis(),ela)).addAction(a).build());}
+   n.notify(de,1,new Notification.Builder(this,"c").setSmallIcon(android.R.drawable.stat_notify_chat).setStyle(new Notification.MessagingStyle(eu).addMessage(m,System.currentTimeMillis(),ela)).setContentIntent(PendingIntent.getActivity(this,de.hashCode()+1,new Intent(this,Zap.class).putExtra("conversa",de),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT)).addAction(a).build());}
+  if(i.getStringExtra("conversa")!=null)GOT.insert(0,"CONVERSA "+i.getStringExtra("conversa")+"\n");
   if(i.getData()!=null)GOT.append("ABERTO ").append(i.getData());
   t.setText(GOT.toString());}
 }

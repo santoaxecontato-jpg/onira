@@ -17,6 +17,8 @@ public final class Evento {
     /** Remetente conferido pela origem (ex.: arquivo do painel no repositório privado), não pelo que o texto diz. */
     public boolean remetenteConferido;
     public long quando;
+    /** Endereço exato de onde o aviso nasceu ({@link Origem#link}); nunca lido do texto. */
+    public String link = "";
     public String assunto = "";
     public String resumo = "";
     public Sentido sentido;

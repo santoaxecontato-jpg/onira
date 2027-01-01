@@ -72,10 +72,11 @@ public final class Zap {
         if (media(msg)) return new Decision(Kind.LUCCA, "", "", "foto, áudio ou arquivo");
         if (list(msg)) return new Decision(Kind.LUCCA, "", "Orçamento", "lista para orçamento");
         String k = Text.key(msg); String[] words = k.split(" "); String label = label(msg);
+        if (!reclama(k)) { Entry t = learned(msg, true); if (t != null) return new Decision(Kind.SEND, t.answer, label.isEmpty() ? t.label : label, t.id); }
         for (Entry e : base) if (e.answer.equals("LUCCA") && score(e, words) > 0) return new Decision(Kind.LUCCA, "", label, "assunto do Lucca");
         List<Entry> hit = new ArrayList<>(); int top = 0;
         for (Entry e : base) { if (e.answer.equals("LUCCA")) continue; int s = score(e, words); if (s == 0) continue; if (e.alone && rest(words, e) > 1) continue; hit.add(e); top = Math.max(top, s); }
-        if (hit.isEmpty()) { Entry l = learned(msg); return l == null ? new Decision(Kind.CLAUDE, "", label, "a base não tem") : new Decision(Kind.SEND, l.answer, label.isEmpty() ? l.label : label, "aprendida"); }
+        if (hit.isEmpty()) { Entry l = learned(msg, false); return l == null ? new Decision(Kind.CLAUDE, "", label, "a base não tem") : new Decision(Kind.SEND, l.answer, label.isEmpty() ? l.label : label, l.id); }
         // A greeting next to a real question is not answered alone.
         if (hit.size() > 1) hit.removeIf(e -> e.alone);
         Set<String> text = new LinkedHashSet<>(); String lab = ""; for (Entry e : hit) { if (text.size() < 2) text.add(e.answer); if (lab.isEmpty()) lab = e.label; } if (lab.isEmpty()) lab = label;
@@ -118,21 +119,49 @@ public final class Zap {
         return real && w.size() >= 2 ? String.join(" ", w) : "";
     }
     private String edition() { return Integer.toHexString(source.hashCode()); }
-    private Entry learned(String msg) {
-        String q = question(msg); if (q.isEmpty()) return null; long now = clock.getAsLong(); String base = edition();
+    /** Small words that do not change a question asked in another way. What changes it (not, without, to, from whom, colour, size, day) is never here. */
+    private static final Set<String> MIUDAS = new LinkedHashSet<>(Arrays.asList("no", "na", "nos", "nas", "em", "ao", "aos", "pelo", "pela", "tem", "ter", "teria", "teriam", "tinha", "tinham", "temos", "vende", "vendem", "trabalha", "trabalham", "esta", "estao", "sao", "e", "eh", "qual", "quais", "que", "me", "meu", "minha", "seu", "sua", "ai", "aqui", "la", "gente", "queria", "gostaria", "saber", "quero", "ver", "dizer", "poderia", "fala", "falar", "amigo", "amiga", "moco", "moca", "se", "sobre", "ja", "ainda"));
+    private static final String[][] IGUAIS = {{"preco", "valor|valores|preco|precos|custa|custam|custo|custaria|quantos? reais"}, {"abrir", "abre|abrem|abrir|aberto|aberta|abertos|abertas|funciona|funcionam|atende|atendem"}, {"fechar", "fecha|fecham|fechado|fechada|fechados"}, {"entregar", "entrega|entregam|entregar|entregas|envia|enviam|enviar|envio|envios|manda|mandam|mandar"}, {"trocar", "troca|trocam|trocar|trocas"}, {"retirar", "retira|retirar|retirada|retiram|buscar|busco|pegar"}, {"pagar", "paga|pagar|pagamento|pagamentos|pago"}, {"garantia", "garantia|garantias"}, {"horario", "horario|horarios|horas|hora"}};
+    /** The same question in other words has the same key: "vocês abrem no sábado?" and "abre sábado?". Empty when there is too little to compare. */
+    static String parecida(String msg) {
+        String q = question(msg); if (q.isEmpty()) return "";
+        q = (" " + q + " ").replaceAll(" quanto (?:custa|custam|custaria|sai|fica|ta|esta|sao) ", " preco ").replaceAll(" quanto (?!tempo|demora|dias?|falta|fica|paga|pago|vem|veio|pesa|mede|rende|dura|vende)", " preco ").replaceAll(" quantos? (?=(?:o|a)? ?(?:preco|valor))", " ").trim(); List<String> w = new ArrayList<>(); boolean real = false, order = false;
+        for (String x : q.split(" ")) { if (x.isEmpty() || MIUDAS.contains(x)) continue; String c = x; for (String[] i : IGUAIS) if (x.matches("(?:" + i[1] + ")")) c = i[0]; if (c.equals(x) && x.length() > 3) c = x.endsWith("oes") ? x.substring(0, x.length() - 3) + "ao" : x.endsWith("ns") ? x.substring(0, x.length() - 2) + "m" : x.endsWith("s") && !x.endsWith("ss") ? x.substring(0, x.length() - 1) : x; if (w.contains(c)) continue; w.add(c); real |= c.length() >= 4; order |= c.matches("nao|sem|com|para|ate|desde|menos|mais|ou|quando|onde|por"); }
+        if (!real || w.size() < 2) return ""; if (!order) java.util.Collections.sort(w); return String.join(" ", w);
+    }
+    /** @param dele only what the owner taught, which comes before the base */
+    private Entry learned(String msg, boolean dele) {
+        String q = question(msg), p = parecida(msg); if (q.isEmpty()) return null; Entry near = null;
         for (Object o : Json.list(safe(store.read("zap_aprendido")))) {
-            Map<String,Object> m = Json.map(o); long at = Json.num(m.get("em"));
-            if (q.equals(m.get("q")) && base.equals(m.get("b")) && at > 0 && now >= at && now - at < LEARNED_FOR) return new Entry("aprendida", Json.str(m.get("e")), Json.str(m.get("r")), false, true);
+            Map<String,Object> m = Json.map(o); if (dele == Json.str(m.get("v")).isEmpty() || !vale(m)) continue;
+            if (q.equals(m.get("q"))) return new Entry("aprendida", Json.str(m.get("e")), Json.str(m.get("r")), false, true);
+            if (dele && !p.isEmpty() && p.equals(parecida(Json.str(m.get("q"))))) near = new Entry("parecida", Json.str(m.get("e")), Json.str(m.get("r")), false, true);
         }
-        return null;
+        return near;
+    }
+    public static final String SEMPRE = "sempre", MES = "30";
+    /** "sempre" never expires; "30" is worth 30 days; without a mark it is Claude's, also tied to this edition of the base. */
+    private boolean vale(Map<String,Object> m) { long at = Json.num(m.get("em")), now = clock.getAsLong(); String v = Json.str(m.get("v")); if (v.equals(SEMPRE)) return true; return at > 0 && now >= at && now - at < LEARNED_FOR && (v.equals(MES) || edition().equals(m.get("b"))); }
+    private static boolean reclama(String k) { return k.matches(".*\\b(?:quebr|insatisf|demor|descaso|errad|falt|atras|nao cheg|nao receb|reclam|reembols|estorn|devol|cancel|pessim|absurd|golpe|procon)\\w*.*"); }
+    /** Why this question cannot be taught, or "". */
+    public static String naoEnsina(String asked, String answer) { if (question(asked).isEmpty()) return "a pergunta sozinha não diz do que se trata"; if (!Sigilo.personal(answer).equals(answer)) return "a resposta tem telefone, e-mail ou documento"; return ""; }
+    /** What was learned, newest first: {q, r, v, vence}. */
+    public synchronized List<Object> aprendidas() { List<Object> out = new ArrayList<>(); for (Object o : Json.list(safe(store.read("zap_aprendido")))) { Map<String,Object> m = Json.map(o); if (!vale(m)) continue; Map<String,Object> x = new LinkedHashMap<>(); x.put("q", m.get("q")); x.put("r", m.get("r")); x.put("v", Json.str(m.get("v")).isEmpty() ? "base" : m.get("v")); x.put("dias", Json.str(m.get("v")).equals(SEMPRE) ? -1L : Math.max(1, (LEARNED_FOR - (clock.getAsLong() - Json.num(m.get("em")))) / 86_400_000L)); out.add(0, x); } return out; }
+    /** Changes the answer or how long it is worth; an empty answer forgets it. */
+    public synchronized boolean mudar(String q, String answer, String v) {
+        List<Object> l = new ArrayList<>(Json.list(safe(store.read("zap_aprendido")))); String r = answer == null ? "" : answer.trim(); if (r.length() > 1200) return false; boolean done = false;
+        for (int i = 0; i < l.size(); i++) { Map<String,Object> m = Json.map(l.get(i)); if (!Json.str(m.get("q")).equals(q)) continue; done = true; if (r.isEmpty()) { l.remove(i); break; } Map<String,Object> n = new LinkedHashMap<>(m); n.put("r", r); if (SEMPRE.equals(v) || MES.equals(v)) { n.put("v", v); n.put("em", clock.getAsLong()); } l.set(i, n); break; }
+        if (done) store.write("zap_aprendido", Json.write(l)); return done;
     }
     /** Keeps an answer Claude gave, so the same question is answered next time without asking anyone.
      *  Only the question's words are kept: never the name or number of whoever asked. */
-    public synchronized boolean learn(String asked, String answer, String label) {
+    public synchronized boolean learn(String asked, String answer, String label) { return learn(asked, answer, label, ""); }
+    /** @param v {@link #SEMPRE}, {@link #MES}, or "" for what Claude answered */
+    public synchronized boolean learn(String asked, String answer, String label, String v) {
         String k = question(asked); if (k.isEmpty() || answer == null || answer.trim().isEmpty() || answer.trim().equals("LUCCA")) return false;
-        long now = clock.getAsLong(); String base = edition(); List<Object> l = new ArrayList<>(Json.list(safe(store.read("zap_aprendido")))); Map<String,Object> m = new LinkedHashMap<>(); m.put("q", k); m.put("r", answer.trim()); m.put("e", label == null ? "" : label); m.put("em", now); m.put("b", base);
+        long now = clock.getAsLong(); String base = edition(); List<Object> l = new ArrayList<>(Json.list(safe(store.read("zap_aprendido")))); Map<String,Object> m = new LinkedHashMap<>(); m.put("q", k); m.put("r", answer.trim()); m.put("e", label == null ? "" : label); m.put("em", now); m.put("b", base); if (!v.isEmpty()) m.put("v", v);
         // What expired, came from another base or from the old way of comparing leaves here.
-        l.removeIf(o -> { Map<String,Object> x = Json.map(o); return k.equals(x.get("q")) || !base.equals(x.get("b")) || now - Json.num(x.get("em")) >= LEARNED_FOR; }); l.add(m); while (l.size() > MAX_LEARNED) l.remove(0); store.write("zap_aprendido", Json.write(l)); return true;
+        l.removeIf(o -> { Map<String,Object> x = Json.map(o); return k.equals(x.get("q")) || !vale(x); }); l.add(m); while (l.size() > MAX_LEARNED) { int at = 0; for (int i = 0; i < l.size(); i++) if (!SEMPRE.equals(Json.map(l.get(i)).get("v"))) { at = i; break; } l.remove(at); } store.write("zap_aprendido", Json.write(l)); return true;
     }
 
     // ---- what Claude wrote, before any customer reads it ----
@@ -191,10 +220,26 @@ public final class Zap {
     public static String espera(String msg, Decision d) {
         if (Sigilo.code(msg)) return ""; String k = Text.key(msg);
         if (k.matches(".*\\b(?:robo|bot|humano|atendente|pessoa real|falar com alguem)\\b.*")) return "Oi! Vou chamar o responsável para falar com você por aqui.";
-        if (d != null && d.why.equals("assunto do Lucca") && k.matches(".*\\b(?:quebr|insatisf|demor|descaso|errad|falt|atras|nao cheg|nao receb|reclam|reembols|estorn|devol|troca|cancel|pessim|absurd|golpe|procon)\\w*.*")) return "Oi! Recebi a sua mensagem e sinto muito pelo transtorno. Vou verificar o que aconteceu e te respondo por aqui.";
+        if (d != null && d.why.equals("assunto do Lucca") && k.matches(".*\\b(?:quebr|insatisf|demor|descaso|errad|falt|atras|nao cheg|nao receb|reclam|reembols|estorn|devol|troca|cancel|pessim|absurd|golpe|procon)\\w*.*")) return "Oi! Recebi a sua mensagem e sinto muito pelo transtorno. Vou verificar o que aconteceu e te respondo por aqui." + (k.matches(".*\\b(?:numero do pedido|pedido (?:numero )?\\d+)\\b.*") ? "" : " Me passa o número do pedido ou o nome de quem comprou, por favor?");
         if (media(msg)) return "Oi! Recebi, obrigado. Vou ver e já te respondo por aqui.";
         if (list(msg)) return "Oi! Recebi a sua lista. Vou montar o orçamento e te envio por aqui.";
+        if (k.matches(".*\\b(?:paguei|comprovante|fiz o pix|pagamento feito|ja paguei|transferi)\\b.*")) return "Oi! Recebi, obrigado! Vou conferir o pagamento e já confirmo por aqui.";
+        if (k.matches(".*\\bnotas? fisca\\w*.*")) return "Oi! Vou verificar a nota fiscal para você. Me passa o número do pedido, por favor?";
+        if (k.matches(".*\\b(?:rastre\\w*|meu pedido|cade|numero do pedido|codigo de envio)\\b.*")) return "Oi! Me passa o número do pedido ou o nome completo de quem comprou? Vou verificar e já te respondo por aqui.";
+        if (k.matches(".*\\b(?:quero (?:comecar|assinar|contratar)|como (?:assino|contrato|comeco)|contrato)\\b.*")) return "Oi! Que bom! Vou te passar por aqui o que falta para começar.";
+        if (k.matches(".*\\b(?:personaliz\\w*|encomend\\w*|sob medida)\\b.*")) return "Oi! Vou ver se conseguimos fazer do jeito que você precisa e já te respondo. Me conta o tamanho, a quantidade e para quando seria?";
+        if (k.matches(".*\\b(?:orcamento|cotacao)\\b.*")) return "Oi! Faço sim. Me manda a lista com os itens e as quantidades, e diz se é para uso ou para revenda?";
+        if (k.matches(".*\\b(?:parceria|divulgar|influenc\\w*|permuta|patrocin\\w*)\\b.*")) return "Oi! Obrigado pelo contato. Me manda por aqui a proposta e o seu perfil, que eu vejo e te respondo.";
         return "Oi! Recebi a sua mensagem. Vou confirmar essa informação e já te respondo por aqui.";
+    }
+    private static final Pattern PRODUTO = Pattern.compile("(?:^| )(?:(?:voces?|vcs?|ces) )?(?:tem|teria|teriam|vendem?|trabalham? com|procur(?:o|ando)|preciso de|queria|gostaria de|quanto (?:custa|e|ta|sai)|(?:qual (?:e )?(?:o )?)?(?:preco|valor)) (?:(?:comprar|saber|ver) )?(?:(?:o |a )?(?:preco|valor) )?(?:(?:d[aeo]s?|o|a|os|as|um|uma|uns|umas|algum|alguma|essa|esse) )*([a-z][a-z0-9 ]{2,60})$");
+    /** "Vocês têm guia de Oxum?": where that search is in the shop, with photo and price, instead of a price that could be wrong. "" when it is not a product question
+     *  or the base has no shop address. /search/?q= is the search page of every Nuvemshop shop. */
+    public String procura(String msg) {
+        String k = Text.key(Text.tidy(msg)).replaceAll(" (?:por favor|pfv|ai|aqui|hoje|agora|em estoque|disponivel|disponiveis|pronta entrega|para vender|para venda|a venda)(?= |$)", "").trim(); Matcher m = PRODUTO.matcher(k); if (!m.find()) return ""; String t = m.group(1).trim().replaceAll(" (?:de voces|na loja|no site|e qual (?:o )?(?:valor|preco)|quanto custa)$", "");
+        if (t.split(" ").length > 6 || t.matches(".*\\b(?:frete|cupom|descont\\w*|pedid\\w*|garantia|prazo|horario|loja\\w*|catalogo|atacado|revend\\w*|drop\\w*|plano|mensalidade|boleto|pix|cartao|cnpj|alguem|como|alguma coisa|novidade\\w*|whats\\w*|site|link|charut\\w*|cigarr\\w*|fumo|tabaco|cachimb\\w*|palheir\\w*|rape|piteira)\\b.*")) return "";
+        for (Entry e : base) if (e.id.equals("site")) { Matcher u = Pattern.compile("https://[a-z0-9.-]+\\.[a-z]{2,}").matcher(e.answer); if (u.find()) return "Oi! Você encontra aqui, com foto e preço: " + u.group() + "/search/?q=" + t.replace(" ", "+") + "\n\nSe não achar o que procura, me fala por aqui que eu confirmo para você."; }
+        return "";
     }
     /** What a model reads for a message that is not about the company. */
     public static String geral() {

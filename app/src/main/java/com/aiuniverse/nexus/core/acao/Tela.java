@@ -76,6 +76,7 @@ public final class Tela {
         central.atualizar(); Central.Item i = id == null ? null : central.item(id);
         if (i == null) return nao(id == null ? "" : id, "Não achei essa pendência; ela pode ter saído da lista.");
         if (!revisao(i).equals(revisao)) return nao(id, "Esse pedido mudou. Confira de novo antes de decidir.");
+        if (d.equals("abrir_origem") && porta != null) { String foi = porta.origem(i); if (!foi.isEmpty()) return sim(id, foi); }
         if (d.equals("abrir_origem")) { String no = abrir(i, "abrir_origem"); return no.isEmpty() ? sim(id, "Abri a página oficial. Nada foi marcado como resolvido.") : nao(id, no); }
         if (d.equals("anotacao")) return central.anotar(id, t) ? sim(id, "Anotação guardada.") : nao(id, "Escreva a anotação.");
         if (d.equals("reenviar")) return reenviar(i);

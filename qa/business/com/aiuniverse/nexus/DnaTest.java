@@ -12,7 +12,17 @@ public final class DnaTest {
     private static List<Object> part(String id, String k) { return Json.list(Json.object(z.panel(id)).get(k)); }
     private static boolean has(String id, String kind, String text) { for (Object o : part(id, "leitura")) { Map<String,Object> m = Json.map(o); if (kind.equals(m.get("tipo")) && Json.str(m.get("texto")).contains(text)) return true; } return false; }
     private static void put(String id, String... kv) { for (int i = 0; i < kv.length; i += 2) { String no = z.dna(id, kv[i], kv[i + 1]); ok(no.isEmpty(), kv[i] + ": " + no); } }
+    /** The companies that come written from the private repository. Invented ones. */
+    private static void ficha() {
+        fresh(); java.util.Set<String> done = new java.util.HashSet<>(); java.time.LocalDate d = java.time.LocalDate.of(2027, 1, 1);
+        String f = "{\"formato\":\"ofom-empresas-1\",\"fonte\":\"base\",\"empresas\":[{\"nome\":\"Velas Solar Distribuidora\",\"apelidos\":[\"Velas Solar\"],\"dna\":{\"canais_venda\":{\"valor\":\"Nuvemshop, Loja física\",\"estado\":\"confirmado\"},\"nicho\":{\"valor\":\"velas\",\"estado\":\"estimado\"},\"senha\":{\"valor\":\"1\"},\"uf\":{\"valor\":\"SP\",\"estado\":\"inventado\"}}},{\"nome\":\"SolarDrop\",\"dna\":{\"canais_venda\":{\"valor\":\"Kiwify\",\"estado\":\"confirmado\"}}}]}";
+        ok(Ficha.trazer(z.books, f, done, d).toString().equals("[Velas Solar Distribuidora (3), SolarDrop (1)]"), "cria as duas"); Company c = z.books.get("velassolardistribuidora"); ok(c.canais().toString().equals("[Nuvemshop, Loja física]") && c.certainty("uf").equals("a validar") && c.dna("senha").isEmpty(), "canais, certeza e campo desconhecido"); ok(z.books.named("quanto vendeu a velas solar").id.equals(c.id), "apelido entendido");
+        put(c.id, "nicho", "velas de mel"); ok(Ficha.trazer(z.books, f, done, d).isEmpty() && c.dna("nicho").equals("velas de mel"), "o que a pessoa escreveu não muda"); z.books.remove("solardrop"); ok(Ficha.trazer(z.books, f, done, d).isEmpty() && z.books.get("solardrop") == null, "empresa apagada não volta"); ok(Ficha.trazer(z.books, "{}", done, d) == null, "outro arquivo é recusado");
+        ok(c.canal("Shopee", d).isEmpty() && c.canais().size() == 3 && !c.canal("shopee", d).isEmpty() && !c.canal("a, b", d).isEmpty(), "mais um canal");
+        fresh(); String old = z.books.add("Velas Solar").id; ok(Ficha.trazer(z.books, f, new java.util.HashSet<>(), d).get(0).startsWith("Velas Solar (") && z.books.all().size() == 2 && z.books.get(old).dna("nicho").equals("velas"), "a que já existia com o nome curto é preenchida, sem duplicar");
+    }
     public static void main(String[] a) {
+        ficha();
         fresh(); String id = z.books.add("Padaria Sol").id; ok(part(id, "dna").size() == 35 || part(id, "dna").size() > 30, "campos " + part(id, "dna").size()); ok(has(id, "passo", "custo fixo") && has(id, "correcao", "regime") && !has(id, "perigo", ""), "sem resposta só pede, não acusa perigo");
         put(id, "segmento", "padaria", "publico", "todo mundo", "canais_venda", "Shopee", "fornecedores", "Moinho Exemplo", "diferencial", "preço baixo", "metas", "crescer bastante", "regime", "MEI", "funcionarios", "3", "riscos", "forno velho", "custos_fixos_mes", "4000");
         for (String p : new String[]{"um canal só", "marketplace", "fornecedor só", "só preço", "MEI com mais", "forno velho"}) ok(has(id, "perigo", p), "perigo: " + p); ok(has(id, "correcao", "aberto demais") && has(id, "correcao", "não tem número"), "correções");

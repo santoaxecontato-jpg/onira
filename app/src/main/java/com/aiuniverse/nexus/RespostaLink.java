@@ -38,6 +38,7 @@ final class RespostaLink {
                 catch (org.json.JSONException e) { throw new IOException("pedido inválido"); }
             }
         }, new Respostas.Aparelho() {
+            @Override public String origem(Central.Item i, boolean exata) { return OrigemLink.abrir(app, i, exata); }
             @Override public boolean pagina(String url) { return abrir(app, new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)); }
             @Override public boolean calendario(String titulo, long inicio) {
                 Intent i = new Intent(Intent.ACTION_INSERT).setData(CalendarContract.Events.CONTENT_URI).putExtra(CalendarContract.Events.TITLE, titulo);

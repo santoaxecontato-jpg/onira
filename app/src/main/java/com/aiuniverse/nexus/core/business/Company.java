@@ -28,6 +28,7 @@ public final class Company {
     static String slug(String n) { return Text.key(n).replaceAll("[^a-z0-9]", ""); }
     public String name() { return Json.str(all.get("nome")); }
     public Map<String,Object> part(String k) { Object o = all.get(k); if (!(o instanceof Map)) { o = new LinkedHashMap<String,Object>(); all.put(k, o); } return Json.map(o); }
+    public List<Object> nicknames() { return new ArrayList<>(list("apelidos")); }
     List<Object> list(String k) { Object o = all.get(k); if (!(o instanceof List)) { o = new ArrayList<>(); all.put(k, o); } return Json.list(o); }
 
     // ---- profile ----
@@ -38,6 +39,10 @@ public final class Company {
         if ("confirmado".equals(old.get("estado")) && !certainty.equals("confirmado")) return false; f.put("valor", value.trim()); f.put("estado", certainty); f.put("fonte", source); f.put("em", at.toString()); if (!old.isEmpty()) f.put("antes", old.get("valor")); part("dna").put(field, f); return true; }
     public String dna(String field) { return Json.str(Json.map(part("dna").get(field)).get("valor")); }
     public String certainty(String field) { Object s = Json.map(part("dna").get(field)).get("estado"); return s == null ? "desconhecido" : s.toString(); }
+    /** The sales channels written in the DNA, one by one: "Nuvemshop, Loja física e Kiwify". */
+    public List<Object> canais() { List<Object> l = new ArrayList<>(); java.util.Set<String> seen = new TreeSet<>(); for (String c : dna("canais_venda").split("[;,\\n]|\\.(?:\\s|$)| e (?=\\p{Lu})")) { String n = c.trim(); if (n.length() > 1 && n.length() <= 40 && l.size() < 20 && seen.add(Text.key(n))) l.add(n); } return l; }
+    /** One more sales channel, kept beside the others. */
+    public String canal(String name, LocalDate at) { String n = name == null ? "" : name.trim(); if (n.length() < 2 || n.length() > 40 || n.matches(".*[;,\\n].*")) return "Nome de canal inválido."; for (Object o : canais()) if (Text.key(Json.str(o)).equals(Text.key(n))) return "Esse canal já está cadastrado."; List<Object> l = canais(); if (l.size() >= 20) return "Já há 20 canais nessa empresa."; l.add(n); StringBuilder b = new StringBuilder(); for (Object o : l) b.append(b.length() == 0 ? "" : ", ").append(o); return know("canais_venda", b.toString(), "confirmado", "dito pelo dono", at) ? "" : "Não consegui guardar o canal."; }
     /** Up to two questions at a time: the profile grows in conversation, not in a form. */
     public List<String> ask(int max) { List<String> l = new ArrayList<>(); for (String[] f : FIELDS) { if (l.size() >= max) break; String c = certainty(f[0]); if (c.equals("desconhecido") || c.equals("desatualizado") || c.equals("a validar")) l.add(c.equals("desconhecido") ? f[1] : "Confirma \"" + dna(f[0]) + "\" para " + f[0].replace('_', ' ') + "?"); } return l; }
     public int complete() { int n = 0; for (String[] f : FIELDS) if (!certainty(f[0]).equals("desconhecido")) n++; return n * 100 / FIELDS.length; }

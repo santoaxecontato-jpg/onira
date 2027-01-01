@@ -26,7 +26,7 @@ public final class Chegada {
             if (!texto(n, "recado").isEmpty()) continue; // o pedido estruturado já tem o card dele (Respostas)
             boolean agente = "agente".equals(texto(n, "canal")), correio = Text.key(de).matches(".*\\b(?:gmail|e ?mails?|outlook)\\b.*");
             Central.Recebido r = new Central.Recebido(correio ? "email" : agente ? "agente" : "painel", de, titulo.isEmpty() ? corpo : corpo.isEmpty() ? titulo : titulo + (titulo.matches(".*[.!?…:]$") ? " " : ". ") + corpo);
-            r.idOrigem = id; r.remetenteConferido = !correio;
+            r.idOrigem = id; r.remetenteConferido = !correio; r.link = texto(n, "link");
             r.empresa = texto(n, "empresa", "company"); r.projeto = texto(n, "projeto", "project"); r.sessao = texto(n, "sessao", "session"); r.escopo = texto(n, "escopo", "scope"); r.validade = texto(n, "validade");
             String prazo = texto(n, "prazo"); if (prazo.matches("\\d{4}-\\d\\d-\\d\\d(?:T\\d\\d:\\d\\d)?")) r.prazo = prazo;
             r.quando = quando(texto(n, "at", "time", "date"));

@@ -173,6 +173,12 @@ final class FinLink {
         public String remind(String title, String detail, LocalDate day, LocalTime at) { return FinLink.remind(app, title, detail, day, at == null ? LocalTime.of(9, 0) : at); }
         public void forget(String id) { FinLink.forget(app, id); }
         public List<Object> orders(LocalDate from, LocalDate to) { return FinLink.orders(app, from, to); }
+        public List<Object> empresas() {
+            List<Object> out = new ArrayList<>();
+            try { com.aiuniverse.nexus.core.business.Business z = BusinessLink.get(app).z; synchronized (z) { for (Company c : z.books.all()) { Map<String,Object> m = new LinkedHashMap<>(); m.put("id", c.id); m.put("nome", c.name()); m.put("apelidos", c.nicknames()); m.put("canais", c.canais()); out.add(m); } } } catch (RuntimeException e) { ErrLog.add("finanças", "não li as empresas"); }
+            return out;
+        }
+        public String canal(String empresa, String canal) { com.aiuniverse.nexus.core.business.Business z = BusinessLink.get(app).z; synchronized (z) { Company c = z.books.get(empresa); if (c == null) return "Não achei essa empresa."; String no = c.canal(canal, LocalDate.now()); if (no.isEmpty()) z.books.save(c); return no; } }
     }
     /** Read only, from what Business already keeps of Nuvemshop and Bling. An order of the site also enters Bling, so one source answers for each company. */
     private static List<Object> orders(Context app, LocalDate from, LocalDate to) {
@@ -186,7 +192,7 @@ final class FinLink {
                         List<Object> l = new ArrayList<>(); String short_ = source.equals(Sync.BLING) ? "bling" : "nuvemshop";
                         for (Map.Entry<String,Object> e : Json.map(c.part("pedidos").get(source)).entrySet()) {
                             Map<String,Object> r = Json.map(e.getValue()); String d = Json.str(r.get("d")); if (!"V".equals(r.get("s")) || d.compareTo(a) < 0 || d.compareTo(b) > 0 || !(r.get("t") instanceof Number)) continue;
-                            Map<String,Object> o = new LinkedHashMap<>(); o.put("fonte", short_); o.put("pedido", e.getKey()); o.put("data", d); o.put("total", Math.round(((Number) r.get("t")).doubleValue() * 100)); l.add(o);
+                            Map<String,Object> o = new LinkedHashMap<>(); o.put("fonte", short_); o.put("pedido", e.getKey()); o.put("data", d); o.put("total", Math.round(((Number) r.get("t")).doubleValue() * 100)); o.put("empresa", c.id); l.add(o);
                         }
                         if (l.size() > best.size()) best = l;
                     }

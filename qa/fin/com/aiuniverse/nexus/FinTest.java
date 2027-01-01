@@ -21,6 +21,8 @@ public class FinTest {
         public String remind(String title, String detail, LocalDate day, LocalTime t) { if (fail) return ""; String id = "a" + (++seq); alarms.put(id, day + " " + title); return id; }
         public void forget(String id) { alarms.remove(id); }
         public List<Object> orders(LocalDate a, LocalDate b) { return orders; }
+        final List<Object> emp = new ArrayList<>(); public List<Object> empresas() { return emp; }
+        public String canal(String id, String c) { for (Object o : emp) if (map(o).get("id").equals(id)) { list(map(o).get("canais")).add(c); return ""; } return "não achei"; }
     }
     static Store.Ram store; static Tablet tab; static Fin fin;
     static void fresh() { store = new Store.Ram(); tab = new Tablet(); fin = new Fin(store, tab); }
@@ -35,10 +37,45 @@ public class FinTest {
     static List<Object> pending(String kind) { List<Object> l = new ArrayList<>(); for (Object o : list(fin.view(m()).get("pendencias"))) if (str(map(o).get("tipo")).equals(kind)) l.add(o); return l; }
 
     public static void main(String[] x) throws Exception {
-        theSale(); speech(); questions(); payments(); book(); statements(); repeated(); pix(); categories(); report(); together(); speed();
+        theSale(); speech(); questions(); payments(); book(); statements(); repeated(); pix(); categories(); report(); together(); channels(); speed();
         System.out.println("PASS " + n + " verificações das finanças");
     }
 
+    static Map<String,Object> empresa(String id, String nome, String apelido, String... canais) { return m("id", id, "nome", nome, "apelidos", new ArrayList<Object>(Arrays.asList(apelido)), "canais", new ArrayList<Object>(Arrays.asList(canais))); }
+    static Map<String,Object> last() { Map<String,Object> b = null; for (Object o : lines()) if (b == null || str(map(o).get("id")).compareTo(str(b.get("id"))) > 0) b = map(o); return b; }
+    /** Two invented companies: where each sale came from, by voice and on the screen. */
+    static void channels() {
+        fresh(); tab.emp.add(empresa("velassolar", "Velas Solar Distribuidora", "Velas Solar", "Nuvemshop", "Loja física")); tab.emp.add(empresa("solarcursos", "SolarDrop", "Solar Drop", "Kiwify"));
+        Object[][] c = { // sentence, cents, company, channel, person
+            {"FOM, vendi 100 reais pro Fulano pela Nuvemshop", 10000, "velassolar", "Nuvemshop", "Fulano"},
+            {"fiz uma venda de 250 reais na loja física pra Beltrana", 25000, "velassolar", "Loja física", "Beltrana"},
+            {"vendi 129,90 no kiwi fy da SolarDrop pro Sicrano", 12990, "solarcursos", "Kiwify", "Sicrano"},
+            {"lance uma venda de 80 reais da Velas Solar pelo site", 8000, "velassolar", "Nuvemshop", ""},
+            {"vendi 300 pro Fulano na nuvem shop, 100 de entrada e o resto em 2 vezes", 30000, "velassolar", "Nuvemshop", "Fulano"},
+            {"paguei 200 de anúncio da SolarDrop", 20000, "solarcursos", "", ""},
+            {"vendi 60 pro Terreiro Kiwify", 6000, "", "", "Terreiro Kiwify"}};
+        for (Object[] x : c) { String r = say((String) x[0]); Map<String,Object> l = last(); eq(l.get("valor"), x[1]); eq(l.get("empresa"), x[2]); eq(l.get("canal"), x[3]); eq(l.get("pessoa"), x[4]); ok(r.startsWith("Lancei"), r); }
+        // the channel is asked when it was not said, and the answer completes the line
+        has(say("vendi 45 reais"), "Por qual canal de venda foi? Nuvemshop, Loja física, Kiwify."); has(say("foi na loja física"), "Marquei Venda de R$ 45,00, canal Loja física, Velas Solar Distribuidora."); eq(last().get("canal"), "Loja física");
+        say("vendi 46 reais"); has(say("Kiwify"), "canal Kiwify, SolarDrop"); has(say("a última venda foi pela Nuvemshop"), "canal Nuvemshop"); eq(last().get("valor"), 4600); has(say("muda a última venda para a empresa SolarDrop"), "SolarDrop"); eq(last().get("empresa"), "solarcursos");
+        // spending at a channel is not a sale through it
+        say("gastei 50 na Nuvemshop"); eq(last().get("tipo"), "saida"); eq(last().get("canal"), "");
+        has(say("quanto vendi na Nuvemshop este mês"), "Vendas em janeiro de 2027 (Nuvemshop)", "R$ 526,00 em 4 vendas");
+        has(say("quanto a SolarDrop vendeu este mês"), "SolarDrop", "R$ 175,90 em 2 vendas"); has(say("quanto gastei na SolarDrop este mês"), "R$ 200,00");
+        has(say("vendas por canal de venda"), "Nuvemshop R$ 526,00, 4 vendas", "Loja física R$ 295,00, 2 vendas", "Kiwify R$ 129,90, 1 venda"); has(say("quanto eu vendi por empresa este mês"), "Velas Solar Distribuidora R$ 775,00"); has(say("relatório de vendas por canais"), "Total R$ 1.010,90");
+        has(say("relatório financeiro da Velas Solar"), "Velas Solar Distribuidora", "Faturamento R$ 775,00"); has(say("relatório financeiro"), "Vendas por empresa", "Vendas por canal"); has(say("relatório de vendas"), "R$ 1.010,90");
+        ok(fin.read("relatório do mês da Velas Solar", true) != null, "há lançamento da empresa no livro");
+        has(say("cadastre o canal Shopee na SolarDrop"), "Cadastrei o canal Shopee em SolarDrop."); has(say("quais canais de venda eu tenho"), "SolarDrop: Kiwify, Shopee"); has(say("vendi 10 reais pela shopee"), "canal Shopee, SolarDrop");
+        // the screen: filter, general and specific report
+        Map<String,Object> v = fin.view(m("empresa", "velassolar")), all = fin.view(m()); eq(map(v.get("resumo")).get("faturamento"), 77500); eq(map(all.get("resumo")).get("faturamento"), 102090); eq(map(fin.view(m("canal", "Kiwify")).get("relatorio")).get("faturamento"), 12990); eq(map(fin.view(m("canal", "(sem)")).get("relatorio")).get("faturamento"), 6000);
+        List<Object> g = list(map(all.get("relatorio")).get("por_empresa")); eq(map(g.get(0)).get("nome"), "Velas Solar Distribuidora"); eq(map(g.get(1)).get("custos"), 20000); eq(list(map(all.get("opcoes")).get("canais")), "[Nuvemshop, Loja física, Kiwify, Shopee]");
+        long sum = 0; for (Object o : list(map(all.get("relatorio")).get("por_canal"))) sum += num(map(o).get("valor")); eq(sum, 102090);
+        eq(fin.save(m("tipo", "entrada", "valor", 700L, "canal", "Kiwify")), ""); eq(last().get("canal"), "Kiwify"); eq(fin.save(m("tipo", "entrada", "valor", 700L, "empresa", "inventada")), "Empresa desconhecida."); eq(fin.save(m("id", last().get("id"), "tipo", "saida")), ""); eq(last().get("canal"), "");
+        has(fin.csv(m()), ";Empresa;Canal de venda", "Velas Solar Distribuidora;Nuvemshop");
+        // without registered companies nothing changes
+        fresh(); say("vendi 100 reais pro Fulano pela Nuvemshop"); eq(last().get("canal"), "null"); ok(fin.read("quais canais de venda eu tenho", true) == null, "sem empresa não há canal");
+        pass("canal de venda e empresa: por voz, na tela, relatório geral e de cada um");
+    }
     static void theSale() {
         fresh(); String r = say("OFOM, fiz uma venda de 100 reais pro Fulaninho lá de Exemplópolis, ele me pagou 40% à vista e 60% pra daqui 15 dias");
         eq(r, "Lancei venda de R$ 100,00 para Fulaninho. Recebido R$ 40,00; falta receber R$ 60,00 em 20/01, e aviso nesse dia.");

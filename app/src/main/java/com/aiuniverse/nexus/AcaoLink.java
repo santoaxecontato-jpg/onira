@@ -28,6 +28,9 @@ final class AcaoLink {
     /** Runs on a work thread. */
     void ui(MainActivity a, String action, JSONObject m) throws Exception {
         if (action.equals("acao_listar")) { tell("acoes", tela.lista()); return; }
+        if (action.equals("painel_origem")) { // a card of the panel that is not a recommended action
+            String from = m.optString("fonte"), text = m.optString("titulo") + ". " + m.optString("texto"), origem = com.aiuniverse.nexus.core.Text.key(from).matches(".*\\b(?:gmail|e ?mails?|outlook)\\b.*") ? "email" : "painel", r = ""; for (boolean exata : new boolean[]{true, false}) if (r.isEmpty()) r = OrigemLink.abrir(a, "", origem, from, m.optString("link"), text, "", "", exata);
+            BiConsumer<String,Object> s = screen; if (s != null) s.accept("notice", r.isEmpty() ? "Este aviso não tem para onde abrir." : r); return; }
         if (!action.equals("acao_decidir")) return;
         Tela.Retorno r = tela.decidir(m.optString("id"), m.optString("decisao"), m.optString("texto"), m.optString("revisao"));
         tell("acoes", tela.lista()); tell("acao_retorno", r.json());
