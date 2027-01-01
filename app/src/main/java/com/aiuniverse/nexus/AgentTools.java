@@ -70,7 +70,7 @@ final class AgentTools {
     private boolean sawPrivate, sawOutside;
 
     AgentTools(Context c, Host h) { app = c.getApplicationContext(); host = h; }
-    void reset() { sawPrivate = sawOutside = false; }
+    void reset() { sawPrivate = sawOutside = false; released.clear(); /* the yes to send a file is for one request */ }
     boolean personal() { return sawPrivate; }
     /** The content of something the person attached is in the conversation. */
     void sawFile() { sawPrivate = sawOutside = true; }

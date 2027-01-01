@@ -1160,8 +1160,8 @@ function agentEvent(type,v){
   if(p.voice){clearTimeout(speakWatch);if(!speaking)speakWatch=setTimeout(()=>{if(!speaking&&!agentPending){track('speak_done','');agentEvent('speak_done','')}},9000)}
   if(window.NXlast)NXlast(v);
   const c=data.directChats.find(x=>x.id===p.chat);if(c&&v.private){const u=c.messages.filter(x=>x.role==='user').slice(-1)[0];if(u)u.priv=1} // money stays on the tablet: neither the request nor the answer goes along with a later question
-  if(c)writeChat(c,'assistant',plain(v.text),v.provider||'NEXUS',{priv:v.private?1:undefined,model:v.model||'',voices:v.provider==='Conselho'&&council?council.voices:undefined});council=null;caption(v.text);
-  window.NXcards&&NXcards.answer(c?((c.messages.filter(x=>x.role==='user').slice(-1)[0]||{}).text||''):'',plain(v.text),v.provider||'NEXUS',v.ok!==false);lastSaid=plain(v.text);lastHeard.t='';if(!p.voice&&!v.aloud&&$('directRead').checked)speak(plain(v.text));syncButtons();return true}
+  if(c)writeChat(c,'assistant',v.efemero?'Li os avisos da barra. O texto deles não fica guardado.':plain(v.text),v.provider||'NEXUS',{priv:v.private?1:undefined,model:v.model||'',voices:v.provider==='Conselho'&&council?council.voices:undefined});council=null;caption(v.text);
+  window.NXcards&&NXcards.answer(c?((c.messages.filter(x=>x.role==='user').slice(-1)[0]||{}).text||''):'',plain(v.text),v.provider||'NEXUS',v.ok!==false,!!v.efemero);lastSaid=plain(v.text);lastHeard.t='';if(!p.voice&&!v.aloud&&$('directRead').checked)speak(plain(v.text));syncButtons();return true}
  if(type==='speak_cut'){hearAgain('nome');return true}
  if(type==='speak_start'){speaking=true;$('app').classList.add('speaking');return true}
  if(type==='speak_done'&&Date.now()<cutUntil)return true; // the end of what was just interrupted

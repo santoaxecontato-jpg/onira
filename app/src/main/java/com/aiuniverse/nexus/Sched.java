@@ -124,7 +124,7 @@ final class Sched {
     /** Called by the agent when a scheduled request ends: keeps the answer for the screen and posts a notification. */
     static synchronized void finished(Context c, JSONObject out) {
         try {
-            String rid = out.optString("request_id"), id = rid.length() > 6 ? rid.substring(6, rid.lastIndexOf('-')) : "", text = out.optString("text"); LIVE.remove(id);
+            String rid = out.optString("request_id"), id = rid.length() > 6 ? rid.substring(6, rid.lastIndexOf('-')) : "", text = out.optBoolean("efemero") ? "Li os avisos em voz alta. O texto não fica guardado." : out.optString("text"); LIVE.remove(id);
             List<Map<String,Object>> l = load(c); Map<String,Object> o = find(l, id); if (o != null) { Missed.ended(o, clock.getAsLong(), out.optBoolean("ok"), text); store(c, l); }
             tell(c, rid, id, o == null ? "Ação agendada" : Json.str(o.get("text")), text, out.optBoolean("ok"), false);
         } catch (Exception e) { ErrLog.add("agendadas", e); }

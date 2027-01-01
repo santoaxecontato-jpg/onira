@@ -199,11 +199,14 @@ public final class Academia implements java.util.function.BiFunction<String, Loc
         if (!m.matches() || r.situacao == Resposta.Situacao.FALTA_DADO) return true;
         String t = " " + Text.key(r.texto).replaceAll("[:/%]", " ") + " "; return t.contains(" " + m.group(1) + " ") && t.contains(" " + m.group(2) + " ");
     }
+    private volatile boolean comCadastro;
+    @Override public boolean reservado() { return comCadastro; }
     /** Texto pronto para o Core, ou null. */
     @Override public String apply(String pedido, LocalDate hoje) {
         Contexto c = null; java.util.function.BiFunction<String, LocalDate, Contexto> f = empresas;
         if (f != null) try { c = f.apply(pedido, hoje); } catch (RuntimeException e) { falhas.put("empresa", e.toString()); }
         if (c == null) c = contexto.apply(hoje);
+        comCadastro = !c.empresa.isEmpty();
         // "…da Padaria Sol" no fim só diz de qual empresa: sem isso o pedido é o mesmo que as áreas já conhecem.
         String sem = c.nomeEmpresa.isEmpty() ? pedido : pedido.replaceFirst("(?iu)\\s+(?:d[aeo]|n[ao])(?: empresa)? " + Pattern.quote(c.nomeEmpresa) + "(?=[\\s.!?]*$)", "");
         Resposta r = responder(sem, c); if (r == null) return null;

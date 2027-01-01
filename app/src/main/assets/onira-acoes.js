@@ -110,7 +110,7 @@
       put(row, btn('Sim, ' + label.charAt(0).toLowerCase() + label.slice(1), function () { send(e, mode, ''); }, 'ac-yes', 'sim'), back);
     } else if (mode === 'resolvido' || mode === 'cancelar') {
       head = mode === 'resolvido' ? 'Marcar como resolvido?' : 'Cancelar esta ação?';
-      put(box, el('p', '', head), el('p', 'ac-warn', 'Efeito: ' + (mode === 'resolvido' ? 'fica registrado que você diz que foi resolvido. Nada é pago, enviado ou autorizado.' : 'a ação sai da lista. Nada é respondido nem executado.')));
+      put(box, el('p', '', head), el('p', 'ac-warn', 'Efeito: ' + (mode === 'resolvido' ? 'fica registrado que você diz que foi resolvido. Nada é pago, enviado ou autorizado.' : (e.entrega ? 'o card é fechado. Se a sua resposta já saiu para o agente, cancelar não a desfaz.' : 'a ação sai da lista. Nada é respondido nem executado.'))));
       put(row, btn(mode === 'resolvido' ? 'Sim, está resolvido' : 'Sim, cancelar a ação', function () { send(e, mode, ''); }, 'ac-yes', 'sim'), back);
     } else if (mode === 'responder') { head = 'Responder'; text('Sua resposta para ' + (e.remetente || 'a origem'), 'responder', 'Enviar resposta', 'textarea', 1000); }
     else if (mode === 'anotacao') { head = 'Anotação'; text('Anotação (só para você)', 'anotacao', 'Guardar anotação', 'textarea', 600); }
