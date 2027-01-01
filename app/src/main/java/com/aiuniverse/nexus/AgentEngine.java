@@ -154,7 +154,7 @@ final class AgentEngine implements AgentTools.Host {
         boolean tablet = false; if (files == null || files.length() == 0) try { tablet = com.aiuniverse.nexus.core.AcoesTablet.ler(text, CoreDevice.get(app, tools, this)) != null; } catch (Throwable e) { ErrLog.add("ação do tablet", e); }
         String more = tablet ? null : Anexos.get(app).turn(text, files, this, out); if (more != null && more.isEmpty()) return; boolean filed = more != null; if (more == null) more = "";
         // Comando WhatsApp: on, off and summary are the tablet's own, without any model.
-        String zap = filed ? null : ZapLink.voice(app, text); if (zap != null) { out.put("text", zap).put("provider", "NEXUS").put("model", ""); return; }
+        String zap = filed ? null : ZapLink.voice(app, text); if (zap != null) { out.put("text", zap).put("provider", "NEXUS").put("model", "").put("private", true); return; }
         // NEXUS Core first: what it understands runs without a model. Direct talks with Claude or the council skip it.
         AgentLogic.Command direct = null;
         boolean claude = target.startsWith("claude");
@@ -236,7 +236,7 @@ final class AgentEngine implements AgentTools.Host {
             String more = Anexos.get(app).turn(text, files, this, out); // what is read on the tablet still works
             if (more != null && more.isEmpty()) return;
             if (more != null) { out.put("text", "Só base. Isso eu não sei responder só com a minha base: entender esse anexo precisa de uma inteligência de fora."); return; }
-            String zap = ZapLink.voice(app, text); if (zap != null) { out.put("text", zap); return; }
+            String zap = ZapLink.voice(app, text); if (zap != null) { out.put("text", zap).put("private", true); return; }
             own.core.notes(notes); com.aiuniverse.nexus.core.Core.Answer did = own.handle(text, false, heard);
             out.put("text", did == null || did.text.isEmpty() ? "Só base. Isso eu não sei responder só com a minha base." : did.text);
         } catch (InterruptedException e) { throw e; }

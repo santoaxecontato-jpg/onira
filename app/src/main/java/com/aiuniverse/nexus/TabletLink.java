@@ -66,7 +66,7 @@ final class TabletLink implements AcoesTablet.Port {
             case "aparelho_info": return info(a.arg("o"));
             case "tela_agir": return tela(op, a.arg("texto"), model(a));
             case "arquivo_nome": return arquivo(op, a.arg("nome"), a.arg("para"));
-            case "contato": return contato(op, a.arg("nome"), a.arg("numero"), a.arg("texto"));
+            case "contato": if (model(a) && !op.equals("abrir") && !op.equals("criar") && !host.confirm("Uma IA pediu para procurar " + a.arg("nome") + " nos seus contatos. Ela vai ver o nome e o número ou e-mail. Permitir?")) throw new AgentTools.Denied(); return contato(op, a.arg("nome"), a.arg("numero"), a.arg("texto"));
             case "relogio": return relogio(op);
             case "app_pagina": return pagina(op, a.arg("nome"));
             default: return NO + "Não conheço essa ação.";
@@ -99,7 +99,7 @@ final class TabletLink implements AcoesTablet.Port {
             case "girar": return turn(v);
             case "limpar_avisos": { if (!Avisos.listening()) return "PERMISSAO: para limpar os avisos, ative “OFOM · notificações” em Ajustes, Permissões."; if (model && !host.confirm("Limpar todas as notificações da barra?")) throw new AgentTools.Denied(); int n = Avisos.clear(); return n == 0 ? "Não havia aviso para limpar." : n == 1 ? "Limpei 1 aviso." : "Limpei " + n + " avisos. Os fixos, de aplicativo em uso, ficam."; }
             case "copiar": { ClipboardManager c = app.getSystemService(ClipboardManager.class); c.setPrimaryClip(ClipData.newPlainText("OFOM", v)); return v.isEmpty() ? NO + "Diga o texto que devo copiar." : "Copiei: " + (v.length() > 80 ? v.substring(0, 80) + "…" : v) + ". É só colar."; }
-            case "copiado": { ClipboardManager c = app.getSystemService(ClipboardManager.class); ClipData d = c.getPrimaryClip(); CharSequence t = d == null || d.getItemCount() == 0 ? null : d.getItemAt(0).coerceToText(app); if (t == null || t.length() == 0) return MainActivity.resumed ? "Não há nada copiado." : NO + "O Android só me deixa ver o que está copiado com a OFOM aberta na tela."; String s = t.toString(); return AgentLogic.secretText(s) ? "O que está copiado parece senha ou código. Não leio em voz alta." : "Está copiado: " + (s.length() > 600 ? s.substring(0, 600) + "…" : s); }
+            case "copiado": { if (model && !host.confirm("Uma IA pediu para ler o que você copiou. Permitir?")) throw new AgentTools.Denied(); ClipboardManager c = app.getSystemService(ClipboardManager.class); ClipData d = c.getPrimaryClip(); CharSequence t = d == null || d.getItemCount() == 0 ? null : d.getItemAt(0).coerceToText(app); if (t == null || t.length() == 0) return MainActivity.resumed ? "Não há nada copiado." : NO + "O Android só me deixa ver o que está copiado com a OFOM aberta na tela."; String s = t.toString(); return AgentLogic.secretText(s) ? "O que está copiado parece senha ou código. Não leio em voz alta." : "Está copiado: " + (s.length() > 600 ? s.substring(0, 600) + "…" : s); }
             case "limpar_copia": app.getSystemService(ClipboardManager.class).clearPrimaryClip(); return "Limpei a área de transferência.";
             case "foto": return photo();
             case "video": return start(new Intent(MediaStore.INTENT_ACTION_VIDEO_CAMERA)) ? "Abri a câmera em vídeo. Toque no botão vermelho para começar." : NO + "Nenhuma câmera abriu.";
