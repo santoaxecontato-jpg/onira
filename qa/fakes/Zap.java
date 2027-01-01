@@ -6,7 +6,7 @@ public class Zap extends Activity{
  @Override public void onCreate(Bundle b){super.onCreate(b);t=new TextView(this);setContentView(t);go(getIntent());}
  @Override public void onNewIntent(Intent i){super.onNewIntent(i);go(i);}
  void go(Intent i){
-  Bundle r=RemoteInput.getResultsFromIntent(i);if(r!=null){GOT.append("RECEBIDO ").append(i.getStringExtra("de")).append(": ").append(r.getCharSequence("resposta")).append("\n");getSystemService(NotificationManager.class).cancel(i.getStringExtra("de"),1);}
+  Bundle r=RemoteInput.getResultsFromIntent(i);if(r!=null){GOT.insert(0,"RECEBIDO "+i.getStringExtra("de")+": "+r.getCharSequence("resposta")+"\n");getSystemService(NotificationManager.class).cancel(i.getStringExtra("de"),1);}
   String de=i.getStringExtra("de"),m=i.getStringExtra("msg");if(m!=null)m=m.replace('_',' ');
   if(de!=null&&m!=null&&r==null){NotificationManager n=getSystemService(NotificationManager.class);n.createNotificationChannel(new NotificationChannel("c","c",NotificationManager.IMPORTANCE_DEFAULT));
    PendingIntent p=PendingIntent.getActivity(this,de.hashCode(),new Intent(this,Zap.class).putExtra("de",de),PendingIntent.FLAG_MUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
