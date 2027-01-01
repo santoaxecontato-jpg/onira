@@ -52,7 +52,7 @@ public class eventosTest {
     static final String PEDE = "Estou aguardando sua autorização para continuar a integração de estoque.";
 
     public static void main(String[] a) throws Exception {
-        classificacao(); autorizacao(); duplicadas(); prioridade(); acompanhamento(); seguranca(); guardar(); voz(); desempenho();
+        classificacao(); autorizacao(); duplicadas(); prioridade(); acompanhamento(); seguranca(); guardar(); voz(); vozSensivel(); desempenho();
         System.out.println("Action Center (eventos): " + (feitos - falhas) + " de " + feitos + " conferências."); if (falhas > 0) System.exit(1);
     }
 
@@ -200,6 +200,13 @@ public class eventosTest {
         Recebido e = m.r("whatsapp", "Nina Inventada", "Meu pedido veio errado."); e.empresa = "Loja Azul"; m.c.receber(e);
         n = m.diz("tenho clientes esperando na Loja Azul?"); ok(n.contains("Nina") && !n.contains("Caio"), "filtra por empresa: " + n);
         ok(!m.p.abertos.stream().anyMatch(x -> x.contains("pagar")), "nunca paga");
+    }
+
+    static void vozSensivel() throws Exception {
+        Mundo m = new Mundo(); m.core.learnField(new AcoesFala(m.t, m.c, m.p));
+        Item i = m.agente("Agente Caixa", "Projeto Vela", "Estou aguardando sua autorização para pagar o boleto do fornecedor.", "s9");
+        m.diz("o que preciso resolver?"); String n = m.diz("confirme a primeira");
+        ok(i.tema.equals(Central.AUTORIZACAO) && i.decisao.isEmpty() && m.p.entregues.isEmpty() && n.contains("tocando no card"), "pagamento não se autoriza por voz: " + i.tema + " " + n);
     }
 
     static void desempenho() {

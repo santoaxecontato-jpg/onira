@@ -14,6 +14,7 @@ public final class Core {
         public Reading reading; public Runner.Result result; public long readMicros;
         /** Answered only with what she has inside ({@link SoBase}). */ public boolean soBase;
         /** In that mode: she did not know, and said so. */ public boolean naoSabe;
+        /** Made with a company's own figures: it stays on the tablet (docs/SEGURANCA.md). */ public boolean reservado;
     }
     public static final int VERSION = 1;
     /** The person's commands, when that area is plugged in. */ Comandos comandos;
@@ -110,7 +111,7 @@ public final class Core {
         // "O que você acha": only what reads may run; an opinion never changes anything.
         List<Act> podem = new ArrayList<>(); boolean faltou = false;
         for (Act a : acts) { ToolBook.Tool t = ToolBook.get(a.tool); if (externa(a) || soPerguntou && (t == null || t.risk > 0)) faltou = true; else podem.add(a); }
-        if (academia != null && (r.toAi || podem.isEmpty())) { String own = academia.apply(pedido, env.now().toLocalDate()); if (own != null) { o.text = "Só base. " + daArea() + ": " + own; health.count("nativas", 1); health.count("consultas_evitadas", 1); health.save(true); return o; } }
+        if (academia != null && (r.toAi || podem.isEmpty())) { String own = academia.apply(pedido, env.now().toLocalDate()); if (own != null) { o.reservado = usouCadastro(); o.text = "Só base. " + daArea() + ": " + own; health.count("nativas", 1); health.count("consultas_evitadas", 1); health.save(true); return o; } }
         if (r.toAi || podem.isEmpty()) return naoSei(o, pedido, tambemConsegue);
         if (!r.skill.isEmpty() && evolution.needsYes(r.skill) && !env.confirm("Entendi \"" + pedido.trim() + "\" como algo que aprendi. É isso?")) { evolution.used(r.skill, false, false); o.text = "Só base. Certo, não fiz nada e não vou mais entender assim."; return o; }
         List<Act> plan = r.routine.isEmpty() ? Planner.plan(podem) : podem; Runner.Result x = runner.run(plan); o.result = x; last = x.receipts;
@@ -166,7 +167,7 @@ public final class Core {
         if (!r.teach.isEmpty()) { o.handled = true; o.text = teach(r.teach, r.teachBody, k.matches(".*\\bcomando\\b.*")); return o; }
         List<Act> acts = r.routine.isEmpty() ? r.acts : routines.steps(r.routine, env.now());
         // Business Academy (core/academia): only what no native rule understood, and always before an outside model.
-        if (academia != null && (r.toAi || acts.isEmpty() || acts.size() == 1 && acts.get(0).tool.equals(Act.AI))) { String own = academia.apply(said, env.now().toLocalDate()); if (own != null) { o.handled = true; o.text = own; health.count("nativas", 1); health.count("consultas_evitadas", 1); health.save(true); return o; } }
+        if (academia != null && (r.toAi || acts.isEmpty() || acts.size() == 1 && acts.get(0).tool.equals(Act.AI))) { String own = academia.apply(said, env.now().toLocalDate()); if (own != null) { o.handled = true; o.reservado = usouCadastro(); o.text = own; health.count("nativas", 1); health.count("consultas_evitadas", 1); health.save(true); return o; } }
         if (r.toAi || acts.isEmpty()) { evolution.missed(said); return offline(o, said); }
         boolean ai = false; for (Act a : acts) ai |= a.tool.equals(Act.AI); if (ai && !canAsk && acts.size() == 1) return o;
         if (!r.skill.isEmpty() && evolution.needsYes(r.skill)) { StringBuilder b = new StringBuilder(); for (Act a : acts) b.append(b.length() == 0 ? "" : " e ").append(a.meaning.isEmpty() ? a.said : a.meaning); if (!env.confirm("Entendi \"" + said.trim() + "\" como: " + b + ". É isso?")) { evolution.used(r.skill, false, false); o.handled = true; o.text = "Certo, não fiz nada e não vou mais entender assim."; return o; } }
@@ -192,7 +193,16 @@ public final class Core {
         return bad.isEmpty() ? "" : " No fim: " + bad.size() + (bad.size() == 1 ? " passo não deu certo: " : " passos não deram certo: ") + String.join("; ", bad) + ".";
     }
     /** An area of knowledge that can also say which part answered and what it knows nearby. */
-    public interface Conhecido { String area(); String perto(String said); }
+    public interface Conhecido { String area(); String perto(String said); /** The last answer had a company's registration in hand. */ default boolean reservado() { return false; } }
+    private boolean usouCadastro() { return academia instanceof Conhecido && ((Conhecido) academia).reservado(); }
+    /** Tools whose answer brings e-mail subjects, appointments, notes or what the person asked to do later. */
+    public static boolean pessoal(String tool) { return tool.matches("relatorio_dia|ler_painel|agenda_listar|anotacoes|agendadas|claude_status|projetos|comando_listar|compromisso|agendada_mudar"); }
+    /** True when the answer carries something personal, the company's figures or the recommended actions: it never goes to a model, not even later as conversation. */
+    public static boolean soNoTablet(Answer a) {
+        if (a == null) return false; if (a.reservado) return true; if (a.result == null) return false;
+        for (Receipt r : a.result.receipts) { String t = r.act.tool; ToolBook.Tool b = ToolBook.get(t); if (t.startsWith("acoes_") || pessoal(t) || b != null && b.area.equals("Negócios") && !t.matches("saber_negocio|buscar_concorrentes|concorrentes_ver")) return true; }
+        return false;
+    }
     private static boolean reserved(String name) { return Routines.name(name).matches("(?:do )?whats ?app|(?:do )?whats|relatorio do dia"); }
 
     /** Saves a command from the person's own sentence, spoken or typed on the screen. A name starting with "+" adds steps to an existing one. */

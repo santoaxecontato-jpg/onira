@@ -33,7 +33,7 @@ public class TelaTest {
     static Map<String,Object> botoes(Map<String,Object> m) { return Json.map(m.get("botoes")); }
 
     public static void main(String[] a) {
-        formato(); autorizacao(); cobranca(); registros(); painel();
+        formato(); autorizacao(); cobranca(); registros(); painel(); cancelar();
         System.out.println("Action Center (tela): " + (feitos - falhas) + " de " + feitos + " conferências."); if (falhas > 0) System.exit(1);
     }
 
@@ -47,6 +47,15 @@ public class TelaTest {
         ok(Json.str(Json.map(x.get("recado")).get("validade")).startsWith("2027-03-13"), "validade de 72 horas");
         Map<String,Object> elogio = m.item(e.e.id);
         ok(elogio != null && !elogio.containsKey("botoes") && !elogio.containsKey("recado") && Boolean.FALSE.equals(elogio.get("precisaAutorizacao")) && Json.list(elogio.get("tipos")).equals(List.of("INFORMATIVO")), "elogio sem botões: " + elogio);
+    }
+
+    static void cancelar() {
+        Mundo m = new Mundo(); Central.Item p = m.chega("agente", "Agente Loja Azul", PEDE); m.faz(p, "confirmar", "");
+        Tela.Retorno r = m.faz(p, "cancelar", "");
+        ok(r.ok && !r.texto.contains("Nada foi respondido") && r.texto.contains("não a desfaz"), "cancelar depois do sim não promete que nada saiu: " + r.texto);
+        Mundo n = new Mundo(); n.p.chega = true; n.t = new Tela(n.c, () -> n.agora, n.p); Central.Item q = n.chega("agente", "Agente Loja Azul", PEDE); n.faz(q, "confirmar", "");
+        r = n.faz(q, "cancelar", "");
+        ok(!r.ok && q.e.estado != Estado.NEGADO, "resposta já entregue não se cancela: " + r.texto);
     }
 
     static void autorizacao() {

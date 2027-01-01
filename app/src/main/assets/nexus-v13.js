@@ -232,7 +232,7 @@ const spoken=c=>{const t=String(c.title||'').trim(),x=String(c.text||'').trim();
 /* These come and go by themselves, like a notification of the phone. Whatever waits for a decision stays until it gets one. */
 const PUSH=new Set(['notify','app','media','sched','pix']),TIMED=new Set([...PUSH,'answer']);
 const life=c=>{const n=String(c.text||'').length;return c.kind==='media'?6000:c.kind==='answer'?clamp(6000+n*45,8000,30000):clamp(5500+n*28,6500,c.status==='fail'?16000:12000)};
-function remember(c){if(['edit','star','history','approve','media'].includes(c.kind))return;history.unshift({source:c.source,title:c.title,text:c.text||'',status:c.status||'info',time:c.time,kind:c.kind,ask:!!c.ask});history=history.slice(0,80);
+function remember(c){if(c.efemero||['edit','star','history','approve','media'].includes(c.kind))return;history.unshift({source:c.source,title:c.title,text:c.text||'',status:c.status||'info',time:c.time,kind:c.kind,ask:!!c.ask});history=history.slice(0,80);
  /* notifications of other apps, and money, are kept only while OFOM is open: Finanças has its own encrypted book */
  try{localStorage.setItem(HKEY,JSON.stringify(history.filter(h=>h.kind!=='app'&&h.kind!=='pix')))}catch(_){}unread++;syncBell()}
 let clock=null,finger=false;
@@ -294,8 +294,8 @@ window.NXcards={
   for(const [src,items] of groups){const go=[{label:'Abrir painel',fn:()=>NX.showView('dashboard')}];
    if(items.length===1)push({kind:'notify',source:src,title:items[0].title,text:items[0].text,status:items[0].status||'info',actions:go});
    else push({kind:'notify',source:src,title:items.length+' novidades',text:items.map(n=>'• '+n.title+(n.text?' — '+n.text:'')).join('\n'),status:'info',actions:go})}},
- answer(question,text,provider,ok){text=String(text||'').trim();if(!text)return;if(provider==='NEXUS'&&text.length<90&&ok!==false)return;
-  push({kind:'answer',source:provider||'NEXUS',title:String(question||'').slice(0,140),text,status:ok===false?'fail':'done'},true)},
+ answer(question,text,provider,ok,efemero){text=String(text||'').trim();if(!text)return;if(provider==='NEXUS'&&text.length<90&&ok!==false)return;
+  push({kind:'answer',source:provider||'NEXUS',title:String(question||'').slice(0,140),text,status:ok===false?'fail':'done',efemero},true)},
  push,clear(){queue=[];renderDeck()},close,get size(){return queue.length},get history(){return history}
 };
 /* bell with the history */

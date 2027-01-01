@@ -70,7 +70,7 @@ final class AgentTools {
     private boolean sawPrivate, sawOutside;
 
     AgentTools(Context c, Host h) { app = c.getApplicationContext(); host = h; }
-    void reset() { sawPrivate = sawOutside = false; }
+    void reset() { sawPrivate = sawOutside = false; released.clear(); /* the yes to send a file is for one request */ }
     boolean personal() { return sawPrivate; }
     /** The content of something the person attached is in the conversation. */
     void sawFile() { sawPrivate = sawOutside = true; }
@@ -157,12 +157,12 @@ final class AgentTools {
             case "abrir_link": return openLink(a.optString("url"));
             case "pesquisar_web": { String q = need(a, "consulta", 300); guardNetwork("Pesquisar na internet: " + q); sawOutside = true; return recent("p:" + AgentLogic.norm(q), 300_000, () -> search(q)); }
             case "ler_pagina": { String u = need(a, "url", 2000); guardNetwork("Acessar a página: " + u); sawOutside = true; return readPage(u); }
-            case "clima": { String city = need(a, "cidade", 80); return recent("c:" + AgentLogic.norm(city), 600_000, () -> weather(city)); }
+            case "clima": { String city = need(a, "cidade", 80); guardNetwork("Consultar o tempo de: " + city); return recent("c:" + AgentLogic.norm(city), 600_000, () -> weather(city)); }
             case "criar_imagem": { String t = need(a, "descricao", 1900); if (!filesAllowed()) throw new IllegalStateException("PERMISSAO: ative o acesso aos arquivos em Ajustes para guardar e ler imagens e vídeos."); if (!Media.canImage(host.router())) throw new IllegalStateException(com.aiuniverse.nexus.core.Criacao.SEM_IMAGEM); if (sawPrivate && !host.confirm("Criar imagem por IA (NVIDIA ou, se ela falhar, Cloudflare) com esta descrição: " + t)) throw new Denied(); return Media.image(app, host.router(), host, t, a.optString("formato")); }
             case "criar_video": { String t = need(a, "descricao", 1900), im = a.optString("imagem"); if (filesAllowed() && (host.router().keyOf("nvidia").isEmpty() || !host.router().on("nvidia"))) throw new IllegalStateException(com.aiuniverse.nexus.core.Criacao.SEM_VIDEO); needs("nvidia"); File from = im.isEmpty() ? null : path(im); if ((sawPrivate || from != null) && !host.confirm("Criar vídeo na NVIDIA" + (from == null ? "" : " a partir de " + from.getName()) + ": " + t)) throw new Denied(); return Media.video(app, host.router(), host, t, a.optInt("segundos", 4), a.optString("formato"), from); }
             case "analisar_arquivo": { needs("gemini"); String w = need(a, "caminho", 500); File f = AgentLogic.norm(w).matches("(a )?ultima (foto|imagem)") ? Media.newestPhoto() : path(w); if (f == null || !f.isFile()) return "Arquivo não encontrado.";
                 if (!host.confirm("Enviar \"" + f.getName() + "\" ao Gemini para analisar? No plano grátis o Google pode usar o conteúdo.")) throw new Denied(); sawPrivate = sawOutside = true; return Media.understand(app, host.router(), f, need(a, "pergunta", 1500)); }
-            case "analisar_youtube": { needs("gemini"); sawOutside = true; return Media.youtube(app, host.router(), need(a, "url", 300), need(a, "pergunta", 1500)); }
+            case "analisar_youtube": { needs("gemini"); String u = need(a, "url", 300), q = need(a, "pergunta", 1500); guardNetwork("Perguntar ao Gemini sobre o vídeo: " + q); sawOutside = true; return Media.youtube(app, host.router(), u, q); }
             case "ler_tela": return readScreen();
             case "tocar": return tap(a.optInt("id"), a.optBoolean("segurar"));
             case "digitar": return type(a.optInt("id"), a.optString("texto"), a.optBoolean("enter"));

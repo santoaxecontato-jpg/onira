@@ -139,7 +139,9 @@ public final class AcoesFala implements Specialty {
     }
     private String decidir(Central.Item i, boolean sim) throws InterruptedException {
         boolean autoriza = i.tema.equals(Central.AUTORIZACAO);
-        if (autoriza && i.decisao.isEmpty() && !(sim && (Seguranca.suspeito(i.e.alertas) || !i.e.remetenteConferido)) && !env.confirm(central.efeito(i.e.id, sim) + " Confirmo?")) return "SEM_DADOS: Não respondi nada; continua aguardando você.";
+        if (autoriza && sim && i.decisao.isEmpty() && (Recado.sensivel(i.escopo) || i.e.alertas.stream().anyMatch(x -> x.startsWith("o escopo envolve")))) return "SEM_DADOS: Esse pedido envolve dinheiro, exclusão, envio, contrato ou publicação: confira e autorize tocando no card. Não respondi nada.";
+        // The effect of an agent's or the PC's button does not say what is being asked: the scope is said before the yes.
+        if (autoriza && i.decisao.isEmpty() && !(sim && (Seguranca.suspeito(i.e.alertas) || !i.e.remetenteConferido)) && !env.confirm(central.efeito(i.e.id, sim) + (i.pedido == null || i.escopo.isEmpty() ? "" : " O pedido é: " + i.escopo.replaceAll("[.\\s]+$", "") + ".") + " Confirmo?")) return "SEM_DADOS: Não respondi nada; continua aguardando você.";
         Central.Decisao d = sim ? central.confirmar(i.e.id) : central.negar(i.e.id);
         if (!d.aceita) return "SEM_DADOS: " + d.motivo;
         if (autoriza) {

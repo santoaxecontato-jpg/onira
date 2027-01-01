@@ -115,7 +115,11 @@ public final class Tela {
             case "prioridade": return t.matches("90|70|45|15") && central.alterarPrioridade(id, Integer.parseInt(t)) ? sim(id, "Prioridade mudada.") : nao(id, "Prioridade inválida.");
             case "delegar": return central.delegar(id, t) ? sim(id, "Registrei quem cuida. Não enviei nada.") : nao(id, "Diga para quem delegar.");
             case "resolvido": return central.resolver(id) ? sim(id, "Marcado por você como resolvido.") : nao(id, "Não consegui marcar.");
-            case "cancelar": return central.cancelar(id) ? sim(id, "Ação cancelada. Nada foi respondido nem executado.") : nao(id, "Não consegui cancelar.");
+            case "cancelar": {
+                boolean respondeu = (autorizacao || i.pedido != null) && !i.decisao.isEmpty();
+                if (respondeu && i.entregue) return nao(id, "O agente já recebeu a sua resposta; cancelar não a desfaz.");
+                return central.cancelar(id) ? sim(id, respondeu ? "Card cancelado. Se a sua resposta já saiu para o agente, isso não a desfaz." : "Ação cancelada. Nada foi respondido nem executado.") : nao(id, "Não consegui cancelar.");
+            }
             default: return nao(id, "Decisão desconhecida.");
         }
     }
