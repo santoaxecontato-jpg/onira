@@ -78,7 +78,7 @@ function step(e){
  else if(['ferramenta','troca','falha','autorizacao'].includes(e.tipo)||Date.now()-startAt>=600)show();
  return true}
 /* the stop that already exists: the square of the command bar while the request is the page's own, otherwise the same message */
-function cancel(){if(S.fim||!S.tarefa)return;const p=NX.pending;if(p&&p.id===S.tarefa)$('cmdSend').click();else send('agent_stop');stopHere()}
+function cancel(){if(S.fim||!S.tarefa)return;const p=NX.pending;if(p&&p.id===S.tarefa)$('cmdSend').click();else send(S.tarefa.startsWith('video-')?'media_cancel':'agent_stop');stopHere()} /* a video goes on by itself: its own stop */
 /* stopped here (button, square, the name FOM): the card says so at once and takes nothing more of this task */
 function stopHere(){if(S.fim||!S.tarefa)return;S.cancelando=true;step({tarefa:S.tarefa,tipo:'cancelado',texto:'Parei.',quando:Date.now()})}
 q('.np-x').onclick=cancel;

@@ -140,3 +140,10 @@ Decisão do Lucca: a empresa e a interface passam a se chamar OFOM; a assistente
   - Nenhuma permissão nova. A tela da OFOM não recarrega mais quando muda a letra, o tema ou a divisão da tela.
 - 01/01/2027 (pedido do Lucca, 1h27, ramo `nexus-27`): o Comando WhatsApp passa a propor. Antes, fora da base, a mensagem ia ao Claude do PC e, com o PC desligado, virava só "Responda você". Agora toda mensagem de cliente ganha resposta pronta, editável, com Enviar (cartão na OFOM, ou notificação com os botões quando outro aplicativo está na frente). "Abrir no WhatsApp" leva o texto já escrito para a conversa quando o número é conhecido. O envio automático da base fica desligado até ele pedir. O que ele responde a uma pergunta vira sugestão para a próxima igual.
 - 01/01/2027 (ramo `nexus-28`): junção da nexus-26, da nexus-27 e das proteções do Guardião. Contato e texto copiado, quando quem pede é uma IA, precisam do sim; resposta do Comando WhatsApp, que traz nome de cliente, não volta à IA como conversa.
+
+## 01/01/2027: vídeo não termina na primeira falha
+Pedido do Lucca: "conferir se ele ainda consegue persistir (OFOM faz um vídeo) > não consegui na NVIDIA > aí tenta com outras IA que sabe que faz vídeo e entrega o vídeo. Ele tem essas ferramentas. Precisa conseguir e aí aprender o caminho que fez para isso."
+- Conferido: com as chaves ligadas, só a NVIDIA tem vídeo grátis. A segunda saída é montar o vídeo no tablet com imagens grátis (docs/PROVEDORES.md). Nada pago entrou.
+- A resposta diz qual caminho foi usado, e que o montado é animação de imagens paradas.
+- Aprende o caminho com uma falha real seguida de uma entrega, por 7 dias. É uma exceção, só para vídeo, à regra de subir na ordem com 3 sucessos: repetir 3 vezes um pedido que demora minutos e já respondeu que não existe não ajuda.
+- O vídeo segue em segundo plano, com card próprio; "Cancelar" no card para só o vídeo.
