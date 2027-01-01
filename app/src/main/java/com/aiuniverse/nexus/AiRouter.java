@@ -156,6 +156,22 @@ class AiRouter {
         }
         return l;
     }
+    /** Video options: the video service first; then pictures of the free chain put together on the tablet (see core/Filme).
+     *  The preferred conversation AI does not change this order. @param temFoto with a picture of the person, nothing else is needed. */
+    List<Fallback.Opcao> opcoesVideo(boolean temFoto) {
+        List<Fallback.Opcao> l = new ArrayList<>(); long now = System.currentTimeMillis();
+        for (Catalogo.Item i : Catalogo.com("video-gerar")) {
+            Fallback.Opcao o = Fallback.Opcao.de(i);
+            if (i.id.equals(com.aiuniverse.nexus.core.Filme.NVIDIA)) { if (!ready("nvidia")) { o.pronta = false; o.falta = "falta conectar NVIDIA em Ajustes"; } else if (!on("nvidia")) { o.pronta = false; o.falta = "está desligada em Ajustes"; } o.descansaAte = aprendizado.descansaAte(i.id, now); }
+            else if (i.id.equals(com.aiuniverse.nexus.core.Filme.QUADROS)) {
+                boolean imagens = temFoto; for (Fallback.Opcao x : opcoesImagem()) imagens |= x.pronta && !x.classe.paga();
+                if (!imagens) { o.pronta = false; o.falta = "falta conectar quem cria imagens (Cloudflare) em Ajustes"; }
+                if (temFoto) o.internet = false;
+            } else { o.pronta = false; if (i.classe != Catalogo.Classe.PAGA_NOVA) o.falta = "ainda não sei chamar"; }
+            l.add(o);
+        }
+        return l;
+    }
     /** For the catalogue: the live state of one id, in words. */
     String estado(String id) {
         String p = id.contains("/") ? id.substring(0, id.indexOf('/')) : id; long now = System.currentTimeMillis();
@@ -229,6 +245,8 @@ class AiRouter {
     void autorizar(String id) { synchronized (sims) { sims.put(id, System.currentTimeMillis() + 1_800_000L); } }
     private boolean autorizado(String id) { synchronized (sims) { Long t = sims.get(id); return t != null && t > System.currentTimeMillis(); } }
     Fallback fallback() { fallback.ouvinte = ouvinte; return fallback; }
+    /** For work that goes on after the answer (a video): its own listener, the same learning. */
+    Fallback fallbackProprio() { return new Fallback(aprendizado); }
 
     /** Text options in the order chosen by speed and privacy, plus linked paid accounts that are not allowed yet (they only make a question). */
     private List<Fallback.Opcao> opcoes(String kind) {

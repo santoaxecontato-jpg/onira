@@ -6,12 +6,15 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.util.Base64;
 import com.aiuniverse.nexus.core.Criacao;
 import com.aiuniverse.nexus.core.Etapa;
 import com.aiuniverse.nexus.core.Fallback;
+import com.aiuniverse.nexus.core.Filme;
+import com.aiuniverse.nexus.core.Progresso;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.File;
@@ -27,6 +30,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /** What each AI service can do besides talking. A capability declares its service, limits and terms; the agent only sees those that are ready. */
 final class Media {
@@ -36,7 +40,7 @@ final class Media {
     private static final String GFREE = "No plano grátis o Google pode usar o conteúdo para melhorar os produtos. Não envie documentos sigilosos.";
     static final Cap[] ALL = {
         new Cap("imagem","Criar imagens","nvidia","black-forest-labs/flux.3-image-klein","Até 40 pedidos por minuto",TRIAL,"criar_imagem{descricao em inglês ou português, formato?:quadrada|horizontal|vertical} cria uma imagem por IA (teste pessoal)","https://build.nvidia.com/black-forest-labs/flux-3-image-klein"),
-        new Cap("video","Criar vídeos curtos","nvidia","nvidia/cosmos3-nano","Vídeos de até 8 segundos, com marca d'água digital",TRIAL,"criar_video{descricao detalhada em inglês, segundos?:2-8, formato?:horizontal|vertical, imagem?:caminho} cria um vídeo curto em segundo plano (teste pessoal)","https://build.nvidia.com/nvidia/cosmos3-nano"),
+        new Cap("video","Criar vídeos curtos","nvidia","nvidia/cosmos3-nano","Vídeos de até 8 segundos; se a NVIDIA falhar, imagens grátis montadas no tablet",TRIAL,"criar_video{descricao detalhada em inglês, segundos?:2-8, formato?:horizontal|vertical, imagem?:caminho} cria um vídeo curto em segundo plano; se a NVIDIA falhar, monta com imagens grátis e diz isso","https://build.nvidia.com/nvidia/cosmos3-nano"),
         new Cap("arquivo","Entender foto, PDF, áudio e vídeo","gemini","Gemini Flash","Arquivos de até 14 MB",GFREE,"analisar_arquivo{caminho ou \"ultima foto\", pergunta} vê fotos, lê texto em imagens (OCR), PDFs longos, transcreve áudios e assiste vídeos do tablet","https://ai.google.dev/gemini-api/docs/pricing"),
         new Cap("youtube","Assistir vídeos do YouTube","gemini","Gemini Flash","Até 8 horas de vídeo por dia, só vídeos públicos",GFREE,"analisar_youtube{url,pergunta} assiste e resume um vídeo público do YouTube","https://ai.google.dev/gemini-api/docs/video-understanding"),
         new Cap("pesquisa","Pesquisar na internet","gemini","Busca do Google pelo Gemini","Compartilha o limite do Gemini",GFREE,"","https://ai.google.dev/gemini-api/docs/pricing"),
@@ -46,7 +50,7 @@ final class Media {
     private static final List<JSONObject> JOBS = new ArrayList<>();
     private Media() {}
 
-    static boolean ready(AiRouter r, Cap c) { return "imagem".equals(c.id) ? canImage(r) : r.on(c.provider) && !r.keyOf(c.provider).isEmpty(); }
+    static boolean ready(AiRouter r, Cap c) { return "imagem".equals(c.id) ? canImage(r) : "video".equals(c.id) && canImage(r) ? true : r.on(c.provider) && !r.keyOf(c.provider).isEmpty(); }
     static String guide(AiRouter r) { StringBuilder b = new StringBuilder(); for (Cap c : ALL) if (!c.tool.isEmpty() && ready(r, c)) b.append('\n').append(c.tool); return b.toString(); }
     static JSONArray describe(Context c, AiRouter r) {
         JSONArray a = new JSONArray(); android.content.SharedPreferences p = c.getSharedPreferences("nexus_media", Context.MODE_PRIVATE);
@@ -78,15 +82,7 @@ final class Media {
         try {
             Fallback.Pedido p = new Fallback.Pedido(router.tarefa, "imagem-gerar", "gerar a imagem"); p.texto = prompt; p.prazo = 300_000; p.maxTentativas = 4;
             Fallback.Resultado<byte[]> r = router.fallback().executar(p, router.opcoesImagem(), (o, ajuste) -> {
-                if (o.id.equals("nvidia/imagem")) {
-                    JSONObject b = new JSONObject().put("prompt", cut(prompt, 1900)).put("width", ajuste ? 1024 : w).put("height", ajuste ? 1024 : h).put("steps", 16);
-                    JSONObject art = nvidia("https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.3-image-klein", b, router.keyOf("nvidia"), "imagem", 90_000, 120_000).getJSONArray("artifacts").getJSONObject(0);
-                    if ("CONTENT_FILTERED".equals(art.optString("finishReason"))) throw new Fallback.Falhou(Etapa.Falha.BAIXA_QUALIDADE, "o filtro de conteúdo da NVIDIA barrou a imagem");
-                    if ("ERROR".equals(art.optString("finishReason"))) throw new Fallback.Falhou(Etapa.Falha.BAIXA_QUALIDADE, "a NVIDIA não devolveu a imagem");
-                    note(c, "imagem", "nvidia", "funcionou"); return Base64.decode(art.getString("base64"), Base64.DEFAULT);
-                }
-                if (o.id.equals("cloudflare/imagem")) { byte[] x = router.cloudImage(prompt); note(c, "imagem", "cloudflare", "funcionou"); return x; }
-                throw new Fallback.Falhou(Etapa.Falha.SEM_CAPACIDADE, "ainda não sei chamar " + o.nome);
+                return picture(c, router, o, prompt, w, h, ajuste);
             });
             if (r.fim != Fallback.Fim.FEITO) { IllegalStateException e = new IllegalStateException(r.fim == Fallback.Fim.AUTORIZAR ? r.texto : Criacao.comSaida(r.texto, router.has("cloudflare"))); fail(c, host, job, e, "imagem"); if (r.fim == Fallback.Fim.AUTORIZAR) return r.texto; throw e; }
             boolean trial = r.usada.id.startsWith("nvidia"); String terms = trial ? TRIAL : "Feita pela Cloudflare, na cota grátis de hoje.";
@@ -95,22 +91,74 @@ final class Media {
             return "Imagem pronta e salva em NEXUS/Imagens. Ela já aparece na tela. " + (r.texto.isEmpty() ? "" : r.texto + " ") + (!trial && w != h ? "Saiu quadrada: a Cloudflare não escolhe o formato. " : "") + terms;
         } catch (Exception e) { if (!"fail".equals(job.optString("state"))) fail(c, host, job, e, "imagem"); throw e; }
     }
+    private static byte[] picture(Context c, AiRouter router, Fallback.Opcao o, String prompt, int w, int h, boolean ajuste) throws Exception {
+        if (o.id.equals("nvidia/imagem")) {
+            JSONObject b = new JSONObject().put("prompt", cut(prompt, 1900)).put("width", ajuste ? 1024 : w).put("height", ajuste ? 1024 : h).put("steps", 16);
+            JSONObject art = nvidia("https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.3-image-klein", b, router.keyOf("nvidia"), "imagem", 90_000, 120_000).getJSONArray("artifacts").getJSONObject(0);
+            if ("CONTENT_FILTERED".equals(art.optString("finishReason"))) throw new Fallback.Falhou(Etapa.Falha.BAIXA_QUALIDADE, "o filtro de conteúdo da NVIDIA barrou a imagem");
+            if ("ERROR".equals(art.optString("finishReason"))) throw new Fallback.Falhou(Etapa.Falha.BAIXA_QUALIDADE, "a NVIDIA não devolveu a imagem");
+            note(c, "imagem", "nvidia", "funcionou"); return Base64.decode(art.getString("base64"), Base64.DEFAULT);
+        }
+        if (o.id.equals("cloudflare/imagem")) { byte[] x = router.cloudImage(prompt); note(c, "imagem", "cloudflare", "funcionou"); return x; }
+        throw new Fallback.Falhou(Etapa.Falha.SEM_CAPACIDADE, "ainda não sei chamar " + o.nome);
+    }
+    private static Future<?> filme;
+    /** The video goes on in the background, by the chain of core/Filme: every step shows on the card and the end says which way made it. */
     static String video(Context c, AiRouter router, AgentTools.Host host, String prompt, int seconds, String shape, File image) throws Exception {
         synchronized (JOBS) { for (JSONObject j : JOBS) if ("video".equals(j.optString("kind")) && "run".equals(j.optString("state"))) return "Já há um vídeo em produção. Espere ele terminar."; }
-        int frames = Math.max(49, Math.min(193, seconds * 24 + 1));
-        JSONObject b = new JSONObject().put("model_mode", image == null ? "text2video" : "image2video").put("prompt", cut(prompt, 1900)).put("resolution", AgentLogic.norm(shape).startsWith("vert") ? "480_9_16" : "480_16_9").put("num_frames", frames).put("fps", 24);
-        if (image != null) b.put("input_reference", "data:image/jpeg;base64," + Base64.encodeToString(small(image, 1280), Base64.NO_WRAP));
+        int secs = Math.max(2, Math.min(8, seconds)), frames = Math.max(49, Math.min(193, secs * 24 + 1)); boolean vertical = AgentLogic.norm(shape).startsWith("vert");
+        byte[] foto = image == null ? null : small(image, 1280);
+        JSONObject b = new JSONObject().put("model_mode", foto == null ? "text2video" : "image2video").put("prompt", cut(prompt, 1900)).put("resolution", vertical ? "480_9_16" : "480_16_9").put("num_frames", frames).put("fps", 24);
+        if (foto != null) b.put("input_reference", "data:image/jpeg;base64," + Base64.encodeToString(foto, Base64.NO_WRAP));
         JSONObject job = job("video", prompt); host.ui("media_jobs", jobs());
-        WORK.execute(() -> {
-            try { JSONObject o = nvidia("https://ai.api.nvidia.com/v1/cosmos/nvidia/cosmos3-nano", b, router.keyOf("nvidia"), "vídeo", 600_000, 900_000);
-                File f = new File(folder("Videos"), nameOf(prompt, ".mp4")); try (FileOutputStream w = new FileOutputStream(f)) { w.write(Base64.decode(o.getString("b64_video"), Base64.DEFAULT)); } done(c, host, job, f, "", "video"); }
-            catch (Exception e) { fail(c, host, job, e, "video"); }
-            catch (Throwable e) { fail(c, host, job, new IllegalStateException("faltou memória ou deu um erro aqui dentro ao guardar o vídeo"), "video"); }
-        });
-        return "Comecei o vídeo. Leva alguns minutos; deixe o NEXUS aberto que eu aviso quando ficar pronto. " + TRIAL;
+        String tarefa = "video-" + job.getString("id"); SharedPreferences prefs = c.getSharedPreferences("nexus_media", Context.MODE_PRIVATE); prefs.edit().putString("video_pendente", cut(prompt, 140)).apply();
+        Progresso cartao = new Progresso();
+        Etapa.Ouvinte passos = e -> { synchronized (cartao) { if (!cartao.aceita(e)) return; try { host.ui("task_step", new JSONObject(e.json()).put("vista", new JSONObject(cartao.vista()))); } catch (Exception ignored) {} } };
+        synchronized (JOBS) { filme = WORK.submit(() -> {
+            passos.etapa(new Etapa(tarefa, Etapa.Tipo.INICIO, "Vídeo: " + cut(prompt, 80), "", 0, -1, null, System.currentTimeMillis()));
+            try {
+                Fallback f = router.fallbackProprio(); f.ouvinte = passos;
+                Fallback.Pedido p = new Fallback.Pedido(tarefa, Filme.CAPACIDADE, "gerar o vídeo"); p.texto = prompt; p.prazo = 3_600_000; p.maxTentativas = 4; p.repetirSeAte = 60_000;
+                String[] primeiro = {""}; boolean[] teste = {false};
+                Filme.Feito r = Filme.fazer(f, p, router.opcoesVideo(foto != null), prompt, secs, vertical, foto, new Filme.Maos() {
+                    public byte[] servico() throws Exception {
+                        JSONObject o = nvidia("https://ai.api.nvidia.com/v1/cosmos/nvidia/cosmos3-nano", b, router.keyOf("nvidia"), "vídeo", 600_000, 900_000);
+                        teste[0] = true; note(c, "video", "nvidia", "funcionou"); return Base64.decode(o.getString("b64_video"), Base64.DEFAULT);
+                    }
+                    public byte[] imagem(String descricao, String[] quem) throws Exception {
+                        List<Fallback.Opcao> ops = router.opcoesImagem(); for (Fallback.Opcao o : ops) o.preferida = o.id.equals(primeiro[0]); // the same author keeps the style
+                        Fallback g = router.fallbackProprio(); Fallback.Pedido q = new Fallback.Pedido(tarefa, "imagem-gerar", "gerar a imagem"); q.prazo = 300_000; q.maxTentativas = 3;
+                        Fallback.Resultado<byte[]> x = g.executar(q, ops, (o, ajuste) -> picture(c, router, o, descricao, vertical ? 768 : 1344, vertical ? 1344 : 768, ajuste));
+                        if (x.fim != Fallback.Fim.FEITO) throw new IllegalStateException(x.motivos.isEmpty() ? x.texto : String.join("; ", x.motivos));
+                        primeiro[0] = x.usada.id; boolean nv = x.usada.id.startsWith("nvidia"); teste[0] |= nv; quem[0] = nv ? "NVIDIA" : "Cloudflare"; return x.valor;
+                    }
+                    public byte[] montar(List<byte[]> imagens, Filme.Plano plano) throws Exception {
+                        File tmp = File.createTempFile("video", ".mp4", c.getCacheDir());
+                        try { MontaVideo.montar(imagens, plano, tmp); return Files.readAllBytes(tmp.toPath()); } finally { tmp.delete(); }
+                    }
+                });
+                if (!r.ok) fail(c, host, job, new IllegalStateException(r.frase), "video");
+                else {
+                    File out = new File(folder("Videos"), nameOf(prompt, ".mp4")); try (FileOutputStream w = new FileOutputStream(out)) { w.write(r.mp4); }
+                    done(c, host, job, out, "", "video", r.frase + (teste[0] ? " " + TRIAL : "")); host.ui("notice", r.frase);
+                }
+            } catch (InterruptedException e) {
+                passos.etapa(new Etapa(tarefa, Etapa.Tipo.CANCELADO, "Parei.", "", 0, -1, null, System.currentTimeMillis())); fail(c, host, job, new IllegalStateException("Você cancelou o vídeo."), "video");
+            } catch (Throwable e) { // memory or codec errors too: a video never ends in silence
+                Exception x = e instanceof Exception ? (Exception) e : new IllegalStateException(e instanceof OutOfMemoryError ? "faltou memória no tablet para montar o vídeo" : "o tablet não conseguiu montar o vídeo");
+                passos.etapa(new Etapa(tarefa, Etapa.Tipo.DESISTENCIA, Criacao.motivo(x), "", 0, -1, Etapa.Falha.INDISPONIVEL, System.currentTimeMillis())); fail(c, host, job, x, "video");
+            } finally { prefs.edit().remove("video_pendente").apply(); }
+        }); }
+        return "Comecei o vídeo. Tento primeiro o que costuma funcionar: a NVIDIA ou imagens montadas aqui no tablet. Leva alguns minutos; deixe o NEXUS aberto. Cada passo aparece no card e no fim eu digo como fiz.";
+    }
+    static void cancelVideo() { synchronized (JOBS) { if (filme != null) filme.cancel(true); } }
+    /** The application closed in the middle of a video: said when the page opens again, instead of vanishing. */
+    static void interrupted(Context c) {
+        SharedPreferences prefs = c.getSharedPreferences("nexus_media", Context.MODE_PRIVATE); String p = prefs.getString("video_pendente", ""); if (p.isEmpty()) return;
+        synchronized (JOBS) { for (JSONObject j : JOBS) if ("video".equals(j.optString("kind")) && "run".equals(j.optString("state"))) return; }
+        try { job("video", p).put("state", "fail").put("error", "O vídeo não saiu: o NEXUS fechou no meio. Peça de novo."); prefs.edit().remove("video_pendente").apply(); } catch (Exception ignored) {}
     }
     private static JSONObject job(String kind, String prompt) throws Exception { JSONObject j = new JSONObject().put("id", UUID.randomUUID().toString().substring(0, 8)).put("kind", kind).put("prompt", cut(prompt, 140)).put("state", "run").put("at", System.currentTimeMillis()); synchronized (JOBS) { JOBS.add(j); while (JOBS.size() > 8) JOBS.remove(0); } return j; }
-    private static void done(Context c, AgentTools.Host host, JSONObject j, File f, String preview, String cap) throws Exception { done(c, host, j, f, preview, cap, TRIAL); note(c, cap, "funcionou"); }
     private static void done(Context c, AgentTools.Host host, JSONObject j, File f, String preview, String cap, String terms) throws Exception {
         synchronized (JOBS) { j.put("state", "done").put("path", f.getPath()).put("where", "NEXUS/" + f.getParentFile().getName() + "/" + f.getName()).put("preview", preview).put("note", terms); } host.ui("media_jobs", jobs()); tell(c, ("video".equals(cap) ? "Vídeo pronto: " : "Imagem pronta: ") + j.optString("prompt"));
     }

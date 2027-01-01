@@ -301,7 +301,8 @@ public final class MainActivity extends Activity {
             case "ai_paid": agent.router().allowPaid(m.optBoolean("on")); sendAi(); break;
             case "lat_clear": Lat.clear(); sendAi(); break;
             case "lat_marca": Lat.marca(m.optString("etapa"), m.optLong("v")); break;
-            case "media_list": send("media_jobs", Media.jobs()); break;
+            case "media_list": Media.interrupted(this); send("media_jobs", Media.jobs()); break;
+            case "media_cancel": Media.cancelVideo(); break;
             case "ai_bench": aux.execute(() -> { for (String id : new String[]{"groq","cerebras","gemini","nvidia","openrouter","mistral","cloudflare","outro"}) if (agent.router().on(id) && !agent.router().keyOf(id).isEmpty()) { runOnUiThread(() -> send("ai_bench", "Medindo " + AiRouter.title(id) + "…")); try { agent.router().benchmark(id); } catch (Exception ignored) {} runOnUiThread(this::sendAi); } runOnUiThread(() -> send("ai_bench", "")); }); break;
             case "ai_key": askKey(m.optString("id")); break;
             case "ai_remove": if (AiRouter.known(m.optString("id"))) agent.router().save(m.optString("id"),"","",""); else if ("tavily".equals(m.optString("id"))) agent.vault().put("ai:tavily",""); sendAi(); break;

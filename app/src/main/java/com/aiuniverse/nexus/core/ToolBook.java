@@ -87,7 +87,7 @@ public final class ToolBook {
         "conselho|Claude|Várias inteligências respondem e o NEXUS compara|Decisões|pergunte ao conselho…|pergunta||internet,mais de uma IA ligada|IAs conectadas|envia a pergunta a várias IAs|1|nunca|a comparação chegou|texto|fala",
         "corrigir_palavra|NEXUS|Aprende a grafia de um nome ouvido errado|Voz|quando eu disser bling, escreva Bling|certo,errado?|||nenhuma|muda o vocabulário da voz|1|nunca|a palavra foi guardada|texto|repete",
         "criar_imagem|Criação|Cria uma imagem|Criação||descricao,formato?|arquivos|internet,NVIDIA (teste)|chave da NVIDIA|envia a descrição|2|ferramenta|imagem salva|texto|",
-        "criar_video|Criação|Cria um vídeo curto|Criação||descricao,imagem?,segundos?,formato?|arquivos|internet,NVIDIA (teste)|chave da NVIDIA|envia a descrição|2|ferramenta|vídeo salvo|texto|",
+        "criar_video|Criação|Cria um vídeo curto|Criação||descricao,imagem?,segundos?,formato?|arquivos|internet,NVIDIA (teste) ou Cloudflare|chave da NVIDIA ou da Cloudflare|envia a descrição|2|ferramenta|vídeo salvo|texto|",
         "analisar_arquivo|Criação|Analisa foto, PDF, áudio ou vídeo|Criação||caminho,pergunta|arquivos|internet,Gemini|chave do Gemini|envia o arquivo ao Google|2|ferramenta|análise recebida|texto|",
         "analisar_youtube|Criação|Resume um vídeo do YouTube|Criação||url,pergunta||internet,Gemini|chave do Gemini|envia o endereço ao Google|1|nunca|análise recebida|texto|"
     };

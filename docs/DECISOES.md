@@ -148,3 +148,9 @@ Decisão do Lucca: a empresa e a interface passam a se chamar OFOM; a assistente
 - `core/Pendencias`: vídeo e missão no computador ficam registrados; o fim (com sucesso ou motivo) entra na conversa que pediu, mesmo com o app reaberto, e só sai do registro quando a tela confirma.
 - Split payment e reforma: a Academia entende a escrita torta da escuta e vai junto do pedido quando quem responde é uma IA.
 - Prova: `bash qa/agente/run.sh` (AgentEngine de verdade, modelo simulado).
+## 01/01/2027: vídeo não termina na primeira falha
+Pedido do Lucca: "conferir se ele ainda consegue persistir (OFOM faz um vídeo) > não consegui na NVIDIA > aí tenta com outras IA que sabe que faz vídeo e entrega o vídeo. Ele tem essas ferramentas. Precisa conseguir e aí aprender o caminho que fez para isso."
+- Conferido: com as chaves ligadas, só a NVIDIA tem vídeo grátis. A segunda saída é montar o vídeo no tablet com imagens grátis (docs/PROVEDORES.md). Nada pago entrou.
+- A resposta diz qual caminho foi usado, e que o montado é animação de imagens paradas.
+- Aprende o caminho com uma falha real seguida de uma entrega, por 7 dias. É uma exceção, só para vídeo, à regra de subir na ordem com 3 sucessos: repetir 3 vezes um pedido que demora minutos e já respondeu que não existe não ajuda.
+- O vídeo segue em segundo plano, com card próprio; "Cancelar" no card para só o vídeo.
