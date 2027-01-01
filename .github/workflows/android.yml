@@ -45,6 +45,7 @@ jobs:
       - name: NEXUS Core
         run: |
           bash qa/core/run.sh
+          bash qa/agente/run.sh
           mkdir -p /tmp/core && javac -encoding UTF-8 -d /tmp/core app/src/main/java/com/aiuniverse/nexus/core/*.java app/src/main/java/com/aiuniverse/nexus/AgentLogic.java qa/core/com/aiuniverse/nexus/*.java
           java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp /tmp/core com.aiuniverse.nexus.PanelSample > /tmp/panel.json
           node qa/core/ui.mjs /tmp/panel.json

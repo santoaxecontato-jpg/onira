@@ -105,6 +105,7 @@ final class Media {
             try { JSONObject o = nvidia("https://ai.api.nvidia.com/v1/cosmos/nvidia/cosmos3-nano", b, router.keyOf("nvidia"), "vídeo", 600_000, 900_000);
                 File f = new File(folder("Videos"), nameOf(prompt, ".mp4")); try (FileOutputStream w = new FileOutputStream(f)) { w.write(Base64.decode(o.getString("b64_video"), Base64.DEFAULT)); } done(c, host, job, f, "", "video"); }
             catch (Exception e) { fail(c, host, job, e, "video"); }
+            catch (Throwable e) { fail(c, host, job, new IllegalStateException("faltou memória ou deu um erro aqui dentro ao guardar o vídeo"), "video"); }
         });
         return "Comecei o vídeo. Leva alguns minutos; deixe o NEXUS aberto que eu aviso quando ficar pronto. " + TRIAL;
     }

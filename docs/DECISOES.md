@@ -140,3 +140,11 @@ Decisão do Lucca: a empresa e a interface passam a se chamar OFOM; a assistente
   - Nenhuma permissão nova. A tela da OFOM não recarrega mais quando muda a letra, o tema ou a divisão da tela.
 - 01/01/2027 (pedido do Lucca, 1h27, ramo `nexus-27`): o Comando WhatsApp passa a propor. Antes, fora da base, a mensagem ia ao Claude do PC e, com o PC desligado, virava só "Responda você". Agora toda mensagem de cliente ganha resposta pronta, editável, com Enviar (cartão na OFOM, ou notificação com os botões quando outro aplicativo está na frente). "Abrir no WhatsApp" leva o texto já escrito para a conversa quando o número é conhecido. O envio automático da base fica desligado até ele pedir. O que ele responde a uma pergunta vira sugestão para a próxima igual.
 - 01/01/2027 (ramo `nexus-28`): junção da nexus-26, da nexus-27 e das proteções do Guardião. Contato e texto copiado, quando quem pede é uma IA, precisam do sim; resposta do Comando WhatsApp, que traz nome de cliente, não volta à IA como conversa.
+
+## 01/01/2027: promessa sem ação não encerra tarefa
+
+- Pedido do Lucca: o que a OFOM disser que vai fazer, faz; se não conseguir, avisa.
+- `core/Promessa`: resposta que só anuncia ("vou pesquisar", "aguarde") volta ao modelo para executar, no máximo 2 vezes; depois sai a frase "Não consegui fazer X porque Y". Vale também na conversa com o Claude do computador.
+- `core/Pendencias`: vídeo e missão no computador ficam registrados; o fim (com sucesso ou motivo) entra na conversa que pediu, mesmo com o app reaberto, e só sai do registro quando a tela confirma.
+- Split payment e reforma: a Academia entende a escrita torta da escuta e vai junto do pedido quando quem responde é uma IA.
+- Prova: `bash qa/agente/run.sh` (AgentEngine de verdade, modelo simulado).

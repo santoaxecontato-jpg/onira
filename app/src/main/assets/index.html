@@ -1147,7 +1147,12 @@ function targetLabel(){const t=currentChat()?currentChat().target||'':data.mind|
 function askLocal(text,yesLabel,noLabel,yes,no,voice=false){if(confirmId)return false;localAsk={yes,no,voice};$('askText').textContent=text;$('askYes').textContent=yesLabel;$('askNo').textContent=noLabel;$('ask').hidden=false;measureBar();return true}
 function answerAsk(yes){if(localAsk){const a=localAsk;closeAsk();(yes?a.yes:a.no)?.(false);return}if(!confirmId)return;nativeSend('agent_confirm_reply',{id:confirmId,yes});closeAsk();if(agentPending)thinking()}
 function closeAsk(){confirmId=null;localAsk=null;$('askYes').textContent='Autorizar';$('askNo').textContent='Não';$('ask').hidden=true;measureBar()}
+/* The end of work that went on after the answer (core/Pendencias): it goes into the chat that asked, is said when nothing else is being heard or said, and only then is Android told it was shown. */
+const lateSeen=new Set();
+function lateSpeak(t,n=0){if(!speaking&&!listening&&!agentPending&&!Talk.recording&&!document.hidden)return speak(t);if(n<60)setTimeout(()=>lateSpeak(t,n+1),2000)}
+function lateEnd(v){if(!v||!v.text)return;if(!v.id||!lateSeen.has(v.id)){const c=data.directChats.find(x=>x.id===v.chat)||currentChat()||getChat('Tarefas em andamento');writeChat(c,'assistant',plain(v.text),'NEXUS');caption(v.text);if(v.voz||$('directRead').checked)lateSpeak(plain(v.text))}if(v.id){lateSeen.add(v.id);nativeSend('late_ack',{id:v.id})}}
 function agentEvent(type,v){
+ if(type==='tarefa_fim'||type==='tarefa_aviso'){lateEnd(v);return true}
  if(type==='agent_step'){if(v)caption(v,true);else thinking();return true}
  if(type==='agent_partial'){if(agentPending&&agentPending.id===v.request_id)caption(plain(v.text).slice(-260),true);return true}
  if(type==='ai_bench'){agentNote=String(v);renderSettings();return true}
@@ -1173,7 +1178,7 @@ function agentEvent(type,v){
  if(type==='voice_partial'){const t=String(v?.text??v);if(!t)return true;if(window.NXvoice&&NXvoice.partial(v))return true;caption(t.length>260?'…'+t.slice(-260):t,true);return true}
  if(type==='voice_silence'){resetNativeVoice();if(!silentSince)silentSince=Date.now();if(talk&&(voiceMode()==='cont'?Date.now()-silentSince<quietLimit()&&++silence<12:++silence<2))relisten(voiceMode()==='cont'?250:0);else{silentSince=0;const was=talk;if(was&&voiceMode()==='cont'){Talk.go('SESSION_ENDED');Talk.go('IDLE')}talk=false;silence=0;if(agentPending&&!confirmId)thinking();else caption('Toque no microfone para continuar.',true)}return true}
  if(type==='mind'){if((v||'')!==(document.body.dataset.mind||'')&&document.body.dataset.mind!=='conselho')setTarget(v||'');return true}
- if(type==='resumed'){if(agentPending)nativeSend('agent_sync',{request_id:agentPending.id});if(talk&&spokeAt&&Date.now()-spokeAt>300000)talk=false;if(talk&&!agentPending&&!speaking)relisten(700);if(activeView==='settings')nativeSend('ai_list');loadCalendar();return true}
+ if(type==='resumed'){nativeSend('late_sync');if(agentPending)nativeSend('agent_sync',{request_id:agentPending.id});if(talk&&spokeAt&&Date.now()-spokeAt>300000)talk=false;if(talk&&!agentPending&&!speaking)relisten(700);if(activeView==='settings')nativeSend('ai_list');loadCalendar();return true}
  if(type==='panel'){showView(v);return true}
  if(type==='agent_memory'){data.memories.unshift({id:uid(),title:String(v.title).slice(0,120),text:String(v.text),project:activeProject==='Todos'?'Pessoal':activeProject,kind:'Preferência',tags:[],source:'Agente',date:new Date().toLocaleString('pt-BR')});persist();return true}
  if(type==='agent_task'){data.tasks.unshift({id:uid(),title:String(v),category:'NEXUS',status:'Pendente',done:false});persist();return true}
