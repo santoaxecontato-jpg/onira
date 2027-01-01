@@ -7,7 +7,7 @@ public class Zap extends Activity{
  @Override public void onNewIntent(Intent i){super.onNewIntent(i);go(i);}
  void go(Intent i){
   Bundle r=RemoteInput.getResultsFromIntent(i);if(r!=null){GOT.append("RECEBIDO ").append(i.getStringExtra("de")).append(": ").append(r.getCharSequence("resposta")).append("\n");getSystemService(NotificationManager.class).cancel(i.getStringExtra("de"),1);}
-  String de=i.getStringExtra("de"),m=i.getStringExtra("msg");if(m!=null)m=m.replace('\u00a0',' ');
+  String de=i.getStringExtra("de"),m=i.getStringExtra("msg");if(m!=null)m=m.replace('_',' ');
   if(de!=null&&m!=null&&r==null){NotificationManager n=getSystemService(NotificationManager.class);n.createNotificationChannel(new NotificationChannel("c","c",NotificationManager.IMPORTANCE_DEFAULT));
    PendingIntent p=PendingIntent.getActivity(this,de.hashCode(),new Intent(this,Zap.class).putExtra("de",de),PendingIntent.FLAG_MUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
    Notification.Action a=new Notification.Action.Builder(null,"Responder",p).addRemoteInput(new RemoteInput.Builder("resposta").setLabel("Responder").build()).setSemanticAction(Notification.Action.SEMANTIC_ACTION_REPLY).build();
