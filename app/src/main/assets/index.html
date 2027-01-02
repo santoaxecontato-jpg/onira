@@ -333,7 +333,7 @@ body[data-screen] #chatView.active{display:flex;min-height:0;padding-bottom:4px}
 .direct-compose,#chatView .smallnote,.direct-options{display:none!important}
 .cmd{position:fixed;left:0;right:0;bottom:0;z-index:45;padding:8px max(14px,calc(50vw - 460px)) max(14px,env(safe-area-inset-bottom));display:grid;gap:8px;background:linear-gradient(transparent,#02040de0 38%)}
 .cmd-caption{justify-self:center;max-width:100%;text-align:center;border:0;background:none;color:#e9eef5;font-size:17px;line-height:1.42;padding:2px 10px;max-height:4.4em;overflow:hidden;text-wrap:balance}
-.cmd-caption:empty{display:none}.cmd-caption.soft{color:#a9bacb;font-size:14px}
+.cmd-caption.answer{max-height:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;text-wrap:pretty}.cmd-caption:empty{display:none}.cmd-caption.soft{color:#a9bacb;font-size:14px}
 body[data-screen="chat"] .cmd-caption:not(.soft){display:none}
 .cmd-row{display:flex;gap:8px;align-items:flex-end;padding:7px;border:1px solid #a7b8d74a;border-radius:28px;background:#0e1929f0;box-shadow:0 10px 36px #000a}
 .cmd-row textarea{flex:1;min-width:0;resize:none;border:0;outline:0;background:none;color:var(--text);font-size:17px;line-height:1.35;padding:11px 6px;height:46px;max-height:130px}
@@ -1072,7 +1072,9 @@ let agentPending=null,talk=false,silence=0,speaking=false,confirmId=null,filePat
 const plain=t=>String(t??'').replace(/\*\*|__|`|^#+\s/gm,'');
 /* While an answer is on the way the caption says so, until a real step, the answer, a question or an error takes its place. */
 const thinking=()=>caption('Pensando…',true);
-function caption(t,soft=false){const c=$('caption');c.textContent=plain(t);c.classList.toggle('soft',soft);measureBar()}
+/* The answer stays in the black chat above the bar until there is something new to say: the hints of waiting and listening never erase it (Lucca, 01/01/2027). */
+let answerOn=false;const HINT=/^(?:Toque no microfone|Diga “FOM”|Ouvindo|Estou ouvindo|Escutando|Pode falar|Não ouvi|Voltei a escutar|Parei de escutar)/;
+function caption(t,soft=false,answer=false){if(answerOn&&soft&&!agentPending&&HINT.test(String(t)))return;answerOn=answer;const c=$('caption');c.textContent=plain(t);c.classList.toggle('soft',soft);c.classList.toggle('answer',answer);measureBar()}
 function measureBar(){document.documentElement.style.setProperty('--h',innerHeight+'px');document.body.style.setProperty('--bar',$('cmd').offsetHeight+'px');drawMars()}
 function submitDirect(text,voice=false,heard=null){
  const t=String(text||'').trim().slice(0,3600);if(!t)return;wakeStop();clearTimeout(again);voiceFails=0;silentSince=0;const q=normalize(t);
@@ -1165,8 +1167,8 @@ function agentEvent(type,v){
   if(p.voice){clearTimeout(speakWatch);if(!speaking)speakWatch=setTimeout(()=>{if(!speaking&&!agentPending){track('speak_done','');agentEvent('speak_done','')}},9000)}
   if(window.NXlast)NXlast(v);
   const c=data.directChats.find(x=>x.id===p.chat);if(c&&v.private){const u=c.messages.filter(x=>x.role==='user').slice(-1)[0];if(u)u.priv=1} // money stays on the tablet: neither the request nor the answer goes along with a later question
-  if(c)writeChat(c,'assistant',v.efemero?'Li os avisos da barra. O texto deles não fica guardado.':plain(v.text),v.provider||'NEXUS',{priv:v.private?1:undefined,model:v.model||'',voices:v.provider==='Conselho'&&council?council.voices:undefined});council=null;caption(v.text);
-  window.NXcards&&NXcards.answer(c?((c.messages.filter(x=>x.role==='user').slice(-1)[0]||{}).text||''):'',plain(v.text),v.provider||'NEXUS',v.ok!==false,!!(v.efemero||v.private));lastSaid=plain(v.text);lastHeard.t='';if(!p.voice&&!v.aloud&&$('directRead').checked)speak(plain(v.text));syncButtons();return true}
+  if(c)writeChat(c,'assistant',v.efemero?'Li os avisos da barra. O texto deles não fica guardado.':plain(v.text),v.provider||'NEXUS',{priv:v.private?1:undefined,model:v.model||'',voices:v.provider==='Conselho'&&council?council.voices:undefined});council=null;caption(v.text,false,true);
+  lastSaid=plain(v.text);lastHeard.t='';if(!p.voice&&!v.aloud&&$('directRead').checked)speak(plain(v.text));syncButtons();return true}
  if(type==='speak_cut'){hearAgain('nome');return true}
  if(type==='speak_start'){speaking=true;$('app').classList.add('speaking');return true}
  if(type==='speak_done'&&Date.now()<cutUntil)return true; // the end of what was just interrupted

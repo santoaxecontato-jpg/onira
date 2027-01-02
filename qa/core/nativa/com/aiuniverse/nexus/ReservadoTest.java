@@ -30,7 +30,7 @@ public final class ReservadoTest {
         ok(tools.contains("guardNetwork(\"Perguntar ao Gemini sobre o vídeo: \" + q)") && tools.contains("guardNetwork(\"Consultar o tempo de: \" + city)"), "texto que sai para vídeo e tempo pede o sim depois de ler algo privado");
         ok(read("Anexos").contains("Sigilo.secretContent(i.text)"), "anexo com chave ou senha não vai para IA");
         String page = new String(Files.readAllBytes(Paths.get("app/src/main/assets/index.html")), StandardCharsets.UTF_8);
-        ok(page.contains("!!(v.efemero||v.private));lastSaid") && page.contains("priv:m.priv?1:undefined,source:'Backup importado"), "resposta privada não vai ao histórico de avisos nem perde a marca no backup");
+        ok(!page.contains("NXcards.answer") && page.contains("priv:m.priv?1:undefined,source:'Backup importado"), "resposta privada não vai ao histórico de avisos nem perde a marca no backup");
         String tablet = read("TabletLink"); ok(tablet.contains("case \"contato\": if (model(a)") && tablet.contains("case \"copiado\": { if (model && !host.confirm("), "contato e texto copiado pedidos por uma IA precisam do sim");
         ok(engine.split("ZapLink\\.voice", -1).length - 1 == 2 && !engine.matches("(?s).*put\\(\"text\", zap\\)(?:\\.put\\(\"provider\", \"NEXUS\"\\)\\.put\\(\"model\", \"\"\\))?;.*"), "nome de cliente do WhatsApp não volta à IA como conversa");
         System.out.println("PASS reservado no tablet: " + n + " conferências");

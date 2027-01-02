@@ -25,6 +25,8 @@ public final class Sistema implements Specialty {
         Map<String,Object> appInfo(String name);
         /** What the official store page says now: nome, autor, gratis (true/false), anuncios, compras, nota, privacidade (see {@link Sistema#safety}). Null when it is not there or could not be read. */ Map<String,Object> store(String pkg);
         boolean openStore(String pkg, String search);
+        /** Installs after the yes and tells how it went; null where that does not exist, and then the page is opened for the person. */ default String install(String pkg, String nome) throws Exception { return null; }
+        default boolean installs() { return false; }
         String record(boolean on) throws Exception;
         /** op: criar, desligar, listar. */ String shortcut(String op, String name, String request) throws Exception;
     }
@@ -211,7 +213,8 @@ public final class Sistema implements Specialty {
         String app = Json.str(page.get("nome")), about = "do desenvolvedor " + Json.str(page.get("autor")) + ", gratuito" + (Boolean.TRUE.equals(page.get("anuncios")) ? ", com anúncios" : "") + (Boolean.TRUE.equals(page.get("compras")) ? ", com compras opcionais" : "") + (page.get("nota") instanceof Number ? ", nota " + String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.1f", ((Number) page.get("nota")).doubleValue()) : "") + ". " + privacy(Json.map(page.get("privacidade")));
         keep(id, "objetivo", name, "app", app, "pacote", best, "estado", SUGGESTED, "porque", about.replaceAll("\\.$", ""), "busca", w == null ? name : w.search);
         if (known != null && REFUSED.equals(known.get("estado")) && best.equals(known.get("pacote"))) { keep(id, "estado", REFUSED); return "Para " + name + ", a opção que encontrei foi o " + app + ", que você já recusou. Se mudar de ideia, está em Ajustes, Expansão de Capacidades."; }
-        if (!env.confirm("Ainda não faço isso. Encontrei o " + app + ", " + about + " Abro a página dele na Play Store? Quem instala é você.")) { keep(id, "estado", LATER); return "Certo, não abri. A recomendação ficou guardada em Ajustes, Expansão de Capacidades."; }
+        if (!env.confirm("Ainda não faço isso. Encontrei o " + app + ", " + about + " " + (port.installs() ? "Instalo pela Play Store e estudo como se usa?" : "Abro a página dele na Play Store? Quem instala é você."))) { keep(id, "estado", LATER); return "Certo, não abri. A recomendação ficou guardada em Ajustes, Expansão de Capacidades."; }
+        if (port.installs()) { keep(id, "estado", WAITING); String r = port.install(best, app); if (r != null) return r; }
         if (!port.openStore(best, "")) return "SEM_DADOS: A Play Store não abriu. A recomendação ficou guardada."; keep(id, "estado", WAITING); return "Abri a página do " + app + ". A própria loja diz se é compatível. Depois de instalar, posso avaliar as permissões dele, e faço um teste com você antes de contar com ele.";
     }
     /* ---- Privacy: what the developer declares on the store's "data safety" page ---- */

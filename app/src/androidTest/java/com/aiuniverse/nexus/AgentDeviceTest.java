@@ -197,6 +197,20 @@ public final class AgentDeviceTest extends Instrumentation {
             String off = ask("desligue o comando WhatsApp").optString("text"); is(off.contains("desligado") && ZapLink.drafts().isEmpty(), off); pass("Comando WhatsApp: base, IA sem nome, pergunta ao dono, botão Enviar no cartão e na notificação; nada sai sem o toque");
         } finally { e.llm = model; ask("desligue o comando WhatsApp"); home(); }
     }
+    /** From nothing to a note: no application, install, study, write inside it by touch, and remember the way. Store and notebook are stand-ins. */
+    private void aprendeAplicativos() throws Exception {
+        AgentEngine.Llm model = e.llm; e.llm = (m, k) -> { throw new IllegalStateException("não deveria usar IA"); };
+        try {
+            java.util.Map<String,Object> pg = new java.util.HashMap<>(); pg.put("nome", "Caderno Teste: notas à mão"); pg.put("autor", "Teste"); pg.put("gratis", true); pg.put("descricao", "Caderno Teste é um bloco de notas.\n• Crie notas com caneta ou caixa de texto\n• Organize cadernos em pastas");
+            AppsLink.paginaTeste = p -> p.equals("teste.caderno") ? pg : null; AppsLink.lojaTeste = "teste.loja"; home(); asked.clear();
+            Thread t = new Thread(() -> { try { for (int i = 0; i < 90; i++) { if (ScreenService.get().read().contains("Cancelar")) break; Thread.sleep(500); } shell("pm install -r /data/local/tmp/caderno.apk"); } catch (Exception x) { log.append("\nINFO instalação do teste: ").append(x); } }); t.start();
+            String r = say("instale o teste.caderno"); t.join(5000); is(r.startsWith("Instalei o Caderno Teste e estudei") && r.contains("caixa de texto"), r); is(asked.size() == 1 && asked.get(0).contains("Caderno Teste"), "um sim só, com o nome: " + asked); pass("instala de ponta a ponta e estuda: " + r);
+            home(); r = say("anote no Caderno Teste que preciso comprar velas"); is(r.startsWith("Anotei no Caderno Teste: preciso comprar velas"), r); is(asked.size() == 1, "sem perguntas a mais: " + asked);
+            home(); r = say("anote no Caderno Teste que chegou incenso"); is(r.startsWith("Anotei no Caderno Teste: chegou incenso"), r);
+            getTargetContext().startActivity(getTargetContext().getPackageManager().getLaunchIntentForPackage("teste.caderno")); await("as notas ficaram no aplicativo", 15, () -> { String s = ScreenService.get().read(true); if (s.contains("Pular")) ScreenService.get().tap(AgentLogic.find(s, "botão", "Pular"), false); return s.contains("comprar velas") && s.contains("chegou incenso") && !s.contains("ASSINOU"); }); home(); pass("anota dentro de um caderno de escrever à mão, sem IA, e repete o caminho aprendido");
+            r = say("o que você sabe fazer no Caderno Teste"); is(r.contains("fazer anotações") && r.contains("Já sei fazer"), r); pass("conta o que aprendeu do aplicativo");
+        } finally { AppsLink.paginaTeste = null; AppsLink.lojaTeste = ""; e.llm = model; shell("pm uninstall teste.caderno"); home(); }
+    }
     private void aplicativosPorPedido() throws Exception {
         AgentEngine.Llm model = e.llm; e.llm = (m, k) -> { throw new IllegalStateException("não deveria usar IA"); };
         try {
@@ -373,6 +387,7 @@ public final class AgentDeviceTest extends Instrumentation {
         });
         block("ações do tablet", late, this::acoesDoTablet);
         block("respostas do WhatsApp", late, this::respostasDoWhatsapp); block("canais de venda", late, this::canaisDeVenda);
+        block("aprende aplicativos", late, this::aprendeAplicativos);
         block("aplicativos por pedido", late, this::aplicativosPorPedido);
         block("vídeo por pedido", late, this::videoPorPedido);
         block("atalhos", late, () -> {

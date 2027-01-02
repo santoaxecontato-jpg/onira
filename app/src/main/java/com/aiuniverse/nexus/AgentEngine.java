@@ -241,7 +241,7 @@ final class AgentEngine implements AgentTools.Host {
             try { own = CoreDevice.get(app, tools, this); own.core.notes(notes); did = own.handle(text, router.any(), heard, agendado); } catch (InterruptedException e) { throw e; } catch (Throwable e) { ErrLog.add("núcleo", e); did = null; }
             if (did != null && did.forAi.isEmpty()) { out.put("text", did.text.isEmpty() ? "Pronto." : did.text).put("provider", "NEXUS").put("model", "").put("private", soAqui(did)); return; }
             // A clear order for a picture or video runs the tool itself: a model that cannot see it, or gives up, never hides the real reason.
-            com.aiuniverse.nexus.core.Criacao.Pedido made = did == null ? com.aiuniverse.nexus.core.Criacao.ler(text) : null;
+            com.aiuniverse.nexus.core.Criacao.Pedido made = did == null && (own == null || own.aprende.trabalho(text) == null) ? com.aiuniverse.nexus.core.Criacao.ler(text) : null;
             if (made != null) { create(made, out); return; }
             if (did == null) { if (own != null) try { own.core.wentToAi(text); } catch (Throwable e) { ErrLog.add("núcleo", e); } }
             else { out.put("core_text", did.text); text = did.forAi + "\n\n(O NEXUS já fez a outra parte do pedido; não repita. Dados:\n" + (soAqui(did) ? "algo que fica só no tablet" : did.done) + ")"; if (soAqui(did)) out.put("private", true); }
@@ -254,7 +254,7 @@ final class AgentEngine implements AgentTools.Host {
                 public void partial(String t) { if (number != begun || stopping || Promessa.anuncia(t)) return; try { ui("agent_partial", new JSONObject().put("request_id", out.optString("request_id")).put("text", t)); } catch (Exception ignored) {} }
                 public String free(String t) throws Exception { if (t.trim().isEmpty()) return "Sem texto."; AiRouter.Reply r = llm.chat(new JSONArray().put(msg("user", t)), "rapida"); return r.text; } });
             try {
-                String instrucoes = guide() + context(notes) + known(text), r = mode.talk(out.optString("chat"), target.equals("claude+"), earlier(history), text + more + doubts(heard), instrucoes);
+                String instrucoes = guide() + context(notes) + known(text) + emApp(text), r = mode.talk(out.optString("chat"), target.equals("claude+"), earlier(history), text + more + doubts(heard), instrucoes);
                 for (int k = 1; k <= Promessa.VEZES && !registrou && Promessa.vazia(text, r); k++)
                     try { r = mode.talk(out.optString("chat"), true, earlier(history), text + more + "\n\n" + Promessa.instrucao(k), instrucoes); }
                     catch (ClaudeMode.Off e) { ErrLog.add("promessa", e); break; }
@@ -271,14 +271,15 @@ final class AgentEngine implements AgentTools.Host {
             if (direct.tool.equals("claude_app") || direct.tool.equals("conselho")) { if (Promessa.vazia(text, r)) { r = Promessa.honesta(text, r, ""); out.put("ok", false); } out.put("text", r.replaceFirst("^PERMISSAO: ", "")).put("provider", direct.tool.equals("conselho") ? "Conselho" : "Claude").put("model", ""); return; }
             if (!r.startsWith("NAO_ENCONTRADO") || !router.any()) { out.put("text", r.replace("NAO_ENCONTRADO: n", "N")).put("provider", "NEXUS").put("model", "").put("private", com.aiuniverse.nexus.core.Core.pessoal(direct.tool)); return; }
         }
-        JSONArray m = new JSONArray(); m.put(msg("system", system(notes) + known(text)));
+        String pedido = text, dica = filed ? "" : emApp(text); boolean noApp = !dica.isEmpty();
+        JSONArray m = new JSONArray(); m.put(msg("system", system(notes) + known(text) + dica));
         for (int i = Math.max(0, history == null ? 0 : history.length() - 8); history != null && i < history.length(); i++) {
             JSONObject h = history.optJSONObject(i); if (h == null) continue; String t = h.optString("text"); if (t.isEmpty()) continue;
             m.put(msg("user".equals(h.optString("role")) ? "user" : "assistant", t.length() > 900 ? t.substring(0, 900) + "…" : t));
         }
         m.put(msg("user", text + more + doubts(heard)));
-        String kind = AgentLogic.taskKind(text); long end = System.currentTimeMillis() + MAX_MS; Map<String,Integer> calls = new HashMap<>(); java.util.List<com.aiuniverse.nexus.core.Act> used = new java.util.ArrayList<>(); boolean fine = true; int lastBig = -1, wrong = 0, ran = out.has("core_text") ? 1 : 0, promessas = 0; boolean sent = false; String falha = "", anuncio = ""; java.util.Set<String> feito = new java.util.LinkedHashSet<>();
-        for (int step = 0; step < MAX_STEPS && System.currentTimeMillis() < end; step++) {
+        String kind = noApp ? "profunda" : AgentLogic.taskKind(text); long end = System.currentTimeMillis() + (noApp ? 2 * MAX_MS : MAX_MS); Map<String,Integer> calls = new HashMap<>(); java.util.List<com.aiuniverse.nexus.core.Act> used = new java.util.ArrayList<>(); boolean fine = true; int lastBig = -1, wrong = 0, ran = out.has("core_text") ? 1 : 0, promessas = 0; boolean sent = false; String falha = "", anuncio = ""; java.util.Set<String> feito = new java.util.LinkedHashSet<>();
+        for (int step = 0; step < (noApp ? 2 * MAX_STEPS : MAX_STEPS) && System.currentTimeMillis() < end; step++) {
             if (Thread.interrupted()) throw new InterruptedException();
             progress(step == 0 ? "Pensando…" : "Decidindo o próximo passo…");
             router.personal = tools.personal(); long d0 = android.os.SystemClock.elapsedRealtime(); AiRouter.Reply reply;
@@ -294,7 +295,7 @@ final class AgentEngine implements AgentTools.Host {
                 // An order nobody could read is asked again, and never shown as if it were an answer.
                 if (say.isEmpty()) { if (++wrong > 3) { out.put("ok", false).put("text", "A inteligência respondeu em um formato que não consegui executar, então nada foi feito. Peça de novo, por favor."); return; } m.put(msg("assistant", reply.text.length() > 600 ? reply.text.substring(0, 600) : reply.text)); m.put(msg("user", "Formato inválido: nada foi executado. Responda somente com um objeto JSON, assim: {\"ferramenta\":\"nome\",\"args\":{...}} ou {\"resposta\":\"texto\"}.")); continue; }
                 // An answer is judged before it is given: "I did it" with nothing run, or giving up untried, goes back once.
-                String no = com.aiuniverse.nexus.core.Juizo.objection(asksAction(text), ran, say);
+                String no = com.aiuniverse.nexus.core.Juizo.objection(noApp || asksAction(text), ran, say);
                 if (!no.isEmpty()) {
                     if (!sent) { sent = true; m.put(msg("assistant", new JSONObject().put("resposta", say).toString())); m.put(msg("user", no)); continue; }
                     if (com.aiuniverse.nexus.core.Juizo.claims(say)) say = "Não consegui executar isso agora: a inteligência respondeu sem usar nenhuma ferramenta, então nada mudou no tablet. Peça de novo com outras palavras ou troque a IA em Ajustes.";
@@ -307,6 +308,8 @@ final class AgentEngine implements AgentTools.Host {
                     out.put("ok", false).put("text", Promessa.honesta(text, say, falha, String.join(", ", feito))); return;
                 }
                 if (no.isEmpty() && !used.isEmpty() && target.isEmpty() && !filed && !out.has("core_text")) try { CoreDevice.get(app, tools, this).core.learnProcedure(text, used, fine); } catch (Throwable e) { ErrLog.add("procedimento", e); }
+                // The way that worked inside an application is hers from now on.
+                if (noApp && no.isEmpty() && com.aiuniverse.nexus.core.Juizo.conseguiu(say)) try { CoreDevice.get(app, tools, this).aprende.aprender(pedido, tools.trilha()); } catch (Throwable e) { ErrLog.add("aprender o caminho", e); }
                 out.put("text", com.aiuniverse.nexus.core.Juizo.clean(text, say)); return;
             }
             JSONObject args = order.args; args.remove("direto"); // only the person's own words skip a confirmation
@@ -366,6 +369,14 @@ final class AgentEngine implements AgentTools.Host {
     }
     /** "O vídeo está sendo feito, te aviso": true while such a job of an earlier request is really open. */
     private boolean emFundo(String say) { String k = AgentLogic.norm(say); for (Pendencias.Item i : pendencias.abertas()) if (k.matches(i.tipo.equals("video") ? "(?s).*\\bvideo\\b.*" : "(?s).*\\b(?:missao|claude|computador)\\b.*")) return true; return false; }
+    /** A job inside an installed application: what she studied about it, a step by step from the web when it is new, and how to work. Empty when it is not one. */
+    private String emApp(String text) throws InterruptedException {
+        try {
+            com.aiuniverse.nexus.core.Aprende a = CoreDevice.get(app, tools, this).aprende; if (a.trabalho(text) == null) return ""; String q = a.duvida(text);
+            if (!q.isEmpty()) try { etapa(Etapa.Tipo.FERRAMENTA, "Pesquisando como fazer", "pesquisar_web", 1, -1, null); String r = tools.run("pesquisar_web", new JSONObject().put("consulta", q)); if (!Progresso.falhou(r)) a.guia(text, r); } catch (InterruptedException e) { throw e; } catch (Exception e) { ErrLog.add("passo a passo", e); }
+            return a.contexto(text);
+        } catch (InterruptedException e) { throw e; } catch (RuntimeException e) { ErrLog.add("aplicativo", e); return ""; }
+    }
     private String academia(String text) { try { return CoreDevice.get(app, tools, this).core.sabe(text); } catch (RuntimeException e) { ErrLog.add("academia", e); return ""; } }
     /** The device test puts a simulated PC here. */ volatile ClaudeMode.Line line;
     /** Money matters stay on the tablet: an answer made with them never goes back to a model as conversation. */

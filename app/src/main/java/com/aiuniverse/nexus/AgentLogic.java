@@ -94,8 +94,13 @@ final class AgentLogic {
     }
 
     private static final Pattern SENSITIVE = Pattern.compile("\\b(enviar|envie|send|publicar|publish|postar|post|compartilhar|share|comprar|compre|buy|pagar|pagamento|pay|pix|transferir|transfer|finalizar|checkout|pedido|order|assinar|subscribe|excluir|apagar|deletar|delete|remover|remove|desinstalar|uninstall|limpar|clear|esvaziar|empty|instalar|install|permitir|allow|autorizar|authorize|conceder|grant|aceitar|aceito|accept|agree|concordo|confirmar|confirm|sair|sign out|log out|logout|entrar|sign in|login|responder|reply|comentar|comment|ligar|call|bloquear|block|denunciar|report|cancelar assinatura|salvar|save|aplicar|apply|submit|redefinir|reset)\\b");
+    private static final Pattern PUBLIC_ID = Pattern.compile("\\b(?:(?:criar|create|novo|new) (?:um |uma |a |an |o |your |seu |meu )?(?:canal|conta|perfil|channel|account|profile)|continuar como|continue as|comecar teste|free trial|teste gratis)\\b");
+    /** Alone on a button, these only keep the work being done. */
+    static boolean justSave(String label) { return norm(label).matches("(?:salvar|save|concluir|concluido|done|ok|pronto|guardar|salvar nota|save note|confirmar)"); }
+    /** An icon without words, whose technical name still says something harmless: "(fab_add_note)". */
+    static boolean plainId(String label) { String n = norm(label); return n.matches("(?:.* )?(?:add|new|create|compose|edit|note|notes|text|menu|more|overflow|back|up|close|search|next|nav|tab|fab|toolbar|drawer|home)(?: .*)?") && !sensitive(label); }
     /** Labels whose tap can affect other people, money, accounts or data. */
-    static boolean sensitive(String label) { return SENSITIVE.matcher(norm(label)).find(); }
+    static boolean sensitive(String label) { String n = norm(label); return SENSITIVE.matcher(n).find() || PUBLIC_ID.matcher(n).find(); }
 
     static boolean searchField(String hints) {
         return Pattern.compile("(search|pesquis|busca|procur|url|endereco)").matcher(norm(hints).replace("_", " ")).find();

@@ -25,7 +25,7 @@ Ordem fixa em `Sistema.discover`: função própria → recurso do Android → a
 
 ## Avaliar aplicativo instalado (`avaliar_app`)
 Permissões sensíveis liberadas, origem, versão, datas, nível do Android, tamanho do instalador, sinais de segundo plano. Tempo na tela só com "Acesso ao uso" (permissão já existente). Bateria por aplicativo: o Android não entrega a um aplicativo comum. Banco e gerenciador de senha não são avaliados.
-- Quem instala é a pessoa. Instalado não é "funciona": só vira habilidade depois do teste confirmado por ela.
+- Desde 01/01/2027, a FOM instala pela Play Store depois de um sim que traz o nome do aplicativo (docs/APLICATIVOS.md). Instalado não é "funciona": só vira habilidade depois do teste confirmado por ela.
 - Recusado não é sugerido de novo. Estados em Ajustes, Expansão de Capacidades.
 - Maneira nova: uma linha em `WAYS`, mais um caso em `qa/core/.../SistemaTest.java`.
 

@@ -12,4 +12,6 @@ make() { # name package label class
 make claude com.anthropic.claude Claude Conversa
 make lanterna teste.lanterna "Lanterna Teste" Vazia
 make zap com.whatsapp.w4b "WhatsApp Teste" Zap '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>'
+make loja teste.loja "Loja Teste" Loja
+make caderno teste.caderno "Caderno Teste" Caderno
 ls -la $O/*.apk

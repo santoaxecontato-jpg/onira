@@ -161,3 +161,6 @@ Pedido do Lucca: "conferir se ele ainda consegue persistir (OFOM faz um vídeo) 
 - Aprende o caminho com uma falha real seguida de uma entrega, por 7 dias. É uma exceção, só para vídeo, à regra de subir na ordem com 3 sucessos: repetir 3 vezes um pedido que demora minutos e já respondeu que não existe não ajuda.
 - O vídeo segue em segundo plano, com card próprio; "Cancelar" no card para só o vídeo.
 - 01/01/2027 Janela com campo de texto em uso não é fechada, escondida nem redesenhada por teclado ou atualização de fundo; o que chega espera o campo perder o foco (`NXui.later`). Vale para toda tela nova (teste: qa/onira/teclado.mjs).
+- 01/01/2027 A FOM instala aplicativos pela Play Store com um sim que traz o nome, estuda o que fazem e aprende a trabalhar dentro deles (docs/APLICATIVOS.md). Antes ela só abria a loja. Compra continua fora.
+- 01/01/2027 "Anote que…" vai para o aplicativo de anotações, com cópia na memória; senha e código ficam só na memória.
+- 01/01/2027 A resposta a um pedido aparece só na legenda acima da barra e no chat. Não vira notificação, nem entra no histórico do sino.

@@ -93,7 +93,7 @@ try{
    await until(visible+"&&"+txt('.np-st')+"==='Trocando de ferramenta'",m+': card mostra a troca de ferramenta');
    await ok(txt('.np-m')+".includes('Ferramenta: busca reserva')&&"+txt('.np-m')+".includes('Sem outras alternativas')&&"+txt('.np-n')+"==='1 falha'&&"+txt('.np-t')+"==='pesquise o preço do frete'",m+': ferramenta, alternativas e falhas reais');
    if(m==='detalhada')await shot('troca');
-   await until(txt('.np-st')+"==='Concluído'&&"+txt('.np-n')+"==='1 etapa feita · 1 falha'&&"+txt('.np-r')+"==='O frete sai por 19 reais.'&&"+card+".querySelector('.np-x').hidden",m+': resultado final com a contagem real, sem botão',150);
+   await until(txt('.np-st')+"==='Concluído'&&"+txt('.np-n')+"==='1 etapa feita · 1 falha'&&"+txt('.np-r')+"===''&&"+card+".querySelector('.np-x').hidden&&!NXprogresso.shown&&!document.querySelector('#nxCards .nx-float')&&NX.data.directChats.some(c=>c.messages.some(x=>x.text==='Resposta para pesquise o preço do frete'))",m+': a resposta sai só na legenda e no chat; o card some sem repetir',150);
    await until("R.says.length===1",m+': a resposta é falada');
   }
   const want=await run(`R.trilha.q2['${m}'].filter(Boolean)`),got=await run("R.notices.concat(R.sounds)");

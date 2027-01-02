@@ -103,6 +103,12 @@ public final class AgenteTest {
         String[] sys = {""}; e.llm = (m, k) -> { sys[0] = m.getJSONObject(0).getString("content"); return new AiRouter.Reply(dizer("É o recolhimento na hora do pagamento."), "Modelo", "m"); };
         pedir("e o tal do split, o que eu faço com isso");
 
+        // 11. Trabalho dentro de um aplicativo: pesquisa o passo a passo, leva o que sabe ao modelo, não aceita "fiz" sem fazer e aprende o caminho.
+        CoreDevice.TEM.put("com.google.android.youtube", "YouTube"); AgentTools.ANSWERS.put("pesquisar_web", x -> "No YouTube, toque na foto do perfil, depois em Seu canal e em Criar canal, escolha o nome e confirme o pedido.");
+        AgentTools.ANSWERS.put("abrir_app", x -> "Abri YouTube."); AgentTools.ANSWERS.put("tocar", x -> "Toquei em \"Seu canal\"."); java.util.Map<String,Object> passo = new java.util.LinkedHashMap<>(); passo.put("app", "com.google.android.youtube"); passo.put("op", "tocar"); passo.put("rotulo", "Seu canal"); passo.put("tipo", "botão"); AgentTools.TRILHA.add(passo);
+        String[] diz = {dizer("Criei o canal."), "{\"ferramenta\":\"abrir_app\",\"args\":{\"nome\":\"YouTube\"}}", "{\"ferramenta\":\"tocar\",\"args\":{\"id\":3}}", dizer("O canal está criado e aparece na tela.")}; int[] q = {0}; e.llm = (m, k) -> { sys[0] = m.getJSONObject(0).getString("content") + "|" + k; return new AiRouter.Reply(diz[Math.min(q[0]++, diz.length - 1)], "Modelo", "m"); };
+        r = pedir("crie um canal no YouTube"); is(AgentTools.RAN.toString().equals("[pesquisar_web, abrir_app, tocar]") && r.getString("text").contains("aparece na tela"), "pesquisa antes, não aceita promessa e faz: " + AgentTools.RAN + r);
+        is(sys[0].contains("TAREFA DENTRO DO APLICATIVO YouTube") && sys[0].contains("Seu canal") && sys[0].endsWith("|profunda"), "o modelo recebe o que ela estudou"); is(CoreDevice.get(null, null, null).aprende.contexto("crie um canal no YouTube").contains("Seu canal") && org.json.JSONObject.NULL != null && CoreDevice.get(null, null, null).aprende.read("crie um canal no YouTube", true) != null, "o caminho ficou aprendido");
         System.out.println(fails == 0 ? "PASS agente: nenhum caminho silencioso" : fails + " FALHA(S)"); System.exit(fails == 0 ? 0 : 1);
     }
 }

@@ -199,7 +199,7 @@ public final class Core {
     public String sabe(String said) { return academia instanceof Conhecido ? ((Conhecido) academia).trecho(said) : ""; }
     private boolean usouCadastro() { return academia instanceof Conhecido && ((Conhecido) academia).reservado(); }
     /** Tools whose answer brings e-mail subjects, appointments, notes or what the person asked to do later. */
-    public static boolean pessoal(String tool) { return tool.matches("relatorio_dia|ler_painel|agenda_listar|anotacoes|agendadas|claude_status|projetos|comando_listar|compromisso|agendada_mudar"); }
+    public static boolean pessoal(String tool) { return tool.matches("relatorio_dia|ler_painel|agenda_listar|anotacoes|app_fazer|agendadas|claude_status|projetos|comando_listar|compromisso|agendada_mudar"); }
     /** True when the answer carries something personal, the company's figures or the recommended actions: it never goes to a model, not even later as conversation. */
     public static boolean soNoTablet(Answer a) {
         if (a == null) return false; if (a.reservado) return true; if (a.result == null) return false;

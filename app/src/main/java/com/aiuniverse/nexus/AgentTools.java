@@ -54,9 +54,9 @@ final class AgentTools {
 
     static final String GUIDE =
         "painel{nome:agenda|painel|missoes|apps|arquivos|conversa|memoria|ajustes|marte} mostra um painel do NEXUS\n" +
-        "abrir_app{nome} abre qualquer aplicativo instalado\nfechar_app{nome?:todos} sai do aplicativo e volta para a OFOM\nlistar_apps{}\ninstalar_app{nome} abre a Play Store para instalar\ndesinstalar_app{nome} exclui um aplicativo (o próprio NEXUS pede confirmação)\nabrir_link{url} abre endereço https no app certo (YouTube: https://www.youtube.com/results?search_query=..., Maps: https://www.google.com/maps/search/...)\n" +
+        "abrir_app{nome} abre qualquer aplicativo instalado\nfechar_app{nome?:todos} sai do aplicativo e volta para a OFOM\nlistar_apps{}\ninstalar_app{nome} procura, pede o sim, instala pela Play Store e estuda o aplicativo; serve também para uma necessidade, ex. bloco de notas\ndesinstalar_app{nome} exclui um aplicativo (o próprio NEXUS pede confirmação)\nabrir_link{url} abre endereço https no app certo (YouTube: https://www.youtube.com/results?search_query=..., Maps: https://www.google.com/maps/search/...)\n" +
         "pesquisar_web{consulta}\nler_pagina{url} lê o texto de uma página\nclima{cidade}\n" +
-        "ler_tela{} lista os elementos numerados do app aberto\ntocar{id,segurar?:true}\ndigitar{id,texto,enter?:true}\nrolar{direcao:baixo|cima}\ntecla{nome:voltar|inicio|recentes|notificacoes}\nesperar{segundos}\n" +
+        "ler_tela{} lista os elementos numerados do app aberto\ntocar{id,segurar?:true}\ndigitar{id,texto,enter?:true}\nrolar{direcao:baixo|cima}\ntecla{nome:voltar|inicio|recentes|notificacoes}\ntocar_centro{} toca no meio da página, para abrir uma caixa de texto em folha em branco\nesperar{segundos}\n" +
         "listar_arquivos{pasta} pasta relativa ao armazenamento, ex. Download\nbuscar_arquivos{nome}\nler_arquivo{caminho} texto, csv, docx, xlsx, pptx\nescrever_arquivo{caminho,texto}\nmover_arquivo{de,para} também renomeia\ncopiar_arquivo{de,para}\narquivos_grandes{} os maiores do tablet\narquivos_repetidos{} cópias iguais\nexcluir_arquivo{caminho} vai para a lixeira do NEXUS\nabrir_arquivo{caminho}\nreproduzir_video{nome?,onde?:camera|tela|baixados|criados,ultimo?:sim,url?} toca na tela da OFOM um vídeo do tablet, ou um link https direto de vídeo; sem nada, lista os vídeos. Você consegue reproduzir vídeos: use isto. YouTube continua em abrir_link\n" +
         "agenda_listar{de,ate} datas AAAA-MM-DD\nagenda_criar{titulo,data,hora?,duracao_min?,local?}\nalarme{hora,rotulo?}\ntemporizador{minutos,rotulo?}\nvolume{nivel:0-100|+|-}\nmidia{acao:pausar|tocar|proxima|anterior}\n" +
         "ler_painel{} lê o painel: vendas, tráfego, novidades e recados dos agentes, ações agendadas\nrelatorio_dia{} e-mails e avisos dos agentes, prontos para ler em voz alta\ndiario_tablet{} por que a tela apagou, o aplicativo fechou ou o tablet reiniciou\nvitrine{tipo?:noticias|videos} notícias do dia e vídeos dos canais que a pessoa segue\ndicas{sobre?:santoaxe|santodrop|onira} estágio das empresas e dicas para vender mais\nlembrar{titulo,texto} guarda na memória\ntarefa_criar{titulo}\nagendar{texto,hora,repetir:uma vez|todo dia|dias uteis|toda segunda e quinta|todo dia 5 do mes,data?} o NEXUS faz o pedido sozinho no horário (texto = o pedido completo)\n" +
@@ -70,7 +70,7 @@ final class AgentTools {
     private boolean sawPrivate, sawOutside;
 
     AgentTools(Context c, Host h) { app = c.getApplicationContext(); host = h; }
-    void reset() { sawPrivate = sawOutside = false; released.clear(); /* the yes to send a file is for one request */ }
+    void reset() { sawPrivate = sawOutside = false; released.clear(); /* the yes to send a file is for one request */ synchronized (trilha) { trilha.clear(); } }
     boolean personal() { return sawPrivate; }
     /** The content of something the person attached is in the conversation. */
     void sawFile() { sawPrivate = sawOutside = true; }
@@ -84,7 +84,7 @@ final class AgentTools {
         String r = a.get(); synchronized (FRESH) { if (FRESH.size() > 40) FRESH.clear(); FRESH.put(key, new Object[]{System.currentTimeMillis(), r}); } return r;
     }
 
-    static boolean changesScreen(String tool) { return Arrays.asList("abrir_app","instalar_app","abrir_link","tocar","digitar","rolar","tecla","abrir_arquivo").contains(tool); }
+    static boolean changesScreen(String tool) { return Arrays.asList("abrir_app","instalar_app","abrir_link","tocar","tocar_centro","digitar","rolar","tecla","abrir_arquivo").contains(tool); }
 
     static String describe(String tool, JSONObject a) {
         switch (tool) {
@@ -101,7 +101,7 @@ final class AgentTools {
             case "conselho": return "Reunindo o Conselho";
             case "corrigir_palavra": return "Aprendendo a palavra";
             case "claude_status": return "Consultando as missões";
-            case "instalar_app": return "Procurando na Play Store";
+            case "instalar_app": return "Instalando " + a.optString("nome");
             case "desinstalar_app": return "Excluindo aplicativo";
             case "abrir_link": return "Abrindo endereço";
             case "pesquisar_web": return "Pesquisando: " + a.optString("consulta");
@@ -164,9 +164,10 @@ final class AgentTools {
                 if (!host.confirm("Enviar \"" + f.getName() + "\" ao Gemini para analisar? No plano grátis o Google pode usar o conteúdo.")) throw new Denied(); sawPrivate = sawOutside = true; return Media.understand(app, host.router(), f, need(a, "pergunta", 1500)); }
             case "analisar_youtube": { needs("gemini"); String u = need(a, "url", 300), q = need(a, "pergunta", 1500); guardNetwork("Perguntar ao Gemini sobre o vídeo: " + q); sawOutside = true; return Media.youtube(app, host.router(), u, q); }
             case "ler_tela": return readScreen();
+            case "tocar_centro": { ScreenService s = screen(); if (Protegido.is(app, s.currentPackage())) return "Tela protegida."; if (!s.center()) return "O toque não funcionou: há um botão no meio da tela; use tocar com o número dele."; fez("centro", "", "", ""); return "Toquei no meio da página."; }
             case "tocar": return tap(a.optInt("id"), a.optBoolean("segurar"));
             case "digitar": return type(a.optInt("id"), a.optString("texto"), a.optBoolean("enter"));
-            case "rolar": if (Protegido.is(app, screen().currentPackage())) return "Tela protegida."; return ok(screen().scroll(!"cima".equals(a.optString("direcao"))), "Rolei a tela.", "Não há o que rolar.");
+            case "rolar": if (Protegido.is(app, screen().currentPackage())) return "Tela protegida."; { boolean down = !"cima".equals(a.optString("direcao")), did = screen().scroll(down); if (did) fez(down ? "rolar" : "?", "", "", ""); return ok(did, "Rolei a tela.", "Não há o que rolar."); }
             case "tecla": return key(AgentLogic.norm(a.optString("nome")));
             case "esperar": Thread.sleep(Math.max(1, Math.min(10, a.optInt("segundos", 2))) * 1000L); return "Pronto.";
             case "listar_arquivos": return listFiles(a.optString("pasta"));
@@ -278,10 +279,18 @@ final class AgentTools {
             int ok = AgentLogic.find(now, "botão", "(ok|desinstalar|uninstall|excluir|remover|sim|yes)"); if (ok > 0) try { tapped = s.tap(ok, false); } catch (IllegalStateException ignored) {} }
         return tapped || s == null ? label + " ainda está instalado: o Android não concluiu a exclusão. Veja se há uma janela dele pedindo confirmação." : "A janela do Android para excluir " + label + " não apareceu ou não pôde ser tocada.";
     }
-    private String install(String name) {
-        String q = android.net.Uri.encode(name.trim());
-        if (start(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://search?q=" + q + "&c=apps")).setPackage("com.android.vending"))) return "Abri a busca da Play Store por \"" + name + "\". Falta tocar no aplicativo certo e em Instalar.";
-        return start(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/search?q=" + q + "&c=apps"))) ? "Abri a Play Store no navegador." : "A Play Store não abriu.";
+    private String install(String name) throws Exception { return CoreDevice.get(app, this, host).aprende.instalar(name); }
+
+    /* ---- The way a request went inside an application, so it can be learned (core/Aprende) ---- */
+    private final List<Map<String,Object>> trilha = new ArrayList<>();
+    List<Map<String,Object>> trilha() { synchronized (trilha) { return new ArrayList<>(trilha); } }
+    private void fez(String op, String rotulo, String tipo, String texto) { ScreenService s = ScreenService.get(); Map<String,Object> m = new java.util.LinkedHashMap<>(); m.put("app", s == null ? "" : s.screenPackage()); m.put("op", op); if (!tipo.isEmpty()) { m.put("rotulo", rotulo); m.put("tipo", tipo); } if (!texto.isEmpty()) m.put("texto", texto); synchronized (trilha) { trilha.add(m); } }
+    private static String tipo(ScreenService s, int id) { return s.kind(id); }
+    /** A touch that belongs to a job the person gave inside this application: saving and creating are part of it. What reaches others, costs, removes or accepts terms still asks. */
+    boolean tapTask(int id, String pkg) throws Exception {
+        ScreenService s = screen(); String label = s.label(id); if (!pkg.equals(s.screenPackage()) || Protegido.is(app, pkg)) return false;
+        if (!AgentLogic.alwaysAsk(pkg) && !pkg.contains("settings") && !label.isEmpty() && (AgentLogic.justSave(label) || !AgentLogic.sensitive(label) && (!label.startsWith("(") || AgentLogic.plainId(label)))) return s.tap(id, false);
+        return tap(id, false).startsWith("Toquei");
     }
     private static String ok(boolean b, String yes, String no) { return b ? yes : no; }
     private void guardNetwork(String what) throws Exception { if (sawPrivate && !host.confirm(what)) throw new Denied(); }
@@ -383,17 +392,19 @@ final class AgentTools {
         ScreenService s = screen(); String label = s.label(id), pkg = s.screenPackage();
         if (Protegido.is(app, s.currentPackage())) return "Tela protegida.";
         boolean approved = pkg.contains("packageinstaller") && System.currentTimeMillis() < uninstallUntil;
-        boolean ask = !approved && (hold || label.isEmpty() || label.startsWith("(") || AgentLogic.sensitive(label) || pkg.contains("settings") || AgentLogic.alwaysAsk(pkg));
+        boolean ask = !approved && (hold || label.isEmpty() || label.startsWith("(") && !AgentLogic.plainId(label) || AgentLogic.sensitive(label) || pkg.contains("settings") || AgentLogic.alwaysAsk(pkg));
         if (told && !approved) ask = label.isEmpty() || AgentLogic.sensitive(label) || AgentLogic.alwaysAsk(pkg) || pkg.contains("packageinstaller") || pkg.contains("permissioncontroller") || pkg.contains("settings") && s.toggles(id);
         if (ask && !host.confirm((hold ? "Segurar" : "Tocar em") + " \"" + (label.isEmpty() ? "botão sem nome" : label) + "\" no app " + appName(pkg) + "?")) throw new Denied();
-        return ok(s.tap(id, hold), "Toquei em \"" + label + "\".", "O toque não funcionou.");
+        String kind = tipo(s, id); boolean did = s.tap(id, hold); if (did) fez(hold ? "?" : "tocar", label, kind, "");
+        return ok(did, "Toquei em \"" + label + "\".", "O toque não funcionou.");
     }
     String type(int id, String text, boolean enter) throws Exception {
         ScreenService s = screen(); if (text.length() > 4000) text = text.substring(0, 4000);
-        s.label(id); if (Protegido.is(app, s.currentPackage())) return "Tela protegida.";
+        String label = s.label(id); if (Protegido.is(app, s.currentPackage())) return "Tela protegida.";
         // A browser's search field opens an address: there, typing is leaving the tablet.
         if ((enter && !s.isSearch(id) || com.aiuniverse.nexus.core.Guardian.address(text)) && !host.confirm("Digitar" + (enter ? " e enviar" : "") + " no app " + appName(s.screenPackage()) + ":\n" + text)) throw new Denied();
-        return ok(s.type(id, text, enter), "Digitei o texto" + (enter ? " e confirmei." : "."), "O campo não aceitou o texto.");
+        boolean did = s.type(id, text, enter); if (did) fez(enter ? "?" : "digitar", label, "campo", text);
+        return ok(did, "Digitei o texto" + (enter ? " e confirmei." : "."), "O campo não aceitou o texto.");
     }
     private String appName(String pkg) { String n = apps().get(pkg); return n == null ? pkg : n; }
     private String key(String k) throws InterruptedException {
@@ -401,6 +412,7 @@ final class AgentTools {
         if ("voltar".equals(k) && MainActivity.resumed) { host.ui("panel", "marte"); return "De volta ao Nexus."; }
         ScreenService s = screen(); boolean was = MainActivity.resumed, done = s.key(k);
         if (done && was && "recentes".equals(k)) { for (int i = 0; i < 40 && MainActivity.resumed; i++) { Thread.sleep(100); if (i == 20) s.key(k); } if (MainActivity.resumed) return "O Android não abriu os aplicativos recentes."; }
+        if (done && !was) fez("voltar".equals(k) ? "voltar" : "?", "", "", "");
         return ok(done, "Feito.", "Tecla desconhecida.");
     }
 

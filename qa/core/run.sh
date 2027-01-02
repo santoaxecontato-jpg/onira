@@ -42,6 +42,8 @@ N=$(mktemp -d); javac -encoding UTF-8 -Xlint:all -Werror -d "$N" $J/core/*.java 
 java -Dstdout.encoding=UTF-8 -cp "$N:app/src/main/resources" com.aiuniverse.nexus.NativaTest
 # Números da empresa não vão a modelo, e o sim para mandar um arquivo vale uma vez (Guardião).
 java -Dstdout.encoding=UTF-8 -cp "$N:app/src/main/resources" com.aiuniverse.nexus.ReservadoTest
+# Aplicativos: entender o pedido, instalar, estudar, usar e lembrar o caminho.
+java -Dstdout.encoding=UTF-8 -cp "$N:app/src/main/resources" com.aiuniverse.nexus.AprendeTest
 # "Só a minha base": o mesmo núcleo, sem nenhuma IA, pesquisa ou internet.
 java -Dstdout.encoding=UTF-8 -cp "$N:app/src/main/resources" com.aiuniverse.nexus.SoBaseTest
 for f in qa/core/frases-*.tsv; do $R.Phrases "$f" core -v | tee /dev/stderr | grep -q " 0 tratadas de forma diferente" ; done 2>&1

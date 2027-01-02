@@ -27,7 +27,7 @@ public final class ScreenService extends AccessibilityService {
     private static volatile ScreenService live;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private List<AccessibilityNodeInfo> nodes = new ArrayList<>();
-    private List<String> labels = new ArrayList<>();
+    private List<String> labels = new ArrayList<>(), kinds = new ArrayList<>();
     private String nodesPackage = "";
     private LinearLayout panel; private TextView panelText; private LinearLayout panelButtons;
 
@@ -46,7 +46,7 @@ public final class ScreenService extends AccessibilityService {
     private int maxText = 160, maxOut = 5200, maxNodes = 90;
     synchronized String read(boolean whole) {
         maxText = whole ? 6000 : 160; maxOut = whole ? 24000 : 5200; maxNodes = whole ? 260 : 90;
-        nodes = new ArrayList<>(); labels = new ArrayList<>(); nodesPackage = "";
+        nodes = new ArrayList<>(); labels = new ArrayList<>(); kinds = new ArrayList<>(); nodesPackage = "";
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return "A tela ainda não pôde ser lida. Espere um instante e tente de novo.";
         nodesPackage = String.valueOf(root.getPackageName());
@@ -73,7 +73,7 @@ public final class ScreenService extends AccessibilityService {
                     : act ? "botão" : n.isScrollable() ? "lista rolável" : "texto";
             if (act && text.isEmpty()) text = shortId(n);
             if (text.length() > maxText) text = text.substring(0, maxText) + "…";
-            nodes.add(n); labels.add(text);
+            nodes.add(n); labels.add(text); kinds.add(kind);
             out.append(nodes.size()).append(" [").append(kind).append("] ").append(text.replace('\n', maxText > 160 ? '\u2028' : ' ')).append('\n');
         }
         boolean next = absorbed || (act && own.isEmpty());
@@ -104,6 +104,13 @@ public final class ScreenService extends AccessibilityService {
         return n;
     }
     synchronized String label(int id) { node(id); return labels.get(id - 1); }
+    synchronized String kind(int id) { node(id); return kinds.get(id - 1); }
+    /** Touches the empty middle of the screen, as on a blank page. False when a button lies there: those are touched by their name. */
+    synchronized boolean center() {
+        AccessibilityNodeInfo r = getRootInActiveWindow(); if (r == null || Protegido.is(this, String.valueOf(r.getPackageName()))) return false; Rect all = new Rect(); r.getBoundsInScreen(all); int x = all.centerX(), y = all.centerY(); if (all.isEmpty() || button(r, x, y, all.width() * all.height() / 3, 0)) return false;
+        Path p = new Path(); p.moveTo(x, y); return dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p, 0, 70)).build(), null, null);
+    }
+    private static boolean button(AccessibilityNodeInfo n, int x, int y, int large, int depth) { if (n == null || depth > 45 || !n.isVisibleToUser()) return false; Rect b = new Rect(); n.getBoundsInScreen(b); if (b.contains(x, y) && n.isClickable() && !n.isEditable() && b.width() * b.height() < large) return true; for (int i = 0; i < n.getChildCount(); i++) if (button(n.getChild(i), x, y, large, depth + 1)) return true; return false; }
     /** Touching here turns something on or off: the element, or a switch inside it. */
     synchronized boolean toggles(int id) { return checkable(node(id), 0); }
     private static boolean checkable(AccessibilityNodeInfo n, int depth) { if (n == null || depth > 6) return false; if (n.isCheckable()) return true; for (int i = 0; i < n.getChildCount(); i++) if (checkable(n.getChild(i), depth + 1)) return true; return false; }

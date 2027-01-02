@@ -59,7 +59,7 @@ function render(v){
  q('.np-n').textContent=[v.feitas?plural(v.feitas,'etapa feita','etapas feitas'):'',v.falhas?plural(v.falhas,'falha','falhas'):''].filter(Boolean).join(' · ');
  q('.np-t').textContent=v.titulo;q('.np-e').textContent=FIM.includes(v.estado)?'':v.etapa;
  q('.np-m').textContent=FIM.includes(v.estado)?'':[v.ferramenta?'Ferramenta: '+v.ferramenta.replace(/_/g,' '):'',v.tentativa>1?'Tentativa '+v.tentativa:'',v.restantes>0?plural(v.restantes,'alternativa restante','alternativas restantes'):v.restantes===0?'Sem outras alternativas':''].filter(Boolean).join(' · ');
- q('.np-r').textContent=v.estado==='cancelado'?'Parei. Nada mais foi feito depois disso.':FIM.includes(v.estado)?v.etapa:'';
+ q('.np-r').textContent=v.estado==='cancelado'?'Parei. Nada mais foi feito depois disso.':FIM.includes(v.estado)&&String(v.tarefa).startsWith('fundo-')?v.etapa:'';
  q('.np-x').hidden=!!v.fim||String(v.tarefa).startsWith('fundo-'); /* a job already sent to the service or to the PC is not stopped from here */place()}
 /* never over the symbol: on the home screen, if the card would touch it, only the essential lines stay */
 const touches=(a,b)=>a&&a.width&&b.left<a.right&&b.right>a.left&&b.top<a.bottom&&b.bottom>a.top;
@@ -74,7 +74,7 @@ function step(e){
  const was=S.tarefa;if(!aceita(S,e))return false;
  if(e.tipo==='inicio'){clearTimeout(hideT);clearTimeout(showT);if(was!==S.tarefa&&shown){shown=false;box.classList.remove('on');box.hidden=true}startAt=Date.now();fromPage=!!NX.pending&&NX.pending.id===S.tarefa;showT=setTimeout(()=>{if(!S.fim)show()},600)}
  render(e.vista&&e.vista.tarefa===S.tarefa?e.vista:vista(S));
- if(S.fim){clearTimeout(showT);if(shown)later(e.tipo==='desistencia'?6500:4500)}
+ if(S.fim){clearTimeout(showT);/* the answer is read in the caption and in the chat, never here (Lucca, 01/01/2027); a background job has no answer of its own */if(shown){if(String(S.tarefa).startsWith('fundo-'))later(4500);else hide()}}
  else if(['ferramenta','troca','falha','autorizacao'].includes(e.tipo)||Date.now()-startAt>=600)show();
  return true}
 /* the stop that already exists: the square of the command bar while the request is the page's own, otherwise the same message */

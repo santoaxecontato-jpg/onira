@@ -27,6 +27,8 @@ public final class Juizo {
     /** "Não sei o que é isso": nothing is given. */ public static boolean naoSabe(String answer) { return NAO_SEI.matcher(flat(answer)).matches(); }
     /** Says it was done, but nothing was run in this request. */ public static boolean claims(String answer) { return CLAIM.matcher(flat(answer)).matches(); }
     /** Gives up without having tried anything. */ public static boolean gaveUp(String answer) { return GAVE_UP.matcher(flat(answer)).matches(); }
+    private static final Pattern FALTOU = Pattern.compile(".*\\b(?:nao (?:consegui|encontrei|achei|foi possivel|deu|terminei|conclui)|voce precisa|precisa que voce|faca login|entre na sua conta|falta (?:voce|so)|parei|quer que eu|deseja)\\b.*");
+    /** The words of an ending where the job was really finished. */ public static boolean conseguiu(String answer) { String f = flat(answer); return !f.isEmpty() && !FALTOU.matcher(f).matches(); }
     /** What to tell the model when its answer to an order cannot be accepted, or empty when it can. @param ran tools that really ran in this request */
     public static String objection(boolean order, int ran, String answer) {
         if (!order || ran > 0) return "";

@@ -17,6 +17,7 @@ import android.os.StatFs;
 import android.provider.Settings;
 import com.aiuniverse.nexus.core.Json;
 import com.aiuniverse.nexus.core.Sistema;
+import com.aiuniverse.nexus.core.Aprende;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.ArrayList;
@@ -97,9 +98,18 @@ final class SystemLink implements Sistema.Port {
     static Map<String,Object> page(String html) {
         Matcher m = LD.matcher(html); while (m.find()) try { JSONObject o = new JSONObject(m.group(1).trim()); if (!o.has("name")) continue; Map<String,Object> f = new LinkedHashMap<>(); f.put("nome", clean(o.optString("name"), 60)); JSONObject a = o.optJSONObject("author"); f.put("autor", a == null ? "não informado" : clean(a.optString("name"), 60));
             JSONArray of = o.optJSONArray("offers"); JSONObject one = of == null ? o.optJSONObject("offers") : of.optJSONObject(0); String price = one == null ? "" : one.optString("price"); f.put("gratis", price.matches("0(?:[.,]0+)?")); JSONObject n = o.optJSONObject("aggregateRating"); double v = n == null ? 0 : n.optDouble("ratingValue", 0); if (v > 0) f.put("nota", v);
-            f.put("anuncios", html.contains("Contém anúncios")); f.put("compras", html.contains("Compras no app")); return f; } catch (Exception ignored) {} return null;
+            f.put("anuncios", html.contains("Contém anúncios")); f.put("compras", html.contains("Compras no app")); f.put("descricao", about(html, o.optString("description"))); return f; } catch (Exception ignored) {} return null;
+    }
+    private static final Pattern ABOUT = Pattern.compile("data-g-id=\"description\"[^>]*>(.*?)</div>", Pattern.DOTALL);
+    /** The long text of the page when it is there, otherwise the short one. Words only. */
+    static String about(String html, String curta) {
+        Matcher m = ABOUT.matcher(html); String t = m.find() ? m.group(1).replaceAll("(?i)<br\\s*/?>|</p>", "\n").replaceAll("<[^>]*>", " ") : "";
+        t = t.replace("&amp;", "&").replace("&#39;", "'").replace("&quot;", "'").replace("&nbsp;", " ").replace("&lt;", " ").replace("&gt;", " ").trim(); if (t.length() < 40) t = curta; return t.length() > 5000 ? t.substring(0, 5000) : t;
     }
     private static String clean(String s, int max) { s = s.replaceAll("[\\p{Cntrl}<>\"]", " ").replaceAll("\\s+", " ").trim(); return s.length() > max ? s.substring(0, max) : s; }
+    /** Set by CoreDevice once the way of installing exists. */ volatile Aprende aprende;
+    @Override public boolean installs() { return aprende != null; }
+    @Override public String install(String pkg, String nome) throws Exception { return aprende == null ? null : aprende.instalarJa(pkg, nome); }
     @Override public boolean openStore(String pkg, String search) { String q = pkg.isEmpty() ? "search?q=" + Uri.encode(search) + "&c=apps" : "details?id=" + Uri.encode(pkg); try { app.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://" + q)).setPackage("com.android.vending").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; } catch (Exception e) { try { app.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/" + (pkg.isEmpty() ? q : "apps/" + q))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; } catch (Exception x) { return false; } } }
 
     @Override public String record(boolean on) throws Exception { return on ? Recorder.start(app) : Recorder.stop(); }
