@@ -16,4 +16,4 @@ jobs:
           python-version: '3.12'
       - run: |
           sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg unzip > /dev/null; pip install -q vosk piper-tts numpy
-          python qa/voz/gravar_nome.py
+          python qa/voz/nome_so.py
