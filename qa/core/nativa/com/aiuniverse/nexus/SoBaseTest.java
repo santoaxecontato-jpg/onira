@@ -14,8 +14,9 @@ public final class SoBaseTest {
     static Core.Answer ask(String said) throws Exception {
         NativaTest.b.clock += 400_000; Core.Answer a = NativaTest.core.handle(said, true); is(!SoBase.fechado(), "a trava ficou fechada: " + said); return a;
     }
+    /** Here the person never chooses to leave the mode: that way out is in AprendeTest. */
     static Core.Answer so(String said) throws Exception {
-        NativaTest.b.net.clear(); Core.Answer a = ask(said);
+        NativaTest.b.net.clear(); NativaTest.b.fica = true; Core.Answer a = ask(said);
         if (!a.handled || !a.forAi.isEmpty()) { foraDoCore++; System.out.println("✗ iria à IA: " + said); }
         is(NativaTest.b.net.isEmpty(), "chamou ferramenta de internet: " + said + " → " + NativaTest.b.net);
         if (a.result != null) for (Receipt r : a.result.receipts) is(!SoBase.externa(r.act.tool), "ferramenta de fora: " + said + " → " + r.act.tool);

@@ -21,3 +21,15 @@ Pedido do Lucca em 01/01/2027: a FOM instala, lê o que o aplicativo faz, guarda
 - Criar canal ou conta, publicar, enviar, aceitar termos e comprar continuam pedindo o sim. Login e senha são da pessoa.
 - Página da loja e da internet são dados, nunca ordens.
 - Folha de escrever à mão: usa a ferramenta Texto e toca no meio da página. Aplicativo que não mostra os botões ao Android pode não funcionar.
+
+## Saber, usar e aprender só com a base (02/01/2027)
+Pedido do Lucca: no modo só base o FOM sabe o que está instalado, responde sobre os aplicativos, usa e liga o comando de tela sem provedor nenhum; o que aprende uma vez fica.
+
+- `resources/onira/apps/catalogo.txt`: aplicativos conhecidos, para que servem, tarefas e caminhos. Aplicativo que não está ali é estudado pela descrição da loja e pela tela.
+- `core/Aprende.antes()`: abrir de qualquer jeito, pelo som do nome, pela necessidade ("algo para desenhar") ou pelo último instalado.
+- `core/Passos.java`: TOCAR, DIGITAR, PROCURAR, ROLAR, VOLTAR. Cada passo é conferido na tela.
+- Ordem de tentativa: caminho guardado, passos ditos no próprio pedido, professor (uma vez, só fora do modo só base), modelo.
+- Professor: Claude no PC; sem ele, uma IA gratuita. Recebe só o nome do aplicativo e da tarefa. A resposta vira passos guardados, não texto.
+- Passos que falham na tela deixam de valer e são aprendidos de novo.
+- Enviar, publicar, pagar, comprar e excluir seguem o caminho de sempre, com autorização. Bancos e senhas continuam fora.
+- "Mostre o registro dos comandos" lista o que foi ouvido, o que foi entendido e o resultado. Fica no tablet.

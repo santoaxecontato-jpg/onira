@@ -41,7 +41,7 @@ import java.util.function.BiConsumer;
 
 /** The hearing of NEXUS. One session at a time, each with a number: whatever arrives from an older one is thrown away. */
 final class Ear {
-    enum Mode { CMD, CONT, DICT, WAKE, TEST, BENCH }
+    enum Mode { CMD, CONT, DICT, WAKE, TEST, BENCH, NOME }
     private final Context app; private final AiRouter router; private volatile BiConsumer<String,Object> out; private final Vocab vocab; private final SharedPreferences p;
     private final Handler ui = new Handler(Looper.getMainLooper()); private final ExecutorService net = Executors.newFixedThreadPool(2);
     private final AtomicInteger ids = new AtomicInteger(); private volatile int live; private volatile boolean finish; private SpeechRecognizer tablet; private volatile Thread mic; private AudioFocusRequest focus;
@@ -64,7 +64,7 @@ final class Ear {
     private static volatile long silentAt = -1;
     private static long since(long t) { return t < 0 ? -1 : System.currentTimeMillis() - t; }
     /** The microphone is really open now. Going back to listen inside a conversation is softer than starting one, and after a silence it says nothing. */
-    private void opened(Mode m) { if (m == Mode.WAKE || m == Mode.TEST || m == Mode.BENCH) return; Cue q = Cues.opening(Mouth.get(app).sinceEnd(), since(silentAt)); if (q != null) Sons.play(q, q == Cue.BACK ? .6f : 1f); }
+    private void opened(Mode m) { if (m == Mode.WAKE || m == Mode.TEST || m == Mode.BENCH || m == Mode.NOME) return; Cue q = Cues.opening(Mouth.get(app).sinceEnd(), since(silentAt)); if (q != null) Sons.play(q, q == Cue.BACK ? .6f : 1f); }
     private static JSONObject o(Object... kv) { JSONObject j = new JSONObject(); try { for (int i = 0; i < kv.length; i += 2) j.put((String) kv[i], kv[i + 1] == null ? JSONObject.NULL : kv[i + 1]); } catch (Exception ignored) {} return j; }
 
     /* ---- Which engine ---- */
@@ -82,7 +82,7 @@ final class Ear {
     private boolean androidReady() { return stand != null || SpeechRecognizer.isRecognitionAvailable(app) || Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(app); }
     /** "proprio": NEXUS records and sends to a speech service. "android": the tablet's own recognizer listens. */
     private boolean own(Mode m) {
-        if (m == Mode.TEST || m == Mode.BENCH || m == Mode.WAKE) return true; String e = p.getString("engine", "auto"); if (!online()) return stand == null && Wake.installed(app) && !alone();
+        if (m == Mode.TEST || m == Mode.BENCH || m == Mode.WAKE || m == Mode.NOME) return true; String e = p.getString("engine", "auto"); if (!online()) return stand == null && Wake.installed(app) && !alone();
         if (e.equals("android") && androidReady()) return false; if (e.equals("gemini") && gemini()) return true; return groq() || !androidReady() && (gemini() || Wake.installed(app));
     }
 
@@ -124,6 +124,7 @@ final class Ear {
         try {
             r.startRecording(); if (r.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) { fail(id, "O microfone está em uso por outro aplicativo."); return; }
             send(id, "voice_start", o("mode", mode.name().toLowerCase(java.util.Locale.ROOT), "engine", mode == Mode.WAKE ? "local" : "proprio", "sid", id)); opened(mode); boolean called = false;
+            if (mode == Mode.NOME) { ensinarNome(id, r, vad, f, before); return; }
             if (mode == Mode.WAKE) { if (!waitName(id, r, vad, f, before)) return; called = true; asleep = false; focus(); Lat.mark("asked"); send(id, "voice_awake", ""); mode = Mode.CONT; }
             if (online()) net.execute(() -> { if (groq()) try { java.net.HttpURLConnection c = Http.open("https://api.groq.com/"); c.setRequestMethod("HEAD"); c.setConnectTimeout(4000); c.setReadTimeout(4000); c.getResponseCode(); try (java.io.InputStream in = c.getErrorStream() != null ? c.getErrorStream() : c.getInputStream()) { while (in != null && in.read() != -1) { } } } catch (Exception ignored) {} });
             speech(id, mode, extra, r, vad, f, before, called, began);
@@ -158,11 +159,37 @@ final class Ear {
         for (int src : new int[]{MediaRecorder.AudioSource.VOICE_COMMUNICATION, MediaRecorder.AudioSource.VOICE_RECOGNITION}) try { AudioRecord r = new AudioRecord(src, VoiceLogic.RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min * 2, VoiceLogic.RATE)); if (r.getState() == AudioRecord.STATE_INITIALIZED) return r; r.release(); } catch (SecurityException | IllegalArgumentException ignored) {}
         throw new IllegalStateException("microfone");
     }
+    /* ---- The name in the owner's voice: only the shape of the sound is kept, on the tablet, never the sound ---- */
+    private volatile List<float[][]> nomes; static final int EXEMPLOS = 5;
+    private synchronized List<float[][]> nomes() {
+        if (nomes == null) { List<float[][]> l = new ArrayList<>(); try { JSONArray a = new JSONArray(p.getString("nome_voz", "[]")); for (int i = 0; i < a.length(); i++) { JSONArray x = a.getJSONArray(i); float[][] m = new float[x.length()][]; for (int j = 0; j < m.length; j++) { JSONArray y = x.getJSONArray(j); m[j] = new float[y.length()]; for (int k = 0; k < m[j].length; k++) m[j][k] = (float) y.getDouble(k); } l.add(m); } } catch (Exception e) { l.clear(); } nomes = l; } return nomes;
+    }
+    private synchronized void guardaNomes(List<float[][]> l) { JSONArray a = new JSONArray(); try { for (float[][] m : l) { JSONArray x = new JSONArray(); for (float[] v : m) { JSONArray y = new JSONArray(); for (float z : v) y.put(Math.round(z * 1000) / 1000.0); x.put(y); } a.put(x); } } catch (org.json.JSONException e) { return; } p.edit().putString("nome_voz", a.toString()).apply(); nomes = l; }
+    void esquecerNome() { guardaNomes(new ArrayList<>()); }
+    /** Can wait for the name: with the offline model, with the owner's examples, or both. */
+    private boolean sabeNome() { return Wake.installed(app) || nomes().size() >= 3; }
+    /** One utterance at a time, with a little of what came before it. */
+    private static final class Fala { private final Buf b = new Buf(); private int voz, calado; private boolean aberta;
+        /** @return the whole utterance when it has just ended */ short[] ouve(short[] f, int n, boolean v, java.util.ArrayDeque<short[]> before) {
+            if (!aberta) { if (!v) return null; aberta = true; voz = calado = 0; b.n = 0; for (short[] x : tail(before, 12)) b.add(x, x.length); }
+            b.add(f, n); if (v) { voz++; calado = 0; } else calado++; if (voz > 60) { if (calado >= 12) aberta = false; return null; } if (calado < 12) return null; aberta = false; return voz < 4 ? null : b.cut(); } }
+    private void ensinarNome(int id, AudioRecord r, VoiceLogic.Vad vad, short[] f, java.util.ArrayDeque<short[]> before) throws Exception {
+        List<float[][]> ex = new ArrayList<>(); Fala fala = new Fala(); long t0 = System.currentTimeMillis(); send(id, "voice_nome", o("n", 0, "of", EXEMPLOS)); why = "ensinar o nome";
+        while (now(id) && ex.size() < EXEMPLOS) { int n = r.read(f, 0, f.length); if (n <= 0) { if (n < 0) throw new IllegalStateException("leitura " + n); continue; } if (System.currentTimeMillis() - t0 > 60_000) { end(id, "voice_nome", o("fim", true, "ok", false)); return; }
+            before.add(Arrays.copyOf(f, n)); while (before.size() > 90) before.poll(); short[] w = fala.ouve(f, n, vad.add(f, n), before); if (w == null) continue; float[][] m = VozNome.marca(w); if (m == null) { send(id, "voice_nome", o("n", ex.size(), "of", EXEMPLOS, "de_novo", true)); continue; } ex.add(m); send(id, "voice_nome", o("n", ex.size(), "of", EXEMPLOS)); }
+        if (!now(id)) return; double media = VozNome.limite(ex, 1); float[][] fora = null; double pior = 0; for (float[][] x : ex) { List<float[][]> o = new ArrayList<>(ex); o.remove(x); double d = VozNome.nota(x, o); if (d > pior) { pior = d; fora = x; } } if (pior > 1.35 * media) ex.remove(fora); // a cough is not an example
+        guardaNomes(ex); end(id, "voice_nome", o("fim", true, "ok", true));
+    }
     /** Local listening for the name; nothing leaves the tablet before it is heard. */
     private boolean waitName(int id, AudioRecord r, VoiceLogic.Vad vad, short[] f, java.util.ArrayDeque<short[]> before) throws Exception {
-        Wake w = wake; if (w == null) { wake = w = new Wake(app); } w.reset(); int hot = 0; long tick = System.currentTimeMillis(), cpu = 0, heard = 0;
+        boolean modelo = Wake.installed(app); List<float[][]> meus = nomes(); double limite = VozNome.limite(meus, 1.12); Fala fala = new Fala();
+        Wake w = wake; if (w == null) { wake = w = new Wake(app); } if (modelo) w.reset(); int hot = 0; long tick = System.currentTimeMillis(), cpu = 0, heard = 0;
         while (now(id)) { int n = r.read(f, 0, f.length); if (n <= 0) { if (n < 0) throw new IllegalStateException("leitura " + n); continue; } before.add(Arrays.copyOf(f, n)); while (before.size() > 90) before.poll(); // 2.7 s
-            boolean v = vad.add(f, n); if (v) { if (hot == 0) for (short[] x : tail(before, 12)) w.feed(x, x.length); hot = 24; } if (hot == 0) continue; hot--; heard += 30; long t = System.nanoTime(); if (w.feed(f, n)) return true; cpu += System.nanoTime() - t; if (hot == 0) w.reset();
+            boolean v = vad.add(f, n); short[] so = fala.ouve(f, n, v, before);
+            // The name alone: the owner's own examples decide; without them, a small vocabulary of short words.
+            if (so != null) { long t = System.nanoTime(); boolean sim = meus.size() >= 3 ? VozNome.nota(VozNome.marca(so), meus) <= limite : modelo && so.length < VoiceLogic.RATE * 17 / 10 && w.alone(so); cpu += System.nanoTime() - t; if (sim) return true; }
+            if (!modelo) continue;
+            if (v) { if (hot == 0) for (short[] x : tail(before, 12)) w.feed(x, x.length); hot = 24; } if (hot == 0) continue; hot--; heard += 30; long t = System.nanoTime(); if (w.feed(f, n)) return true; cpu += System.nanoTime() - t; if (hot == 0) w.reset();
             if (System.currentTimeMillis() - tick > 60_000) { p.edit().putInt("wake_load", (int) (cpu / 600_000)).apply(); tick = System.currentTimeMillis(); cpu = 0; } }
         return false;
     }
@@ -323,7 +350,7 @@ final class Ear {
     JSONObject config() {
         JSONArray in = new JSONArray(); java.util.Set<String> had = new java.util.HashSet<>(); for (AudioDeviceInfo d : app.getSystemService(AudioManager.class).getDevices(AudioManager.GET_DEVICES_INPUTS)) { String k = kind(d); if (!k.isEmpty() && had.add(k)) in.put(o("id", d.getId(), "name", k)); }
         Map<String,String> l = new TreeMap<>(vocab.learned()); return o("engine", p.getString("engine", "auto"), "review", p.getString("review", "auto"), "noise", p.getString("noise", "auto"), "pause", p.getInt("pause", 0), "gemini_ok", p.getBoolean("gemini_ok", false), "keep_log", p.getBoolean("keep_log", true), "input", p.getInt("input", 0), "inputs", in, "groq", key("groq"), "gemini", key("gemini"), "android", androidReady(), "file_ok", p.getBoolean("file_ok", true) && Build.VERSION.SDK_INT >= 33, "own", own(Mode.CMD), "voiceToday", Usage.today("groq", "voz"), "secondsToday", Usage.secondsToday("groq", "voz"),
-            "cut", p.getBoolean("cut", true), "sons", Sons.config(), "bubble", VoiceChat.wanted(app), "screen", ScreenService.get() != null, "wake", o("ready", Wake.installed(app), "state", Wake.state, "load", p.getInt("wake_load", -1)), "words", new JSONArray(vocab.all()), "mine", new JSONArray(vocab.mine()), "learned", new JSONObject(l), "log", vocab.log(), "effects", effects(), "bench", p.getString("bench", ""));
+            "cut", p.getBoolean("cut", true), "sons", Sons.config(), "bubble", VoiceChat.wanted(app), "screen", ScreenService.get() != null, "wake", o("ready", sabeNome(), "modelo", Wake.installed(app), "voz", nomes().size(), "state", Wake.state, "load", p.getInt("wake_load", -1)), "words", new JSONArray(vocab.all()), "mine", new JSONArray(vocab.mine()), "learned", new JSONObject(l), "log", vocab.log(), "effects", effects(), "bench", p.getString("bench", ""));
     }
     void set(String k, Object v) {
         SharedPreferences.Editor e = p.edit(); String s = String.valueOf(v);

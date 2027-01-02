@@ -33,7 +33,7 @@ public final class Tarefas {
     public static Tarefa get(String id) { for (Tarefa t : TODAS) if (t.id.equals(id)) return t; return null; }
     /** The need behind a name given to the store: "um aplicativo de anotações" names a need, not an application. */
     public static Tarefa necessidade(String nome) {
-        String k = Text.key(nome).replaceFirst("^(?:(?:um|uma|de|para|pra|apps?|aplicativos?|bom|gratis) )+", "");
+        String k = Text.key(nome).replaceFirst("^(?:(?:um|uma|de|para|pra|que|fazer|faz|faca|eu|possa|apps?|aplicativos?|bom|gratis) )+", "");
         for (Tarefa t : TODAS) if (k.equals(Text.key(t.nome)) || k.equals(Text.key(t.busca)) || t.pedido.matcher(k).matches() || t.pedido.matcher(k).lookingAt() && k.split(" ").length <= 3) return t; return null;
     }
     /** What an application is good for, from its own words (name and description of the store). */

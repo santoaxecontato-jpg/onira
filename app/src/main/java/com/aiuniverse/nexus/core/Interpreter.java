@@ -24,6 +24,7 @@ public final class Interpreter {
     /** Fields of knowledge that also read requests. */
     public final List<Specialty> fields = new java.util.concurrent.CopyOnWriteArrayList<>();
     /** Asked only when no rule understood, before a model is called: what she knows about herself. */ public Specialty last;
+    private boolean dentro;
     private Act field(String s, boolean whole) { for (Specialty f : fields) { Act a = f.read(s, whole); if (a != null) return a; } return null; }
 
     private final Env env; private String espera, esperou; private long esperaAt; private Act lastAdjust; private long lastAt = -1; private List<Act> lastPlan;
@@ -105,6 +106,8 @@ public final class Interpreter {
         { Act a = Conversa.talk(s); if (a != null) { name = routine.apply(Conversa.bare(s)); if (name != null) { r.routine = name; return r; } a.said = s; r.acts.add(a); return r; } }
         // An action on the tablet is hers (core/AcoesTablet), before any other reading.
         { Act a = tablet(s); if (a != null) { a.said = bare; r.acts.add(a); return r; } }
+        // "Abra o note in e anote…": an installed application, said in any way (core/Aprende).
+        if (!dentro) for (Specialty x : fields) { Reading p; dentro = true; try { p = x.antes(s, this::read); } finally { dentro = false; } if (p != null) { espera = null; return p; } }
         // Applications are hers (core/Aplicativos), before any other reading. The name may come in the next sentence.
         { Aplicativos.Lido p = Text.is(key, ".*\\b(?:claude|conselho)\\b.*") && !Text.is(key, ".*\\b(?:abr|fech|instal|desinstal)\\w* (?:o |a )?(?:app |aplicativo )?(?:do |da )?claude") ? null : Aplicativos.ler(s, env::app, env::panel);
           if (p != null && !p.falta.isEmpty()) { espera = p.falta; esperaAt = env.clock(); esperou = null; r.question = p.pergunta(); return r; }
@@ -228,7 +231,7 @@ public final class Interpreter {
     /** The same clause is looked at several times while a request is cut into parts; each is worked out once per request. */
     private final ThreadLocal<Map<String,Act>> seen = new ThreadLocal<>();
     /** Only where the tools of the tablet are plugged in. */
-    private Act tablet(String s) { Act a = ToolBook.get("aparelho") == null ? null : AcoesTablet.ler(s, env); return a == null || ToolBook.get(a.tool) == null ? null : a; }
+    private Act tablet(String s) { Act a = ToolBook.get("aparelho") == null ? null : AcoesTablet.ler(s, env); if (a != null && a.tool.equals("arquivo_nome") && Text.is(Text.fold(a.arg("nome")), "n[oa] (?!tablet|downloads?|documentos|pasta|cartao|galeria).+ (?:chamad[oa]|de nome|com o nome) .+")) a = null; /* a folder inside an application */ return a == null || ToolBook.get(a.tool) == null ? null : a; }
     private Act read1(String clause) {
         String s = strip(clause), f = Text.fold(s); if (f.isEmpty() || f.length() > 400) return null; int words = f.split(" ").length;
         if (Text.is(f, "(?:nao|nunca|jamais|evite|sem) .*")) return null;

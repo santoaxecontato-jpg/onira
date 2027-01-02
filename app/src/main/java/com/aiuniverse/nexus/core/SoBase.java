@@ -47,7 +47,7 @@ public final class SoBase {
     public static int barradas() { return BARRADAS.get(); }
     /** Tools that consult someone or something outside the tablet, besides those whose contract already says "internet". */
     public static boolean externa(String tool) {
-        return tool.equals(Act.AI) || tool.matches("claude_\\w+|conselho|pesquisar_web|ler_pagina|abrir_link|clima|criar_imagem|criar_video|analisar_\\w+|buscar_concorrentes|fin_banco|fin_google|vitrine|noticias_mundo|descobrir_ferramenta|instalar_app");
+        return tool.equals(Act.AI) || tool.matches("claude_\\w+|conselho|pesquisar_web|ler_pagina|abrir_link|clima|criar_imagem|criar_video|analisar_\\w+|buscar_concorrentes|fin_banco|fin_google|vitrine|noticias_mundo|descobrir_ferramenta|instalar_app|app_estudar");
     }
 
     /* ---------------- what the person said ---------------- */
@@ -80,6 +80,7 @@ public final class SoBase {
     /** These ask for the mode wherever they are. */
     private static final Pattern[] FORTES = {
         p(ANTES + "(?:" + SO + " )?(?:(?:de )?dentro d[aeo]|com base n[ao]|a partir d[ae]|com|pela|na|no|em|usando(?: " + SO + ")?|consultando(?: " + SO + ")?(?: n?[ao])?)(?: a)? (?:sua|tua)(?: propria)? " + BASE),
+        p(ANTES + "us(?:e|a|ar|ando) " + SO + " (?:a )?(?:(?:sua|tua) )?" + BASE),
         p(ANTES + "(?:(?:de )?dentro d[ae]|" + SO + " (?:com |na |pela |usando )?)(?:a )?(?:base de (?:dados|conhecimentos?)|propria base)"),
         p(ANTES + SO + "(?: (?:com|usando|pelo|do|o|no|aquilo))* que (?:voce|vc|tu)(?: mesm[ao])?(?: ja)? (?:sabe|aprendeu|conhece|tem (?:ai|na memoria|guardado))(?: sozinh[ao])?"),
         p(ANTES + "(?:com|usando) (?:o )?que (?:voce|vc)(?: ja)? sabe(?: sozinh[ao])?"),
@@ -106,7 +107,7 @@ public final class SoBase {
     private static final Pattern SOBRE_O_MODO = Pattern.compile("^(?:(?:fom|fon|ofom|oni|onira|nexus)[,.!: ]+)?(?:me )?(?:como|o que (?:e|faz)|para que serve|pra que serve|explique|explica|quando)\\b.*\\b" + MODO + "\\b.*");
 
     private static final Pattern CHAMADO = Pattern.compile("^(?:(?:ok|ei|oi|ola|hey)[, ]+)?(?:fom|fon|ofom|oni|onira|nexus)\\b[,.!:; ]*");
-    private static final Pattern SOBRA_INICIO = Pattern.compile("^(?:[,.!?:;\\- ]+|(?:e|mas|entao|ai|agora|por favor|ok|certo)(?=[,.:; ]|$))");
+    private static final Pattern SOBRA_INICIO = Pattern.compile("^(?:[,.!?:;\\- ]+|(?:e|mas|entao|ai|agora|para(?! que)|pra(?! que)|por favor|ok|certo)(?=[,.:; ]|$))");
     private static final Pattern SOBRA_FIM = Pattern.compile("(?:[,.!:;\\- ]+|[, ]+(?:e|mas|ou|entao|ai|por favor|agora|ta|ta bom))$");
     private static final Pattern DIGA = Pattern.compile("^(?:me )?(?:responda|responde|diga|diz|fale|fala)(?: me)?[,:]? +(?=(?:o que|qual|quais|quanto|como|quem|quando|onde|por que|porque)\\b)");
     private static final Pattern ACHA = Pattern.compile("(?:^|(?<=[,.:;?] )|(?<=\\bou ))(?:e )?(?:(?:o que|oque|oq)(?: (?:que )?(?:voce|vc|tu))? (?:acha|achas|pensa)|qual (?:e )?(?:a )?(?:sua|tua) opiniao)(?: (?:disso|disto|nisso|sobre isso|sobre|de|do|da|em)(?![a-z0-9]))?(?: isso(?![a-z0-9]))?");

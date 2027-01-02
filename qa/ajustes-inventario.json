@@ -751,7 +751,7 @@
   "vezes": 1,
   "efeito": {
    "guarda": [
-    "nx-wake-idle=120"
+    "nx-wake-idle=0"
    ]
   }
  },

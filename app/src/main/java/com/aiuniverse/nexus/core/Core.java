@@ -88,6 +88,7 @@ public final class Core {
             else { if (soBaseSegundos() == 0) store.write("sobase.proxima", env.now().plusMinutes(5).toString());
                 o.text = p.opiniao || p.capacidade ? "Só base. Sobre o quê? Diga o assunto, que eu respondo só com o que está em mim." : "Só base. Pode perguntar: a próxima eu respondo só com o que está em mim."; return o; }
         }
+        ligadoAntes = !p.pede && soBaseSegundos() > 0;
         store.write("sobase.proxima", ""); anterior = resto; quandoAnterior = env.now();
         // Undoing is her own, in this mode too.
         if (Text.key(resto).matches("(?:desfaz|desfaca|desfazer)(?: isso| tudo| o que fez)?")) { Answer u = undo(o); u.text = "Só base. " + u.text; return u; }
@@ -122,13 +123,16 @@ public final class Core {
         if (faltou || !x.forAi.isEmpty()) { o.text += " O resto" + (x.forAi.isEmpty() ? "" : ", \"" + x.forAi + "\",") + " eu não sei responder só com a minha base."; o.naoSabe = true; evolution.lacuna(x.forAi.isEmpty() ? pedido : x.forAi); }
         health.count("nativas", 1); health.save(true); return o;
     }
-    private Answer naoSei(Answer o, String pedido, boolean tambemConsegue) {
+    private volatile boolean ligadoAntes; private static final java.util.regex.Pattern ORDEM = java.util.regex.Pattern.compile("^(?:(?:fom|ofom|por favor|voce|vc|pode|quero que|me) )*(?:abr|entr|toc|toqu|cri|faz|fac|mand|envi|instal|baix|post|public|edit|pesquis|procur|escrev|coloc|coloqu|mostr|mud|troc|lig|deslig|ativ|agend|marc|marqu|us|apert|cliqu|clic|grav|tir|compr|respond|aprend|pergunt)\\w*\\b.*");
+    private Answer naoSei(Answer o, String pedido, boolean tambemConsegue) throws InterruptedException {
+        // The mode was left on and this is an order, not a test of knowledge: she offers the way out instead of refusing (Lucca, 02/01/2027).
+        if (ligadoAntes && ORDEM.matcher(Text.key(pedido)).matches() && env.confirm("O modo só base está ligado e isso eu ainda não sei fazer sozinha. Desligo o modo e faço com ajuda?")) { store.write("sobase.ate", ""); store.write("sobase.proxima", ""); o.handled = false; o.soBase = false; return o; }
         o.naoSabe = true; evolution.lacuna(pedido);
         String perto = academia instanceof Conhecido ? ((Conhecido) academia).perto(pedido) : "";
         if (perto.isEmpty()) { String t = manual.perto(pedido); if (!t.isEmpty()) perto = "o assunto \"" + t + "\" do meu manual"; }
         o.text = "Só base. Isso eu não sei responder só com a minha base" + (tambemConsegue ? ", nem tenho ferramenta própria para fazer" : "") + ". "
             + (perto.isEmpty() ? "O que eu tenho em mim: tributos, trabalho e RH, finanças, gestão, o tablet e como eu funciono." : "O mais perto que sei é " + perto + ".")
-            + " Anotei como lacuna para aprender.";
+            + " Anotei como lacuna para aprender." + (ligadoAntes ? " O modo só base está ligado por mais " + Math.max(1, soBaseSegundos() / 60) + " minutos; para desligar, diga: desligue o modo só base." : "");
         return o;
     }
     private String daArea() {

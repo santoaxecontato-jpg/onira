@@ -20,12 +20,13 @@ final class Vocab {
     private static Vocab shared; private final SharedPreferences p; private final Context app; private Set<String> common;
     static synchronized Vocab get(Context c) { if (shared == null) shared = new Vocab(c.getApplicationContext()); return shared; }
     private Vocab(Context c) { app = c; p = c.getSharedPreferences("nexus_voice", Context.MODE_PRIVATE); }
+    /** Names of the applications the person installed: recognized as they are written. Filled by AppsLink. */ static volatile List<String> APPS = new ArrayList<>();
     SharedPreferences prefs() { return p; }
     private JSONArray array(String k) { try { return new JSONArray(p.getString(k, "[]")); } catch (Exception e) { return new JSONArray(); } }
     synchronized List<String> mine() { List<String> o = new ArrayList<>(); JSONArray a = array("words"); for (int i = 0; i < a.length(); i++) o.add(a.optString(i)); return o; }
     synchronized Map<String,String> learned() { Map<String,String> m = new LinkedHashMap<>(); try { JSONObject o = new JSONObject(p.getString("learned", "{}")); for (Iterator<String> i = o.keys(); i.hasNext(); ) { String k = i.next(); m.put(k, o.optString(k)); } } catch (Exception ignored) {} return m; }
     /** The person's words first: they matter most and the hint is short. */
-    List<String> all() { Set<String> s = new LinkedHashSet<>(mine()); s.addAll(learned().values()); s.addAll(VoiceLogic.BASE); JSONArray off = array("off"); for (int i = 0; i < off.length(); i++) s.remove(off.optString(i)); return new ArrayList<>(s); }
+    List<String> all() { Set<String> s = new LinkedHashSet<>(mine()); s.addAll(learned().values()); s.addAll(APPS); s.addAll(VoiceLogic.BASE); JSONArray off = array("off"); for (int i = 0; i < off.length(); i++) s.remove(off.optString(i)); return new ArrayList<>(s); }
     synchronized String add(String word) {
         String w = word == null ? "" : word.replaceAll("\\s+", " ").trim(); if (w.length() < 2 || w.length() > 40 || w.matches(".*\\d{4,}.*")) return "Use uma palavra ou nome curto, sem números de documento."; List<String> m = mine(); for (String x : m) if (x.equalsIgnoreCase(w)) { m.remove(x); break; } m.add(0, w); while (m.size() > 200) m.remove(m.size() - 1); p.edit().putString("words", new JSONArray(m).toString()).apply(); return "Aprendi a palavra " + w + ".";
     }

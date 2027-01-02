@@ -16,6 +16,7 @@ public final class Operador {
         boolean digitar(int id, String texto) throws Exception;
         /** A touch on the empty middle of the page. Refused (false) where there is a button. */ boolean centro() throws Exception;
         boolean voltar() throws Exception;
+        /** Types and asks to search. */ default boolean procurar(int id, String t) throws Exception { return digitar(id, t); }
         default boolean rolar() throws Exception { return false; }
         void espera(long ms) throws InterruptedException;
         void diga(String passo);
@@ -85,7 +86,7 @@ public final class Operador {
                 if (escreveu) viu |= mostra(s, texto);
                 switch (op) {
                     case "centro": ok = tela.centro(); break; case "voltar": ok = tela.voltar(); break; case "rolar": ok = tela.rolar(); break;
-                    case "tocar": case "digitar": { Item i = mesmo(itens(s), p); if (i == null) break; tela.diga(op.equals("tocar") ? "Tocando em " + i.rotulo : "Escrevendo"); if (op.equals("tocar")) ok = tela.tocar(i.id); else { String t = Json.str(p.get("texto")).replace("{texto}", texto); ok = tela.digitar(i.id, t); escreveu |= ok && t.contains(texto) && !texto.isEmpty(); } break; }
+                    case "procurar": case "tocar": case "digitar": { Item i = mesmo(itens(s), p); if (i == null) break; tela.diga(op.equals("tocar") ? "Tocando em " + i.rotulo : "Escrevendo"); if (op.equals("tocar")) ok = tela.tocar(i.id); else { String t = Json.str(p.get("texto")).replace("{texto}", texto); ok = op.equals("procurar") ? tela.procurar(i.id, t) : tela.digitar(i.id, t); escreveu |= ok && t.contains(texto) && !texto.isEmpty(); } break; }
                     default: ok = true;
                 }
                 tela.espera(ok ? 900 : 600);

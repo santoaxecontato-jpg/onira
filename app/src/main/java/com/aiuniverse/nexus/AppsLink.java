@@ -64,6 +64,25 @@ final class AppsLink implements Aprende.Port {
         Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto); List<ResolveInfo> l = app.getPackageManager().queryIntentActivities(new Intent(i).setPackage(p), 0);
         for (ResolveInfo r : l) if (r.activityInfo != null && r.activityInfo.exported) { AgentTools.openedAt = android.os.SystemClock.uptimeMillis(); return start(i.setClassName(p, r.activityInfo.name)); } return false;
     }
+    @Override public List<String> recentes() {
+        PackageManager pm = app.getPackageManager(); java.util.Map<String,Long> at = new java.util.HashMap<>(); for (String p : instalados().keySet()) if (!sistema(p)) try { at.put(p, pm.getPackageInfo(p, 0).firstInstallTime); } catch (PackageManager.NameNotFoundException ignored) {}
+        List<String> l = new ArrayList<>(at.keySet()); l.sort((a, b) -> Long.compare(at.get(b), at.get(a))); return l;
+    }
+    private android.media.session.MediaController player(String p) { try { for (android.media.session.MediaController c : app.getSystemService(android.media.session.MediaSessionManager.class).getActiveSessions(new android.content.ComponentName(app, Avisos.class))) if (p.equals(c.getPackageName())) return c; } catch (SecurityException ignored) {} return null; }
+    @Override public boolean tocando(String p) { android.media.session.MediaController c = player(p); if (c != null) { android.media.session.PlaybackState s = c.getPlaybackState(); return s != null && s.getState() == android.media.session.PlaybackState.STATE_PLAYING; } return false; }
+    @Override public void tocar(String p) {
+        android.media.session.MediaController c = player(p); if (c != null) { c.getTransportControls().play(); return; }
+        // Official way of asking a player that is not awake yet: "play anything".
+        Intent any = new Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).putExtra(android.provider.MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*").putExtra(android.app.SearchManager.QUERY, "").setPackage(p); if (start(any)) return;
+        android.media.AudioManager a = app.getSystemService(android.media.AudioManager.class); for (int k : new int[]{android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.ACTION_UP}) a.dispatchMediaKeyEvent(new android.view.KeyEvent(k, android.view.KeyEvent.KEYCODE_MEDIA_PLAY));
+    }
+    @Override public void ajustesTela() { start(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+    /** Claude on the paired PC first; without him, one of the free AIs. Only the name of the task goes out. */
+    @Override public String ensinar(String pergunta) throws Exception {
+        com.aiuniverse.nexus.core.SoBase.exigir("professor"); AgentEngine e = AgentEngine.get(app);
+        if (ClaudeMode.bridge(app) != null) try { ClaudeMode m = new ClaudeMode(ClaudeMode.bridge(app), new ClaudeMode.Hands() { public String run(String t, JSONObject a) { return "Sem ferramentas nesta tarefa. Responda só com os passos."; } public boolean confirm(String t) { return false; } public void step(String t) {} public void partial(String t) {} public String free(String t) { return ""; } }); String r = m.talk("", false, "", pergunta, "Responda só com os passos pedidos."); if (r != null && !com.aiuniverse.nexus.core.Passos.ler(r).isEmpty()) return r; } catch (ClaudeMode.Off x) { /* the PC is off */ } catch (InterruptedException x) { throw x; } catch (Exception x) { ErrLog.add("professor", x); }
+        AiRouter.Reply r = e.llm.chat(new org.json.JSONArray().put(new JSONObject().put("role", "user").put("content", pergunta)), "profunda"); return r.text == null ? "" : r.text.replaceAll("(?s)<think>.*?</think>", "");
+    }
     @Override public void casa() throws InterruptedException { if (MainActivity.resumed) return; start(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); for (int i = 0; i < 40 && !MainActivity.resumed; i++) Thread.sleep(100); }
     @Override public void guardar(String t) { try { host.ui("agent_memory", new JSONObject().put("title", "Anotação").put("text", t)); } catch (org.json.JSONException ignored) {} }
 
@@ -75,6 +94,7 @@ final class AppsLink implements Aprende.Port {
             public String ler() throws Exception { return AgentTools.clear(s(), s().read()); }
             public boolean tocar(int id) throws Exception { try { return aqui() && tools.tapTask(id, pkg); } catch (IllegalStateException e) { return false; } }
             public boolean digitar(int id, String t) throws Exception { try { return aqui() && s().type(id, t, false); } catch (IllegalStateException e) { return false; } }
+            public boolean procurar(int id, String t) throws Exception { try { return aqui() && s().type(id, t, true); } catch (IllegalStateException e) { return false; } }
             public boolean centro() { return aqui() && s().center(); }
             public boolean rolar() { return aqui() && s().scroll(true); }
             public boolean voltar() { return aqui() && s().key("voltar"); }
@@ -85,14 +105,15 @@ final class AppsLink implements Aprende.Port {
 
     /* ---- Applications that arrive by any way: noticed, studied and told in the chat ---- */
     private Aprende quem; private volatile long olhou; private final java.util.concurrent.ExecutorService fundo = java.util.concurrent.Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "apps"); t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY); return t; });
+    private void nomes() { List<String> l = new ArrayList<>(); java.util.Set<String> c = Vocab.get(app).common(); for (String p : recentes()) { String n = instalados().get(p).split("\\s*[:|(–—]\\s*|\\s+-\\s+", 2)[0].trim(); if (n.length() >= 3 && n.length() <= 24 && !c.contains(AgentLogic.norm(n)) && !bloqueado(p, n) && l.size() < 20) l.add(n); } Vocab.APPS = l; }
     void acompanhar(Aprende a) {
         quem = a; IntentFilter f = new IntentFilter(Intent.ACTION_PACKAGE_ADDED); f.addDataScheme("package");
         // A broadcast of Android itself: nothing outside the system can send it.
-        app.registerReceiver(new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { if (i.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return; mudou.run(); fundo.execute(() -> { try { Thread.sleep(4000); ver(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } }); } }, f);
+        app.registerReceiver(new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { if (i.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return; mudou.run(); fundo.execute(() -> { try { nomes(); Thread.sleep(4000); ver(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } }); } }, f);
         olhar();
     }
     /** Called when the screen comes back: what was installed meanwhile, then a few that were never studied. */
-    void olhar() { long now = System.currentTimeMillis(); if (now - olhou < 60_000) return; olhou = now; fundo.execute(() -> { try { Thread.sleep(6000); ver(); for (String p : quem.faltam(4)) { quem.estudar(p, null); Thread.sleep(2500); } } catch (InterruptedException e) { Thread.currentThread().interrupt(); } catch (RuntimeException e) { ErrLog.add("estudo dos aplicativos", e); } }); }
+    void olhar() { long now = System.currentTimeMillis(); if (now - olhou < 60_000) return; olhou = now; fundo.execute(() -> { try { nomes(); Thread.sleep(6000); ver(); for (String p : quem.faltam(4)) { quem.estudar(p, null); Thread.sleep(2500); } } catch (InterruptedException e) { Thread.currentThread().interrupt(); } catch (RuntimeException e) { ErrLog.add("estudo dos aplicativos", e); } }); }
     private void ver() {
         List<String> l = quem.novos(); if (l.isEmpty()) return; host.ui("apps_changed", "");
         for (String p : l.subList(0, Math.min(3, l.size()))) try { String r = quem.estudar(p, null), n = instalados().get(p); host.ui("tarefa_aviso", new JSONObject().put("voz", false).put("text", "Vi que o " + n + " foi instalado e estudei o que ele faz. " + r)); } catch (Exception e) { ErrLog.add("aplicativo novo", e); }

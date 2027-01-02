@@ -164,3 +164,7 @@ Pedido do Lucca: "conferir se ele ainda consegue persistir (OFOM faz um vídeo) 
 - 01/01/2027 A FOM instala aplicativos pela Play Store com um sim que traz o nome, estuda o que fazem e aprende a trabalhar dentro deles (docs/APLICATIVOS.md). Antes ela só abria a loja. Compra continua fora.
 - 01/01/2027 "Anote que…" vai para o aplicativo de anotações, com cópia na memória; senha e código ficam só na memória.
 - 01/01/2027 A resposta a um pedido aparece só na legenda acima da barra e no chat. Não vira notificação, nem entra no histórico do sino.
+- 02/01/2027 (Lucca): resposta enviada no WhatsApp pelo FOM ou pelo dono nunca é tratada como mensagem nova. Texto curto ("ok") só é reconhecido como nosso por 90 segundos, porque o cliente também escreve isso.
+- 02/01/2027 (Lucca): modo só base entende, explica e usa os aplicativos sem provedor. Quando não sabe, diz quanto falta para o modo acabar e oferece sair; nunca sai sozinho.
+- 02/01/2027 (Lucca): o que uma IA ensina sobre um aplicativo é guardado como passos conferidos, para a segunda vez não depender dela.
+- 02/01/2027: nome sozinho reconhecido por cinco exemplos da voz do dono; só o formato do som fica guardado.

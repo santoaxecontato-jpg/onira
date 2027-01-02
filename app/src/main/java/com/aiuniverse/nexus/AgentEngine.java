@@ -195,6 +195,7 @@ final class AgentEngine implements AgentTools.Host {
             if (out.optString("provider").equals("NEXUS") && out.optBoolean("ok")) Usage.add("nexus", "local", 0, 0, true); put(out, "ms", took); AgentLogic.Command ear = AgentLogic.local(text); boolean aloud = voice || out.optBoolean("ok") && ear != null && AgentLogic.aloud(ear.tool); put(out, "aloud", aloud);
             // The last step of the card. After a stop, stop() already told CANCELADO and this one is refused.
             if (me == number) { respostaFalada = aloud; String said = Progresso.curta(out.optString("text"), 140); emite(new Etapa(tarefa, out.optBoolean("stopped") ? Etapa.Tipo.CANCELADO : out.optBoolean("ok") ? Etapa.Tipo.CONCLUIDO : Etapa.Tipo.DESISTENCIA, said, "", 0, -1, out.optBoolean("ok") ? null : Etapa.Falha.TEMPORARIA, System.currentTimeMillis())); }
+            if (!out.optBoolean("stopped") && (id == null || !id.startsWith("sched-"))) try { CoreDevice.get(app, tools, this).aprende.registra(text, heard == null ? "" : heard.optString("raw"), out.optString("text"), out.optString("provider", "erro"), "só base".equals(out.optString("model"))); } catch (Throwable e) { ErrLog.add("registro", e); }
             vez.remove(); ui("agent_reply", out);
             if (me == number && !novoFundo.isEmpty()) for (Pendencias.Item i : pendencias.abertas()) if (i.id.equals(novoFundo)) cartaoDoFundo(i); BiConsumer<String,JSONObject> sd = side; if (sd != null && id != null) sd.accept(id, out); if (id != null && id.startsWith("sched-")) Sched.finished(app, out); BiConsumer<String,Boolean> done = onReply; if (done != null && !out.optBoolean("stopped") && (id == null || !id.startsWith(VoiceChat.BUBBLE))) done.accept(out.optString("text"), aloud);
         });
@@ -223,7 +224,7 @@ final class AgentEngine implements AgentTools.Host {
         // "Só a minha base" is decided before anything else looks at the request: from here nothing of it reaches the outside (core/SoBase).
         boolean agendado = tarefa.startsWith("sched-");
         boolean soBase; try { soBase = agendado ? SoBase.ler(text).pede : CoreDevice.get(app, tools, this).core.soBaseVale(text); } catch (Throwable e) { ErrLog.add("só base", e); soBase = SoBase.ler(text).pede; }
-        if (soBase) { soBase(text, notes, out, heard, files); return; }
+        if (soBase) { if (!soBase(text, notes, out, heard, files)) return; out.remove("model"); out.remove("private"); } // true: the person chose to leave the mode, and the request goes on
         // A file first: what it is decides where it goes. Its content travels apart from the request, always as data.
         // "Mostre o print", "procure o arquivo contrato": an order about the tablet is not about a file sent to the chat before.
         boolean tablet = false; if (files == null || files.length() == 0) try { tablet = com.aiuniverse.nexus.core.AcoesTablet.ler(text, CoreDevice.get(app, tools, this)) != null; } catch (Throwable e) { ErrLog.add("ação do tablet", e); }
@@ -327,20 +328,22 @@ final class AgentEngine implements AgentTools.Host {
     }
     /** The whole request answered inside: no model, no search, no computer. The lock stays closed until the answer is ready. */
     @SuppressWarnings("try")
-    private void soBase(String text, String notes, JSONObject out, JSONObject heard, JSONArray files) throws Exception {
+    private boolean soBase(String text, String notes, JSONObject out, JSONObject heard, JSONArray files) throws Exception {
         out.put("provider", "NEXUS").put("model", "só base").put("private", true); progress("Só base: respondendo sem IA de fora…");
         CoreDevice own = null;
         try (SoBase.Janela janela = SoBase.fechar()) {
             own = CoreDevice.get(app, tools, this);
             String more = Anexos.get(app).turn(text, files, this, out); // what is read on the tablet still works
-            if (more != null && more.isEmpty()) return;
-            if (more != null) { out.put("text", "Só base. Isso eu não sei responder só com a minha base: entender esse anexo precisa de uma inteligência de fora."); return; }
-            String zap = ZapLink.voice(app, text); if (zap != null) { out.put("text", zap).put("private", true); return; }
+            if (more != null && more.isEmpty()) return false;
+            if (more != null) { out.put("text", "Só base. Isso eu não sei responder só com a minha base: entender esse anexo precisa de uma inteligência de fora."); return false; }
+            String zap = ZapLink.voice(app, text); if (zap != null) { out.put("text", zap).put("private", true); return false; }
             own.core.notes(notes); com.aiuniverse.nexus.core.Core.Answer did = own.handle(text, false, heard);
+            if (did == null && own.core.soBaseSegundos() == 0 && !SoBase.ler(text).pede) return true;
             out.put("text", did == null || did.text.isEmpty() ? "Só base. Isso eu não sei responder só com a minha base." : did.text);
         } catch (InterruptedException e) { throw e; }
         catch (Throwable e) { ErrLog.add("só base", e); out.put("text", "Só base. Isso eu não sei responder só com a minha base: deu um erro aqui dentro."); }
         finally { long segundos = own == null ? 0 : own.core.soBaseSegundos(); ui("so_base", new JSONObject().put("segundos", segundos)); }
+        return false;
     }
     private void create(com.aiuniverse.nexus.core.Criacao.Pedido c, JSONObject out) throws Exception {
         JSONObject a = new JSONObject().put("descricao", c.descricao).put("formato", c.formato); if (c.ferramenta.equals("criar_video")) a.put("segundos", c.segundos);

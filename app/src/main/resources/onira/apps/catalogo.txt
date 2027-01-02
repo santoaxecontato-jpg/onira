@@ -1,0 +1,47 @@
+# pacotes | nomes | tarefas | para que serve | funções separadas por ; | caminhos: tarefa = passos separados por >
+# Caminhos são palavras que costumam aparecer na tela. O operador só toca no que encontrar e confere na tela.
+com.google.android.youtube|youtube|musica|assistir e publicar vídeos|procurar vídeos;inscrever-se em canais;criar playlists;publicar vídeos e Shorts;criar canal|pesquisar = PROCURAR: {texto}; criar canal = TOCAR: Você > TOCAR: Criar canal|Crie um canal|Seu canal > DIGITAR: {texto} > TOCAR: Criar canal; criar playlist = TOCAR: Você > TOCAR: Nova playlist|Playlists > DIGITAR: {texto} > TOCAR: Criar; ver historico = TOCAR: Você > TOCAR: Histórico; abrir shorts = TOCAR: Shorts; ver inscricoes = TOCAR: Inscrições
+com.spotify.music|spotify|musica|ouvir músicas e podcasts|tocar músicas, artistas e playlists;criar playlists;seguir artistas;ouvir podcasts|pesquisar = TOCAR: Buscar > PROCURAR: {texto}; criar playlist = TOCAR: Sua Biblioteca > TOCAR: Criar > TOCAR: Playlist > DIGITAR: {texto} > TOCAR: Criar; abrir biblioteca = TOCAR: Sua Biblioteca; ver curtidas = TOCAR: Sua Biblioteca > TOCAR: Músicas Curtidas
+com.orion.notein.global,com.orion.notein|notein|anotar,desenhar|escrever à mão, fazer anotações e marcar PDF|criar cadernos e páginas;escrever com caneta ou caixa de texto;importar e marcar PDF;organizar em pastas|
+com.google.android.keep|google keep,keep,keep notes|anotar,lista|fazer notas e listas rápidas|criar notas;criar listas com caixas de marcar;notas de voz;lembretes;cores e marcadores|criar lista = TOCAR: Nova lista|Lista; pesquisar = PROCURAR: {texto}
+com.samsung.android.app.notes|samsung notes|anotar,desenhar|fazer anotações|digitar;escrever à mão;importar PDF|
+notion.id|notion|anotar,documento,lista|organizar notas, tarefas e páginas|criar páginas;bancos de dados;listas;compartilhar páginas|pesquisar = PROCURAR: {texto}; criar pagina = TOCAR: Nova página|Criar > DIGITAR: {texto}
+com.evernote|evernote|anotar|fazer e organizar anotações|criar notas;cadernos;digitalizar|
+com.canva.editor|canva|design|criar artes, posts, convites e vídeos curtos|criar design;usar modelos prontos;editar fotos;baixar e compartilhar artes|pesquisar = PROCURAR: {texto}; criar post = TOCAR: Criar um design|Criar > PROCURAR: post para instagram; criar design = TOCAR: Criar um design|Criar; ver projetos = TOCAR: Projetos; ver modelos = TOCAR: Modelos
+com.lemon.lvoverseas|capcut|editar_video|editar vídeos|cortar e juntar vídeos;colocar texto, música e legenda automática;usar modelos;exportar|criar projeto = TOCAR: Novo projeto; criar video = TOCAR: Novo projeto; ver modelos = TOCAR: Modelos
+com.camerasideas.instashot|inshot|editar_video,editar_foto|editar vídeos e fotos|cortar;música;texto;filtros|criar video = TOCAR: Vídeo > TOCAR: Novo
+com.instagram.android|instagram,insta||publicar fotos, Reels e Stories e falar com clientes|ver o feed;procurar perfis;publicar;responder direct|pesquisar = TOCAR: Pesquisar e explorar|Pesquisar > PROCURAR: {texto}; ver perfil = TOCAR: Perfil; ver mensagens = TOCAR: Mensagens|Direct|Mensagem; ver notificacoes = TOCAR: Notificações|Atividade; ver reels = TOCAR: Reels; criar post = TOCAR: Criar|Nova publicação
+com.facebook.katana|facebook||rede social, páginas e grupos|ver o feed;procurar páginas;publicar;grupos|pesquisar = PROCURAR: {texto}; ver notificacoes = TOCAR: Notificações
+com.zhiliaoapp.musically|tiktok,tik tok||ver e publicar vídeos curtos|procurar vídeos;publicar;ver perfil|pesquisar = PROCURAR: {texto}; ver perfil = TOCAR: Perfil; ver mensagens = TOCAR: Caixa de entrada
+com.whatsapp.w4b|whatsapp business,whatsapp,whats,zap,zap business||conversar com clientes|conversas;etiquetas;catálogo;respostas rápidas|pesquisar = PROCURAR: {texto}; ver status = TOCAR: Atualizações|Status; ver ligacoes = TOCAR: Ligações; ver ferramentas = TOCAR: Ferramentas
+com.whatsapp|whatsapp,whats,zap||conversar por mensagens|conversas;chamadas;status|pesquisar = PROCURAR: {texto}; ver status = TOCAR: Atualizações|Status; ver ligacoes = TOCAR: Ligações
+org.telegram.messenger|telegram||conversar por mensagens|conversas;canais;grupos|pesquisar = PROCURAR: {texto}
+com.google.android.gm|gmail,email do google||ler e escrever e-mails|ler;procurar;escrever;marcadores|pesquisar = PROCURAR: {texto}; criar email = TOCAR: Escrever
+com.google.android.apps.docs|google drive,drive||guardar e abrir arquivos na nuvem|procurar arquivos;enviar arquivos;criar pastas|pesquisar = PROCURAR: {texto}; criar pasta = TOCAR: Novo|Criar > TOCAR: Pasta > DIGITAR: {texto} > TOCAR: Criar
+com.google.android.apps.docs.editors.docs|google docs,documentos google,docs|documento|escrever documentos|criar;editar;compartilhar|criar documento = TOCAR: Novo documento|Criar > TOCAR: Novo documento; pesquisar = PROCURAR: {texto}
+com.google.android.apps.docs.editors.sheets|google planilhas,planilhas google,sheets|planilha|fazer planilhas|criar;editar;fórmulas|criar planilha = TOCAR: Nova planilha|Criar > TOCAR: Nova planilha; pesquisar = PROCURAR: {texto}
+com.google.android.apps.photos|google fotos,fotos||ver e organizar fotos|procurar fotos;álbuns;editar;backup|pesquisar = PROCURAR: {texto}; criar album = TOCAR: Coleções|Biblioteca > TOCAR: Criar > TOCAR: Álbum > DIGITAR: {texto}
+com.google.android.calendar|google agenda,agenda google||compromissos|ver dias;criar eventos;lembretes|pesquisar = PROCURAR: {texto}
+com.google.android.apps.maps|google maps,maps||mapas e rotas|procurar lugares;rotas;salvar locais|pesquisar = PROCURAR: {texto}
+com.waze|waze||rotas com trânsito|procurar destino;avisos de trânsito|pesquisar = PROCURAR: {texto}
+com.android.chrome|google chrome,chrome||navegar na internet|abrir sites;abas;favoritos;baixar arquivos|criar aba = TOCAR: Nova guia|Nova aba
+com.google.android.apps.translate|google tradutor,tradutor|traduzir|traduzir textos, voz e imagens|digitar texto;câmera;conversa|traduzir = DIGITAR: {texto}
+com.android.vending|play store,loja de aplicativos||instalar e atualizar aplicativos|procurar;instalar;atualizar|pesquisar = PROCURAR: {texto}
+com.netflix.mediaclient|netflix||assistir filmes e séries|procurar;minha lista;baixar|pesquisar = PROCURAR: {texto}
+com.pinterest|pinterest||guardar e procurar ideias em imagens|procurar;criar pins;pastas|pesquisar = TOCAR: Pesquisar > PROCURAR: {texto}; criar pasta = TOCAR: Criar > TOCAR: Pasta > DIGITAR: {texto} > TOCAR: Criar
+com.linkedin.android|linkedin||rede profissional|publicar;procurar pessoas e vagas|pesquisar = PROCURAR: {texto}
+com.duolingo|duolingo|idioma|aprender idiomas|lições;prática diária|
+com.niksoftware.snapseed|snapseed|editar_foto|editar fotos|ajustes;filtros;recortar|
+com.adobe.scan.android|adobe scan|digitalizar|digitalizar documentos|foto vira PDF;reconhecer texto|
+com.trello|trello|lista|organizar tarefas em quadros|quadros;listas;cartões|pesquisar = PROCURAR: {texto}
+com.nuvemshop.app,com.tiendanube.app,com.nuvemshop.nuvemshop|nuvemshop,nuvem shop||administrar a loja virtual|ver vendas;produtos;clientes;estatísticas|ver pedidos = TOCAR: Vendas|Pedidos; ver vendas = TOCAR: Vendas|Pedidos; ver produtos = TOCAR: Produtos; ver clientes = TOCAR: Mais|Menu > TOCAR: Clientes
+bling.android|bling||gestão: pedidos, estoque, notas e financeiro|pedidos de venda;produtos;estoque;notas fiscais|ver pedidos = TOCAR: Vendas|Pedidos|Pedidos de venda; ver produtos = TOCAR: Produtos|Cadastros
+com.kiwify.app|kiwify||vender produtos digitais|ver vendas;saldo;produtos|ver vendas = TOCAR: Vendas; ver produtos = TOCAR: Produtos
+com.openai.chatgpt|chatgpt,chat gpt||conversar com a IA da OpenAI|perguntar;criar textos;imagens|
+com.anthropic.claude|claude||conversar com o Claude|perguntar;projetos;arquivos|
+com.google.android.apps.bard|gemini||conversar com a IA do Google|perguntar;imagens|
+com.shopee.br|shopee||comprar e vender|procurar produtos;pedidos|pesquisar = PROCURAR: {texto}
+com.mercadolibre|mercado livre||comprar e vender|procurar produtos;compras;vendas|pesquisar = PROCURAR: {texto}
+com.google.android.deskclock|relogio||alarmes, cronômetro e temporizador|alarme;timer;cronômetro|
+com.google.android.calculator|calculadora||fazer contas|contas;histórico|
+org.videolan.vlc|vlc||tocar vídeos e músicas do tablet|abrir arquivos;listas|

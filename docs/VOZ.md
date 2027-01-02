@@ -118,3 +118,16 @@ Desde 31/12/2026 a assistente se chama FOM e a empresa e a interface, OFOM. "ONI
 
 ## Som de abertura
 `som_inicio.wav`, 2,4 s, calculado em `qa/som/gerar.py`: dois toques e um acorde suspenso que descansa (tensão e alívio). `Sons.welcome` toca uma vez quando a tela é criada; voltar para ela, girar ou a página ser refeita não toca. Calado com música ou ligação, cede para qualquer sinal da conversa e tem botão em Ajustes, Sons da conversa.
+
+## Nome sozinho (02/01/2027)
+"FOM" dito sozinho falhava: o detector só ouvia bem o nome seguido de um pedido. Laboratório com vozes sintéticas, não com a voz do Lucca nem no VAIO:
+
+| Forma | Nome sozinho ouvido | Falso com palavra curta parecida |
+|---|---|---|
+| Antes | cerca de 1 em 4 | quase nenhum |
+| Vocabulário pequeno | 57 de 90 | 4 de 240 |
+| Cinco exemplos da própria voz, fator 1,15 | 337 de 360 | 184 de 2160 |
+
+- Ficou: exemplos da voz quando existem (fator 1,12, mais rígido que o medido), vocabulário pequeno quando não existem.
+- Ajustes, Voz, "Ensinar o nome com a sua voz": cinco vezes. Guarda só números do formato do som, nunca a gravação. "Esquecer" apaga.
+- Para de escutar após 2 horas sem uso (antes, 30 minutos); ajustável.

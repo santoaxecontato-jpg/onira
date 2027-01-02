@@ -47,6 +47,7 @@ public final class Avisos extends NotificationListenerService {
         try {
             ZapLink.seen(this, n); // Comando WhatsApp: does nothing while it is off.
             FinLink.pix(this, n); // Finanças: finished Pix of the apps the person marked, only while turned on. It does not change what is shown here.
+            if (ZapLink.answered(n)) { synchronized (WAITING) { WAITING.remove(n.getKey()); } return; } // what the owner answered is not news
             JSONObject o = read(n); if (o == null) return; if (Vitrine.hints(n.getPackageName())) Vitrine.hint(o); boolean media = o.optBoolean("media"); Ranking r = new Ranking();
             if (!media && rank != null && rank.getRanking(n.getKey(), r) && r.getImportance() < NotificationManager.IMPORTANCE_DEFAULT) return; // the person silenced it in Android
             String face = o.optString("title") + "\n" + o.optString("text"), key = media ? "media:" + n.getPackageName() : n.getKey();

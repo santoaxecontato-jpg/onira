@@ -8,6 +8,8 @@ public interface Specialty {
     String[] tools();
     /** The action this sentence asks for, or null. {@code whole} is true for the complete request, false for one of its clauses. */
     Act read(String said, boolean whole);
+    /** Looks at the whole request before the general rules; {@code ler} reads another sentence by them. Null for almost everything. */
+    default Reading antes(String said, java.util.function.Function<String,Reading> ler) { return null; }
     /** Answer of one of its tools. Text starting with "SEM_DADOS: " means there was nothing to work with. */
     String run(Act a) throws Exception;
 

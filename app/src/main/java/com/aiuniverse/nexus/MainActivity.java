@@ -330,6 +330,7 @@ public final class MainActivity extends Activity {
             case "voice_learn": { JSONArray pairs = new JSONArray(); for (Map.Entry<String,String> e : VoiceLogic.learn(m.optString("heard"), m.optString("edited")).entrySet()) pairs.put(new JSONObject().put("wrong", e.getKey()).put("right", e.getValue())); if (pairs.length() > 0) send("voice_learn", pairs); break; }
             case "voice_forget": ear.drop(); sendVoiceCfg(); break;
             case "wake_install": ear.install(r -> { if (!r.isEmpty()) send("notice", r); sendVoiceCfg(); }); break;
+            case "voice_nome_esquecer": ear.esquecerNome(); sendVoiceCfg(); break;
             case "wake_remove": ear.uninstall(); sendVoiceCfg(); break;
             case "usage": aux.execute(() -> { JSONObject o = usage(); runOnUiThread(() -> send("usage", o)); }); break;
             case "usage_clear": Usage.clear(); break;

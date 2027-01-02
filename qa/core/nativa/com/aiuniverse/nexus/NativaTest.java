@@ -24,7 +24,7 @@ public final class NativaTest {
         public Map<String,Object> whatsapp() { return null; }
     }
     /** A tablet whose network can be taken away: tools that need the internet are recorded, so the test sees whether they were tried. */
-    static final class Mesa extends Bench {
+    static final class Mesa extends Bench { boolean fica; @Override public boolean confirm(String t) { boolean y = super.confirm(t); return y && !(fica && t.startsWith("O modo só base está ligado")); }
         boolean offline; final List<String> net = new ArrayList<>();
         Mesa() { super(new TestEnv()); }
         @Override public String probe(String w) { if (w.equals("rede")) return offline ? "0" : "1"; return super.probe(w); }

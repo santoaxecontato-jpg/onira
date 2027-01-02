@@ -112,16 +112,32 @@ final class ZapLink {
         Talk(String c, String t, String x, String m, boolean g, boolean l, Notification.Action r) { chat = c; title = t; text = x; mark = m; group = g; customerLast = l; reply = r; }
     }
     private static boolean whatsapp(StatusBarNotification s) { for (String p : PACKAGES) if (p.equals(s.getPackageName())) return true; return false; }
+    /* What went out from here or from the WhatsApp button, by conversation: WhatsApp puts the answer back in the same notification, and it is not a message from the customer (Lucca, 02/01/2027). */
+    private static final Map<String,java.util.LinkedHashMap<String,Long>> OURS = new HashMap<>();
+    private static void ours(String chat, String text) { String k = Zap.igual(text); if (k.isEmpty()) return; synchronized (OURS) { java.util.LinkedHashMap<String,Long> m = OURS.computeIfAbsent(chat, x -> new java.util.LinkedHashMap<>()); m.remove(k); m.put(k, System.currentTimeMillis()); while (m.size() > 12) m.remove(m.keySet().iterator().next()); while (OURS.size() > 60) OURS.remove(OURS.keySet().iterator().next()); } }
+    private static boolean isOurs(String chat, CharSequence text, long time) { if (text == null) return false; String k = Zap.igual(text.toString()); synchronized (OURS) { java.util.LinkedHashMap<String,Long> m = OURS.get(chat); Long at = m == null ? null : m.get(k); return at != null && (time <= 0 || time > at - 15_000) && System.currentTimeMillis() - at < (k.length() < 20 ? 90_000L : 12 * 3_600_000L); /* "ok" and "bom dia" the customer also says */ } }
+    /** Written by the owner: no sender, a sender that is the owner of the notification, "Você", or what was sent from here. */
+    private static boolean mine(StatusBarNotification s, Bundle x, Bundle m) {
+        CharSequence who = m.getCharSequence("sender"); Parcelable p = m.getParcelable("sender_person"); android.app.Person person = p instanceof android.app.Person ? (android.app.Person) p : null; if (who == null && p == null) return true;
+        Parcelable me = x.getParcelable("android.messagingUser"); android.app.Person self = me instanceof android.app.Person ? (android.app.Person) me : null; CharSequence selfName = self != null ? self.getName() : x.getCharSequence("android.selfDisplayName");
+        return Zap.souEu(who != null ? who.toString() : person == null || person.getName() == null ? "" : person.getName().toString(), selfName == null ? "" : selfName.toString(), person != null && self != null && person.getKey() != null && person.getKey().equals(self.getKey())) || isOurs(s.getKey(), m.getCharSequence("text"), m.getLong("time"));
+    }
+    /** For Avisos: a WhatsApp notification that only shows what the owner has just answered is not news. */
+    static boolean answered(StatusBarNotification s) {
+        if (!whatsapp(s)) return false; Bundle x = s.getNotification().extras; if (x == null) return false; Parcelable[] l = x.getParcelableArray(Notification.EXTRA_MESSAGES);
+        if (l != null && l.length > 0 && l[l.length - 1] instanceof Bundle) return mine(s, x, (Bundle) l[l.length - 1]);
+        CharSequence t = x.getCharSequence(Notification.EXTRA_TEXT); return t != null && (isOurs(s.getKey(), t, 0) || Zap.vocePrefixo(t.toString()));
+    }
     /** Null when the notification is not a conversation. */
     private static Talk read(StatusBarNotification s) {
         Notification n = s.getNotification(); if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return null; Bundle x = n.extras;
         Parcelable[] msgs = x.getParcelableArray(Notification.EXTRA_MESSAGES); if (msgs == null || msgs.length == 0) return null;
         Bundle last = (Bundle) msgs[msgs.length - 1]; CharSequence body = last.getCharSequence("text"); if (body == null) return null;
-        boolean mine = last.getCharSequence("sender") == null && last.getParcelable("sender_person") == null;
+        boolean mine = mine(s, x, last);
         CharSequence ct = x.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE); String title = String.valueOf(ct != null ? ct : x.getCharSequence(Notification.EXTRA_TITLE, ""));
         boolean group = x.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION) || ct != null; String text = body.toString();
         // "Oi", "tudo bem?", "tem cupom?" in three messages is one question: what came since the last answer, at most four.
-        for (int i = msgs.length - 2, k = 1; !mine && !group && i >= 0 && k < 4; i--, k++) { Bundle b = (Bundle) msgs[i]; CharSequence t = b.getCharSequence("text"); if (t == null || b.getCharSequence("sender") == null && b.getParcelable("sender_person") == null || last.getLong("time") - b.getLong("time") > 20 * 60_000L) break; text = t + "\n" + text; }
+        for (int i = msgs.length - 2, k = 1; !mine && !group && i >= 0 && k < 4; i--, k++) { Bundle b = (Bundle) msgs[i]; CharSequence t = b.getCharSequence("text"); if (t == null || mine(s, x, b) || last.getLong("time") - b.getLong("time") > 20 * 60_000L) break; text = t + "\n" + text; }
         return new Talk(s.getKey(), title, text, body + "|" + last.getLong("time") + (mine ? "|eu" : ""), group, !mine, replyAction(n));
     }
     /** Called by Avisos for every notification. Does nothing unless the command is on and the notification is a WhatsApp chat. */
@@ -216,6 +232,7 @@ final class ZapLink {
     static synchronized String deliver(Context c, String id, String text, String teach) {
         Draft d = byId(id); String x = text == null ? "" : text.trim(); if (d == null) return "Essa conversa já mudou. Espere a resposta nova."; if (x.isEmpty()) return "Escreva a resposta antes de enviar.";
         StatusBarNotification s = Avisos.find(d.t.chat); Talk live = s == null ? null : read(s); if (live != null && !live.mark.equals(d.t.mark)) return live.customerLast ? d.t.title + " escreveu de novo. Estou preparando outra resposta." : "Essa conversa já foi respondida.";
+        ours(d.t.chat, x); // before it goes: the notification with it comes back in an instant
         if (!send(c, live != null && live.reply != null ? live.reply : d.t.reply, x)) return "O WhatsApp não aceitou a resposta por aqui. Toque em Abrir no WhatsApp.";
         Zap z = zap(c); z.sent(d.t.chat, System.currentTimeMillis()); count(c, "enviadas");
         // What the owner wrote or approved is worth for the next one who asks the same thing. The safe sentence teaches nothing, nor does a text with someone's data.
@@ -263,6 +280,7 @@ final class ZapLink {
             // The last look is at Android's own list, not at what we remember: no notification, or another last message, means somebody dealt with it.
             if (!Avisos.listening()) { owner(c, t, "perdi o acesso às notificações enquanto esperava"); return; }
             StatusBarNotification s = Avisos.find(t.chat); Talk live = s == null ? null : read(s); if (live == null || !live.mark.equals(t.mark)) return;
+            ours(t.chat, answer);
             if (!send(c, live.reply == null ? t.reply : live.reply, answer)) { owner(c, t, "não consegui responder pela notificação"); return; }
             z.sent(t.chat, System.currentTimeMillis()); count(c, fromClaude ? "claude" : "respondidas"); if (fromClaude) z.learn(t.text, answer, label);
         } catch (Exception e) { ErrLog.add("comando whatsapp", e); }

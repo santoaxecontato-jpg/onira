@@ -215,6 +215,11 @@ public final class Zap {
     // ---- a proposal for the owner to send (Lucca, 01/01/2027) ----
     /** About the company: what the base does not have is asked to the owner, never to a free AI. In doubt, it is about the company. */
     private static final Pattern EMPRESA = Pattern.compile("\\b(?:voces?|vcs?|ces|aceita\\w*|prec\\w+|valor\\w*|cust[ao]\\w*|quanto|orcament\\w*|tem|teria|tinha|vend\\w+|compr\\w+|produt\\w*|estoque|pedid\\w*|encomend\\w*|entreg\\w*|envi\\w+|frete|praz\\w*|chega\\w*|pag\\w+|pix|boleto|cartao|parcel\\w*|nota|rastre\\w*|loja\\w*|catalogo|atacado|varejo|revend\\w*|cupom|descont\\w*|promoc\\w*|troc\\w+|horario\\w*|abert\\w*|abre\\w*|fech\\w+|atend\\w*|funciona\\w*|endereco|retir\\w*|drop\\w*|site|link|cor|cores|tamanho\\w*|cm|ml|kg|disponi\\w*|separ\\w+|reserv\\w*|mensalidade|contrato|conta|cadastro|login|senha|imagem|imagens|vela|velas|guia|guias|kit|kits|unidade\\w*|caixa\\w*|pacote\\w*)\\b");
+    /** The same text, whatever the punctuation and spaces. */
+    public static String igual(String t) { return Text.key(t == null ? "" : t); }
+    /** Is this sender the owner of the tablet? */
+    public static boolean souEu(String remetente, String dono, boolean mesmaChave) { String r = Text.key(remetente); return mesmaChave || r.matches("(?:voce|eu|you|me)") || !r.isEmpty() && r.equals(Text.key(dono)); }
+    public static boolean vocePrefixo(String t) { return t.matches("(?iu)^(?:voc[eê]|you):\\s.*"); }
     public static boolean empresa(String msg) { return EMPRESA.matcher(Text.key(msg)).find(); }
     /** What may be sent while the owner finds out. Says nothing that could be false. Empty for a message with a code: there nothing is proposed. */
     public static String espera(String msg, Decision d) {
