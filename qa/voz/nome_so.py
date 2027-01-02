@@ -22,25 +22,12 @@ def pad(x):
     x=np.concatenate([np.zeros(6000),x*random.uniform(.25,.9),np.zeros(11500)]);return x+np.random.randn(len(x))*random.choice([.0008,.003])
 YES=['Fom.','Fom!','Fom?','Fóm.','Fôm.','Fon.','Ofom.','Ó Fom.','Ei, Fom.','Oi, Fom.']
 NO=['Bom.','Som.','Tom.','Com.','Foi.','Não.','Sim.','Oi.','Tá.','Ok.','Homem.','Quem?','Bem.','Um.','Fone.','Fome.','Fim.','Vou.','Sou.','Pão.','Fala.','Fogo.','Foto.','Hum.','Dom.','Nome.','Pronto.','Certo.','Isso.','Boa.','Vamos.','Ontem.','Onde?','Hoje.','Mãe.','Amor.','Gente.','Calma.','Olha.','Espera.']
-yes=[(t,pad(tts(t,v,s))) for t in YES for v in V for s in (.9,1.1,1.35)];no=[(t,pad(tts(t,v,s))) for t in NO for v in V for s in (.95,1.2)]
-print('sozinho',len(yes),'outras',len(no),flush=True)
-B=lambda x:(np.clip(x,-1,1)*32767).astype(np.int16).tobytes()
-def hear(x,g=None):
-    r=vosk.KaldiRecognizer(vm,16000,g) if g else vosk.KaldiRecognizer(vm,16000);r.SetWords(True);b=B(x)
-    o=[]
-    for i in range(0,len(b),1920):
-        if r.AcceptWaveform(b[i:i+1920]):o+=json.loads(r.Result()).get('result',[])
-    o+=json.loads(r.FinalResult()).get('result',[]);return [(w['word'],round(w['conf'],2)) for w in o]
-by=collections.defaultdict(collections.Counter)
-for t,x in yes:by[t][' '.join(w for w,_ in hear(x))]+=1
-for t,c in by.items():print('ABERTO',t,c.most_common(8),flush=True)
-OTHER='bom som tom com foi não sim oi tá ok homem quem bem um fone fim vou sou pão fala fogo foto hum dom nome pronto certo isso boa vamos ontem onde hoje mãe amor gente calma olha espera é a o e que já vai ai ei lá'.split()
-F='fon fome vom von fã fons fun fum phon foam fonte fó fo fora força fomos vão font fones'.split();F=[w for w in F if vm.vosk_model_find_word(w)>=0];print('FORMAS',F)
-for names in (['fon'],['fon','fome'],['fon','fome','fã'],['fon','fome','vão'],['fon','fome','fã','vão','fomos','fonte'],F):
-    names=[n for n in names if n in F]
-    for rot,rest in (('pequena',OTHER),('sem parecidas',[w for w in OTHER if w not in('bom','som','tom','dom','com')])):
-        g=json.dumps(names+[w for w in rest if vm.vosk_model_find_word(w)>=0 and w not in names]+['[unk]'],ensure_ascii=False)
-        a=[(t,hear(x,g)) for t,x in yes];b=[(t,hear(x,g)) for t,x in no]
-        for c in (0,.5,.7,.9):
-            k=lambda h:any(w in names and p>=c for w,p in h) and len([w for w,_ in h if w!='[unk]'])<=2
-            bad=collections.Counter(t for t,h in b if k(h));print(names,rot,'conf',c,'ouviu',sum(k(h) for _,h in a),'/',len(a),'| perdeu',collections.Counter(t for t,h in a if not k(h)).most_common(4),'| falsos',sum(bad.values()),'/',len(b),bad.most_common(7),flush=True)
+
+os.makedirs('w',exist_ok=True)
+def wav(f,x):
+    w=wave.open(f,'wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(16000);w.writeframes((np.clip(x,-1,1)*32767).astype(np.int16).tobytes());w.close()
+for vi,v in enumerate(V):
+    for i in range(24):wav(f'w/s_{vi}_{i}.wav',pad(tts(['Fom.','Fom!','Fom?','Fom.'][i%4],v,random.uniform(.85,1.4))))
+    for t in NO:
+        for k in range(3):wav(f'w/n_{vi}_{t.strip("?!.")}_{k}.wav',pad(tts(t,v,random.uniform(.85,1.4))))
+subprocess.run('javac -d o qa/voz/VozNome.java qa/voz/NomeVoz.java && java -cp o com.aiuniverse.nexus.NomeVoz',shell=True,check=True)

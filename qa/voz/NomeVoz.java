@@ -1,0 +1,7 @@
+package com.aiuniverse.nexus;
+import java.io.*; import java.nio.file.*; import java.util.*;
+public class NomeVoz { static short[] rd(File f) throws Exception { byte[] b = Files.readAllBytes(f.toPath()); short[] s = new short[(b.length - 44) / 2]; for (int i = 0; i < s.length; i++) s[i] = (short) (b[44 + 2 * i] & 255 | b[45 + 2 * i] << 8); return s; }
+ public static void main(String[] a) throws Exception { Map<String,List<File>> yes = new TreeMap<>(), no = new TreeMap<>(); for (File f : new File("w").listFiles()) { String[] p = f.getName().split("_"); (p[0].equals("s") ? yes : no).computeIfAbsent(p[1], k -> new ArrayList<>()).add(f); }
+  for (double folga : new double[]{1.0, 1.15, 1.3, 1.45, 1.6, 1.8}) { int hit = 0, all = 0, bad = 0, neg = 0; Map<String,Integer> which = new TreeMap<>(); for (String v : yes.keySet()) { List<File> y = yes.get(v); Collections.sort(y); for (int round = 0; round < 6; round++) { Collections.shuffle(y, new Random(round)); List<float[][]> ex = new ArrayList<>(); int i = 0; for (; ex.size() < 4 && i < y.size(); i++) { float[][] m = VozNome.marca(rd(y.get(i))); if (m != null) ex.add(m); } double lim = VozNome.limite(ex, folga);
+     for (; i < y.size(); i++) { all++; if (VozNome.nota(VozNome.marca(rd(y.get(i))), ex) <= lim) hit++; } for (File f : no.get(v)) { neg++; if (VozNome.nota(VozNome.marca(rd(f)), ex) <= lim) { bad++; which.merge(f.getName().split("_")[2], 1, Integer::sum); } } } }
+   System.out.println("VOZ folga " + folga + " ouviu " + hit + "/" + all + " falsos " + bad + "/" + neg + " " + which); } } }
