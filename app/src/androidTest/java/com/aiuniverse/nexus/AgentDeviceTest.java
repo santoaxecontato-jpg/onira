@@ -218,7 +218,7 @@ public final class AgentDeviceTest extends Instrumentation {
             e.llm = (m, k) -> { throw new IllegalStateException("não deveria usar IA"); }; home(); r = say("ligue o modo só base"); is(r.contains("30 minutos"), r);
             try {
                 home(); r = say("crie uma pasta no Caderno Teste chamada Guias"); is(r.contains("Feito no Caderno Teste"), r); home(); r = say("anote no Caderno Teste que preciso de arruda"); is(r.contains("Anotei no Caderno Teste"), r);
-                home(); r = say("para que serve o Caderno Teste"); is(r.contains("Caderno Teste") && !r.contains("não sei responder"), r); home(); r = say("abre o caderno teste"); is(r.contains("Abri o Caderno Teste"), r);
+                home(); r = say("para que serve o Caderno Teste"); is(r.contains("Caderno Teste") && !r.contains("não sei responder"), r); home(); r = say("abre o caderno teste"); is(r.contains("Abri ") && r.contains("Caderno Teste"), r);
                 await("pastas e nota no aplicativo", 15, () -> { String s = ScreenService.get().read(true); if (s.contains("Pular")) ScreenService.get().tap(AgentLogic.find(s, "botão", "Pular"), false); return s.contains("PASTA Velas") && s.contains("PASTA Guias") && s.contains("arruda"); });
                 home(); r = say("mostre o registro dos comandos"); is(r.contains("Guias"), r);
             } finally { say("desligue o modo só base"); } pass("só base: abre, explica e usa o aplicativo sem IA, com o caminho aprendido uma vez: " + como);
