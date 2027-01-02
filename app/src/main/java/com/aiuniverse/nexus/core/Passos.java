@@ -50,11 +50,13 @@ public final class Passos {
     private static List<String> iguais(String k) { List<String> o = new ArrayList<>(); o.add(k); for (String[] g : IGUAIS) if (Arrays.asList(g).contains(k)) for (String x : g) if (!x.equals(k)) o.add(x); return o; }
     /** The element an instruction means. Exact words first, then the same meaning, then a label that contains them all. */
     public static Operador.Item acha(List<Operador.Item> l, String alvo) {
-        for (int nivel = 0; nivel < 4; nivel++) for (String opcao : alvo.split("\\|")) { String k = Text.key(opcao); if (k.isEmpty()) continue;
+        for (int nivel = 0; nivel < 4; nivel++) for (String opcao : alvo.split("\\|")) { String k = Text.key(opcao); if (k.isEmpty() || nivel > 1 && GENERICO.matcher(k).matches()) continue;
             for (String q : nivel == 1 ? iguais(k) : java.util.Collections.singletonList(k)) { Operador.Item best = null; for (Operador.Item i : l) { if (i.tipo.matches("senha|campo") || i.chave.isEmpty()) continue; if (i.tipo.equals("texto") && nivel > 1) continue;
                 boolean yes = nivel < 2 ? i.chave.equals(q) : nivel == 2 ? q.length() >= 4 && i.chave.startsWith(q + " ") && i.chave.length() < q.length() + 40 : contem(i.chave, q); if (yes && (best == null || best.tipo.equals("texto") && !i.tipo.equals("texto") || best.tipo.equals(i.tipo) && i.chave.length() < best.chave.length())) best = i; } if (best != null) return best; } }
         return null;
     }
+    /** Words that are on many buttons: alone they only count when they are the whole label. "Nova" is not "Nova nota" when the order was a folder. */
+    private static final Pattern GENERICO = Pattern.compile("criar|cria|novo|nova|new|create|add|adicionar|salvar|concluir|pronto|ok|continuar|menu|mais");
     private static boolean contem(String chave, String q) { if (q.length() < 4 || chave.length() > 60) return false; String c = " " + chave + " "; int n = 0; for (String w : q.split(" ")) { if (w.length() < 3) continue; if (!c.contains(" " + w + " ")) return false; n++; } return n > 0; }
     private static final Pattern LUPA = Pattern.compile("(?:.*\\b)?(?:pesquis\\w*|busca\\w*|buscar|search|procur\\w*|explor\\w*)\\b.*"), FECHA = Pattern.compile("pular|skip|agora nao|not now|mais tarde|talvez mais tarde|entendi|got it|dispensar|dismiss|nao,? obrigad[oa]|no thanks");
 

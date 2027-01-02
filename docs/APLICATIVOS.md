@@ -33,3 +33,4 @@ Pedido do Lucca: no modo só base o FOM sabe o que está instalado, responde sob
 - Passos que falham na tela deixam de valer e são aprendidos de novo.
 - Enviar, publicar, pagar, comprar e excluir seguem o caminho de sempre, com autorização. Bancos e senhas continuam fora.
 - "Mostre o registro dos comandos" lista o que foi ouvido, o que foi entendido e o resultado. Fica no tablet.
+- Se o aplicativo ficou no meio de outra tela, começa de novo da primeira. Palavra solta como "nova" só vale quando é o botão inteiro: "Nova nota" não serve para criar pasta.

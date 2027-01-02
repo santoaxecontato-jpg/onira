@@ -22,6 +22,7 @@ public final class Aprende implements Specialty {
         /** Opens the page, touches Instalar and waits. "" when it is installed, "baixando" when it goes on by itself, otherwise the reason. */ String instalar(String pkg, String nome) throws Exception;
         boolean abrirBusca(String busca);
         boolean abrir(String pkg) throws Exception;
+        /** Opens it again on its first screen, for when a try stopped halfway inside it. */ default boolean reabrir(String pkg) throws Exception { return abrir(pkg); }
         /** Hands a text to the application the way "Compartilhar" does. */ boolean entregar(String pkg, String texto) throws Exception;
         /** Null while the screen control is off. */ Operador.Tela tela(String pkg);
         /** Installed by the person, the newest first. */ default List<String> recentes() { return new ArrayList<>(); }
@@ -112,14 +113,18 @@ public final class Aprende implements Specialty {
         if (tela == null) { port.abrir(pkg); return "ENVIADO: Abri o " + nome + ". Para eu tocar lá dentro, ligue o comando de tela: diga \"ative o comando de tela\"."; }
         boolean fora = !SoBase.fechado(); String why = ""; Operador.Fim f = null; List<Map<String,Object>> sei = caminho(pkg, q[0]);
         try {
-            if (sei != null) { env.progress("Fazendo no " + nome + " do jeito que eu sei"); if (!port.abrir(pkg)) return "FALHOU: O Android não abriu o " + nome + "."; f = Passos.seguir(tela, pkg, sei, q[1]); if (!f.feito) passosFalharam(pkg, q[0]); }
+            if (sei != null) { env.progress("Fazendo no " + nome + " do jeito que eu sei"); f = vai(tela, pkg, sei, q[1], false); if (f == null) return "FALHOU: O Android não abriu o " + nome + "."; if (!f.feito) passosFalharam(pkg, q[0]); }
             List<Map<String,Object>> claro = Passos.daOrdem(ordem);
-            if ((f == null || !f.feito) && !claro.isEmpty()) { env.progress("Procurando na tela do " + nome); if (!port.abrir(pkg)) return "FALHOU: O Android não abriu o " + nome + "."; f = Passos.seguir(tela, pkg, claro, q[1]); }
-            if ((f == null || !f.feito) && fora) { env.progress("Aprendendo como fazer no " + nome); List<Map<String,Object>> l = aprendeCom(pkg, ordem); if (!l.isEmpty()) { if (!port.abrir(pkg)) return "FALHOU: O Android não abriu o " + nome + "."; f = Passos.seguir(tela, pkg, l, q[1]); if (f.feito) return "Aprendi e fiz no " + nome + ": " + fiz(f) + ". Da próxima vez faço sozinha."; passosFalharam(pkg, q[0]); } }
+            if ((f == null || !f.feito) && !claro.isEmpty()) { env.progress("Procurando na tela do " + nome); f = vai(tela, pkg, claro, q[1], f != null); if (f == null) return "FALHOU: O Android não abriu o " + nome + "."; }
+            if ((f == null || !f.feito) && fora) { env.progress("Aprendendo como fazer no " + nome); List<Map<String,Object>> l = aprendeCom(pkg, ordem); if (!l.isEmpty()) { f = vai(tela, pkg, l, q[1], f != null); if (f == null) return "FALHOU: O Android não abriu o " + nome + "."; if (f.feito) return "Aprendi e fiz no " + nome + ": " + fiz(f) + ". Da próxima vez faço sozinha."; passosFalharam(pkg, q[0]); } }
         } catch (InterruptedException x) { throw x; } catch (Exception x) { String m = String.valueOf(x.getMessage()); return m.startsWith("A pessoa não autorizou") ? "Você não autorizou, então parei no " + nome + "." : "FALHOU: Não consegui terminar no " + nome + ": " + m + "."; }
         if (f != null && f.feito) return "Feito no " + nome + ": " + fiz(f) + "."; why = f == null ? "ainda não sei os passos dessa tarefa" : f.motivo;
         if (fora) { tentou = "Tentativa própria no " + nome + ": " + why + "."; if (!segredo(ordem)) pendente = a.said.isEmpty() ? ordem : a.said; }
         String vejo = f == null ? "" : vejo(f.tela); return "FALHOU: Abri o " + nome + ", mas não terminei: " + why + "." + (vejo.isEmpty() ? "" : " Na tela eu vejo: " + vejo + ". Diga em qual eu toco.") + (fora ? "" : " Para eu aprender de vez, desligue o modo só base e diga: aprenda com o Claude como " + q[0] + " no " + nome + ".");
+    }
+    /** One walk. When the application was left in the middle of something and not even the first step is there, it starts again from its first screen. */
+    private Operador.Fim vai(Operador.Tela tela, String pkg, List<Map<String,Object>> passos, String texto, boolean doComeco) throws Exception {
+        if (!(doComeco ? port.reabrir(pkg) : port.abrir(pkg))) return null; Operador.Fim f = Passos.seguir(tela, pkg, passos, texto); if (!f.feito && f.passos.isEmpty() && !doComeco && port.reabrir(pkg)) f = Passos.seguir(tela, pkg, passos, texto); return f;
     }
     private static String fiz(Operador.Fim f) { List<String> l = new ArrayList<>(); for (Map<String,Object> p : f.passos) { String op = Json.str(p.get("op")); l.add(op.equals("tocar") ? "toquei em " + Json.str(p.get("rotulo")) : op.equals("procurar") ? "pesquisei " + Json.str(p.get("texto")) : "escrevi " + Json.str(p.get("texto"))); } return String.join(", ", l); }
     private static String vejo(String tela) { List<String> l = new ArrayList<>(); for (Operador.Item i : Operador.itens(tela)) if (i.tipo.equals("botão") && !i.rotulo.startsWith("(") && i.rotulo.length() > 1 && i.rotulo.length() < 30 && !l.contains(i.rotulo) && l.size() < 6) l.add(i.rotulo); return String.join(", ", l); }
@@ -348,7 +353,7 @@ public final class Aprende implements Specialty {
         Operador.Fim fim = null; Map<String,Object> rec = receita(pkg, task);
         try {
             if (rec != null) { env.progress("Fazendo no " + nome + " do jeito que aprendi"); if (port.abrir(pkg)) fim = Operador.repetir(tela, pkg, Json.list(rec.get("passos")), text); conta(pkg, task, fim != null && fim.feito); }
-            if (nota && (fim == null || !fim.feito)) fim = escrever(tela, pkg, text);
+            if (nota && (fim == null || !fim.feito)) fim = escrever(tela, pkg, text, fim != null);
         } catch (InterruptedException x) { throw x; } catch (Exception x) { String m = String.valueOf(x.getMessage()); if (nota && !guardada) port.guardar(text); port.casa(); return "FALHOU: " + (m.startsWith("A pessoa não autorizou") ? "Você não autorizou, então parei no " + nome + "." : "Não consegui terminar no " + nome + ": " + m + ".") + (nota ? " A anotação ficou guardada comigo." : ""); }
         if (fim != null && fim.feito) { if (nota) { store.write("apps.anotar", pkg); if (!guardada) port.guardar(text); } port.casa(); return nota ? "Anotei no " + nome + ": " + text + "." : "Feito no " + nome + "."; }
         String why = fim == null ? "o Android não abriu o aplicativo" : fim.motivo; if (nota && !guardada) port.guardar(text);
@@ -364,11 +369,12 @@ public final class Aprende implements Specialty {
     }
     private static String tocados(List<Map<String,Object>> p) { List<String> l = new ArrayList<>(); for (Map<String,Object> x : p) if (!Json.str(x.get("rotulo")).isEmpty()) l.add(Json.str(x.get("rotulo"))); return String.join(", ", l); }
     /** Two ways of writing a note: handing over the text, as "Compartilhar" does, and, if it does not show up, working on the screen. */
-    private Operador.Fim escrever(Operador.Tela tela, String pkg, String text) throws Exception {
+    private Operador.Fim escrever(Operador.Tela tela, String pkg, String text, boolean doComeco) throws Exception {
         if (anota(pkg) && !Boolean.FALSE.equals(ficha(pkg).get("recebe_texto")) && port.entregar(pkg, text)) {
             env.progress("Entregando o texto ao " + nome(pkg)); for (int i = 0; i < 9; i++) { tela.espera(700); String s = tela.ler(); if (Operador.pacote(s).equals(pkg) && Operador.mostra(s, text)) { Operador.Fim f = Operador.anotar(tela, pkg, text); if (f.feito) { muda(pkg, "recebe_texto", true); return f; } break; } }
             muda(pkg, "recebe_texto", false); }
-        if (!port.abrir(pkg)) return null; tela.espera(1200); Operador.Fim f = Operador.anotar(tela, pkg, text);
+        if (!(doComeco ? port.reabrir(pkg) : port.abrir(pkg))) return null; tela.espera(1200); Operador.Fim f = Operador.anotar(tela, pkg, text);
+        if (!f.feito && f.passos.isEmpty() && !doComeco && port.reabrir(pkg)) { tela.espera(1200); f = Operador.anotar(tela, pkg, text); }
         if (f.feito && f.passos.size() > 1) guardaReceita(pkg, Tarefas.ANOTAR, "fazer uma anotação", f.passos); return f;
     }
     /** What a model should go on with, once. */

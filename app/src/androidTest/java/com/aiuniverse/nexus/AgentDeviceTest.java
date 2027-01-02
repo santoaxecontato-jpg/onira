@@ -214,10 +214,10 @@ public final class AgentDeviceTest extends Instrumentation {
             r = say("o que você sabe fazer no Caderno Teste"); is(r.contains("fazer anotações") && r.contains("Já sei fazer"), r); pass("conta o que aprendeu do aplicativo");
             // Taught once, done alone afterwards, with nobody outside: first with a teacher, then in "só base".
             int[] aulas = {0}; e.llm = (m, k) -> { aulas[0]++; return new AiRouter.Reply("TOCAR: Mais opções\nTOCAR: Criar pasta\nDIGITAR: {texto}\nTOCAR: Continuar", "Teste", "m"); };
-            home(); r = say("crie uma pasta no Caderno Teste chamada Velas"); is(aulas[0] == 1 && r.contains("Caderno Teste") && !r.contains("Não"), aulas[0] + " " + r); String como = r;
+            home(); r = say("crie uma pasta no Caderno Teste chamada Velas"); is(aulas[0] == 1 && r.startsWith("Aprendi e fiz no Caderno Teste"), aulas[0] + " " + r); String como = r;
             e.llm = (m, k) -> { throw new IllegalStateException("não deveria usar IA"); }; home(); r = say("ligue o modo só base"); is(r.contains("30 minutos"), r);
             try {
-                home(); r = say("crie uma pasta no Caderno Teste chamada Guias"); is(r.contains("Caderno Teste") && !r.contains("não sei"), r); home(); r = say("anote no Caderno Teste que preciso de arruda"); is(r.contains("Anotei no Caderno Teste"), r);
+                home(); r = say("crie uma pasta no Caderno Teste chamada Guias"); is(r.contains("Feito no Caderno Teste"), r); home(); r = say("anote no Caderno Teste que preciso de arruda"); is(r.contains("Anotei no Caderno Teste"), r);
                 home(); r = say("para que serve o Caderno Teste"); is(r.contains("Caderno Teste") && !r.contains("não sei responder"), r); home(); r = say("abre o caderno teste"); is(r.contains("Abri o Caderno Teste"), r);
                 await("pastas e nota no aplicativo", 15, () -> { String s = ScreenService.get().read(true); if (s.contains("Pular")) ScreenService.get().tap(AgentLogic.find(s, "botão", "Pular"), false); return s.contains("PASTA Velas") && s.contains("PASTA Guias") && s.contains("arruda"); });
                 home(); r = say("mostre o registro dos comandos"); is(r.contains("Guias"), r);

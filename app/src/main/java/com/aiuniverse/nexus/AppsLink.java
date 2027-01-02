@@ -60,6 +60,7 @@ final class AppsLink implements Aprende.Port {
         return AgentLogic.norm(vi).matches("(?s).*(?:fazer login|sign in|escolha uma conta|adicionar conta).*") ? "a Play Store está pedindo para entrar na conta Google. Essa parte é com você." : vi.isEmpty() ? "a página da Play Store não apareceu." : "a página abriu, mas sem o botão Instalar. O aplicativo pode não servir neste tablet.";
     }
     @Override public boolean abrir(String p) { Intent go = app.getPackageManager().getLaunchIntentForPackage(p); if (go == null) return false; AgentTools.openedAt = android.os.SystemClock.uptimeMillis(); return start(go); }
+    @Override public boolean reabrir(String p) { Intent go = app.getPackageManager().getLaunchIntentForPackage(p); if (go == null) return false; AgentTools.openedAt = android.os.SystemClock.uptimeMillis(); return start(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)); }
     @Override public boolean entregar(String p, String texto) {
         Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto); List<ResolveInfo> l = app.getPackageManager().queryIntentActivities(new Intent(i).setPackage(p), 0);
         for (ResolveInfo r : l) if (r.activityInfo != null && r.activityInfo.exported) { AgentTools.openedAt = android.os.SystemClock.uptimeMillis(); return start(i.setClassName(p, r.activityInfo.name)); } return false;
